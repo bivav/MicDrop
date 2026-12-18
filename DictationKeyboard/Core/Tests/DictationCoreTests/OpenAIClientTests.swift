@@ -1,0 +1,133 @@
+import Foundation
+import Testing
+@testable import DictationCore
+
+private final class FakeSecretStore: SecretStore, @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: String?
+    init(_ value: String?) { self.value = value }
+    func read() throws -> String? { lock.lock(); defer { lock.unlock() }; return value }
+    func write(_ v: String) throws { lock.lock(); defer { lock.unlock() }; value = v }
+    func delete() throws { lock.lock(); defer { lock.unlock() }; value = nil }
+}
+
+@Suite(.serialized)
+struct OpenAIClientTests {
+    private func client(key: String? = "sk-test") -> OpenAIClient {
+        OpenAIClient(secrets: FakeSecretStore(key), session: StubURLProtocol.makeSession())
+    }
+    private func tempAudio() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("a-\(UUID().uuidString).m4a")
+        try Data("AUDIO".utf8).write(to: url)
+        return url
+    }
+    private func ok(_ s: String) -> StubURLProtocol.Result { .response(status: 200, body: Data(s.utf8)) }
+
+    @Test func transcribeSendsMultipartWithModelAndFile() async throws {
+        StubURLProtocol.reset(ok("hey so um yeah\n"))
+        let file = try tempAudio()
+        let text = try await client().transcribe(audioFile: file, mimeType: "audio/mp4")
+        #expect(text == "hey so um yeah")
+        let req = try #require(StubURLProtocol.requests.first)
+        #expect(req.request.url?.path == "/v1/audio/transcriptions")
+        #expect(req.request.value(forHTTPHeaderField: "Authorization") == "Bearer sk-test")
+        let body = String(decoding: req.body, as: UTF8.self)
+        #expect(body.contains("name=\"model\"\r\n\r\ngpt-4o-mini-transcribe"))
+        #expect(body.contains("name=\"response_format\"\r\n\r\ntext"))
+        #expect(body.contains("filename=\"audio.m4a\""))
+
+        _ = try await client().transcribe(audioFile: file, mimeType: "audio/webm")
+        let webm = String(decoding: try #require(StubURLProtocol.requests.last).body, as: UTF8.self)
+        #expect(webm.contains("filename=\"audio.webm\""))
+    }
+
+    @Test func cleanupSendsWrappedTranscriptAndStoreFalse() async throws {
+        StubURLProtocol.reset(ok(#"{"choices":[{"message":{"content":"  What time is it?\n"}}]}"#))
+        let out = try await client().cleanup(transcript: "what time is it", systemPrompt: CleanupPrompt.default)
+        #expect(out == "What time is it?")
+        let req = try #require(StubURLProtocol.requests.first)
+        #expect(req.request.url?.path == "/v1/chat/completions")
+        let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
+        #expect(json["store"] as? Bool == false)
+        #expect(json["temperature"] as? Double == 0.2)
+        let messages = try #require(json["messages"] as? [[String: String]])
+        #expect(messages[0]["role"] == "system")
+        #expect(messages[0]["content"] == CleanupPrompt.default)
+        #expect(messages[1]["content"] == "<transcript>\nwhat time is it\n</transcript>")
+    }
+
+    @Test func cleanupEmptyChoicesThrowsEmptyResponse() async {
+        StubURLProtocol.reset(ok(#"{"choices":[]}"#))
+        await #expect(throws: DictationError.emptyResponse) {
+            try await client().cleanup(transcript: "x", systemPrompt: "p")
+        }
+    }
+
+    @Test func status401MapsToInvalidAPIKey() async throws {
+        let file = try tempAudio()
+        StubURLProtocol.reset(.response(status: 401, body: Data()))
+        await #expect(throws: DictationError.invalidAPIKey) {
+            try await client().transcribe(audioFile: file, mimeType: "audio/mp4")
+        }
+        await #expect(throws: DictationError.invalidAPIKey) {
+            try await client().cleanup(transcript: "x", systemPrompt: "p")
+        }
+        await #expect(throws: DictationError.invalidAPIKey) { try await client().validateKey() }
+    }
+
+    @Test func validateKeyUsesGetModels() async throws {
+        StubURLProtocol.reset(ok("{}"))
+        try await client().validateKey()
+        let req = try #require(StubURLProtocol.requests.first)
+        #expect(req.request.httpMethod == "GET")
+        #expect(req.request.url?.path == "/v1/models")
+        #expect(req.request.value(forHTTPHeaderField: "Authorization") == "Bearer sk-test")
+    }
+
+    @Test func missingKeyThrowsWithoutNetworkCall() async throws {
+        StubURLProtocol.reset(ok("x"))
+        let file = try tempAudio()
+        await #expect(throws: DictationError.missingAPIKey) {
+            try await client(key: nil).transcribe(audioFile: file, mimeType: "audio/mp4")
+        }
+        await #expect(throws: DictationError.missingAPIKey) {
+            try await client(key: nil).cleanup(transcript: "x", systemPrompt: "p")
+        }
+        #expect(StubURLProtocol.requests.isEmpty)
+    }
+
+    @Test func urlErrorNotConnectedMapsToNetwork() async {
+        StubURLProtocol.reset(.failure(.notConnectedToInternet))
+        do {
+            try await client().validateKey()
+            Issue.record("expected throw")
+        } catch {
+            guard case .network(let msg) = error else { Issue.record("wrong error \(error)"); return }
+            #expect(!msg.isEmpty)
+        }
+    }
+
+    @Test func timedOutMapsToTimeout() async {
+        StubURLProtocol.reset(.failure(.timedOut))
+        await #expect(throws: DictationError.timeout) {
+            try await client().cleanup(transcript: "x", systemPrompt: "p")
+        }
+    }
+
+    @Test func status500MapsToServer500() async {
+        StubURLProtocol.reset(.response(status: 500, body: Data()))
+        await #expect(throws: DictationError.server(500)) {
+            try await client().cleanup(transcript: "x", systemPrompt: "p")
+        }
+    }
+
+    @Test func blankTranscriptionReturnsEmptyString() async throws {
+        StubURLProtocol.reset(ok("  \n"))
+        let text = try await client().transcribe(audioFile: try tempAudio(), mimeType: "audio/mp4")
+        #expect(text == "")
+    }
+
+    @Test func chipTextForInvalidKey() {
+        #expect(DictationError.invalidAPIKey.chipText == "OpenAI key rejected — update it in the app")
+    }
+}
