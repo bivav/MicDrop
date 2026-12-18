@@ -1,0 +1,50 @@
+import Foundation
+
+public enum ShiftState: Sendable {
+    case off, once, locked
+}
+
+public enum TypingRules {
+    /// Characters after which dictated text should not get a leading space.
+    private static let noSpaceAfter: Set<Character> = ["(", "\"", "\u{201C}", "'", "[", "{", "/", "-"]
+
+    /// Prepends a space when inserting after a word; skips it at field start,
+    /// after whitespace, or after an opening/separator character.
+    public static func textToInsert(dictated: String, before: String?) -> String {
+        guard !dictated.isEmpty, let last = before?.last else { return dictated }
+        if last.isWhitespace || last.isNewline || noSpaceAfter.contains(last) {
+            return dictated
+        }
+        return " " + dictated
+    }
+
+    /// True at field start or after a sentence terminator followed by a space, or after a newline.
+    public static func shouldAutoCapitalize(before: String?) -> Bool {
+        guard let before, !before.isEmpty else { return true }
+        if before.last(where: { $0 != " " })?.isNewline == true { return true }
+        return before.hasSuffix(". ") || before.hasSuffix("! ") || before.hasSuffix("? ")
+    }
+
+    /// True when the text ends with a single space preceded by a letter or digit,
+    /// so a double-space gesture can replace it with ". ".
+    public static func doubleSpaceReplacement(before: String?) -> Bool {
+        guard let before, before.count >= 2, before.hasSuffix(" ") else { return false }
+        guard let prev = before.dropLast().last else { return false }
+        return prev.isLetter || prev.isNumber
+    }
+
+    /// Shift transition on a tap; a double-tap locks shift regardless of current state.
+    public static func nextShift(after tap: ShiftState, doubleTap: Bool) -> ShiftState {
+        if doubleTap { return .locked }
+        switch tap {
+        case .off: return .once
+        case .once: return .off
+        case .locked: return .off
+        }
+    }
+
+    /// Shift state after a character is typed: a one-shot shift clears, a lock persists.
+    public static func shiftAfterCharacter(_ s: ShiftState) -> ShiftState {
+        s == .once ? .off : s
+    }
+}
