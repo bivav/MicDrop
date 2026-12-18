@@ -24,7 +24,7 @@ extension StubbedNetwork {
     private func ok(_ s: String) -> StubURLProtocol.Result { .response(status: 200, body: Data(s.utf8)) }
 
     @Test func transcribeSendsMultipartWithModelAndFile() async throws {
-        StubURLProtocol.reset(ok("hey so um yeah\n"))
+        StubURLProtocol.reset(ok(#"{"text":"hey so um yeah\n"}"#))
         let file = try tempAudio()
         let text = try await client().transcribe(audioFile: file, mimeType: "audio/mp4")
         #expect(text == "hey so um yeah")
@@ -32,8 +32,8 @@ extension StubbedNetwork {
         #expect(req.request.url?.path == "/v1/audio/transcriptions")
         #expect(req.request.value(forHTTPHeaderField: "Authorization") == "Bearer sk-test")
         let body = String(decoding: req.body, as: UTF8.self)
-        #expect(body.contains("name=\"model\"\r\n\r\ngpt-4o-mini-transcribe"))
-        #expect(body.contains("name=\"response_format\"\r\n\r\ntext"))
+        #expect(body.contains("name=\"model\"\r\n\r\ngpt-transcribe"))
+        #expect(body.contains("name=\"response_format\"\r\n\r\njson"))
         #expect(body.contains("filename=\"audio.m4a\""))
 
         _ = try await client().transcribe(audioFile: file, mimeType: "audio/webm")
@@ -49,7 +49,12 @@ extension StubbedNetwork {
         #expect(req.request.url?.path == "/v1/chat/completions")
         let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
         #expect(json["store"] as? Bool == false)
-        #expect(json["temperature"] as? Double == 0.2)
+        #expect(json["model"] as? String == "gpt-6-luna")
+        #expect(json["reasoning_effort"] as? String == "none")
+        #expect(json["verbosity"] as? String == "low")
+        #expect(json["max_completion_tokens"] as? Int == 400)
+        #expect(json["temperature"] == nil)
+        #expect(json["max_tokens"] == nil)
         let messages = try #require(json["messages"] as? [[String: String]])
         #expect(messages[0]["role"] == "system")
         #expect(messages[0]["content"] == CleanupPrompt.default)
@@ -122,9 +127,17 @@ extension StubbedNetwork {
     }
 
     @Test func blankTranscriptionReturnsEmptyString() async throws {
-        StubURLProtocol.reset(ok("  \n"))
+        StubURLProtocol.reset(ok(#"{"text":"  \n"}"#))
         let text = try await client().transcribe(audioFile: try tempAudio(), mimeType: "audio/mp4")
         #expect(text == "")
+    }
+
+    @Test func undecodableTranscriptionBodyThrowsEmptyResponse() async throws {
+        let file = try tempAudio()
+        StubURLProtocol.reset(ok("hey so um yeah"))
+        await #expect(throws: DictationError.emptyResponse) {
+            try await client().transcribe(audioFile: file, mimeType: "audio/mp4")
+        }
     }
 
     @Test func chipTextForInvalidKey() {

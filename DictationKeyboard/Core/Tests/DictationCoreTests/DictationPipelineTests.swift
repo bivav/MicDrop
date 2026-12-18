@@ -32,7 +32,7 @@ extension StubbedNetwork {
     }
 
     @Test func happyPathInsertsCleanedAndDeletesAudio() async throws {
-        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok("hey so um yeah"), cleanupPath: chat("Hey, yeah.")])
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hey so um yeah"}"#), cleanupPath: chat("Hey, yeah.")])
         let (p, store, rec) = try setup()
         #expect(await p.process(rec.id) == .insert("Hey, yeah."))
         let r = try current(store, rec.id)
@@ -41,7 +41,7 @@ extension StubbedNetwork {
     }
 
     @Test func blankTranscriptReturnsNothingAndMakesNoCleanupCall() async throws {
-        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok("  \n")])
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"  \n"}"#)])
         let (p, store, rec) = try setup()
         #expect(await p.process(rec.id) == .nothing)
         #expect(StubURLProtocol.requests.count == 1)
@@ -60,7 +60,7 @@ extension StubbedNetwork {
     }
 
     @Test func cleanupFailureInsertsRawAndMarksRawOnly() async throws {
-        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok("hey so um yeah"),
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hey so um yeah"}"#),
                                                 cleanupPath: .response(status: 500, body: Data())])
         let (p, store, rec) = try setup()
         #expect(await p.process(rec.id) == .insert("hey so um yeah"))
@@ -70,25 +70,25 @@ extension StubbedNetwork {
     }
 
     @Test func emptyCleanupResultTreatedAsFailure() async throws {
-        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok("hello"), cleanupPath: chat("")])
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hello"}"#), cleanupPath: chat("")])
         let (p, store, rec) = try setup()
         #expect(await p.process(rec.id) == .insert("hello"))
         #expect(try current(store, rec.id).status == .rawOnly)
     }
 
     @Test func rawOnlyRecordReprocessesTranscribeAndCleanup() async throws {
-        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok("hello"),
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hello"}"#),
                                                 cleanupPath: .response(status: 500, body: Data())])
         let (p, store, rec) = try setup()
         _ = await p.process(rec.id)
-        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok("hello"), cleanupPath: chat("Hello.")])
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hello"}"#), cleanupPath: chat("Hello.")])
         #expect(await p.process(rec.id) == .insert("Hello."))
         #expect(StubURLProtocol.requests.count == 2)
         #expect(try current(store, rec.id).status == .done)
     }
 
     @Test func rawModeSkipsCleanup() async throws {
-        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok("hey so um yeah")])
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hey so um yeah"}"#)])
         let (p, store, rec) = try setup(rawMode: true)
         #expect(await p.process(rec.id) == .insert("hey so um yeah"))
         #expect(StubURLProtocol.requests.count == 1)
@@ -97,7 +97,7 @@ extension StubbedNetwork {
     }
 
     @Test func usesCustomPromptFromSettings() async throws {
-        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok("hi"), cleanupPath: chat("Hi")])
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hi"}"#), cleanupPath: chat("Hi")])
         let (p, _, rec) = try setup(prompt: "MY PROMPT")
         _ = await p.process(rec.id)
         let req = try #require(StubURLProtocol.requests.last)

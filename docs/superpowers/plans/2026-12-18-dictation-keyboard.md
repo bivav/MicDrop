@@ -32,8 +32,8 @@ The app and keyboard share data through an App Group and a Keychain access group
 - Timeouts: transcription 15 s, cleanup 8 s. If cleanup fails or times out, insert the raw transcript.
 - Max recording length 120 s by default. The setting is stored in the App Group, in `UserDefaults(suiteName:)`.
 - History is capped at 200 entries **or** 30 days, whichever drops more.
-- Cleanup requests send `store: false` and `temperature: 0.2`.
-- Default models (confirm on OpenAI's models/pricing page at implementation time, and swap the constant if a cheaper equivalent exists): transcription `gpt-4o-mini-transcribe`, cleanup `gpt-4o-mini`.
+- Cleanup requests send `reasoning_effort: "none"`, `verbosity: "low"`, `store: false`, `max_completion_tokens: 400` (no `temperature`/`top_p`/`stop`/`max_tokens`). (changed 2026-12-18: 4o transcribe models deprecated, shut down 2027-02-26)
+- Default models: transcription `gpt-transcribe` (`response_format=json`), cleanup `gpt-6-luna`. (changed 2026-12-18: 4o transcribe models deprecated, shut down 2027-02-26)
 - Keyboard memory budget: stay under about 40 MB while recording 2 minutes.
 - Onboarding privacy line, exact copy: "Your audio and text are sent to OpenAI to process."
 - `RequestsOpenAccess = true` in the keyboard's `NSExtensionAttributes`.

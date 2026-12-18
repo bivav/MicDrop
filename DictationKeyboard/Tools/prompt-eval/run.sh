@@ -7,16 +7,18 @@ set -o pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SWIFT="$DIR/../../Core/Sources/DictationCore/OpenAI/CleanupPrompt.swift"
 SAMPLES="$DIR/samples.json"
-MODEL="gpt-4o-mini"
+MODEL="gpt-6-luna"
+REASONING="none"
 PROMPT_FILE=""
 PRINT_PROMPT=0
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --prompt) PROMPT_FILE="${2:-}"; shift 2 ;;
+    --reasoning) REASONING="${2:-}"; shift 2 ;;
     --model) MODEL="${2:-}"; shift 2 ;;
     --print-prompt) PRINT_PROMPT=1; shift ;;
-    -h|--help) echo "usage: run.sh [--prompt FILE] [--model NAME] [--print-prompt]"; exit 0 ;;
+    -h|--help) echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--print-prompt]"; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
@@ -65,12 +67,19 @@ sample_field() { # idx field
   if [ "$HAVE_JQ" = 1 ]; then jq -r ".[$1].$2" "$SAMPLES"
   else python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))[int(sys.argv[2])][sys.argv[3]])' "$SAMPLES" "$1" "$2"; fi
 }
+# Reasoning models (gpt-6*/gpt-5*) get reasoning_effort/verbosity; others get temperature 0.2.
+case "$MODEL" in gpt-6*|gpt-5*) IS_REASONING=1 ;; *) IS_REASONING=0 ;; esac
 build_body() { # prompt user model
   if [ "$HAVE_JQ" = 1 ]; then
-    jq -n --arg p "$1" --arg u "$2" --arg m "$3" \
-      '{model:$m,temperature:0.2,store:false,messages:[{role:"system",content:$p},{role:"user",content:$u}]}'
+    jq -n --arg p "$1" --arg u "$2" --arg m "$3" --arg r "$REASONING" --argjson rs "$IS_REASONING" \
+      '{model:$m,messages:[{role:"system",content:$p},{role:"user",content:$u}],store:false}
+       + (if $rs == 1 then {reasoning_effort:$r,verbosity:"low",max_completion_tokens:400} else {temperature:0.2} end)'
   else
-    python3 -I -c 'import json,sys;print(json.dumps({"model":sys.argv[3],"temperature":0.2,"store":False,"messages":[{"role":"system","content":sys.argv[1]},{"role":"user","content":sys.argv[2]}]}))' "$1" "$2" "$3"
+    python3 -I -c 'import json,sys
+b={"model":sys.argv[3],"messages":[{"role":"system","content":sys.argv[1]},{"role":"user","content":sys.argv[2]}],"store":False}
+if sys.argv[5]=="1": b.update({"reasoning_effort":sys.argv[4],"verbosity":"low","max_completion_tokens":400})
+else: b["temperature"]=0.2
+print(json.dumps(b))' "$1" "$2" "$3" "$REASONING" "$IS_REASONING"
   fi
 }
 extract_content() { # json on stdin
@@ -90,7 +99,8 @@ OUT="$DIR/results-$TS.md"
 {
   echo "# Prompt eval $TS"
   echo
-  echo "Model: $MODEL | temperature 0.2 | prompt: ${PROMPT_FILE:-CleanupPrompt.swift}"
+  if [ "$IS_REASONING" = 1 ]; then echo "Model: $MODEL | reasoning_effort $REASONING | verbosity low | prompt: ${PROMPT_FILE:-CleanupPrompt.swift}"
+  else echo "Model: $MODEL | temperature 0.2 | prompt: ${PROMPT_FILE:-CleanupPrompt.swift}"; fi
   echo
 } > "$OUT"
 

@@ -23,7 +23,7 @@ public struct OpenAIClient: Sendable {
     private let baseURL: URL
 
     public init(secrets: SecretStore, session: URLSession = .shared,
-                transcriptionModel: String = "gpt-4o-mini-transcribe", cleanupModel: String = "gpt-4o-mini",
+                transcriptionModel: String = "gpt-transcribe", cleanupModel: String = "gpt-6-luna",
                 baseURL: URL = URL(string: "https://api.openai.com/v1")!) {
         self.secrets = secrets
         self.session = session
@@ -43,20 +43,21 @@ public struct OpenAIClient: Sendable {
             body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".utf8))
         }
         field("model", transcriptionModel)
-        field("response_format", "text")
+        field("response_format", "json")
         body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.\(ext)\"\r\nContent-Type: \(mimeType)\r\n\r\n".utf8))
         body.append(audio)
         body.append(Data("\r\n--\(boundary)--\r\n".utf8))
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         let data = try await send(request, body: body)
-        return (String(data: data, encoding: .utf8) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let decoded = try? JSONDecoder().decode(TranscriptionResponse.self, from: data) else { throw .emptyResponse }
+        return decoded.text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     public func cleanup(transcript: String, systemPrompt: String, timeout: TimeInterval = 8) async throws(DictationError) -> String {
         var request = try makeRequest(path: "chat/completions", method: "POST", timeout: timeout)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let payload = ChatRequest(
-            model: cleanupModel, temperature: 0.2, store: false,
+            model: cleanupModel,
             messages: [.init(role: "system", content: systemPrompt),
                        .init(role: "user", content: CleanupPrompt.userMessage(for: transcript))])
         let body: Data
@@ -108,8 +109,20 @@ public struct OpenAIClient: Sendable {
     }
 
     private struct Message: Codable { let role: String; let content: String }
+    private struct TranscriptionResponse: Decodable { let text: String }
     private struct ChatRequest: Encodable {
-        let model: String; let temperature: Double; let store: Bool; let messages: [Message]
+        let model: String
+        let messages: [Message]
+        let reasoningEffort = "none"
+        let verbosity = "low"
+        let store = false
+        let maxCompletionTokens = 400
+        enum CodingKeys: String, CodingKey {
+            case model, messages, verbosity, store
+            case reasoningEffort = "reasoning_effort"
+            case maxCompletionTokens = "max_completion_tokens"
+        }
+        init(model: String, messages: [Message]) { self.model = model; self.messages = messages }
     }
     private struct ChatResponse: Decodable {
         struct Choice: Decodable { struct Msg: Decodable { let content: String? }; let message: Msg }
