@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>recorder</title>
+</head>
+<body>
+<script>
+"use strict";
+(function () {
+  // Hidden recorder for the keyboard extension. Local file only, no network (see CSP above).
+  // Messages to Swift (handler "rec"): level, chunk, started, stopped, error.
+  const MIME_CANDIDATES = ["audio/mp4", "audio/webm;codecs=opus"];
+  const LEVEL_INTERVAL_MS = 100;
+  const TIMESLICE_MS = 1000;
+
+  let stream = null;
+  let recorder = null;
+  let audioCtx = null;
+  let levelTimer = null;
+  let chunkChain = Promise.resolve();
+  let startedAt = 0;
+
+  function post(msg) {
+    window.webkit.messageHandlers.rec.postMessage(msg);
+  }
+
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      const reader = new FileReader();
+      reader.onload = function () {
+        const s = String(reader.result);
+        resolve(s.slice(s.indexOf(",") + 1));
+      };
+      reader.onerror = function () { reject(reader.error); };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function pickMime() {
+    for (const m of MIME_CANDIDATES) {
+      if (MediaRecorder.isTypeSupported(m)) return m;
+    }
+    return null;
+  }
+
+  function startLevels(s) {
+    audioCtx = new AudioContext();
+    const source = audioCtx.createMediaStreamSource(s);
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    source.connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    audioCtx.resume().catch(function () {});
+    levelTimer = setInterval(function () {
+      analyser.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      const rms = Math.sqrt(sum / buf.length);
+      post({ type: "level", v: Math.min(1, rms) });
+    }, LEVEL_INTERVAL_MS);
+  }
+
+  function cleanup() {
+    if (levelTimer !== null) { clearInterval(levelTimer); levelTimer = null; }
+    if (audioCtx) { audioCtx.close().catch(function () {}); audioCtx = null; }
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    recorder = null;
+  }
+
+  // Resolves {ok:true, mime} or {ok:false, msg}; never rejects.
+  window.recStart = async function () {
+    if (recorder) return { ok: false, msg: "already recording" };
+    try {
+      const mime = pickMime();
+      if (!mime) throw new Error("no supported audio MIME type");
+      stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
+      });
+      chunkChain = Promise.resolve();
+      recorder = new MediaRecorder(stream, { mimeType: mime });
+      recorder.ondataavailable = function (e) {
+        if (!e.data || e.data.size === 0) return;
+        const blob = e.data;
+        chunkChain = chunkChain
+          .then(function () { return blobToBase64(blob); })
+          .then(function (b64) { post({ type: "chunk", b64: b64 }); })
+          .catch(function (err) { post({ type: "error", msg: "chunk: " + String(err) }); });
+      };
+      startLevels(stream);
+      recorder.start(TIMESLICE_MS);
+      startedAt = performance.now();
+      const base = mime.split(";")[0];
+      post({ type: "started", mime: base });
+      return { ok: true, mime: base };
+    } catch (err) {
+      cleanup();
+      const msg = (err && err.name ? err.name + ": " : "") + (err && err.message ? err.message : String(err));
+      post({ type: "error", msg: msg });
+      return { ok: false, msg: msg };
+    }
+  };
+
+  // Resolves {ok:true, ms} after the final chunk has been posted, or {ok:false, msg}.
+  window.recStop = async function () {
+    if (!recorder) return { ok: false, msg: "not recording" };
+    const r = recorder;
+    try {
+      if (r.state !== "inactive") {
+        await new Promise(function (resolve) {
+          r.onstop = function () { resolve(); };
+          r.stop();
+        });
+      }
+      await chunkChain;
+      const ms = Math.round(performance.now() - startedAt);
+      cleanup();
+      post({ type: "stopped", ms: ms });
+      return { ok: true, ms: ms };
+    } catch (err) {
+      cleanup();
+      const msg = String(err);
+      post({ type: "error", msg: msg });
+      return { ok: false, msg: msg };
+    }
+  };
+})();
+</script>
+</body>
+</html>

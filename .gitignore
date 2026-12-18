@@ -3,3 +3,4 @@
 DictationKeyboard/Local.xcconfig
 *.xcodeproj/xcuserdata/
 DerivedData/
+DictationKeyboard/*.xcodeproj/

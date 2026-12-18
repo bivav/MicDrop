@@ -1,0 +1,73 @@
+# XcodeGen spec — the source of truth for DictationApp.xcodeproj (which is not checked in).
+# Setup: cp Local.xcconfig.example Local.xcconfig, put your Team ID in it, then run `xcodegen generate`.
+name: DictationApp
+
+options:
+  bundleIdPrefix: com.bivav
+  deploymentTarget:
+    iOS: "26.0"
+
+configFiles:
+  Debug: Local.xcconfig
+  Release: Local.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+
+packages:
+  Core:
+    path: Core
+
+targets:
+  DictationApp:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bivav.dictation
+        PRODUCT_NAME: DictationApp
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/App.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+    dependencies:
+      - package: Core
+        product: DictationCore
+      - target: DictationKeyboard
+        embed: true
+
+  DictationKeyboard:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Keyboard
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.bivav.dictation.keyboard
+        PRODUCT_NAME: DictationKeyboard
+        INFOPLIST_FILE: Keyboard/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Keyboard/Keyboard.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+    dependencies:
+      - package: Core
+        product: DictationCore
+
+schemes:
+  DictationApp:
+    build:
+      targets:
+        DictationApp: all
+        DictationKeyboard: all
+    run:
+      config: Debug
+    archive:
+      config: Release
