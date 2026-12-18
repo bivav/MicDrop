@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Prompt-tuning harness: runs samples.json through the real cleanup prompt.
+# Key is read only from env OPENAI_API_KEY. Never echoed or written to disk.
+set -u
+set -o pipefail
+
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SWIFT="$DIR/../../Core/Sources/DictationCore/OpenAI/CleanupPrompt.swift"
+SAMPLES="$DIR/samples.json"
+MODEL="gpt-4o-mini"
+PROMPT_FILE=""
+PRINT_PROMPT=0
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --prompt) PROMPT_FILE="${2:-}"; shift 2 ;;
+    --model) MODEL="${2:-}"; shift 2 ;;
+    --print-prompt) PRINT_PROMPT=1; shift ;;
+    -h|--help) echo "usage: run.sh [--prompt FILE] [--model NAME] [--print-prompt]"; exit 0 ;;
+    *) echo "unknown arg: $1" >&2; exit 2 ;;
+  esac
+done
+
+# Extract the body of the first """ ... """ literal. Swift strips the closing
+# delimiter's indentation from every line; the newline before the closing """ is excluded.
+extract_prompt() {
+  python3 -I - "$SWIFT" <<'PY'
+import sys
+lines = open(sys.argv[1], encoding="utf-8").read().split("\n")
+start = next((i for i, l in enumerate(lines) if l.rstrip().endswith('"""') and l.count('"""') == 1), None)
+if start is None: sys.exit("no opening \"\"\" found")
+end = next((i for i in range(start + 1, len(lines)) if lines[i].strip() == '"""'), None)
+if end is None: sys.exit("no closing \"\"\" found")
+indent = lines[end][: len(lines[end]) - len(lines[end].lstrip())]
+body = []
+for l in lines[start + 1 : end]:
+    if l.startswith(indent): l = l[len(indent):]
+    elif l.strip(): sys.exit("line less indented than closing delimiter")
+    body.append(l)
+text = "\n".join(body)
+if "\\" in text: sys.exit("backslash escape in literal; extractor does not handle it")
+sys.stdout.write(text)
+PY
+}
+
+if [ -n "$PROMPT_FILE" ]; then
+  [ -f "$PROMPT_FILE" ] || { echo "prompt file not found: $PROMPT_FILE" >&2; exit 2; }
+  PROMPT="$(cat "$PROMPT_FILE")"
+else
+  PROMPT="$(extract_prompt)" || { echo "failed to extract prompt from $SWIFT" >&2; exit 2; }
+fi
+
+if [ "$PRINT_PROMPT" = 1 ]; then printf '%s' "$PROMPT"; exit 0; fi
+
+if [ -z "${OPENAI_API_KEY:-}" ]; then
+  echo "OPENAI_API_KEY is not set. In your own terminal run: export OPENAI_API_KEY=...  (do not paste the key into chat)" >&2
+  exit 1
+fi
+command -v curl >/dev/null || { echo "curl is required" >&2; exit 2; }
+HAVE_JQ=0; command -v jq >/dev/null && HAVE_JQ=1
+[ "$HAVE_JQ" = 1 ] || command -v python3 >/dev/null || { echo "need jq or python3" >&2; exit 2; }
+
+# JSON helpers
+sample_field() { # idx field
+  if [ "$HAVE_JQ" = 1 ]; then jq -r ".[$1].$2" "$SAMPLES"
+  else python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))[int(sys.argv[2])][sys.argv[3]])' "$SAMPLES" "$1" "$2"; fi
+}
+build_body() { # prompt user model
+  if [ "$HAVE_JQ" = 1 ]; then
+    jq -n --arg p "$1" --arg u "$2" --arg m "$3" \
+      '{model:$m,temperature:0.2,store:false,messages:[{role:"system",content:$p},{role:"user",content:$u}]}'
+  else
+    python3 -I -c 'import json,sys;print(json.dumps({"model":sys.argv[3],"temperature":0.2,"store":False,"messages":[{"role":"system","content":sys.argv[1]},{"role":"user","content":sys.argv[2]}]}))' "$1" "$2" "$3"
+  fi
+}
+extract_content() { # json on stdin
+  if [ "$HAVE_JQ" = 1 ]; then jq -r '.choices[0].message.content // empty'
+  else python3 -I -c 'import json,sys;print(json.load(sys.stdin)["choices"][0]["message"]["content"] or "")'; fi
+}
+extract_error() {
+  if [ "$HAVE_JQ" = 1 ]; then jq -r '.error.message // "unexpected response"' 2>/dev/null || echo "unparseable response"
+  else echo "API error"; fi
+}
+
+if [ "$HAVE_JQ" = 1 ]; then COUNT="$(jq length "$SAMPLES")"
+else COUNT="$(python3 -I -c 'import json,sys;print(len(json.load(open(sys.argv[1]))))' "$SAMPLES")"; fi
+
+TS="$(date +%Y%m%d-%H%M%S)"
+OUT="$DIR/results-$TS.md"
+{
+  echo "# Prompt eval $TS"
+  echo
+  echo "Model: $MODEL | temperature 0.2 | prompt: ${PROMPT_FILE:-CleanupPrompt.swift}"
+  echo
+} > "$OUT"
+
+emit() { # id category transcript output expect latency
+  printf '=== %s [%s] (%s)\n  transcript: %s\n  output    : %s\n  expect    : %s\n\n' "$1" "$2" "$6" "$3" "$4" "$5"
+  {
+    printf '## %s (%s) - %s\n\n' "$1" "$2" "$6"
+    printf -- '- **Transcript:** %s\n- **Expect:** %s\n- **Output:**\n\n```\n%s\n```\n\n' "$3" "$5" "$4"
+  } >> "$OUT"
+}
+
+i=0
+while [ "$i" -lt "$COUNT" ]; do
+  id="$(sample_field $i id)"; cat_="$(sample_field $i category)"
+  tr_="$(sample_field $i transcript)"; ex="$(sample_field $i expect)"
+  if [ -z "$(printf '%s' "$tr_" | tr -d '[:space:]')" ]; then
+    emit "$id" "$cat_" "$tr_" "(skipped: empty → expect nothing inserted)" "$ex" "0 ms"
+    i=$((i+1)); continue
+  fi
+  user="$(printf '<transcript>\n%s\n</transcript>' "$tr_")"
+  body="$(build_body "$PROMPT" "$user" "$MODEL")"
+  start=$(python3 -I -c 'import time;print(int(time.time()*1000))')
+  resp="$(printf '%s' "$body" | curl -sS --max-time 60 https://api.openai.com/v1/chat/completions \
+    -H "Content-Type: application/json" -K <(printf 'header = "Authorization: Bearer %s"\n' "$OPENAI_API_KEY") \
+    --data-binary @- 2>&1)"
+  end=$(python3 -I -c 'import time;print(int(time.time()*1000))')
+  lat="$((end-start)) ms"
+  if result="$(printf '%s' "$resp" | extract_content 2>/dev/null)" && [ -n "$result" ]; then :
+  else result="(error: $(printf '%s' "$resp" | extract_error))"; fi
+  emit "$id" "$cat_" "$tr_" "$result" "$ex" "$lat"
+  i=$((i+1))
+done
+echo "Wrote $OUT"

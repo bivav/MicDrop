@@ -4,3 +4,4 @@ DictationKeyboard/Local.xcconfig
 *.xcodeproj/xcuserdata/
 DerivedData/
 DictationKeyboard/*.xcodeproj/
+DictationKeyboard/Tools/prompt-eval/results-*.md
