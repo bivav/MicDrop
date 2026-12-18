@@ -28,6 +28,25 @@
     window.webkit.messageHandlers.rec.postMessage(msg);
   }
 
+  // Spike diagnostics: what does WebKit inside the keyboard actually see?
+  window.recDiag = async function () {
+    const out = { build: "diag-2", protocol: location.protocol, secure: window.isSecureContext,
+                  hasMediaDevices: !!navigator.mediaDevices, hasMediaRecorder: typeof MediaRecorder };
+    try {
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      out.devices = devs.map(function (d) { return d.kind + (d.label ? ":" + d.label : ""); });
+    } catch (e) { out.enumerateError = e.name + ": " + e.message; }
+    try { out.supported = Object.keys(navigator.mediaDevices.getSupportedConstraints()).length; } catch (e) {}
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
+      out.gum = "OK tracks=" + s.getAudioTracks().length;
+      s.getTracks().forEach(function (t) { t.stop(); });
+    } catch (e) {
+      out.gum = e.name + ": " + e.message + (e.constraint !== undefined ? " [constraint=" + e.constraint + "]" : "");
+    }
+    return JSON.stringify(out);
+  };
+
   function blobToBase64(blob) {
     return new Promise(function (resolve, reject) {
       const reader = new FileReader();
@@ -77,9 +96,17 @@
     try {
       const mime = pickMime();
       if (!mime) throw new Error("no supported audio MIME type");
-      stream = await navigator.mediaDevices.getUserMedia({
-        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
-      });
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
+        });
+      } catch (e) {
+        // WebKit in a keyboard extension can reject individual constraints
+        // (OverconstrainedError); fall back to the plain default microphone.
+        if (!e || e.name !== "OverconstrainedError") throw e;
+        post({ type: "error", msg: "constraint rejected: " + (e.constraint || "?") + "; using defaults" });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
       chunkChain = Promise.resolve();
       recorder = new MediaRecorder(stream, { mimeType: mime });
       recorder.ondataavailable = function (e) {

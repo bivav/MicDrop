@@ -84,6 +84,18 @@ final class WebAudioRecorder: NSObject {
         return ms / 1000
     }
 
+    /// Spike diagnostics: what WebKit inside the keyboard can see (devices, origin, getUserMedia result).
+    func diagnose() async -> String {
+        await prepare()
+        guard isLoaded else { return "page not loaded" }
+        do {
+            let value = try await webView.callAsyncJavaScript("return await window.recDiag();", arguments: [:], in: nil, contentWorld: .page)
+            return value as? String ?? "no result"
+        } catch {
+            return "diag failed: \(error)"
+        }
+    }
+
     private func callRecorder(_ body: String) async throws -> [String: Any] {
         let value = try await webView.callAsyncJavaScript(body, arguments: [:], in: nil, contentWorld: .page)
         return value as? [String: Any] ?? [:]

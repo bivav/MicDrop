@@ -1,27 +1,22 @@
-# Spike results: hidden web view recorder (Task 1)
+# Spike results — in-keyboard recording
 
-Status: **pending — needs Xcode + device.** Steps 1–4 are written; Steps 5–7 (build, device spike, workaround) wait until full Xcode is installed and an iPhone on iOS 26.x is connected.
+Device: iPhone 17 Pro (iPhone18,1), iOS 27.2.1, free personal team signing. Date: 2026-12-18.
 
-## Setup to run the spike
-
-1. `cd DictationKeyboard && cp Local.xcconfig.example Local.xcconfig`, then set `DEVELOPMENT_TEAM` to your Team ID.
-2. `xcodegen generate`
-3. `xcodebuild -scheme DictationApp -destination 'platform=iOS,name=<iPhone>' -allowProvisioningUpdates build`, or Run from Xcode.
-4. On the phone: open the app and tap Allow microphone. Then go to Settings → Keyboards, add the keyboard, and turn on Allow Full Access. In Notes, switch to the keyboard and tap Record 5s three times.
-
-## Pass bar
-
-| Item | Check | Result |
+| Item | Result | Evidence |
 |---|---|---|
-| (a) | It records from the native button tap | pending — needs Xcode + device |
-| (b) | No prompt after the first one | pending — needs Xcode + device |
-| (c) | 120 s recording: the keyboard isn't killed, and memory stays under 40 MB (Debug Navigator, attached to the keyboard process) | pending — needs Xcode + device |
-| (d) | Chunks written to a temp file, then `curl` to `/v1/audio/transcriptions` (run by the user with their key) returns text | pending — needs Xcode + device |
+| (a) Records from the native button, no tap in the web view | **PASS** | 5 s → 99,756 bytes, 6 chunks, `audio/mp4`, 5.20 s |
+| (b) No permission prompt in the keyboard after the app granted mic once | **PASS** | User saw no popups across all runs once Full Access was on |
+| (c) 2-minute recording, keyboard not killed, memory < ~40 MB | **PASS** | 125.53 s, 2,881,015 bytes, 126 chunks, peak footprint 13.7 MB |
+| (d) Audio is valid and usable for OpenAI | **PASS (format)** | `afinfo`: MPEG-4 (mp4f), 1 ch, 48 kHz AAC, 5.18 s. OpenAI acceptance is checked end to end in Tasks 6–8 with the real key |
 
-## Observations
+Mime type: `audio/mp4` (fragmented MP4, AAC). Chunks concatenate into a valid file.
 
-- MIME type reported: pending
-- Memory peak during 120 s: pending
-- Chunk count / bytes for 5 s: pending
-- Step 7 workaround needed (web view as tap target)? pending
-- Notes:
+## Root cause of the first failure
+
+`OverconstrainedError: Invalid constraint` appeared on every attempt at first. The Diagnose button showed `fullAccess=false` and `devices: []`: without Full Access, WebKit in the keyboard sees no capture devices and reports it as an invalid constraint. After turning on Full Access, recording worked on the first try. **The real keyboard must check `hasFullAccess` and show "Turn on Full Access in Settings" rather than a mic error.**
+
+## Notes for later tasks
+
+- Bit rate is about 182 kbps (2 min ≈ 2.9 MB). Setting `audioBitsPerSecond` around 64 kbps on MediaRecorder would cut upload time with no transcription loss. That's Task 7's call.
+- The device copy tool can only read the App Group's `Library/` folder, so debug files go under `Library/Caches`.
+- No workaround (Step 7) was needed.
