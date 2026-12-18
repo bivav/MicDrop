@@ -15,6 +15,8 @@
   const MIME_CANDIDATES = ["audio/mp4", "audio/webm;codecs=opus"];
   const LEVEL_INTERVAL_MS = 100;
   const TIMESLICE_MS = 1000;
+  // Plenty for speech; the default (~182 kbps measured on device) only slows uploads.
+  const AUDIO_BITS_PER_SECOND = 64000;
 
   let stream = null;
   let recorder = null;
@@ -27,25 +29,6 @@
   function post(msg) {
     window.webkit.messageHandlers.rec.postMessage(msg);
   }
-
-  // Spike diagnostics: what does WebKit inside the keyboard actually see?
-  window.recDiag = async function () {
-    const out = { build: "diag-2", protocol: location.protocol, secure: window.isSecureContext,
-                  hasMediaDevices: !!navigator.mediaDevices, hasMediaRecorder: typeof MediaRecorder };
-    try {
-      const devs = await navigator.mediaDevices.enumerateDevices();
-      out.devices = devs.map(function (d) { return d.kind + (d.label ? ":" + d.label : ""); });
-    } catch (e) { out.enumerateError = e.name + ": " + e.message; }
-    try { out.supported = Object.keys(navigator.mediaDevices.getSupportedConstraints()).length; } catch (e) {}
-    try {
-      const s = await navigator.mediaDevices.getUserMedia({ audio: true });
-      out.gum = "OK tracks=" + s.getAudioTracks().length;
-      s.getTracks().forEach(function (t) { t.stop(); });
-    } catch (e) {
-      out.gum = e.name + ": " + e.message + (e.constraint !== undefined ? " [constraint=" + e.constraint + "]" : "");
-    }
-    return JSON.stringify(out);
-  };
 
   function blobToBase64(blob) {
     return new Promise(function (resolve, reject) {
@@ -108,7 +91,7 @@
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       }
       chunkChain = Promise.resolve();
-      recorder = new MediaRecorder(stream, { mimeType: mime });
+      recorder = new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: AUDIO_BITS_PER_SECOND });
       recorder.ondataavailable = function (e) {
         if (!e.data || e.data.size === 0) return;
         const blob = e.data;
