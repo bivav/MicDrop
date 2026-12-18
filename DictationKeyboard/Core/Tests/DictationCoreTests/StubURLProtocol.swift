@@ -1,4 +1,9 @@
 import Foundation
+import Testing
+
+/// Parent for every suite that uses `StubURLProtocol`'s shared static state; `.serialized` applies to nested suites,
+/// so those suites never run concurrently with each other.
+@Suite(.serialized) enum StubbedNetwork {}
 
 final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     enum Result: Sendable {
@@ -9,11 +14,13 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var handler: Result = .response(status: 200, body: Data())
+    nonisolated(unsafe) private static var routes: [String: Result] = [:]
     nonisolated(unsafe) private static var captured: [Captured] = []
 
-    static func reset(_ result: Result) {
+    /// `routes` maps a request URL path (e.g. "/v1/chat/completions") to its own result; other paths get `result`.
+    static func reset(_ result: Result, routes: [String: Result] = [:]) {
         lock.lock(); defer { lock.unlock() }
-        handler = result; captured = []
+        handler = result; self.routes = routes; captured = []
     }
     static var requests: [Captured] {
         lock.lock(); defer { lock.unlock() }
@@ -42,7 +49,7 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         }
         Self.lock.lock()
         Self.captured.append(Captured(request: request, body: body))
-        let result = Self.handler
+        let result = Self.routes[request.url?.path ?? ""] ?? Self.handler
         Self.lock.unlock()
         switch result {
         case .failure(let code):

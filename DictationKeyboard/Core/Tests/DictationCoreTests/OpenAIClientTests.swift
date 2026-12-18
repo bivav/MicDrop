@@ -11,8 +11,8 @@ private final class FakeSecretStore: SecretStore, @unchecked Sendable {
     func delete() throws { lock.lock(); defer { lock.unlock() }; value = nil }
 }
 
-@Suite(.serialized)
-struct OpenAIClientTests {
+extension StubbedNetwork {
+@Suite struct OpenAIClientTests {
     private func client(key: String? = "sk-test") -> OpenAIClient {
         OpenAIClient(secrets: FakeSecretStore(key), session: StubURLProtocol.makeSession())
     }
@@ -130,4 +130,5 @@ struct OpenAIClientTests {
     @Test func chipTextForInvalidKey() {
         #expect(DictationError.invalidAPIKey.chipText == "OpenAI key rejected — update it in the app")
     }
+}
 }
