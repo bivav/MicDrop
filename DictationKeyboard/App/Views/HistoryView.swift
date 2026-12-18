@@ -49,6 +49,7 @@ struct HistoryView: View {
 }
 
 struct HistoryDetailView: View {
+    @Environment(AppModel.self) private var model
     let id: UUID
     let onChange: () -> Void
     @State private var record: DictationRecord?
@@ -61,13 +62,15 @@ struct HistoryDetailView: View {
                 if let raw = record.raw { textSection("Raw", raw) }
                 if let err = record.lastError { Section("Error") { Text(err) } }
                 if [.transcribeFailed, .pending, .rawOnly].contains(record.status) {
-                    Button(retrying ? "Retrying…" : "Retry", action: retry).disabled(retrying)
+                    Button(retrying ? "Retrying…" : "Retry", action: retry)
+                        .disabled(retrying || model.inFlight.contains(id))
                 }
             }
         }
         .navigationTitle("Dictation")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: load)
+        .onChange(of: model.historyRevision) { load() }
     }
 
     private func textSection(_ title: String, _ text: String) -> some View {
@@ -80,13 +83,14 @@ struct HistoryDetailView: View {
     private func load() { record = HistoryStore.shared()?.all().first { $0.id == id } }
 
     private func retry() {
-        guard let history = HistoryStore.shared() else { return }
+        guard let history = HistoryStore.shared(), model.claim(id) else { return }
         let settings = UserDefaults.appGroup.map(AppSettings.load(from:)) ?? AppSettings()
         let pipeline = DictationPipeline(client: OpenAIClient(secrets: KeychainStore.shared()),
                                          history: history, settings: settings)
         retrying = true
         Task {
             _ = await pipeline.process(id)   // result goes to History only
+            model.release(id)
             retrying = false
             load()
             onChange()

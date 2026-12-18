@@ -14,8 +14,10 @@ struct OnboardingView: View {
                     item("Allow Full Access", hint: "Needed for the keyboard to hear you", done: model.fullAccess) {
                         openSettings()
                     }
-                    item("Allow microphone", hint: nil, done: model.micGranted) {
-                        Task { await model.requestMic() }
+                    item("Allow microphone",
+                         hint: model.micDenied ? "Microphone is off — tap to open Settings" : nil,
+                         done: model.micGranted) {
+                        if model.micDenied { openSettings() } else { Task { await model.requestMic() } }
                     }
                     item("Add OpenAI key", hint: model.maskedKey, done: model.keyIsSaved) {
                         showKeySheet = true
@@ -30,6 +32,8 @@ struct OnboardingView: View {
             .navigationTitle("Setup")
             .sheet(isPresented: $showKeySheet, onDismiss: { model.refreshKey() }) {
                 NavigationStack { APIKeyView().navigationTitle("OpenAI key").navigationBarTitleDisplayMode(.inline) }
+                    .environment(model)
+                    .privacyBlur()
             }
         }
     }

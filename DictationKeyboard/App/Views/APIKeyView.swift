@@ -50,7 +50,11 @@ struct APIKeyView: View {
                 try await OpenAIClient(secrets: store).validateKey()
                 show("✓ Key works", error: false)
             } catch {
-                show(error.chipText, error: true)
+                if case .invalidAPIKey = error {
+                    show("Saved, but OpenAI rejected it — check the key", error: true)
+                } else {
+                    show("Saved. Couldn't verify right now: \(error.chipText)", error: true)
+                }
             }
         }
     }

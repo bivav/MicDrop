@@ -19,12 +19,24 @@ struct DictationApp: App {
             }
             .environment(model)
             // Privacy: hide content in the app switcher and whenever the app is not active.
-            .blur(radius: scenePhase == .active ? 0 : 24)
+            .privacyBlur()
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active { model.didBecomeActive() }
             }
         }
     }
+}
+
+/// Blurs content whenever the scene is not active (app switcher, backgrounding). Apply inside sheets too.
+private struct PrivacyBlur: ViewModifier {
+    @Environment(\.scenePhase) private var scenePhase
+    func body(content: Content) -> some View {
+        content.blur(radius: scenePhase == .active ? 0 : 24)
+    }
+}
+
+extension View {
+    func privacyBlur() -> some View { modifier(PrivacyBlur()) }
 }
 
 /// Shared app state: setup checklist, status.json sync, and History recovery.
@@ -35,10 +47,17 @@ final class AppModel {
     var keyboardEnabled = false
     var fullAccess = false
     var micGranted = false
+    var micDenied = false
     var maskedKey: String?
     /// Bumped whenever History may have changed, so views reload.
     var historyRevision = 0
     private var recovering = false
+    /// Record ids currently being processed (recovery or manual Retry); each id runs at most once at a time.
+    private(set) var inFlight: Set<UUID> = []
+
+    /// Returns false if the id is already being processed.
+    func claim(_ id: UUID) -> Bool { inFlight.insert(id).inserted }
+    func release(_ id: UUID) { inFlight.remove(id) }
 
     var keyIsSaved: Bool { maskedKey != nil }
 
@@ -49,7 +68,9 @@ final class AppModel {
     }
 
     func refresh() {
-        micGranted = AVAudioApplication.shared.recordPermission == .granted
+        let perm = AVAudioApplication.shared.recordPermission
+        micGranted = perm == .granted
+        micDenied = perm == .denied
         keyboardEnabled = Self.isKeyboardEnabled()
         let status = Self.groupDirectory().map { SetupStatus.read(from: $0) }
         fullAccess = status?.fullAccess == true
@@ -82,7 +103,11 @@ final class AppModel {
         let pipeline = DictationPipeline(client: OpenAIClient(secrets: KeychainStore.shared()),
                                          history: history, settings: settings)
         Task {
-            for record in pending { _ = await pipeline.process(record.id) }
+            for record in pending {
+                guard claim(record.id) else { continue }
+                _ = await pipeline.process(record.id)
+                release(record.id)
+            }
             recovering = false
             historyRevision += 1
         }
@@ -96,6 +121,11 @@ final class AppModel {
     static func isKeyboardEnabled() -> Bool {
         if let list = UserDefaults.standard.object(forKey: "AppleKeyboards") as? [String],
            list.contains(where: { $0.hasPrefix(keyboardBundleID) }) { return true }
-        return UITextInputMode.activeInputModes.contains { ($0.value(forKey: "identifier") as? String)?.hasPrefix(keyboardBundleID) == true }
+        // KVC on an undocumented key raises an uncatchable NSException if absent, so guard it.
+        let sel = NSSelectorFromString("identifier")
+        return UITextInputMode.activeInputModes.contains { mode in
+            guard mode.responds(to: sel) else { return false }
+            return (mode.value(forKey: "identifier") as? String)?.hasPrefix(keyboardBundleID) == true
+        }
     }
 }
