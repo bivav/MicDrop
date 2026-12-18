@@ -2,7 +2,9 @@ import Foundation
 
 /// Persists dictation records (`records.json`, written atomically) and their audio (`audio/<uuid>.bin`).
 /// State is re-read from disk on every call so the app and keyboard extension see each other's writes;
-/// a lock serializes access within a process.
+/// a single process-wide lock (shared by every instance, whatever its directory) serializes the read-modify-write
+/// cycles of all instances within one process. There is NO cross-process lock: if the app and the keyboard extension
+/// update `records.json` at the same instant, the later atomic write wins and may drop the other's change.
 public final class HistoryStore: @unchecked Sendable {
     public static let maxEntries = 200
     public static let maxAge: TimeInterval = 30 * 86_400
@@ -11,7 +13,7 @@ public final class HistoryStore: @unchecked Sendable {
     private let directory: URL
     private let audioDirectory: URL
     private let recordsURL: URL
-    private let lock = NSLock()
+    private static let lock = NSLock()
 
     public init(directory: URL) {
         self.directory = directory
@@ -104,7 +106,7 @@ public final class HistoryStore: @unchecked Sendable {
     // MARK: - Private
 
     private func locked<T>(_ body: () throws -> T) rethrows -> T {
-        lock.lock(); defer { lock.unlock() }
+        Self.lock.lock(); defer { Self.lock.unlock() }
         return try body()
     }
 

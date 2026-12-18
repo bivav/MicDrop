@@ -86,6 +86,26 @@ struct HistoryStoreTests {
         #expect(again.all() == [r])
     }
 
+    @Test func concurrentUpdatesFromTwoInstancesLoseNothing() async throws {
+        let dir = tempDir()
+        let a = store(dir), b = store(dir)
+        let ids = try (0..<40).map { _ in try a.begin(mimeType: "audio/mp4", rawMode: false).id }
+        await withTaskGroup(of: Void.self) { group in
+            for (i, id) in ids.enumerated() {
+                let s = i % 2 == 0 ? a : b
+                group.addTask {
+                    var r = try! #require(s.all().first { $0.id == id })
+                    r.status = .done
+                    r.cleaned = "c\(i)"
+                    try! s.update(r)
+                }
+            }
+        }
+        let result = store(dir).all()
+        #expect(result.count == 40)
+        #expect(result.allSatisfy { $0.status == .done && $0.cleaned != nil })
+    }
+
     @Test func deleteAudioRemovesFile() throws {
         let s = store()
         let r = try s.begin(mimeType: "audio/mp4", rawMode: false)
