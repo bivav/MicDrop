@@ -1,0 +1,95 @@
+import DictationCore
+import SwiftUI
+
+struct HistoryView: View {
+    @Environment(AppModel.self) private var model
+    @State private var records: [DictationRecord] = []
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if records.isEmpty {
+                    ContentUnavailableView("No dictations yet", systemImage: "clock")
+                } else {
+                    List(records) { record in
+                        NavigationLink(value: record.id) { row(record) }
+                    }
+                }
+            }
+            .navigationTitle("History")
+            .navigationDestination(for: UUID.self) { id in
+                HistoryDetailView(id: id, onChange: reload)
+            }
+        }
+        .onAppear(perform: reload)
+        .onChange(of: model.historyRevision) { reload() }
+    }
+
+    private func reload() { records = HistoryStore.shared()?.all() ?? [] }
+
+    private func row(_ r: DictationRecord) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(summary(r)).lineLimit(2)
+            Text("\(r.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(Int(r.duration.rounded())) s")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+    }
+
+    private func summary(_ r: DictationRecord) -> String {
+        if let t = r.cleaned, !t.isEmpty { return t }
+        if let t = r.raw, !t.isEmpty { return t }
+        switch r.status {
+        case .recording: return "Recording…"
+        case .pending: return "Pending"
+        case .transcribeFailed: return "Transcription failed" + (r.lastError.map { " — \($0)" } ?? "")
+        case .rawOnly, .done: return "(no text)"
+        case .empty: return "Nothing heard"
+        }
+    }
+}
+
+struct HistoryDetailView: View {
+    let id: UUID
+    let onChange: () -> Void
+    @State private var record: DictationRecord?
+    @State private var retrying = false
+
+    var body: some View {
+        List {
+            if let record {
+                if let cleaned = record.cleaned { textSection("Cleaned", cleaned) }
+                if let raw = record.raw { textSection("Raw", raw) }
+                if let err = record.lastError { Section("Error") { Text(err) } }
+                if [.transcribeFailed, .pending, .rawOnly].contains(record.status) {
+                    Button(retrying ? "Retrying…" : "Retry", action: retry).disabled(retrying)
+                }
+            }
+        }
+        .navigationTitle("Dictation")
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear(perform: load)
+    }
+
+    private func textSection(_ title: String, _ text: String) -> some View {
+        Section(title) {
+            Text(text).textSelection(.enabled)
+            Button("Copy") { UIPasteboard.general.string = text }
+        }
+    }
+
+    private func load() { record = HistoryStore.shared()?.all().first { $0.id == id } }
+
+    private func retry() {
+        guard let history = HistoryStore.shared() else { return }
+        let settings = UserDefaults.appGroup.map(AppSettings.load(from:)) ?? AppSettings()
+        let pipeline = DictationPipeline(client: OpenAIClient(secrets: KeychainStore.shared()),
+                                         history: history, settings: settings)
+        retrying = true
+        Task {
+            _ = await pipeline.process(id)   // result goes to History only
+            retrying = false
+            load()
+            onChange()
+        }
+    }
+}
