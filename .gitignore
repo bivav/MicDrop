@@ -1,0 +1,5 @@
+.DS_Store
+.build/
+DictationKeyboard/Local.xcconfig
+*.xcodeproj/xcuserdata/
+DerivedData/
