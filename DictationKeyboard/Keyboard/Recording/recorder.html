@@ -22,6 +22,7 @@
   let levelTimer = null;
   let chunkChain = Promise.resolve();
   let startedAt = 0;
+  let pendingStopResolve = null;
 
   function post(msg) {
     window.webkit.messageHandlers.rec.postMessage(msg);
@@ -89,6 +90,12 @@
           .then(function (b64) { post({ type: "chunk", b64: b64 }); })
           .catch(function (err) { post({ type: "error", msg: "chunk: " + String(err) }); });
       };
+      recorder.onerror = function (e) {
+        const err = e && e.error;
+        post({ type: "error", msg: "recorder: " + (err && err.name ? err.name + ": " : "") + (err && err.message ? err.message : String(err)) });
+        // Unblock recStop if it is waiting for an onstop that may never come.
+        if (pendingStopResolve) { const done = pendingStopResolve; pendingStopResolve = null; done(); }
+      };
       startLevels(stream);
       recorder.start(TIMESLICE_MS);
       startedAt = performance.now();
@@ -110,7 +117,8 @@
     try {
       if (r.state !== "inactive") {
         await new Promise(function (resolve) {
-          r.onstop = function () { resolve(); };
+          pendingStopResolve = resolve;
+          r.onstop = function () { pendingStopResolve = null; resolve(); };
           r.stop();
         });
       }

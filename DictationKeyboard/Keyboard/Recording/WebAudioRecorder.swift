@@ -19,7 +19,9 @@ final class WebAudioRecorder: NSObject {
 
     private let webView: WKWebView
     private var isLoaded = false
-    private var loadContinuation: CheckedContinuation<Void, Never>?
+    private var isLoading = false
+    /// Every prepare() caller waiting on the in-flight load; all are resumed when it ends.
+    private var loadWaiters: [CheckedContinuation<Void, Never>] = []
 
     init(hostView: UIView) {
         let contentController = WKUserContentController()
@@ -46,14 +48,18 @@ final class WebAudioRecorder: NSObject {
 
     /// Loads recorder.html. Call when the keyboard appears; safe to call repeatedly.
     func prepare() async {
-        guard !isLoaded, loadContinuation == nil else { return }
+        guard !isLoaded else { return }
         guard let url = Bundle(for: WebAudioRecorder.self).url(forResource: "recorder", withExtension: "html") else {
             assertionFailure("recorder.html missing from the keyboard bundle")
             return
         }
+        // Concurrent callers all wait for the same load instead of returning early.
         await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-            loadContinuation = continuation
-            webView.loadFileURL(url, allowingReadAccessTo: url)
+            loadWaiters.append(continuation)
+            if !isLoading {
+                isLoading = true
+                webView.loadFileURL(url, allowingReadAccessTo: url)
+            }
         }
     }
 
@@ -85,8 +91,10 @@ final class WebAudioRecorder: NSObject {
 
     private func finishLoading(success: Bool) {
         isLoaded = success
-        loadContinuation?.resume()
-        loadContinuation = nil
+        isLoading = false
+        let waiters = loadWaiters
+        loadWaiters = []
+        for waiter in waiters { waiter.resume() }
     }
 
     fileprivate func handle(_ message: WKScriptMessage) {
@@ -121,8 +129,9 @@ extension WebAudioRecorder: WKNavigationDelegate {
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        // The page (and its JS state) is gone; the next prepare() reloads it.
-        isLoaded = false
+        // The page (and its JS state) is gone. WebKit may not send didFail* after a crash,
+        // so end any in-flight load here; the next prepare() reloads the page.
+        finishLoading(success: false)
     }
 
     /// Only the bundled file may load; block any other navigation.
