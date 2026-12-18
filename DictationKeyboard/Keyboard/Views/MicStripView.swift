@@ -4,6 +4,8 @@ import SwiftUI
 struct MicStripView: View {
     let model: KeyboardModel
     @Environment(\.colorScheme) private var scheme
+    /// Resets on its own when the touch ends or is cancelled, so a cancelled hold can't fire later.
+    @GestureState private var isPressing = false
     @State private var pressTask: Task<Void, Never>?
     @State private var longPressFired = false
 
@@ -85,6 +87,10 @@ struct MicStripView: View {
         .opacity(isEnabled ? 1 : 0.4)
         .contentShape(Circle().inset(by: -6))
         .gesture(pressGesture)
+        .onChange(of: isPressing) { _, pressing in
+            if pressing { pressBegan() } else { cancelLongPress() }
+        }
+        .onDisappear { cancelLongPress() }
         .allowsHitTesting(isEnabled)
         .accessibilityElement()
         .accessibilityLabel(isRecording ? "Stop dictation" : "Dictate")
@@ -94,26 +100,33 @@ struct MicStripView: View {
     }
 
     /// Tap → `tapMic`; held 0.5 s → `longPressMic` (fires while still held; the release then does nothing).
+    /// A cancelled touch fires neither: `onEnded` isn't called and `isPressing` resets, cancelling the timer.
     private var pressGesture: some Gesture {
         DragGesture(minimumDistance: 0)
-            .onChanged { _ in
-                guard pressTask == nil else { return }
-                longPressFired = false
-                model.keyFeedback()
-                pressTask = Task {
-                    try? await Task.sleep(for: .seconds(0.5))
-                    guard !Task.isCancelled else { return }
-                    longPressFired = true
-                    model.keyFeedback()
-                    model.longPressMic()
-                }
-            }
+            .updating($isPressing) { _, pressing, _ in pressing = true }
             .onEnded { _ in
-                pressTask?.cancel()
-                pressTask = nil
+                cancelLongPress()
                 if !longPressFired { model.tapMic() }
                 longPressFired = false
             }
+    }
+
+    private func pressBegan() {
+        cancelLongPress()
+        longPressFired = false
+        model.keyFeedback()
+        pressTask = Task {
+            try? await Task.sleep(for: .seconds(0.5))
+            guard !Task.isCancelled else { return }
+            longPressFired = true
+            model.keyFeedback()
+            model.longPressMic()
+        }
+    }
+
+    private func cancelLongPress() {
+        pressTask?.cancel()
+        pressTask = nil
     }
 }
 

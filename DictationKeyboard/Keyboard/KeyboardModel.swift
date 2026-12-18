@@ -171,7 +171,8 @@ final class KeyboardModel {
             do {
                 try await Task.sleep(for: .seconds(0.4))
                 while !Task.isCancelled {
-                    guard let self else { return }
+                    // Nothing left before the cursor: stop rather than keep firing deletes.
+                    guard let self, self.proxy?.documentContextBeforeInput != "" else { return }
                     if ContinuousClock.now - start >= .seconds(1.5) { self.deleteWord() } else { self.backspace() }
                     try await Task.sleep(for: .seconds(0.08))
                 }

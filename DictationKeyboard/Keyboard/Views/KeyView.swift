@@ -21,7 +21,8 @@ struct KeyView: View {
     let key: Key
     let model: KeyboardModel
     @Environment(\.colorScheme) private var scheme
-    @State private var isPressed = false
+    /// Resets on its own when the touch ends *or is cancelled* (system gesture, alert, view torn down).
+    @GestureState private var isPressed = false
 
     var body: some View {
         if key == .globe {
@@ -42,16 +43,14 @@ struct KeyView: View {
             .zIndex(isPressed ? 1 : 0)
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
-                        guard !isPressed else { return }
-                        isPressed = true
-                        pressBegan()
-                    }
-                    .onEnded { _ in
-                        isPressed = false
-                        pressEnded()
-                    }
+                    .updating($isPressed) { _, pressed, _ in pressed = true }
+                    // Only a completed touch commits the key; a cancelled one just ends the press below.
+                    .onEnded { _ in pressEnded() }
             )
+            .onChange(of: isPressed) { _, pressed in
+                if pressed { pressBegan() } else { pressReleased() }
+            }
+            .onDisappear { pressReleased() }
             .accessibilityElement()
             .accessibilityLabel(accessibilityName)
             .accessibilityAddTraits(.isKeyboardKey)
@@ -142,6 +141,12 @@ struct KeyView: View {
         }
     }
 
+    /// The press is over, whether completed or cancelled: stop anything that runs while held.
+    private func pressReleased() {
+        if key == .backspace { model.backspacePressEnded() }
+    }
+
+    /// A completed tap (not called for a cancelled touch).
     private func pressEnded() {
         switch key {
         case .character(let c): model.type(c)
