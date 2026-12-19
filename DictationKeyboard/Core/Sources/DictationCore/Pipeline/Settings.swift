@@ -31,6 +31,12 @@ public struct AppSettings: Sendable, Equatable {
         hasCustomPrompt ? customCleanupPrompt : CleanupPrompt.prompt(for: cleanupLevel)
     }
 
+    /// The system prompt for a dictation that ended with a language command (`script`), or none (nil).
+    public func effectivePrompt(script: OutputScript?) -> String {
+        hasCustomPrompt ? CleanupPrompt.custom(customCleanupPrompt, script: script)
+                        : CleanupPrompt.prompt(for: cleanupLevel, script: script ?? .romanized)
+    }
+
     public static func load(from defaults: UserDefaults) -> AppSettings {
         let level = defaults.string(forKey: levelKey).flatMap(CleanupLevel.init(rawValue:)) ?? .default
         let seconds = defaults.integer(forKey: maxSecondsKey)

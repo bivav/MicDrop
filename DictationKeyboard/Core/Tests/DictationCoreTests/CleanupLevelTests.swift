@@ -74,8 +74,11 @@ struct CleanupLevelTests {
         guard let dir = ProcessInfo.processInfo.environment["DUMP_PROMPTS_DIR"] else { return }
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         for level in CleanupLevel.allCases {
-            try Data(CleanupPrompt.prompt(for: level).utf8)
-                .write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(level.rawValue).txt"))
+            for script in OutputScript.allCases {
+                try Data(CleanupPrompt.prompt(for: level, script: script).utf8)
+                    .write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(level.rawValue)-\(script.rawValue).txt"))
+            }
         }
+        try Data(ProofreadPrompt.system.utf8).write(to: URL(fileURLWithPath: dir).appendingPathComponent("proofread.txt"))
     }
 }

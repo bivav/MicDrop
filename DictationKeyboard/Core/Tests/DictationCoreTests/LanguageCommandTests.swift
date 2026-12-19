@@ -1,0 +1,105 @@
+import Foundation
+import Testing
+@testable import DictationCore
+
+@Suite struct LanguageCommandTests {
+    @Test(arguments: [
+        ("aaja mero meeting cha. In Nepali.", "aaja mero meeting cha.", OutputScript.nepali),
+        ("aaja mero meeting cha in nepali", "aaja mero meeting cha", .nepali),
+        ("aaja mero meeting cha, Nepali ma", "aaja mero meeting cha", .nepali),
+        ("I'll call you later, write it in Nepali please.", "I'll call you later", .nepali),
+        ("kya kar raha hai yaar. In Hindi.", "kya kar raha hai yaar.", .hindi),
+        ("kya kar raha hai yaar hindi mein", "kya kar raha hai yaar", .hindi),
+        ("k cha bro, in English.", "k cha bro", .romanized),
+        ("आज मेरो meeting छ। नेपालीमा", "आज मेरो meeting छ।", .nepali),
+        ("aaj meri meeting hai हिंदी में", "aaj meri meeting hai", .hindi),
+    ])
+    func trailingCommandIsRemovedAndPicksScript(input: String, text: String, script: OutputScript) {
+        let parsed = LanguageCommand.parse(input)
+        #expect(parsed.text == text)
+        #expect(parsed.script == script)
+    }
+
+    @Test(arguments: [
+        "see you in the evening",
+        "my mom only speaks Nepali",
+        "in nepali we say k cha",
+        "in Nepali",          // only the command: nothing else to write
+        "",
+    ])
+    func noCommand(input: String) {
+        let parsed = LanguageCommand.parse(input)
+        #expect(parsed.script == nil)
+        #expect(parsed.text == input)
+    }
+
+    @Test func scriptRulesInPrompts() {
+        let roman = CleanupPrompt.prompt(for: .balanced)
+        #expect(roman == CleanupPrompt.prompt(for: .balanced, script: .romanized))
+        #expect(roman.contains("never in Devanagari"))
+        let nepali = CleanupPrompt.prompt(for: .balanced, script: .nepali)
+        #expect(nepali.contains("NEPALI in Devanagari"))
+        #expect(!nepali.contains("never in Devanagari"))
+        #expect(nepali.contains("Editing level: BALANCED"))
+        #expect(CleanupPrompt.prompt(for: .light, script: .hindi).contains("HINDI in Devanagari"))
+        #expect(CleanupPrompt.custom("MINE", script: nil) == "MINE")
+        #expect(CleanupPrompt.custom("MINE", script: .nepali).hasPrefix("MINE\n\n- Output language: NEPALI"))
+    }
+}
+
+extension StubbedNetwork {
+@Suite struct LanguageCommandPipelineTests {
+    private func ok(_ s: String) -> StubURLProtocol.Result { .response(status: 200, body: Data(s.utf8)) }
+    private func chat(_ s: String) -> StubURLProtocol.Result { ok(#"{"choices":[{"message":{"content":"\#(s)"}}]}"#) }
+    private final class Secrets: SecretStore, @unchecked Sendable {
+        func read() throws -> String? { "sk-test" }; func write(_ v: String) throws {}; func delete() throws {}
+    }
+
+    private func run(_ transcript: String, rawMode: Bool = false, custom: String = "") async throws
+        -> (PipelineOutcome, [[String: String]]?, HistoryStore, DictationRecord) {
+        StubURLProtocol.reset(ok("x"), routes: ["/v1/audio/transcriptions": ok(#"{"text":"\#(transcript)"}"#),
+                                                "/v1/chat/completions": chat("आज मेरो meeting छ")])
+        let store = HistoryStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("lc-\(UUID())"))
+        let rec = try store.begin(mimeType: "audio/mp4", rawMode: rawMode)
+        try store.appendAudio(Data("AUDIO".utf8), to: rec.id)
+        let p = DictationPipeline(client: OpenAIClient(secrets: Secrets(), session: StubURLProtocol.makeSession()),
+                                  history: store, settings: AppSettings(cleanupLevel: .light, customCleanupPrompt: custom))
+        let outcome = await p.process(rec.id)
+        let chatReq = StubURLProtocol.requests.first { $0.request.url?.path == "/v1/chat/completions" }
+        let messages = try chatReq.flatMap { try JSONSerialization.jsonObject(with: $0.body) as? [String: Any] }?["messages"]
+            as? [[String: String]]
+        return (outcome, messages, store, rec)
+    }
+
+    @Test func commandPicksScriptAndIsNotSent() async throws {
+        let (outcome, messages, store, rec) = try await run("aaja mero meeting cha. In Nepali.")
+        #expect(outcome == .insert("आज मेरो meeting छ"))
+        #expect(messages?[0]["content"] == CleanupPrompt.prompt(for: .light, script: .nepali))
+        #expect(messages?[1]["content"] == CleanupPrompt.userMessage(for: "aaja mero meeting cha."))
+        #expect(store.all().first { $0.id == rec.id }?.raw == "aaja mero meeting cha. In Nepali.")
+    }
+
+    @Test func rawModeOnlyRemovesCommand() async throws {
+        let (outcome, messages, _, _) = try await run("aaja mero meeting cha. In Nepali.", rawMode: true)
+        #expect(outcome == .insert("aaja mero meeting cha."))
+        #expect(messages == nil)
+    }
+
+    @Test func customPromptGetsScriptRule() async throws {
+        let (_, messages, _, _) = try await run("kya haal hai, hindi mein", custom: "MINE")
+        #expect(messages?[0]["content"] == CleanupPrompt.custom("MINE", script: .hindi))
+    }
+
+    @Test func restyleAppliesCommandFromRaw() async throws {
+        StubURLProtocol.reset(ok("x"), routes: ["/v1/chat/completions": chat("आज मेरो meeting छ")])
+        let store = HistoryStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("lc-\(UUID())"))
+        let p = DictationPipeline(client: OpenAIClient(secrets: Secrets(), session: StubURLProtocol.makeSession()),
+                                  history: store, settings: AppSettings())
+        #expect(try await p.restyle(rawTranscript: "aaja meeting cha in nepali", level: nil) == "aaja meeting cha")
+        _ = try await p.restyle(rawTranscript: "aaja meeting cha in nepali", level: .polished)
+        let body = try #require(StubURLProtocol.requests.last).body
+        let messages = (try JSONSerialization.jsonObject(with: body) as? [String: Any])?["messages"] as? [[String: String]]
+        #expect(messages?[0]["content"] == CleanupPrompt.prompt(for: .polished, script: .nepali))
+    }
+}
+}

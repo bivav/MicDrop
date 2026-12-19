@@ -638,7 +638,7 @@ final class KeyboardModel {
         }
         restyleToken = UUID()
         var state = RestyleState(raw: raw, inserted: inserted, selected: selected, pending: nil, documentID: documentID)
-        state.results[.raw] = raw
+        state.results[.raw] = LanguageCommand.parse(raw).text
         if let selected, let cleaned = record.cleaned, !cleaned.isEmpty { state.results[selected] = cleaned }
         restyle = state
         scheduleRestyleExpiry()
@@ -677,7 +677,7 @@ final class KeyboardModel {
         }
         switch style {
         case .raw:
-            applyRestyle(state.raw, style: style)
+            applyRestyle(LanguageCommand.parse(state.raw).text, style: style)
         case .level(let level):
             guard let history else { return }
             restyle?.pending = style

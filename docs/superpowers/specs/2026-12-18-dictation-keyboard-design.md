@@ -197,3 +197,10 @@ Proofread for text typed by hand on the keyboard.
 - Tap → `gpt-6-luna` with `ProofreadPrompt`: fixes spelling, grammar slips, punctuation and capitalization only. Wording, word order, tone, slang/shorthand (u, gonna, lol), emojis, line breaks and romanized Nepali/Hindi (pronouns included) stay as typed. An all-lowercase message stays lowercase (only i → I).
 - Only the typed run is replaced, with its own leading/trailing whitespace, using the re-style replacement rules (same field, no selection, still ends the text). An unchanged result shows "Looks good ✓"; an implausible one (length far off: a reply or rewrite) is refused.
 - After a fix, **Fixed · Undo** shows for 5 s and restores exactly what was typed. Typing, dictating, or leaving drops it.
+
+## Addendum — Language command (2026-12-19)
+
+- Ending a dictation with "in Nepali", "Nepali ma", "in Hindi", "Hindi mein" (or नेपालीमा / हिंदी में; optional "write it", "please") is parsed in code (`LanguageCommand`) and removed from the text. "in English" forces the default.
+- Nepali/Hindi → cleanup prompt swaps the romanized rule for a Devanagari rule: Nepali/Hindi words in Devanagari, English words (spoken or commonly used: meeting, call, office…) stay in Latin letters; English-only speech is translated into casual Nepali/Hindi. No command → romanized, as before.
+- Applies to all levels, a custom prompt (rule appended), the re-style chips (re-parsed from the stored raw), and Raw mode (command removed only). History keeps the full raw transcript.
+- Prompt evals: `Tools/prompt-eval` now has 25 samples (cleanup, `lang-*`, `fix-*`) and `--only`/`--script` flags.

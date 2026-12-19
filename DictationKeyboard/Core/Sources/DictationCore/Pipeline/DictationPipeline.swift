@@ -57,14 +57,16 @@ public struct DictationPipeline: Sendable {
             return .nothing
         }
         record.raw = raw
+        // "… in Nepali" at the end picks the script; the command itself is never typed.
+        let command = LanguageCommand.parse(raw)
 
         if record.rawMode {
-            record.cleaned = raw
+            record.cleaned = command.text
             record.status = .done
             record.processingUntil = nil
             try? history.update(record)
             try? history.deleteAudio(for: id)
-            return .insert(raw)
+            return .insert(command.text)
         }
 
         // Transcription can take most of the lease; renew it for the cleanup call.
@@ -73,7 +75,8 @@ public struct DictationPipeline: Sendable {
 
         let cleanupError: DictationError
         do throws(DictationError) {
-            let cleaned = try await client.cleanup(transcript: raw, systemPrompt: settings.effectivePrompt)
+            let cleaned = try await client.cleanup(transcript: command.text,
+                                                   systemPrompt: settings.effectivePrompt(script: command.script))
             if !cleaned.isEmpty {
                 record.cleaned = cleaned
                 record.status = .done
@@ -90,16 +93,20 @@ public struct DictationPipeline: Sendable {
         record.lastError = cleanupError.chipText
         record.processingUntil = nil
         try? history.update(record)
-        return .insert(raw)
+        return .insert(command.text)
     }
 
     /// Re-styles a stored raw transcript without re-transcribing. `nil` level means raw: returned as-is, no network.
     /// A level re-runs cleanup with that level's prompt (a custom prompt is deliberately ignored). An empty cleanup
     /// result throws `.emptyResponse`, the same way `process` treats it (there it falls back to raw; here the
     /// caller keeps the text already inserted).
+    /// A trailing language command in the raw transcript applies here too.
     public func restyle(rawTranscript: String, level: CleanupLevel?) async throws(DictationError) -> String {
-        guard let level else { return rawTranscript }
-        let cleaned = try await client.cleanup(transcript: rawTranscript, systemPrompt: CleanupPrompt.prompt(for: level))
+        let command = LanguageCommand.parse(rawTranscript)
+        guard let level else { return command.text }
+        let cleaned = try await client.cleanup(transcript: command.text,
+                                               systemPrompt: CleanupPrompt.prompt(for: level,
+                                                                                  script: command.script ?? .romanized))
         guard !cleaned.isEmpty else { throw .emptyResponse }
         return cleaned
     }

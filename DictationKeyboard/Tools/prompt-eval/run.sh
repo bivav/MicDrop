@@ -6,14 +6,17 @@ set -o pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SWIFT="$DIR/../../Core/Sources/DictationCore/OpenAI/CleanupPrompt.swift"
+PROOF_SWIFT="$DIR/../../Core/Sources/DictationCore/OpenAI/ProofreadPrompt.swift"
 SAMPLES="$DIR/samples.json"
 MODEL="gpt-6-luna"
 REASONING="none"
 PROMPT_FILE=""
 PRINT_PROMPT=0
 LEVEL="balanced"
+SCRIPT="romanized"
+ONLY=""
 
-need_val() { [ "$#" -ge 2 ] || { echo "missing value for $1" >&2; echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level light|balanced|polished] [--print-prompt]" >&2; exit 2; }; }
+need_val() { [ "$#" -ge 2 ] || { echo "missing value for $1" >&2; echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level light|balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|lang] [--print-prompt]" >&2; exit 2; }; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -21,22 +24,30 @@ while [ $# -gt 0 ]; do
     --reasoning) need_val "$@"; REASONING="${2:-}"; shift 2 ;;
     --model) need_val "$@"; MODEL="${2:-}"; shift 2 ;;
     --level) need_val "$@"; LEVEL="${2:-}"; shift 2 ;;
+    --script) need_val "$@"; SCRIPT="${2:-}"; shift 2 ;;
+    --only) need_val "$@"; ONLY="${2:-}"; shift 2 ;;
     --print-prompt) PRINT_PROMPT=1; shift ;;
-    -h|--help) echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level light|balanced|polished] [--print-prompt]"; exit 0 ;;
+    -h|--help) echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level light|balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|lang] [--print-prompt]"; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
 case "$LEVEL" in light|balanced|polished) ;; *) echo "invalid --level '$LEVEL' (use light|balanced|polished)" >&2
-  echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level light|balanced|polished] [--print-prompt]" >&2; exit 2 ;; esac
+  echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level light|balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|lang] [--print-prompt]" >&2; exit 2 ;; esac
 
-# Rebuild exactly what CleanupPrompt.prompt(for: level) returns:
-# base literal + "\n" + level literal + "\nThe transcript is between <transcript> tags.\n".
+case "$SCRIPT" in romanized|nepali|hindi) ;; *) echo "invalid --script '$SCRIPT' (use romanized|nepali|hindi)" >&2; exit 2 ;; esac
+case "$ONLY" in ""|all|cleanup|proofread|lang) ;; *) echo "invalid --only '$ONLY' (use cleanup|proofread|lang)" >&2; exit 2 ;; esac
+
+# Rebuild exactly what CleanupPrompt.prompt(for: level, script:) returns:
+# base literal + "\n" + script literal + "\n" + level literal + "\nThe transcript is between <transcript> tags.\n".
+# With kind "proofread" it returns ProofreadPrompt.system instead.
 # Swift strips the closing delimiter's indentation from every line; the newline before the closing """ is excluded.
-extract_prompt() {
-  python3 -I - "$SWIFT" "$LEVEL" <<'PY'
+extract_prompt() { # kind(cleanup|proofread) script
+  python3 -I - "$SWIFT" "$LEVEL" "${2:-romanized}" "$1" "$PROOF_SWIFT" <<'PY'
 import sys
-lines = open(sys.argv[1], encoding="utf-8").read().split("\n")
+kind = sys.argv[4]
+lines = open(sys.argv[5 if kind == "proofread" else 1], encoding="utf-8").read().split("\n")
 level = sys.argv[2]
+script = sys.argv[3]
 
 def l_(i): return lines[i]
 
@@ -59,22 +70,29 @@ def literal(marker, after="static let base ="):
     if "\\" in text: sys.exit("backslash escape in literal; extractor does not handle it")
     return text
 
+if kind == "proofread":
+    sys.stdout.write(literal("static let system =", after="static let system ="))
+    sys.exit(0)
 base = literal("static let base =")
+srules = literal("case ." + script + ":", after="static func scriptRules")
 rules = literal("case ." + level + ":", after="static func levelRules")
-sys.stdout.write(base + "\n" + rules + "\nThe transcript is between <transcript> tags.\n")
+sys.stdout.write(base + "\n" + srules + "\n" + rules + "\nThe transcript is between <transcript> tags.\n")
 PY
 }
 
-if [ -n "$PROMPT_FILE" ]; then
-  [ -f "$PROMPT_FILE" ] || { echo "prompt file not found: $PROMPT_FILE" >&2; exit 2; }
-  PROMPT="$(cat "$PROMPT_FILE")"
-else
+# prompt_for KIND SCRIPT -> sets PROMPT. A --prompt FILE replaces the cleanup prompt (not proofread's).
+prompt_for() {
+  if [ "$1" = cleanup ] && [ -n "$PROMPT_FILE" ]; then PROMPT="$(cat "$PROMPT_FILE")"; return; fi
   # trailing "x" keeps the final newline that $(...) would otherwise strip
-  PROMPT="$(extract_prompt && printf x)" || { echo "failed to extract prompt from $SWIFT" >&2; exit 2; }
+  PROMPT="$(extract_prompt "$1" "$2" && printf x)" || { echo "failed to extract the $1 prompt" >&2; exit 2; }
   PROMPT="${PROMPT%x}"
-fi
+}
+[ -z "$PROMPT_FILE" ] || [ -f "$PROMPT_FILE" ] || { echo "prompt file not found: $PROMPT_FILE" >&2; exit 2; }
 
-if [ "$PRINT_PROMPT" = 1 ]; then printf '%s' "$PROMPT"; exit 0; fi
+if [ "$PRINT_PROMPT" = 1 ]; then
+  if [ "$ONLY" = proofread ]; then prompt_for proofread ""; else prompt_for cleanup "$SCRIPT"; fi
+  printf '%s' "$PROMPT"; exit 0
+fi
 
 if [ -z "${OPENAI_API_KEY:-}" ]; then
   echo "OPENAI_API_KEY is not set. In your own terminal run: export OPENAI_API_KEY=...  (do not paste the key into chat)" >&2
@@ -85,9 +103,9 @@ HAVE_JQ=0; command -v jq >/dev/null && HAVE_JQ=1
 [ "$HAVE_JQ" = 1 ] || command -v python3 >/dev/null || { echo "need jq or python3" >&2; exit 2; }
 
 # JSON helpers
-sample_field() { # idx field
-  if [ "$HAVE_JQ" = 1 ]; then jq -r ".[$1].$2" "$SAMPLES"
-  else python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))[int(sys.argv[2])][sys.argv[3]])' "$SAMPLES" "$1" "$2"; fi
+sample_field() { # idx field  (missing optional fields print empty)
+  if [ "$HAVE_JQ" = 1 ]; then jq -r ".[$1].$2 // empty" "$SAMPLES"
+  else python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1]))[int(sys.argv[2])].get(sys.argv[3],""))' "$SAMPLES" "$1" "$2"; fi
 }
 # Reasoning models (gpt-6*/gpt-5*) get reasoning_effort/verbosity; others get temperature 0.2.
 case "$MODEL" in gpt-6*|gpt-5*) IS_REASONING=1 ;; *) IS_REASONING=0 ;; esac
@@ -139,11 +157,21 @@ i=0
 while [ "$i" -lt "$COUNT" ]; do
   id="$(sample_field $i id)"; cat_="$(sample_field $i category)"
   tr_="$(sample_field $i transcript)"; ex="$(sample_field $i expect)"
+  mode="$(sample_field $i mode)"; [ -n "$mode" ] || mode=cleanup
+  scr="$(sample_field $i script)"; [ -n "$scr" ] || scr="$SCRIPT"
+  case "$ONLY" in
+    ""|all) ;;
+    cleanup|proofread) [ "$mode" = "$ONLY" ] || { i=$((i+1)); continue; } ;;
+    lang) case "$id" in lang-*) ;; *) i=$((i+1)); continue ;; esac ;;
+  esac
+  prompt_for "$mode" "$scr"
+  [ "$mode" = cleanup ] && cat_="$cat_ · script $scr"
   if [ -z "$(printf '%s' "$tr_" | tr -d '[:space:]')" ]; then
     emit "$id" "$cat_" "$tr_" "(skipped: empty → expect nothing inserted)" "$ex" "0 ms"
     i=$((i+1)); continue
   fi
-  user="$(printf '<transcript>\n%s\n</transcript>' "$tr_")"
+  if [ "$mode" = proofread ]; then user="$(printf '<text>\n%s\n</text>' "$tr_")"
+  else user="$(printf '<transcript>\n%s\n</transcript>' "$tr_")"; fi
   body="$(build_body "$PROMPT" "$user" "$MODEL")"
   start=$(python3 -I -c 'import time;print(int(time.time()*1000))')
   resp="$(printf '%s' "$body" | curl -sS --max-time 60 https://api.openai.com/v1/chat/completions \
