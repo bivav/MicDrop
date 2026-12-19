@@ -6,7 +6,7 @@ import SwiftUI
 ///  ✕               Listening · 0:07                 ⌨
 ///                    ( orb = mic )               tap: dictate / stop · hold: raw
 ///                  ▁▂▅▇▅▃▂▁▂▄▆▇▆▄▂▁          (re-style chips once done)
-///  space                 ✦ Light                  ⌫    return
+///  ✦ Light          space            return   ⌫
 /// ```
 struct VoiceScreenView: View {
     let model: KeyboardModel
@@ -106,24 +106,23 @@ struct VoiceScreenView: View {
         }
     }
 
+    /// ✦ level · space (wide, centre) · return · ⌫ at the far right, like the keyboard's backspace corner.
     private var bottomRow: some View {
         let editingLocked = model.canCancel // no field edits while a dictation is in flight
         return HStack(spacing: 8) {
-            pillKey(Text("space"), label: "space", width: 112) {
+            levelPill
+            pillKey(Text("space"), label: "space", width: nil) {
                 model.keyFeedback(click: true)
                 model.space()
             }
             .disabled(editingLocked)
-            Spacer(minLength: 4)
-            levelPill
-            Spacer(minLength: 4)
-            deleteKey
-                .disabled(editingLocked)
             pillKey(Text(model.returnLabel), label: model.returnLabel) {
                 model.keyFeedback(click: true)
                 model.returnKey()
             }
             .disabled(editingLocked)
+            deleteKey
+                .disabled(editingLocked)
         }
     }
 
@@ -134,13 +133,13 @@ struct VoiceScreenView: View {
             Text("✦ \(model.hasCustomPrompt ? "Custom" : model.cleanupLevel.title)")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(Color.keyboardAccentText)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+                .frame(width: 96, height: 44)
                 .background(Capsule().fill(Color.keyboardAccent.opacity(0.12)))
-                .frame(minHeight: 44)
-                .contentShape(Rectangle())
+                .contentShape(Capsule())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VoiceKeyStyle())
         .accessibilityLabel("Cleanup level: \(model.hasCustomPrompt ? "Custom" : model.cleanupLevel.title)")
         .accessibilityHint(model.hasCustomPrompt ? "Custom prompt is on" : "Double tap to switch level")
     }
@@ -158,7 +157,7 @@ struct VoiceScreenView: View {
         .accessibilityLabel(label)
     }
 
-    private func pillKey(_ title: Text, label: String, width: CGFloat = 72,
+    private func pillKey(_ title: Text, label: String, width: CGFloat? = 72,
                          action: @escaping () -> Void) -> some View {
         Button(action: action) {
             title
@@ -167,6 +166,7 @@ struct VoiceScreenView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .frame(width: width, height: 44)
+                .frame(maxWidth: width == nil ? .infinity : nil)
                 .background(Capsule().fill(Color.keyboardText.opacity(0.07)))
                 .contentShape(Capsule())
         }
