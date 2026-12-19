@@ -16,6 +16,9 @@ final class WebAudioRecorder: NSObject {
     var onLevel: ((Float) -> Void)?
     var onChunk: ((Data) -> Void)?
     private(set) var mimeType: String?
+    /// Bumped by every `start()`; level/chunk messages tagged with an older generation (a previous recording
+    /// whose stop was abandoned) are dropped, so they can never reach the new recording's callbacks.
+    private var generation = 0
 
     private let webView: WKWebView
     private var isLoaded = false
@@ -66,7 +69,8 @@ final class WebAudioRecorder: NSObject {
     /// Starts recording. Throws `.micUnavailable` if getUserMedia/MediaRecorder fails.
     func start() async throws {
         guard isLoaded else { throw RecorderError.notPrepared }
-        let result = try await callRecorder("return await window.recStart();")
+        generation += 1
+        let result = try await callRecorder("return await window.recStart(gen);", arguments: ["gen": generation])
         guard result["ok"] as? Bool == true else {
             throw RecorderError.micUnavailable(result["msg"] as? String ?? "unknown error")
         }
@@ -84,8 +88,8 @@ final class WebAudioRecorder: NSObject {
         return ms / 1000
     }
 
-    private func callRecorder(_ body: String) async throws -> [String: Any] {
-        let value = try await webView.callAsyncJavaScript(body, arguments: [:], in: nil, contentWorld: .page)
+    private func callRecorder(_ body: String, arguments: [String: Any] = [:]) async throws -> [String: Any] {
+        let value = try await webView.callAsyncJavaScript(body, arguments: arguments, in: nil, contentWorld: .page)
         return value as? [String: Any] ?? [:]
     }
 
@@ -99,6 +103,7 @@ final class WebAudioRecorder: NSObject {
 
     fileprivate func handle(_ message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        if let gen = body["gen"] as? NSNumber, gen.intValue != generation { return }
         switch type {
         case "level":
             if let v = body["v"] as? NSNumber { onLevel?(v.floatValue) }

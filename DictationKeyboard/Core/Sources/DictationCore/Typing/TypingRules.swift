@@ -22,8 +22,22 @@ public enum TypingRules {
         return nil
     }
 
-    /// How many `deleteBackward()` calls remove `text` in a UITextDocumentProxy: emoji graphemes go in one call,
-    /// Indic graphemes go roughly one Unicode scalar per call, everything else one grapheme per call.
+    /// The text that replaces `inserted` (the last dictation, as typed into the field) with `text` in another style.
+    /// When the context still contains all of `inserted`, spacing is recomputed against what precedes it. When the
+    /// host truncated the context (so what precedes it is unknown), `inserted`'s own leading whitespace is kept,
+    /// since the `restyleReplacement` delete count removes that whitespace too.
+    public static func restyleReplacementText(_ text: String, inserted: String, before: String?) -> String {
+        let before = before ?? ""
+        if before.hasSuffix(inserted) {
+            let prefix = String(before.dropLast(inserted.count))
+            return textToInsert(dictated: text, before: prefix.isEmpty ? nil : prefix)
+        }
+        return String(inserted.prefix(while: { $0.isWhitespace })) + text
+    }
+
+    /// How many `deleteBackward()` calls remove `text` in a UITextDocumentProxy. This is NOT `String.count`:
+    /// emoji graphemes go in one call and everything else one grapheme per call, but Indic graphemes are
+    /// deliberately counted one per Unicode scalar, since the proxy deletes conjuncts and vowel signs piecemeal.
     public static func deleteBackwardCount(for text: String) -> Int {
         text.reduce(0) { total, grapheme in
             let scalars = grapheme.unicodeScalars

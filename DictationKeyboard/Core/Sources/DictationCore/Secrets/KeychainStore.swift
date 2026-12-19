@@ -49,7 +49,7 @@ public struct KeychainStore: SecretStore {
 
     public func write(_ value: String) throws {
         let base = Self.baseQuery(service: service, account: account, accessGroup: accessGroup)
-        let update = [kSecValueData as String: Data(value.utf8)]
+        let update = Self.updateAttributes(value: value)
         let status = SecItemUpdate(base as CFDictionary, update as CFDictionary)
         switch status {
         case errSecSuccess:
@@ -83,6 +83,13 @@ public struct KeychainStore: SecretStore {
         #endif
         if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
         return query
+    }
+
+    /// Attributes for `SecItemUpdate`: also (re)applies the accessibility class, so an item stored under an older
+    /// policy is tightened on its next write.
+    static func updateAttributes(value: String) -> [String: Any] {
+        [kSecValueData as String: Data(value.utf8),
+         kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly]
     }
 
     static func addAttributes(value: String, service: String, account: String, accessGroup: String?) -> [String: Any] {

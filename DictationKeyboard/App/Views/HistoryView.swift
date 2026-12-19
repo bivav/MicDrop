@@ -1,5 +1,6 @@
 import DictationCore
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct HistoryView: View {
     @Environment(AppModel.self) private var model
@@ -67,7 +68,8 @@ struct HistoryDetailView: View {
                 if let err = record.lastError { Section("Error") { Text(err) }.themedCard() }
                 if [.transcribeFailed, .pending, .rawOnly].contains(record.status) {
                     Button(retrying ? "Retrying…" : "Retry", action: retry)
-                        .disabled(retrying || model.inFlight.contains(id))
+                        // Leased: the keyboard (or an earlier app run) is processing it right now.
+                        .disabled(retrying || model.inFlight.contains(id) || record.isLeased(at: Date()))
                         .themedCard()
                 }
             }
@@ -82,7 +84,10 @@ struct HistoryDetailView: View {
     private func textSection(_ title: String, _ text: String) -> some View {
         Section(title) {
             Text(text).textSelection(.enabled)
-            Button("Copy") { UIPasteboard.general.string = text }
+            Button("Copy") {
+                // Local only: dictations never go to Universal Clipboard on other devices.
+                UIPasteboard.general.setItems([[UTType.plainText.identifier: text]], options: [.localOnly: true])
+            }
         }
         .themedCard()
     }

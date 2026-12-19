@@ -118,4 +118,20 @@ struct DeleteBackwardCountTests {
     @Test func mixed() {
         #expect(TypingRules.deleteBackwardCount(for: "Bro यार 😂") == 4 + "यार".unicodeScalars.count + 1 + 1)
     }
+
+    @Test func restyleReplacementRecomputesSpacingWhenContextIsComplete() {
+        #expect(TypingRules.restyleReplacementText("Sounds good.", inserted: " sounds good", before: "see you. sounds good")
+                == " Sounds good.")
+        #expect(TypingRules.restyleReplacementText("Hi.", inserted: "hi", before: "hi") == "Hi.")
+        #expect(TypingRules.restyleReplacementText("Hi.", inserted: "hi", before: "(hi") == "Hi.")
+    }
+
+    @Test func restyleReplacementKeepsLeadingSpaceWhenContextIsTruncated() {
+        let inserted = " sounds good, talk to you tomorrow then"
+        let truncated = String(inserted.suffix(25))
+        #expect(TypingRules.restyleReplacement(before: truncated, inserted: inserted, selected: nil) != nil)
+        #expect(TypingRules.restyleReplacementText("Sounds good.", inserted: inserted, before: truncated) == " Sounds good.")
+        #expect(TypingRules.restyleReplacementText("Sounds good.", inserted: "sounds good, talk to you tomorrow",
+                                                   before: "good, talk to you tomorrow") == "Sounds good.")
+    }
 }

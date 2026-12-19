@@ -35,7 +35,7 @@ public final class HistoryStore: @unchecked Sendable {
             guard FileManager.default.createFile(atPath: audioURL(for: record.id).path, contents: Data()) else {
                 throw CocoaError(.fileWriteUnknown)
             }
-            var records = loadRecords()
+            var records = try loadRecords()
             records.append(record)
             try save(records)
             return record
@@ -59,17 +59,29 @@ public final class HistoryStore: @unchecked Sendable {
     /// pipeline still running for a deleted (cancelled) dictation can never bring it back.
     public func update(_ record: DictationRecord) throws {
         try locked {
-            var records = loadRecords()
+            var records = try loadRecords()
             guard let i = records.firstIndex(where: { $0.id == record.id }) else { return }
             records[i] = record
             try save(records)
         }
     }
 
+    /// Takes the processing lease on a record: sets `processingUntil` to `until` and returns the updated record, in
+    /// one locked read-modify-write. Returns nil when the record is gone or another process's lease hasn't expired.
+    public func lease(_ id: UUID, until: Date, now: Date) throws -> DictationRecord? {
+        try locked {
+            var records = try loadRecords()
+            guard let i = records.firstIndex(where: { $0.id == id }), !records[i].isLeased(at: now) else { return nil }
+            records[i].processingUntil = until
+            try save(records)
+            return records[i]
+        }
+    }
+
     /// Removes a record and its audio file. A no-op for an unknown id.
     public func delete(id: UUID) throws {
         try locked {
-            var records = loadRecords()
+            var records = try loadRecords()
             if let i = records.firstIndex(where: { $0.id == id }) {
                 records.remove(at: i)
                 try save(records)
@@ -80,25 +92,33 @@ public final class HistoryStore: @unchecked Sendable {
     }
 
     public func all() -> [DictationRecord] {
-        locked { loadRecords().sorted { $0.createdAt > $1.createdAt } }
+        locked { ((try? loadRecords()) ?? []).sorted { $0.createdAt > $1.createdAt } }
     }
 
-    /// `.pending` records plus `.recording` ones older than 10 s (the recorder died), the latter reported as `.pending`.
+    /// `.pending` records plus `.recording` ones whose audio hasn't grown for 10 s (the recorder died), the latter
+    /// reported as `.pending`. Records another process holds an unexpired processing lease on are skipped.
     public func recoverable(now: Date) -> [DictationRecord] {
         all().compactMap { record in
+            guard !record.isLeased(at: now) else { return nil }
             switch record.status {
             case .pending: return record
-            case .recording where now.timeIntervalSince(record.createdAt) > Self.staleRecordingAge:
+            case .recording where now.timeIntervalSince(lastAudioWrite(record)) > Self.staleRecordingAge:
                 var r = record; r.status = .pending; return r
             default: return nil
             }
         }
     }
 
+    /// When the record's audio was last appended to; its creation time if the file is missing.
+    private func lastAudioWrite(_ record: DictationRecord) -> Date {
+        let attributes = try? FileManager.default.attributesOfItem(atPath: audioURL(for: record.id).path)
+        return attributes?[.modificationDate] as? Date ?? record.createdAt
+    }
+
     /// Keeps at most 200 records, none older than 30 days; deletes the audio of removed records.
     public func prune(now: Date) throws {
         try locked {
-            let sorted = loadRecords().sorted { $0.createdAt > $1.createdAt }
+            let sorted = try loadRecords().sorted { $0.createdAt > $1.createdAt }
             let cutoff = now.addingTimeInterval(-Self.maxAge)
             var kept: [DictationRecord] = []
             for record in sorted {
@@ -126,9 +146,31 @@ public final class HistoryStore: @unchecked Sendable {
         return try body()
     }
 
-    private func loadRecords() -> [DictationRecord] {
-        guard let data = try? Data(contentsOf: recordsURL) else { return [] }
-        return (try? Self.decoder.decode([DictationRecord].self, from: data)) ?? []
+    /// Empty when `records.json` doesn't exist yet. Any other read error throws, so a mutation never overwrites a
+    /// file it couldn't read. An undecodable file is moved aside to `records.corrupt-<unix time>.json` (kept for
+    /// inspection) and History starts empty.
+    private func loadRecords() throws -> [DictationRecord] {
+        let data: Data
+        do {
+            data = try Data(contentsOf: recordsURL)
+        } catch let error as CocoaError where error.code == .fileReadNoSuchFile {
+            return []
+        }
+        do {
+            return try Self.decoder.decode([DictationRecord].self, from: data)
+        } catch {
+            try moveCorruptFileAside()
+            return []
+        }
+    }
+
+    private func moveCorruptFileAside() throws {
+        let stamp = Int(Date().timeIntervalSince1970)
+        var target = directory.appendingPathComponent("records.corrupt-\(stamp).json")
+        if FileManager.default.fileExists(atPath: target.path) {
+            target = directory.appendingPathComponent("records.corrupt-\(stamp)-\(UUID().uuidString).json")
+        }
+        try FileManager.default.moveItem(at: recordsURL, to: target)
     }
 
     private func save(_ records: [DictationRecord]) throws {

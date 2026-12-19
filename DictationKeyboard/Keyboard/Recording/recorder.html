@@ -25,6 +25,8 @@
   let chunkChain = Promise.resolve();
   let startedAt = 0;
   let pendingStopResolve = null;
+  // Recording generation from Swift; level/chunk messages carry it so a stale recording's late ones are dropped.
+  let gen = 0;
 
   function post(msg) {
     window.webkit.messageHandlers.rec.postMessage(msg);
@@ -56,13 +58,14 @@
     analyser.fftSize = 1024;
     source.connect(analyser);
     const buf = new Float32Array(analyser.fftSize);
+    const myGen = gen;
     audioCtx.resume().catch(function () {});
     levelTimer = setInterval(function () {
       analyser.getFloatTimeDomainData(buf);
       let sum = 0;
       for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
       const rms = Math.sqrt(sum / buf.length);
-      post({ type: "level", v: Math.min(1, rms) });
+      post({ type: "level", v: Math.min(1, rms), gen: myGen });
     }, LEVEL_INTERVAL_MS);
   }
 
@@ -74,8 +77,10 @@
   }
 
   // Resolves {ok:true, mime} or {ok:false, msg}; never rejects.
-  window.recStart = async function () {
+  window.recStart = async function (g) {
     if (recorder) return { ok: false, msg: "already recording" };
+    gen = g || 0;
+    const myGen = gen;
     try {
       const mime = pickMime();
       if (!mime) throw new Error("no supported audio MIME type");
@@ -97,7 +102,7 @@
         const blob = e.data;
         chunkChain = chunkChain
           .then(function () { return blobToBase64(blob); })
-          .then(function (b64) { post({ type: "chunk", b64: b64 }); })
+          .then(function (b64) { post({ type: "chunk", b64: b64, gen: myGen }); })
           .catch(function (err) { post({ type: "error", msg: "chunk: " + String(err) }); });
       };
       recorder.onerror = function (e) {

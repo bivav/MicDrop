@@ -14,6 +14,8 @@ struct HistoryStoreTests {
         r = DictationRecord(id: r.id, createdAt: now.addingTimeInterval(-age), duration: 1, raw: nil, cleaned: nil,
                             status: status, rawMode: false, mimeType: "audio/mp4", lastError: nil)
         try store.update(r)
+        // The audio was last written when the record was "created", as for a real recording.
+        try FileManager.default.setAttributes([.modificationDate: r.createdAt], ofItemAtPath: store.audioURL(for: r.id).path)
         return r
     }
 
@@ -53,6 +55,85 @@ struct HistoryStoreTests {
         let ids = Set(s.recoverable(now: now).map(\.id))
         #expect(ids == [stale.id, pending.id])
         #expect(!ids.contains(fresh.id) && !ids.contains(done.id))
+    }
+
+    @Test func staleRecordingUsesAudioModificationDate() throws {
+        let s = store()
+        // Created long ago, but its audio is still growing: a live recording, not a dead one.
+        let live = try makeRecord(s, age: 60, status: .recording)
+        try FileManager.default.setAttributes([.modificationDate: now.addingTimeInterval(-2)],
+                                              ofItemAtPath: s.audioURL(for: live.id).path)
+        // No audio file at all: falls back to createdAt.
+        let noAudio = try makeRecord(s, age: 60, status: .recording)
+        try s.deleteAudio(for: noAudio.id)
+        let noAudioFresh = try makeRecord(s, age: 2, status: .recording)
+        try s.deleteAudio(for: noAudioFresh.id)
+        #expect(Set(s.recoverable(now: now).map(\.id)) == [noAudio.id])
+    }
+
+    @Test func recoverableSkipsUnexpiredLeaseOnly() throws {
+        let s = store()
+        var leased = try makeRecord(s, age: 5, status: .pending)
+        leased.processingUntil = now.addingTimeInterval(10)
+        try s.update(leased)
+        var expired = try makeRecord(s, age: 5, status: .pending)
+        expired.processingUntil = now.addingTimeInterval(-1)
+        try s.update(expired)
+        #expect(s.recoverable(now: now).map(\.id) == [expired.id])
+    }
+
+    @Test func leaseIsExclusiveUntilExpiry() throws {
+        let s = store()
+        let r = try makeRecord(s, age: 5, status: .pending)
+        let first = try s.lease(r.id, until: now.addingTimeInterval(30), now: now)
+        #expect(first?.processingUntil == now.addingTimeInterval(30))
+        #expect(try s.lease(r.id, until: now.addingTimeInterval(40), now: now.addingTimeInterval(10)) == nil)
+        #expect(try s.lease(r.id, until: now.addingTimeInterval(61), now: now.addingTimeInterval(31)) != nil)
+        #expect(try s.lease(UUID(), until: now, now: now) == nil)
+    }
+
+    @Test func decodesRecordWrittenBeforeLeaseExisted() throws {
+        let dir = tempDir()
+        let s = store(dir)
+        let id = UUID()
+        let json = #"[{"id":"\#(id.uuidString)","createdAt":800000000,"duration":2.5,"raw":"hi","cleaned":"Hi.","status":"done","rawMode":false,"mimeType":"audio/mp4"}]"#
+        try Data(json.utf8).write(to: dir.appendingPathComponent("records.json"))
+        let r = try #require(s.all().first)
+        #expect(r.id == id && r.cleaned == "Hi." && r.status == .done && r.processingUntil == nil)
+    }
+
+    @Test func corruptRecordsFileIsMovedAsideNotOverwritten() throws {
+        let dir = tempDir()
+        let s = store(dir)
+        let garbage = Data("{not json".utf8)
+        let recordsURL = dir.appendingPathComponent("records.json")
+        try garbage.write(to: recordsURL)
+        let r = try s.begin(mimeType: "audio/mp4", rawMode: false)
+        #expect(s.all().map(\.id) == [r.id])
+        let aside = try FileManager.default.contentsOfDirectory(atPath: dir.path)
+            .filter { $0.hasPrefix("records.corrupt-") && $0.hasSuffix(".json") }
+        #expect(aside.count == 1)
+        let name = try #require(aside.first)
+        #expect(try Data(contentsOf: dir.appendingPathComponent(name)) == garbage)
+    }
+
+    @Test func unreadableRecordsFileThrowsAndIsLeftAlone() throws {
+        let dir = tempDir()
+        let s = store(dir)
+        // A directory where the file should be: reading fails with something other than "no such file".
+        let recordsURL = dir.appendingPathComponent("records.json")
+        try FileManager.default.createDirectory(at: recordsURL, withIntermediateDirectories: true)
+        #expect(throws: (any Error).self) { try s.begin(mimeType: "audio/mp4", rawMode: false) }
+        var isDir: ObjCBool = false
+        #expect(FileManager.default.fileExists(atPath: recordsURL.path, isDirectory: &isDir) && isDir.boolValue)
+        #expect(s.all().isEmpty)
+    }
+
+    @Test func missingRecordsFileStartsEmpty() throws {
+        let s = store()
+        #expect(s.all().isEmpty)
+        _ = try s.begin(mimeType: "audio/mp4", rawMode: false)
+        #expect(s.all().count == 1)
     }
 
     @Test func prunesTo200() throws {

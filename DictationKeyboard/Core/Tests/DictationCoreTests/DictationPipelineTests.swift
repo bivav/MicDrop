@@ -76,15 +76,89 @@ extension StubbedNetwork {
         #expect(try current(store, rec.id).status == .rawOnly)
     }
 
-    @Test func rawOnlyRecordReprocessesTranscribeAndCleanup() async throws {
+    @Test func rawOnlyRetryReusesStoredRawAndOnlyRerunsCleanup() async throws {
         StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hello"}"#),
                                                 cleanupPath: .response(status: 500, body: Data())])
         let (p, store, rec) = try setup()
         _ = await p.process(rec.id)
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"WRONG"}"#), cleanupPath: chat("Hello.")])
+        #expect(await p.process(rec.id) == .insert("Hello."))
+        #expect(StubURLProtocol.requests.count == 1)
+        #expect(StubURLProtocol.requests.first?.request.url?.path == cleanupPath)
+        let r = try current(store, rec.id)
+        #expect(r.status == .done && r.raw == "hello" && r.processingUntil == nil)
+    }
+
+    @Test func rawOnlyWithoutStoredRawTranscribesAgain() async throws {
         StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hello"}"#), cleanupPath: chat("Hello.")])
+        let (p, store, rec) = try setup()
+        var r = try current(store, rec.id)
+        r.status = .rawOnly
+        try store.update(r)
         #expect(await p.process(rec.id) == .insert("Hello."))
         #expect(StubURLProtocol.requests.count == 2)
-        #expect(try current(store, rec.id).status == .done)
+    }
+
+    @Test(arguments: [DictationRecord.Status.done, .empty])
+    func finishedRecordIsNotProcessedAgain(status: DictationRecord.Status) async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hello"}"#), cleanupPath: chat("Hello.")])
+        let (p, store, rec) = try setup()
+        var r = try current(store, rec.id)
+        r.status = status
+        try store.update(r)
+        #expect(await p.process(rec.id) == .nothing)
+        #expect(StubURLProtocol.requests.isEmpty)
+        #expect(try current(store, rec.id).status == status)
+    }
+
+    @Test func unexpiredLeaseSkipsProcessing() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hello"}"#), cleanupPath: chat("Hello.")])
+        let (p, store, rec) = try setup()
+        var r = try current(store, rec.id)
+        r.status = .pending
+        r.processingUntil = Date().addingTimeInterval(20)
+        try store.update(r)
+        #expect(await p.process(rec.id) == .nothing)
+        #expect(StubURLProtocol.requests.isEmpty)
+        #expect(try current(store, rec.id) == r)
+    }
+
+    @Test func expiredLeaseIsTakenOverAndCleared() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hello"}"#), cleanupPath: chat("Hello.")])
+        let (p, store, rec) = try setup()
+        var r = try current(store, rec.id)
+        r.status = .pending
+        r.processingUntil = Date().addingTimeInterval(-1)
+        try store.update(r)
+        #expect(await p.process(rec.id) == .insert("Hello."))
+        let done = try current(store, rec.id)
+        #expect(done.status == .done && done.processingUntil == nil)
+    }
+
+    @Test func leaseIsHeldWhileTranscribing() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hey"}"#), cleanupPath: chat("Hey.")])
+        let gate = StubURLProtocol.Gate(path: transcribePath)
+        StubURLProtocol.setGate(gate)
+        defer { StubURLProtocol.setGate(nil) }
+        let (p, store, rec) = try setup()
+        let task = Task { await p.process(rec.id) }
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global().async { gate.started.wait(); c.resume() }
+        }
+        let during = try current(store, rec.id)
+        #expect(during.isLeased(at: Date()))
+        #expect(store.recoverable(now: Date()).isEmpty)
+        #expect(await p.process(rec.id) == .nothing) // a second process (e.g. the app) backs off
+        gate.release.signal()
+        #expect(await task.value == .insert("Hey."))
+        #expect(try current(store, rec.id).processingUntil == nil)
+    }
+
+    @Test func transcribeFailureClearsLease() async throws {
+        StubURLProtocol.reset(.failure(.notConnectedToInternet))
+        let (p, store, rec) = try setup()
+        _ = await p.process(rec.id)
+        #expect(try current(store, rec.id).processingUntil == nil)
     }
 
     @Test func rawModeSkipsCleanup() async throws {

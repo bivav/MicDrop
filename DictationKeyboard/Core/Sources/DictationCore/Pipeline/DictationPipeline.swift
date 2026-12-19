@@ -13,28 +13,45 @@ public struct DictationPipeline: Sendable {
         self.settings = settings
     }
 
-    /// Transcribe -> (cleanup) for a stored record. Safe to call again on `.transcribeFailed`, `.rawOnly` or `.pending` records.
+    /// How long a process owns a record it is processing; renewed after transcription.
+    public static let leaseDuration: TimeInterval = 30
+
+    /// Transcribe -> (cleanup) for a stored record. Safe to call again on `.transcribeFailed`, `.rawOnly` or `.pending`
+    /// records; returns `.nothing` without any request for `.done`/`.empty` records and for records another process
+    /// (keyboard or app) holds an unexpired lease on. A `.rawOnly` record that has its raw transcript only re-runs
+    /// cleanup.
     public func process(_ id: UUID) async -> PipelineOutcome {
-        guard var record = history.all().first(where: { $0.id == id }) else { return .nothing }
+        guard let stored = history.all().first(where: { $0.id == id }),
+              stored.status != .done, stored.status != .empty,
+              let leased = try? history.lease(id, until: Date().addingTimeInterval(Self.leaseDuration), now: Date())
+        else { return .nothing }
+        var record = leased
         let audio = history.audioURL(for: id)
+        let storedRaw = record.status == .rawOnly && !record.rawMode ? record.raw.flatMap { $0.isEmpty ? nil : $0 } : nil
 
         record.status = .pending
         record.lastError = nil
         try? history.update(record)
 
         let raw: String
-        do {
-            raw = try await client.transcribe(audioFile: audio, mimeType: record.mimeType)
-        } catch {
-            record.status = .transcribeFailed
-            record.lastError = error.chipText
-            try? history.update(record)
-            return .failed(error)
+        if let storedRaw {
+            raw = storedRaw
+        } else {
+            do {
+                raw = try await client.transcribe(audioFile: audio, mimeType: record.mimeType)
+            } catch {
+                record.status = .transcribeFailed
+                record.lastError = error.chipText
+                record.processingUntil = nil
+                try? history.update(record)
+                return .failed(error)
+            }
         }
 
         guard !raw.isEmpty else {
             record.status = .empty
             record.raw = nil
+            record.processingUntil = nil
             try? history.update(record)
             try? history.deleteAudio(for: id)
             return .nothing
@@ -44,10 +61,15 @@ public struct DictationPipeline: Sendable {
         if record.rawMode {
             record.cleaned = raw
             record.status = .done
+            record.processingUntil = nil
             try? history.update(record)
             try? history.deleteAudio(for: id)
             return .insert(raw)
         }
+
+        // Transcription can take most of the lease; renew it for the cleanup call.
+        record.processingUntil = Date().addingTimeInterval(Self.leaseDuration)
+        try? history.update(record)
 
         let cleanupError: DictationError
         do throws(DictationError) {
@@ -55,6 +77,7 @@ public struct DictationPipeline: Sendable {
             if !cleaned.isEmpty {
                 record.cleaned = cleaned
                 record.status = .done
+                record.processingUntil = nil
                 try? history.update(record)
                 try? history.deleteAudio(for: id)
                 return .insert(cleaned)
@@ -65,6 +88,7 @@ public struct DictationPipeline: Sendable {
         }
         record.status = .rawOnly
         record.lastError = cleanupError.chipText
+        record.processingUntil = nil
         try? history.update(record)
         return .insert(raw)
     }

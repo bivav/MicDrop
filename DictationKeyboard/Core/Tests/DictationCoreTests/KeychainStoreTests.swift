@@ -43,6 +43,12 @@ struct KeychainStoreTests {
         #expect(attrs[kSecAttrAccessGroup as String] == nil)
     }
 
+    @Test func updateAlsoSetsThisDeviceOnlyAccessibility() {
+        let attrs = KeychainStore.updateAttributes(value: "sk-test-1234567890abcdef")
+        #expect(attrs[kSecAttrAccessible as String] as? String == kSecAttrAccessibleWhenUnlockedThisDeviceOnly as String)
+        #expect(attrs[kSecValueData as String] as? Data == Data("sk-test-1234567890abcdef".utf8))
+    }
+
     @Test func accessGroupAddedOnlyWhenPresent() {
         let q = KeychainStore.baseQuery(service: "s", account: "a", accessGroup: "grp")
         #expect(q[kSecAttrAccessGroup as String] as? String == "grp")

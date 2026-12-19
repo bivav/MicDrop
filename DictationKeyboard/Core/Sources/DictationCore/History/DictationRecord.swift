@@ -12,11 +12,20 @@ public struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
     public var rawMode: Bool
     public var mimeType: String
     public var lastError: String?
+    /// Lease held by the process currently running this record through the pipeline (keyboard or app); while it is
+    /// in the future no other process may process the record. Optional so records written before it existed decode.
+    public var processingUntil: Date?
 
     public init(id: UUID = UUID(), createdAt: Date = Date(), duration: TimeInterval = 0, raw: String? = nil,
                 cleaned: String? = nil, status: Status = .recording, rawMode: Bool = false,
-                mimeType: String, lastError: String? = nil) {
+                mimeType: String, lastError: String? = nil, processingUntil: Date? = nil) {
         self.id = id; self.createdAt = createdAt; self.duration = duration; self.raw = raw; self.cleaned = cleaned
         self.status = status; self.rawMode = rawMode; self.mimeType = mimeType; self.lastError = lastError
+        self.processingUntil = processingUntil
+    }
+
+    /// True while another process holds the processing lease.
+    public func isLeased(at now: Date) -> Bool {
+        processingUntil.map { $0 > now } ?? false
     }
 }

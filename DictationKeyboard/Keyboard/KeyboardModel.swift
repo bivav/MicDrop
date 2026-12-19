@@ -44,6 +44,8 @@ final class KeyboardModel {
         var pending: DictationStyle?
         /// Text each style already produced (before insertion spacing), so switching back is instant and identical.
         var results: [DictationStyle: String] = [:]
+        /// The field `inserted` went into; re-styling only edits that same field.
+        let documentID: UUID?
     }
 
     var mic: MicState = .idle
@@ -77,6 +79,11 @@ final class KeyboardModel {
     private static let levelCount = 12
     private static let doubleTapShiftWindow: TimeInterval = 0.3
     private static let doubleSpaceWindow: TimeInterval = 0.5
+    /// How long a new recording waits for the previous recorder stop before starting anyway.
+    private static let pendingStopTimeout: Duration = .seconds(3)
+    /// Recordings shorter than this, or with less audio than `minAudioBytes`, are dropped without any API call.
+    private static let minRecordingDuration: TimeInterval = 0.3
+    private static let minAudioBytes = 1024
     /// Record IDs being recorded or processed in this process, so recovery never runs a record twice.
     private static var claimed: Set<UUID> = []
 
@@ -168,7 +175,7 @@ final class KeyboardModel {
         case .light: set(\.appearanceIsDark, false)
         default: set(\.appearanceIsDark, nil)
         }
-        if restyle != nil, !isReplacing, restyleDeleteCount() == nil { clearRestyle() }
+        if restyle != nil, !isReplacing, !restyleTargetMatches() || restyleDeleteCount() == nil { clearRestyle() }
         updateAutoCapitalization()
     }
 
@@ -421,9 +428,13 @@ final class KeyboardModel {
 
         Task {
             defer { isStarting = false }
-            _ = await pendingStop?.value
+            if let stop = pendingStop {
+                // A wedged stop must not block dictation forever: after the timeout start anyway. The recorder
+                // drops any late level/chunk message from that stale recording (it carries an older generation).
+                _ = await Self.wait(for: stop, timeout: Self.pendingStopTimeout)
+            }
             pendingStop = nil
-            // Set only after any earlier stop finished, so its final chunk can't land in this record.
+            // Set only after any earlier stop finished (or was abandoned), so its final chunk can't land in this record.
             recorder.onChunk = { data in try? history.appendAudio(data, to: id) }
             recorder.onLevel = { level in self.levelChanged(level) }
             await recorder.prepare()
@@ -483,6 +494,8 @@ final class KeyboardModel {
         timerTask?.cancel()
         timerTask = nil
         let stopSession = session
+        // The field the user was dictating into; the result is only typed into that same field.
+        let documentID = proxy?.documentIdentifier
         let elapsed = Date().timeIntervalSince(recordingStartedAt)
         mic = .processing
         let token = UUID()
@@ -498,6 +511,15 @@ final class KeyboardModel {
             guard token == dictationToken else { return }
             recorder.onChunk = nil
             recorder.onLevel = nil
+            if duration < Self.minRecordingDuration || Self.audioSize(history.audioURL(for: id)) < Self.minAudioBytes {
+                // Too short to contain speech: don't spend an API call (or a History entry) on it.
+                try? history.delete(id: id)
+                Self.claimed.remove(id)
+                processingTask = nil
+                currentRecordID = nil
+                showChip("Didn't catch that", for: 2)
+                return
+            }
             if var record = history.all().first(where: { $0.id == id }) {
                 record.duration = duration
                 record.status = .pending
@@ -517,11 +539,15 @@ final class KeyboardModel {
             }
             switch outcome {
             case .insert(let text):
-                if let proxy {
-                    let inserted = TypingRules.textToInsert(dictated: text, before: proxy.documentContextBeforeInput)
-                    proxy.insertText(inserted)
-                    offerRestyle(inserted: inserted, recordID: id, history: history, settings: settings)
+                guard let proxy, proxy.documentIdentifier == documentID else {
+                    // The user moved to another field while this was processing: never type there.
+                    showChip("Saved to History", for: 2)
+                    return
                 }
+                let inserted = TypingRules.textToInsert(dictated: text, before: proxy.documentContextBeforeInput)
+                proxy.insertText(inserted)
+                offerRestyle(inserted: inserted, recordID: id, history: history, settings: settings,
+                             documentID: documentID)
                 mic = .idle
                 updateAutoCapitalization()
             case .nothing:
@@ -568,7 +594,8 @@ final class KeyboardModel {
     // MARK: - Re-style
 
     /// Remembers the dictation just inserted so the chip row can swap its style.
-    private func offerRestyle(inserted: String, recordID: UUID, history: HistoryStore, settings: AppSettings) {
+    private func offerRestyle(inserted: String, recordID: UUID, history: HistoryStore, settings: AppSettings,
+                              documentID: UUID?) {
         guard let record = history.all().first(where: { $0.id == recordID }),
               let raw = record.raw, !raw.isEmpty else { return }
         let selected: DictationStyle?
@@ -578,7 +605,7 @@ final class KeyboardModel {
             selected = settings.hasCustomPrompt ? nil : .level(settings.cleanupLevel)
         }
         restyleToken = UUID()
-        var state = RestyleState(raw: raw, inserted: inserted, selected: selected, pending: nil)
+        var state = RestyleState(raw: raw, inserted: inserted, selected: selected, pending: nil, documentID: documentID)
         state.results[.raw] = raw
         if let selected, let cleaned = record.cleaned, !cleaned.isEmpty { state.results[selected] = cleaned }
         restyle = state
@@ -607,6 +634,11 @@ final class KeyboardModel {
     func selectRestyle(_ style: DictationStyle) {
         guard let state = restyle, state.pending == nil, state.selected != style, mic == .idle else { return }
         keyFeedback()
+        guard restyleTargetMatches() else {
+            clearRestyle()
+            showChip("Text changed — can't replace", for: 2)
+            return
+        }
         if let cached = state.results[style] {
             applyRestyle(cached, style: style)
             return
@@ -634,6 +666,12 @@ final class KeyboardModel {
         }
     }
 
+    /// True while the cursor is still in the field the dictation was inserted into.
+    private func restyleTargetMatches() -> Bool {
+        guard let proxy, let state = restyle else { return false }
+        return proxy.documentIdentifier == state.documentID
+    }
+
     /// How many characters to delete to replace the inserted dictation, or nil when the field no longer matches.
     private func restyleDeleteCount() -> Int? {
         guard let proxy, let state = restyle else { return nil }
@@ -644,17 +682,15 @@ final class KeyboardModel {
     /// Replaces the previously inserted text, but only if it is still exactly what precedes the cursor.
     private func applyRestyle(_ text: String, style: DictationStyle) {
         guard let proxy, var state = restyle else { return }
-        guard let deleteCount = restyleDeleteCount() else {
+        guard restyleTargetMatches(), let deleteCount = restyleDeleteCount() else {
             clearRestyle()
             showChip("Text changed — can't replace", for: 2)
             return
         }
-        let before = proxy.documentContextBeforeInput ?? ""
-        // When the host truncated the context, `before` may be shorter than the inserted text.
-        let prefix = before.hasSuffix(state.inserted) ? String(before.dropLast(state.inserted.count)) : ""
-        let replacement = TypingRules.textToInsert(dictated: text, before: prefix.isEmpty ? nil : prefix)
+        let replacement = TypingRules.restyleReplacementText(text, inserted: state.inserted,
+                                                             before: proxy.documentContextBeforeInput)
         isReplacing = true
-        // deleteBackward removes one composed character per call, which is what `String.count` counts.
+        // Not `String.count`: see `TypingRules.deleteBackwardCount` (emoji = 1 call, Indic = 1 per scalar).
         for _ in 0..<deleteCount { proxy.deleteBackward() }
         proxy.insertText(replacement)
         isReplacing = false
@@ -684,14 +720,39 @@ final class KeyboardModel {
         }
     }
 
-    /// The recorder never started: drop the record's audio and mark it empty (HistoryStore has no record removal).
+    /// The recorder never started: remove the record and its audio from History.
     private func discard(_ record: DictationRecord) {
-        guard let history else { return }
-        var updated = record
-        updated.status = .empty
-        try? history.update(updated)
-        try? history.deleteAudio(for: record.id)
+        try? history?.delete(id: record.id)
         Self.claimed.remove(record.id)
+    }
+
+    private static func audioSize(_ url: URL) -> Int {
+        ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? 0
+    }
+
+    /// Waits for `task` up to `timeout`; true if it finished in time. The task itself is left running either way.
+    private static func wait(for task: Task<TimeInterval?, Never>, timeout: Duration) async -> Bool {
+        let race = Race()
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            Task { @MainActor in
+                _ = await task.value
+                if race.finish() { continuation.resume(returning: true) }
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: timeout)
+                if race.finish() { continuation.resume(returning: false) }
+            }
+        }
+    }
+
+    /// First-caller-wins flag for `wait(for:timeout:)`.
+    @MainActor private final class Race {
+        private var done = false
+        func finish() -> Bool {
+            guard !done else { return false }
+            done = true
+            return true
+        }
     }
 
     private func makePipeline(_ history: HistoryStore,
