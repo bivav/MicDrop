@@ -3,10 +3,10 @@ import SwiftUI
 /// The voice screen: replaces the keys while dictating and afterwards.
 ///
 /// ```
-///  ✕               Listening · 0:07              ✦ Light
-///                       ( orb )
+///  ✕               Listening · 0:07                 ⌨
+///                    ( orb = mic )               tap: dictate / stop · hold: raw
 ///                  ▁▂▅▇▅▃▂▁▂▄▆▇▆▄▂▁          (re-style chips once done)
-///  ⌨   space              ( ■ )               ⌫    return
+///  space                 ✦ Light                  ⌫    return
 /// ```
 struct VoiceScreenView: View {
     let model: KeyboardModel
@@ -21,16 +21,13 @@ struct VoiceScreenView: View {
         VStack(spacing: 0) {
             topBar
                 .frame(height: 44)
-            ZStack {
-                VoiceOrb(amplitude: amplitude, phase: orbPhase, paused: !model.voiceMode || reduceMotion)
-                    .accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            orbButton
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             middleRow
                 .frame(height: 44)
                 .padding(.horizontal, 10)
             bottomRow
-                .frame(height: 72)
+                .frame(height: 56)
                 .padding(.horizontal, 10)
                 .padding(.bottom, 4)
         }
@@ -90,7 +87,8 @@ struct VoiceScreenView: View {
                 .contentTransition(.numericText())
                 .animation(.easeOut(duration: 0.2), value: statusText)
             Spacer(minLength: 0)
-            levelPill
+            // Top right, where the strip's mic was: the same spot toggles keys ↔ voice.
+            iconButton("keyboard", label: "Show keyboard") { model.showKeys() }
                 .frame(width: 96, alignment: .trailing)
         }
         .padding(.horizontal, 10)
@@ -111,14 +109,13 @@ struct VoiceScreenView: View {
     private var bottomRow: some View {
         let editingLocked = model.canCancel // no field edits while a dictation is in flight
         return HStack(spacing: 8) {
-            iconButton("keyboard", label: "Show keyboard") { model.showKeys() }
-            pillKey(Text("space"), label: "space") {
+            pillKey(Text("space"), label: "space", width: 112) {
                 model.keyFeedback(click: true)
                 model.space()
             }
             .disabled(editingLocked)
             Spacer(minLength: 4)
-            micButton
+            levelPill
             Spacer(minLength: 4)
             deleteKey
                 .disabled(editingLocked)
@@ -161,14 +158,15 @@ struct VoiceScreenView: View {
         .accessibilityLabel(label)
     }
 
-    private func pillKey(_ title: Text, label: String, action: @escaping () -> Void) -> some View {
+    private func pillKey(_ title: Text, label: String, width: CGFloat = 72,
+                         action: @escaping () -> Void) -> some View {
         Button(action: action) {
             title
                 .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(Color.keyboardText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(width: 72, height: 44)
+                .frame(width: width, height: 44)
                 .background(Capsule().fill(Color.keyboardText.opacity(0.07)))
                 .contentShape(Capsule())
         }
@@ -206,32 +204,18 @@ struct VoiceScreenView: View {
         }
     }
 
-    private var micButton: some View {
+    /// The orb is the mic: tap to dictate, tap again to finish; hold for a raw dictation.
+    private var orbButton: some View {
         ZStack {
-            if isRecording {
-                Circle().fill(Color.keyboardAccent.opacity(0.14))
-                Circle().strokeBorder(Color.keyboardAccent, lineWidth: 2)
-                RoundedRectangle(cornerRadius: 5, style: .continuous)
-                    .fill(Color.keyboardAccent)
-                    .frame(width: 20, height: 20)
-            } else {
-                Circle().fill(
-                    LinearGradient(colors: [VoiceOrb.champagneLight, Color.keyboardAccent, VoiceOrb.champagneDeep],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing))
-                if model.mic == .processing {
-                    ProgressView().tint(Color.keyboardBackground)
-                } else {
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(Color.keyboardBackground)
-                }
-            }
+            VoiceOrb(amplitude: amplitude, phase: orbPhase, paused: !model.voiceMode || reduceMotion)
+            orbGlyph
+                .foregroundStyle(Color.keyboardBackground)
+                .animation(.easeOut(duration: 0.2), value: orbPhase)
         }
-        .frame(width: 60, height: 60)
-        .scaleEffect(micPressing ? 0.92 : 1)
+        .scaleEffect(micPressing ? 0.94 : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.6), value: micPressing)
-        .opacity(micEnabled ? 1 : 0.4)
-        .contentShape(Circle().inset(by: -6))
+        .opacity(micEnabled ? 1 : 0.5)
+        .contentShape(Circle().scale(0.9))
         .gesture(
             DragGesture(minimumDistance: 0)
                 .updating($micPressing) { _, pressing, _ in pressing = true }
@@ -248,9 +232,24 @@ struct VoiceScreenView: View {
         .allowsHitTesting(micEnabled)
         .accessibilityElement()
         .accessibilityLabel(isRecording ? "Stop dictation" : "Dictate")
-        .accessibilityHint("Hold to dictate without cleanup")
+        .accessibilityHint(isRecording ? "Finishes and writes the message" : "Hold to dictate without cleanup")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { model.tapMic() }
+    }
+
+    @ViewBuilder private var orbGlyph: some View {
+        switch orbPhase {
+        case .resting:
+            Image(systemName: "mic.fill").font(.system(size: 22, weight: .semibold))
+                .transition(.scale.combined(with: .opacity))
+        case .listening:
+            RoundedRectangle(cornerRadius: 4, style: .continuous)
+                .frame(width: 16, height: 16)
+                .opacity(0.85)
+                .transition(.scale.combined(with: .opacity))
+        case .writing:
+            EmptyView()
+        }
     }
 
     private func micPressBegan() {
