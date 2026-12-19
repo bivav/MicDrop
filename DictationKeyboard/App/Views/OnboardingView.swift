@@ -23,15 +23,19 @@ struct OnboardingView: View {
                         showKeySheet = true
                     }
                 }
+                .themedCard()
                 Section {
                     Text("Your audio and text are sent to OpenAI to process.")
                     Text("Tip: create a dedicated OpenAI project key and set a monthly spend limit on it.")
                         .foregroundStyle(.secondary)
                 }
+                .themedCard()
             }
+            .themedBackground()
             .navigationTitle("Setup")
             .sheet(isPresented: $showKeySheet, onDismiss: { model.refreshKey() }) {
                 NavigationStack { APIKeyView().navigationTitle("OpenAI key").navigationBarTitleDisplayMode(.inline) }
+                    .tint(AppTheme.accent)
                     .environment(model)
                     .privacyBlur()
             }
@@ -42,7 +46,7 @@ struct OnboardingView: View {
         Button(action: action) {
             HStack {
                 Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                    .foregroundStyle(done ? .green : .secondary)
+                    .foregroundStyle(done ? AppTheme.accent : .secondary)
                 VStack(alignment: .leading) {
                     Text(title).foregroundStyle(.primary)
                     if let hint { Text(hint).font(.caption).foregroundStyle(.secondary) }

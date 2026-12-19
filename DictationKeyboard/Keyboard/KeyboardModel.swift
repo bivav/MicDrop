@@ -28,13 +28,20 @@ final class KeyboardModel {
     var cleanupLevel: CleanupLevel = .default
     /// A custom prompt overrides the level, so the pill shows "Custom" and doesn't cycle.
     var hasCustomPrompt = false
-    var shift: ShiftState = .off
+
+    // Key state is not observed by SwiftUI: the UIKit key grid redraws from `onKeyStateChange`, which fires
+    // only when one of these values actually changes (never for a keystroke that leaves them as they were).
+    @ObservationIgnored private(set) var shift: ShiftState = .off
     /// 0 letters, 1 symbols, 2 more symbols.
-    var page = 0
-    var showsGlobe = true
-    var returnLabel = "return"
+    @ObservationIgnored private(set) var page = 0
+    @ObservationIgnored private(set) var showsGlobe = true
+    @ObservationIgnored private(set) var returnLabel = "return"
+    /// The return key is a primary action (send, go, search, done, join, next, route): drawn in the accent.
+    @ObservationIgnored private(set) var returnIsPrimary = false
     /// Set when the host field asks for a specific keyboard appearance; nil follows the system color scheme.
-    var appearanceIsDark: Bool?
+    @ObservationIgnored private(set) var appearanceIsDark: Bool?
+    /// Called synchronously after any key-state value above changes.
+    @ObservationIgnored var onKeyStateChange: (@MainActor () -> Void)?
     /// Recent mic levels (0...1), oldest first, for the level bars.
     private(set) var levels: [Float] = Array(repeating: 0, count: KeyboardModel.levelCount)
 
@@ -50,6 +57,7 @@ final class KeyboardModel {
 
     @ObservationIgnored private let recorder: WebAudioRecorder
     @ObservationIgnored private let history: HistoryStore?
+    /// One generator, kept prepared so each key's haptic fires without warm-up latency.
     @ObservationIgnored private lazy var haptic = UIImpactFeedbackGenerator(style: .light)
 
     @ObservationIgnored private var recordingID: UUID?
@@ -90,6 +98,7 @@ final class KeyboardModel {
     func didAppear() {
         Task { await recorder.prepare() }
         guard host?.hasFullAccess == true else { return }
+        haptic.prepare()
         // Warm up DNS/TLS to OpenAI so the first upload starts faster; the response is ignored.
         var request = URLRequest(url: URL(string: "https://api.openai.com/v1/models")!)
         request.httpMethod = "HEAD"
@@ -107,13 +116,25 @@ final class KeyboardModel {
     /// The host field or its traits changed: refresh the return label, appearance and autocap.
     func textDidChange() {
         guard let proxy else { return }
-        returnLabel = Self.returnLabel(for: proxy.returnKeyType ?? .default)
+        let returnType = proxy.returnKeyType ?? .default
+        set(\.returnLabel, Self.returnLabel(for: returnType))
+        set(\.returnIsPrimary, Self.isPrimaryReturn(returnType))
         switch proxy.keyboardAppearance ?? .default {
-        case .dark: appearanceIsDark = true
-        case .light: appearanceIsDark = false
-        default: appearanceIsDark = nil
+        case .dark: set(\.appearanceIsDark, true)
+        case .light: set(\.appearanceIsDark, false)
+        default: set(\.appearanceIsDark, nil)
         }
         updateAutoCapitalization()
+    }
+
+    /// The view controller reports whether the system needs a globe key.
+    func setShowsGlobe(_ shows: Bool) { set(\.showsGlobe, shows) }
+
+    /// Assigns a key-state value only when it differs, then tells the key grid once.
+    private func set<Value: Equatable>(_ keyPath: ReferenceWritableKeyPath<KeyboardModel, Value>, _ value: Value) {
+        guard self[keyPath: keyPath] != value else { return }
+        self[keyPath: keyPath] = value
+        onKeyStateChange?()
     }
 
     /// Cycle Light → Balanced → Polished and persist it; the next dictation reads it when processing starts.
@@ -129,10 +150,13 @@ final class KeyboardModel {
 
     // MARK: - Typing
 
-    /// Light haptic on key press; only with Full Access (haptics are unavailable without it).
-    func keyFeedback() {
+    /// Light haptic on press, plus the system key click for keys; only with Full Access
+    /// (haptics are unavailable without it). The click also honours the user's Keyboard Clicks setting.
+    func keyFeedback(click: Bool = false) {
         guard host?.hasFullAccess == true else { return }
         haptic.impactOccurred()
+        haptic.prepare()
+        if click { UIDevice.current.playInputClick() }
     }
 
     func type(_ s: String) {
@@ -140,8 +164,9 @@ final class KeyboardModel {
         let text = (page == 0 && shift != .off) ? s.uppercased() : s
         proxy.insertText(text)
         lastSpaceTap = nil
-        if page == 0 { shift = TypingRules.shiftAfterCharacter(shift) }
-        updateAutoCapitalization()
+        // No need to re-read the document: the text now ends in a non-space character, which never
+        // starts a sentence, so autocap would turn a one-shot shift off and leave a lock alone — exactly this.
+        set(\.shift, TypingRules.shiftAfterCharacter(shift))
     }
 
     func space() {
@@ -156,7 +181,7 @@ final class KeyboardModel {
             proxy.insertText(" ")
             lastSpaceTap = now
         }
-        if page != 0 { page = 0 }
+        set(\.page, 0)
         updateAutoCapitalization()
     }
 
@@ -206,12 +231,12 @@ final class KeyboardModel {
     func tapShift() {
         let now = Date()
         let doubleTap = lastShiftTap.map { now.timeIntervalSince($0) < Self.doubleTapShiftWindow } ?? false
-        shift = TypingRules.nextShift(after: shift, doubleTap: doubleTap)
+        set(\.shift, TypingRules.nextShift(after: shift, doubleTap: doubleTap))
         lastShiftTap = doubleTap ? nil : now
     }
 
     func showPage(_ newPage: Int) {
-        page = newPage
+        set(\.page, newPage)
         if newPage == 0 { updateAutoCapitalization() }
     }
 
@@ -222,10 +247,10 @@ final class KeyboardModel {
     private func updateAutoCapitalization() {
         guard let proxy, shift != .locked else { return }
         if proxy.autocapitalizationType == UITextAutocapitalizationType.none {
-            shift = .off
+            set(\.shift, .off)
             return
         }
-        shift = TypingRules.shouldAutoCapitalize(before: proxy.documentContextBeforeInput) ? .once : .off
+        set(\.shift, TypingRules.shouldAutoCapitalize(before: proxy.documentContextBeforeInput) ? .once : .off)
     }
 
     /// Characters to delete for "delete word": trailing whitespace, then the run of non-whitespace before it.
@@ -250,6 +275,13 @@ final class KeyboardModel {
         case .emergencyCall: "SOS"
         case .continue: "continue"
         default: "return"
+        }
+    }
+
+    private static func isPrimaryReturn(_ type: UIReturnKeyType) -> Bool {
+        switch type {
+        case .send, .go, .google, .yahoo, .search, .done, .join, .next, .route: true
+        default: false
         }
     }
 

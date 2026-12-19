@@ -1,4 +1,4 @@
-import Foundation
+import CoreGraphics
 
 /// One key on the keyboard.
 enum Key: Hashable {
@@ -44,5 +44,47 @@ enum Layouts {
 
     private static func bottomRow(pageKey: Key) -> [Key] {
         [pageKey, .globe, .space, .returnKey]
+    }
+}
+
+extension Key {
+    /// Shift and backspace act on press and while held; every other key commits when its touch lifts.
+    var isHeld: Bool { self == .shift || self == .backspace }
+
+    /// Width in keyboard units (a tenth of the width) for function keys; nil shares what's left equally.
+    var fixedUnits: CGFloat? {
+        switch self {
+        case .shift, .backspace: 1.4
+        case .page, .globe: 1.25
+        case .returnKey: 2.25
+        case .character, .space: nil
+        }
+    }
+}
+
+extension Layouts {
+    /// Key rects for one page laid out in `size` (rows of equal height; gaps split evenly around each key).
+    /// The letters page's middle row (9 keys) is inset by half a key on each side, like the system keyboard.
+    static func frames(rows: [[Key]], page: Int, in size: CGSize, hGap: CGFloat, vGap: CGFloat) -> [CGRect] {
+        guard !rows.isEmpty, size.width > 0 else { return [] }
+        let unit = size.width / 10
+        let rowHeight = size.height / CGFloat(rows.count)
+        var frames: [CGRect] = []
+        for (r, row) in rows.enumerated() {
+            let inset = page == 0 && r == 1 && row.count == 9 ? unit / 2 : 0
+            let available = size.width - 2 * inset
+            let fixed = row.compactMap(\.fixedUnits).reduce(0, +) * unit
+            let flexibleCount = CGFloat(row.filter { $0.fixedUnits == nil }.count)
+            let flexible = flexibleCount > 0 ? max(0, available - fixed) / flexibleCount : 0
+            var x = inset
+            let y = CGFloat(r) * rowHeight
+            for key in row {
+                let width = key.fixedUnits.map { $0 * unit } ?? flexible
+                let cell = CGRect(x: x, y: y, width: width, height: rowHeight)
+                frames.append(cell.insetBy(dx: hGap / 2, dy: vGap / 2))
+                x += width
+            }
+        }
+        return frames
     }
 }

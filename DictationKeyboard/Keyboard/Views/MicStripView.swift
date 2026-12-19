@@ -3,7 +3,6 @@ import SwiftUI
 /// Top strip: dictation status and level bars on the left, the mic button on the right.
 struct MicStripView: View {
     let model: KeyboardModel
-    @Environment(\.colorScheme) private var scheme
     /// Resets on its own when the touch ends or is cancelled, so a cancelled hold can't fire later.
     @GestureState private var isPressing = false
     @State private var pressTask: Task<Void, Never>?
@@ -25,17 +24,19 @@ struct MicStripView: View {
         case .recording(let seconds, _, let raw):
             HStack(spacing: 8) {
                 LevelBars(levels: model.levels)
+                    .foregroundStyle(Color.keyboardAccent)
                 Text(Self.clock(seconds))
-                    .font(.footnote.monospacedDigit())
+                    .font(.system(size: 13).monospacedDigit())
                 if raw {
                     Text("Raw")
-                        .font(.caption2.weight(.semibold))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(Color.keyboardSecondary)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(.secondary.opacity(0.25)))
+                        .background(Capsule().fill(Color.keyboardSecondary.opacity(0.18)))
                 }
             }
-            .foregroundStyle(KeyStyle.foreground(scheme))
+            .foregroundStyle(Color.keyboardText)
         case .processing:
             chip("Processing…")
         case .needsSetup(let message), .error(let message):
@@ -51,9 +52,11 @@ struct MicStripView: View {
     private var levelPill: some View {
         Button { model.cycleCleanupLevel() } label: {
             Text("✦ \(model.hasCustomPrompt ? "Custom" : model.cleanupLevel.title)")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(KeyStyle.foreground(scheme))
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.keyboardAccent)
                 .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(Color.keyboardAccent.opacity(0.12)))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
@@ -64,8 +67,8 @@ struct MicStripView: View {
 
     private func chip(_ text: String) -> some View {
         Text(text)
-            .font(.footnote)
-            .foregroundStyle(KeyStyle.foreground(scheme).opacity(0.7))
+            .font(.system(size: 13))
+            .foregroundStyle(Color.keyboardSecondary)
             .lineLimit(2)
             .minimumScaleFactor(0.8)
     }
@@ -87,20 +90,36 @@ struct MicStripView: View {
         if case .recording = model.mic { true } else { false }
     }
 
+    /// 0...1 glow strength from the live mic level while recording.
+    private var glow: CGFloat {
+        guard case .recording(_, let level, _) = model.mic else { return 0 }
+        return min(1, sqrt(CGFloat(max(0, level))) * 1.8)
+    }
+
     private var micButton: some View {
         ZStack {
-            Circle()
-                .fill(isRecording ? Color.red : KeyStyle.characterFill(scheme))
-                .shadow(color: .black.opacity(0.25), radius: 0, x: 0, y: 1)
-            if model.mic == .processing {
-                ProgressView()
+            if isRecording {
+                // Recording: a champagne ring that glows with the voice.
+                Circle().fill(Color.keyboardAccent.opacity(0.12))
+                Circle()
+                    .strokeBorder(Color.keyboardAccent, lineWidth: 2)
+                    .shadow(color: Color.keyboardAccent.opacity(0.3 + 0.6 * glow), radius: 1 + 7 * glow)
+                Image(systemName: "stop.fill")
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(Color.keyboardAccent)
             } else {
-                Image(systemName: isRecording ? "stop.fill" : "mic.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(isRecording ? .white : KeyStyle.foreground(scheme))
+                Circle().fill(Color.keyboardAccent)
+                if model.mic == .processing {
+                    ProgressView().tint(Color.keyboardBackground)
+                } else {
+                    Image(systemName: "mic.fill")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(Color.keyboardBackground)
+                }
             }
         }
-        .frame(width: 38, height: 38)
+        .frame(width: 40, height: 40)
+        .animation(.linear(duration: 0.1), value: glow)
         .opacity(isEnabled ? 1 : 0.4)
         .contentShape(Circle().inset(by: -6))
         .gesture(pressGesture)

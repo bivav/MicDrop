@@ -13,9 +13,13 @@ struct HistoryView: View {
                 } else {
                     List(records) { record in
                         NavigationLink(value: record.id) { row(record) }
+                            .themedCard()
                     }
+                    .themedBackground()
                 }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(AppTheme.background)
             .navigationTitle("History")
             .navigationDestination(for: UUID.self) { id in
                 HistoryDetailView(id: id, onChange: reload)
@@ -60,13 +64,15 @@ struct HistoryDetailView: View {
             if let record {
                 if let cleaned = record.cleaned { textSection("Cleaned", cleaned) }
                 if let raw = record.raw { textSection("Raw", raw) }
-                if let err = record.lastError { Section("Error") { Text(err) } }
+                if let err = record.lastError { Section("Error") { Text(err) }.themedCard() }
                 if [.transcribeFailed, .pending, .rawOnly].contains(record.status) {
                     Button(retrying ? "Retrying…" : "Retry", action: retry)
                         .disabled(retrying || model.inFlight.contains(id))
+                        .themedCard()
                 }
             }
         }
+        .themedBackground()
         .navigationTitle("Dictation")
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: load)
@@ -78,6 +84,7 @@ struct HistoryDetailView: View {
             Text(text).textSelection(.enabled)
             Button("Copy") { UIPasteboard.general.string = text }
         }
+        .themedCard()
     }
 
     private func load() { record = HistoryStore.shared()?.all().first { $0.id == id } }

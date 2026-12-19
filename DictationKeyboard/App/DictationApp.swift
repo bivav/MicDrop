@@ -7,6 +7,8 @@ struct DictationApp: App {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase
 
+    init() { AppTheme.configureAppearance() }
+
     var body: some Scene {
         WindowGroup {
             TabView {
@@ -17,6 +19,7 @@ struct DictationApp: App {
                 SettingsView()
                     .tabItem { Label("Settings", systemImage: "gearshape") }
             }
+            .tint(AppTheme.accent)
             .environment(model)
             // Privacy: hide content in the app switcher and whenever the app is not active.
             .privacyBlur()

@@ -17,6 +17,7 @@ struct APIKeyView: View {
                     Button("Replace") { replacing = true; message = nil }
                     Button("Delete", role: .destructive, action: delete)
                 }
+                .themedCard()
             } else {
                 Section("OpenAI API key") {
                     SecureField("sk-…", text: $input)
@@ -26,11 +27,14 @@ struct APIKeyView: View {
                     Button("Save", action: save).disabled(input.isEmpty || busy)
                     if replacing { Button("Cancel") { replacing = false; input = "" } }
                 }
+                .themedCard()
             }
             if let message {
                 Section { Text(message).foregroundStyle(messageIsError ? .red : .green) }
+                    .themedCard()
             }
         }
+        .themedBackground()
     }
 
     private func save() {

@@ -47,23 +47,29 @@ struct SettingsView: View {
                         }
                     }
                     DisclosureGroup("Custom prompt (advanced)") {
-                        TextEditor(text: $settings.customCleanupPrompt).frame(minHeight: 200)
+                        TextEditor(text: $settings.customCleanupPrompt)
+                            .frame(minHeight: 200)
+                            .scrollContentBackground(.hidden)
                         Text("Leave empty to use the level above.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         Button("Clear") { settings.customCleanupPrompt = "" }
                     }
                 }
+                .themedCard()
                 Section("Max recording length") {
                     Picker("Length", selection: $settings.maxRecordingSeconds) {
                         ForEach(Self.lengths, id: \.self) { Text("\($0) s").tag($0) }
                     }
                     .pickerStyle(.segmented)
                 }
+                .themedCard()
                 Section("OpenAI key") {
                     NavigationLink("Manage key") { APIKeyView().navigationTitle("OpenAI key") }
                 }
+                .themedCard()
             }
+            .themedBackground()
             .navigationTitle("Settings")
             .onAppear(perform: reload)
             .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
