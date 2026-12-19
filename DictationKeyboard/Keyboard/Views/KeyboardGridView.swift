@@ -76,6 +76,66 @@ final class KeyboardGridView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
+    // MARK: - Voice screen transition
+
+    /// Bumped on every melt/unmelt so a superseded animation's completion does nothing.
+    private var meltGeneration = 0
+
+    /// Melted: the keys shrink toward `point` (this view's coordinates, e.g. the mic) and fade, nearest first,
+    /// then the whole grid stays hidden. Unmelted: they spring back out from `point`. Reduce Motion fades.
+    func setMelted(_ melted: Bool, toward point: CGPoint, animated: Bool) {
+        meltGeneration += 1
+        let generation = meltGeneration
+        let views: [UIView] = Array(caps.prefix(keys.count)) + (globe.isHidden ? [] : [globe])
+        if melted { cancelAllTouches() } // also clears pressed keys and the popup
+        isUserInteractionEnabled = false
+        let reset = { for v in views { v.transform = .identity; v.alpha = 1 } }
+
+        guard animated, !UIAccessibility.isReduceMotionEnabled, window != nil else {
+            reset()
+            UIView.animate(withDuration: animated ? 0.2 : 0) { self.alpha = melted ? 0 : 1 }
+            isUserInteractionEnabled = !melted
+            return
+        }
+
+        func distance(_ v: UIView) -> CGFloat { hypot(v.center.x - point.x, v.center.y - point.y) }
+        let maxDistance = max(1, views.map(distance).max() ?? 1)
+        func shrunk(_ v: UIView) -> CGAffineTransform {
+            CGAffineTransform(translationX: (point.x - v.center.x) * 0.6, y: (point.y - v.center.y) * 0.6)
+                .scaledBy(x: 0.12, y: 0.12)
+        }
+
+        if melted {
+            alpha = 1
+            for v in views {
+                UIView.animate(withDuration: 0.24, delay: 0.12 * distance(v) / maxDistance,
+                               options: [.curveEaseIn, .beginFromCurrentState]) {
+                    v.transform = shrunk(v)
+                    v.alpha = 0
+                }
+            }
+            Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(420))
+                guard let self, self.meltGeneration == generation else { return }
+                self.alpha = 0
+                reset()
+            }
+        } else {
+            for v in views { v.transform = shrunk(v); v.alpha = 0 }
+            alpha = 1
+            for v in views {
+                UIView.animate(withDuration: 0.45, delay: 0.1 * distance(v) / maxDistance,
+                               usingSpringWithDamping: 0.78, initialSpringVelocity: 0,
+                               options: [.beginFromCurrentState, .allowUserInteraction]) {
+                    v.transform = .identity
+                    v.alpha = 1
+                }
+            }
+            // Typing works right away; the keys finish settling under the finger.
+            isUserInteractionEnabled = true
+        }
+    }
+
     // MARK: - Model state → keys
 
     /// Re-reads the model's key state and updates only what changed. Called whenever the model reports a change.

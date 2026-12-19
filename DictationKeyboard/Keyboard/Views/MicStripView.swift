@@ -69,48 +69,8 @@ struct MicStripView: View {
         }
     }
 
-    // MARK: - Re-style chips
-
-    private static let restyleStyles: [(KeyboardModel.DictationStyle, String)] = [
-        (.raw, "Raw"), (.level(.light), "Light"), (.level(.balanced), "Balanced"), (.level(.polished), "Polished"),
-    ]
-
     private func restyleRow(_ state: KeyboardModel.RestyleState) -> some View {
-        HStack(spacing: 4) {
-            ForEach(Self.restyleStyles, id: \.1) { style, title in
-                restyleChip(style, title: title, state: state)
-            }
-        }
-    }
-
-    private func restyleChip(_ style: KeyboardModel.DictationStyle, title: String,
-                             state: KeyboardModel.RestyleState) -> some View {
-        let selected = state.selected == style
-        let loading = state.pending == style
-        let blocked = state.pending != nil && !loading
-        return Button { model.selectRestyle(style) } label: {
-            ZStack {
-                Text(title)
-                    .font(.system(size: 12, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .opacity(loading ? 0 : 1)
-                if loading { ProgressView().controlSize(.mini).tint(Color.keyboardAccent) }
-            }
-            .foregroundStyle(selected ? Color.keyboardBackground : Color.keyboardAccentText)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity)
-            .frame(height: 28)
-            .background(Capsule().fill(selected ? Color.keyboardAccent : Color.keyboardAccent.opacity(0.12)))
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(state.pending != nil)
-        .opacity(blocked ? 0.4 : 1)
-        .accessibilityLabel(title)
-        .accessibilityHint(selected ? "Current style" : "Rewrites the last dictation in this style")
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        RestyleChips(model: model, state: state)
     }
 
     // MARK: - Fix typos
@@ -272,6 +232,56 @@ struct MicStripView: View {
         pressTask?.cancel()
         pressTask = nil
     }
+}
+
+/// Raw · Light · Balanced · Polished: re-styles the last dictation in place. Used by the strip and the voice screen.
+struct RestyleChips: View {
+    let model: KeyboardModel
+    let state: KeyboardModel.RestyleState
+
+
+    private static let restyleStyles: [(KeyboardModel.DictationStyle, String)] = [
+        (.raw, "Raw"), (.level(.light), "Light"), (.level(.balanced), "Balanced"), (.level(.polished), "Polished"),
+    ]
+
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(Self.restyleStyles, id: \.1) { style, title in
+                restyleChip(style, title: title, state: state)
+            }
+        }
+    }
+
+    private func restyleChip(_ style: KeyboardModel.DictationStyle, title: String,
+                             state: KeyboardModel.RestyleState) -> some View {
+        let selected = state.selected == style
+        let loading = state.pending == style
+        let blocked = state.pending != nil && !loading
+        return Button { model.selectRestyle(style) } label: {
+            ZStack {
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .opacity(loading ? 0 : 1)
+                if loading { ProgressView().controlSize(.mini).tint(Color.keyboardAccent) }
+            }
+            .foregroundStyle(selected ? Color.keyboardBackground : Color.keyboardAccentText)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity)
+            .frame(height: 28)
+            .background(Capsule().fill(selected ? Color.keyboardAccent : Color.keyboardAccent.opacity(0.12)))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(state.pending != nil)
+        .opacity(blocked ? 0.4 : 1)
+        .accessibilityLabel(title)
+        .accessibilityHint(selected ? "Current style" : "Rewrites the last dictation in this style")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
 }
 
 /// Recent mic levels as small vertical bars, newest on the right.

@@ -6,6 +6,8 @@ import DictationCore
 final class KeyboardViewController: UIInputViewController, KeyboardHost {
     private var model: KeyboardModel?
     private var grid: KeyboardGridView?
+    private var strip: UIView?
+    private var voice: UIView?
 
     /// The keyboard's root view is a `UIInputView` that adopts `UIInputViewAudioFeedback`, which is what
     /// lets `UIDevice.playInputClick()` sound (with Full Access and the user's Keyboard Clicks setting).
@@ -41,7 +43,21 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         view.insertSubview(grid, aboveSubview: strip.view)
         self.grid = grid
 
+        // The voice screen covers the strip and keys; hidden (and its animation paused) until a dictation starts.
+        let voice = UIHostingController(rootView: VoiceScreenView(model: model))
+        voice.view.backgroundColor = .clear
+        voice.safeAreaRegions = []
+        voice.view.translatesAutoresizingMaskIntoConstraints = false
+        voice.view.isHidden = true
+        voice.view.alpha = 0
+        addChild(voice)
+        view.insertSubview(voice.view, aboveSubview: grid)
+        voice.didMove(toParent: self)
+        self.voice = voice.view
+        self.strip = strip.view
+
         model.onKeyStateChange = { [weak self] in self?.keyStateChanged() }
+        model.onVoiceModeChange = { [weak self] on in self?.voiceModeChanged(on) }
 
         let height = view.heightAnchor.constraint(equalToConstant: KeyboardTheme.totalHeight)
         height.priority = UILayoutPriority(999)
@@ -55,6 +71,10 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
             grid.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             grid.topAnchor.constraint(equalTo: strip.view.bottomAnchor),
             grid.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            voice.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            voice.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            voice.view.topAnchor.constraint(equalTo: view.topAnchor),
+            voice.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
     }
 
@@ -88,6 +108,37 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     override func textDidChange(_ textInput: (any UITextInput)?) {
         super.textDidChange(textInput)
         model?.textDidChange()
+    }
+
+    /// Keys ↔ voice screen. The keys melt into the mic, then the voice screen rises; back, the keys spring out.
+    private func voiceModeChanged(_ on: Bool) {
+        guard let grid, let strip, let voice else { return }
+        let animated = view.window != nil
+        let reduceMotion = UIAccessibility.isReduceMotionEnabled
+        // The strip's mic, in the grid's coordinates: where the keys melt to and spring from.
+        let mic = CGPoint(x: grid.bounds.width - 30, y: -KeyboardTheme.stripHeight / 2)
+        grid.setMelted(on, toward: mic, animated: animated)
+        if on {
+            voice.isHidden = false
+            voice.transform = reduceMotion || !animated ? .identity : CGAffineTransform(scaleX: 0.96, y: 0.96)
+            UIView.animate(withDuration: animated ? 0.2 : 0) { strip.alpha = 0 }
+            UIView.animate(withDuration: animated ? 0.38 : 0, delay: animated ? 0.14 : 0,
+                           usingSpringWithDamping: 0.85, initialSpringVelocity: 0, options: [.beginFromCurrentState]) {
+                voice.alpha = 1
+                voice.transform = .identity
+            }
+        } else {
+            UIView.animate(withDuration: animated ? 0.18 : 0, delay: 0, options: [.beginFromCurrentState]) {
+                voice.alpha = 0
+                voice.transform = reduceMotion || !animated ? .identity : CGAffineTransform(scaleX: 0.97, y: 0.97)
+                strip.alpha = 1
+            } completion: { _ in
+                guard self.model?.voiceMode == false else { return }
+                voice.isHidden = true
+                voice.transform = .identity
+            }
+        }
+        UIAccessibility.post(notification: .screenChanged, argument: on ? voice : grid)
     }
 
     /// Key state changed: relabel the grid and follow the host field's requested appearance.

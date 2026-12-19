@@ -55,6 +55,11 @@ final class KeyboardModel {
     }
 
     var mic: MicState = .idle
+    /// The voice screen replaces the keys: entered when a dictation starts, left with the ⌨ button.
+    private(set) var voiceMode = false {
+        didSet { if oldValue != voiceMode { onVoiceModeChange?(voiceMode) } }
+    }
+    @ObservationIgnored var onVoiceModeChange: (@MainActor (Bool) -> Void)?
     /// True when enough hand-typed text exists to offer "Fix typos" on the idle strip.
     private(set) var canProofread = false
     private(set) var proofread: ProofreadState?
@@ -174,6 +179,7 @@ final class KeyboardModel {
 
     func willDisappear() {
         isVisible = false
+        voiceMode = false // always reopen on the keys
         clearRestyle()
         cancelProofread()
         resetTypedRun()
@@ -423,9 +429,18 @@ final class KeyboardModel {
 
     // MARK: - Mic
 
+    /// ⌨ on the voice screen: back to the keys (a recording in progress carries on in the strip).
+    func showKeys() {
+        guard voiceMode else { return }
+        keyFeedback()
+        voiceMode = false
+    }
+
     func tapMic() {
         switch mic {
-        case .idle, .error: startRecording(raw: false)
+        case .idle, .error:
+            voiceMode = true
+            startRecording(raw: false)
         case .recording: stopAndProcess()
         case .needsSetup, .processing: break
         }
@@ -434,7 +449,9 @@ final class KeyboardModel {
     /// Long press starts a raw (no cleanup) recording; while recording it stops like a tap.
     func longPressMic() {
         switch mic {
-        case .idle, .error: startRecording(raw: true)
+        case .idle, .error:
+            voiceMode = true
+            startRecording(raw: true)
         case .recording: stopAndProcess()
         case .needsSetup, .processing: break
         }
