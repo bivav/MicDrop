@@ -49,7 +49,7 @@ Always:
 Editing level: LIGHT — change as little as possible.
 - Remove only filler sounds (um, uh, er, hmm), stutters, and words repeated by accident ("I'll I'll").
 - Fix capitalization, punctuation, and clear grammar mistakes.
-- Keep everything else exactly as spoken: every thought, hedge, and hesitation ("I don't know, maybe seven"), self-corrections as said, word choice, and sentence order.
+- Keep everything else as spoken: every thought, hedge, and hesitation ("I don't know, maybe seven"), self-corrections as said ("six, no, seven" stays), word choice, and sentence order.
 - Do NOT shorten, merge, reorder, or reword sentences.
 """
         case .balanced:
@@ -67,7 +67,8 @@ Editing level: POLISHED — a clean, concise message.
 - Remove filler, stutters, repeated words, false starts, and rambling.
 - When the speaker corrects themselves or circles around an answer, keep only what they settled on.
 - Condense to a clear, concise message that says what they meant, in natural sentences.
-- Keep it casual and in their voice — tidy, not formal.
+- Keep every fact, name, number, time, and request. Condense the wording, never the content.
+- Keep it casual and in their voice.
 """
         }
     }

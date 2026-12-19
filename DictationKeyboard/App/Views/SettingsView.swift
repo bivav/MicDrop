@@ -27,6 +27,7 @@ struct SettingsView: View {
                 Section("Cleanup") {
                     VStack(alignment: .leading, spacing: 6) {
                         Slider(value: levelIndex, in: 0...2, step: 1)
+                            .opacity(settings.hasCustomPrompt ? 0.4 : 1)
                         HStack {
                             ForEach(CleanupLevel.allCases, id: \.self) { level in
                                 Text(level.title)
@@ -39,6 +40,11 @@ struct SettingsView: View {
                         Text(settings.cleanupLevel.summary)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
+                        if settings.hasCustomPrompt {
+                            Text("Your custom prompt is on, so this level isn't used.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     DisclosureGroup("Custom prompt (advanced)") {
                         TextEditor(text: $settings.customCleanupPrompt).frame(minHeight: 200)

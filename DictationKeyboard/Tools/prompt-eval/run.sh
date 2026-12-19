@@ -13,12 +13,14 @@ PROMPT_FILE=""
 PRINT_PROMPT=0
 LEVEL="balanced"
 
+need_val() { [ "$#" -ge 2 ] || { echo "missing value for $1" >&2; echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level light|balanced|polished] [--print-prompt]" >&2; exit 2; }; }
+
 while [ $# -gt 0 ]; do
   case "$1" in
-    --prompt) PROMPT_FILE="${2:-}"; shift 2 ;;
-    --reasoning) REASONING="${2:-}"; shift 2 ;;
-    --model) MODEL="${2:-}"; shift 2 ;;
-    --level) LEVEL="${2:-}"; shift 2 ;;
+    --prompt) need_val "$@"; PROMPT_FILE="${2:-}"; shift 2 ;;
+    --reasoning) need_val "$@"; REASONING="${2:-}"; shift 2 ;;
+    --model) need_val "$@"; MODEL="${2:-}"; shift 2 ;;
+    --level) need_val "$@"; LEVEL="${2:-}"; shift 2 ;;
     --print-prompt) PRINT_PROMPT=1; shift ;;
     -h|--help) echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level light|balanced|polished] [--print-prompt]"; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
@@ -114,13 +116,14 @@ extract_error() {
 if [ "$HAVE_JQ" = 1 ]; then COUNT="$(jq length "$SAMPLES")"
 else COUNT="$(python3 -I -c 'import json,sys;print(len(json.load(open(sys.argv[1]))))' "$SAMPLES")"; fi
 
+if [ -n "$PROMPT_FILE" ]; then LEVEL_LABEL="n/a (custom file $PROMPT_FILE)"; else LEVEL_LABEL="$LEVEL"; fi
 TS="$(date +%Y%m%d-%H%M%S)"
 OUT="$DIR/results-$TS.md"
 {
   echo "# Prompt eval $TS"
   echo
-  if [ "$IS_REASONING" = 1 ]; then echo "Model: $MODEL | reasoning_effort $REASONING | verbosity low | prompt: ${PROMPT_FILE:-CleanupPrompt.swift} | level: ${PROMPT_FILE:+n/a (custom file)}${PROMPT_FILE:-$LEVEL}"
-  else echo "Model: $MODEL | temperature 0.2 | prompt: ${PROMPT_FILE:-CleanupPrompt.swift} | level: ${PROMPT_FILE:+n/a (custom file)}${PROMPT_FILE:-$LEVEL}"; fi
+  if [ "$IS_REASONING" = 1 ]; then echo "Model: $MODEL | reasoning_effort $REASONING | verbosity low | prompt: ${PROMPT_FILE:-CleanupPrompt.swift} | level: $LEVEL_LABEL"
+  else echo "Model: $MODEL | temperature 0.2 | prompt: ${PROMPT_FILE:-CleanupPrompt.swift} | level: $LEVEL_LABEL"; fi
   echo
 } > "$OUT"
 

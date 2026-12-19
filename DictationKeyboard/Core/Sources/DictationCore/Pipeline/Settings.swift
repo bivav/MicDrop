@@ -21,10 +21,14 @@ public struct AppSettings: Sendable, Equatable {
         self.maxRecordingSeconds = maxRecordingSeconds
     }
 
+    /// True when a non-blank custom prompt is set (it overrides the level).
+    public var hasCustomPrompt: Bool {
+        !customCleanupPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     /// The system prompt to send: a non-blank custom prompt wins, otherwise the level's prompt.
     public var effectivePrompt: String {
-        let custom = customCleanupPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
-        return custom.isEmpty ? CleanupPrompt.prompt(for: cleanupLevel) : customCleanupPrompt
+        hasCustomPrompt ? customCleanupPrompt : CleanupPrompt.prompt(for: cleanupLevel)
     }
 
     public static func load(from defaults: UserDefaults) -> AppSettings {

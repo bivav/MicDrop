@@ -26,6 +26,8 @@ final class KeyboardModel {
     var mic: MicState = .idle
     /// Cleanup level shown on the idle strip's pill; mirrors the App Group setting.
     var cleanupLevel: CleanupLevel = .default
+    /// A custom prompt overrides the level, so the pill shows "Custom" and doesn't cycle.
+    var hasCustomPrompt = false
     var shift: ShiftState = .off
     /// 0 letters, 1 symbols, 2 more symbols.
     var page = 0
@@ -77,7 +79,9 @@ final class KeyboardModel {
         if let host, let dir = Self.appGroupDirectory {
             try? SetupStatus(fullAccess: host.hasFullAccess).merged(into: dir)
         }
-        cleanupLevel = AppSettings.load(from: UserDefaults.appGroup ?? .standard).cleanupLevel
+        let loaded = AppSettings.load(from: UserDefaults.appGroup ?? .standard)
+        cleanupLevel = loaded.cleanupLevel
+        hasCustomPrompt = loaded.hasCustomPrompt
         evaluateSetup()
         textDidChange()
         recoverPending()
@@ -114,6 +118,7 @@ final class KeyboardModel {
 
     /// Cycle Light → Balanced → Polished and persist it; the next dictation reads it when processing starts.
     func cycleCleanupLevel() {
+        guard !hasCustomPrompt else { return }
         let defaults = UserDefaults.appGroup ?? .standard
         var settings = AppSettings.load(from: defaults)
         settings.cleanupLevel = settings.cleanupLevel.next

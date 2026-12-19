@@ -50,7 +50,7 @@ struct MicStripView: View {
 
     private var levelPill: some View {
         Button { model.cycleCleanupLevel() } label: {
-            Text("✦ \(model.cleanupLevel.title)")
+            Text("✦ \(model.hasCustomPrompt ? "Custom" : model.cleanupLevel.title)")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(KeyStyle.foreground(scheme))
                 .padding(.horizontal, 10)
@@ -58,8 +58,8 @@ struct MicStripView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Cleanup level: \(model.cleanupLevel.title)")
-        .accessibilityHint("Double tap to switch level")
+        .accessibilityLabel("Cleanup level: \(model.hasCustomPrompt ? "Custom" : model.cleanupLevel.title)")
+        .accessibilityHint(model.hasCustomPrompt ? "Custom prompt is on" : "Double tap to switch level")
     }
 
     private func chip(_ text: String) -> some View {

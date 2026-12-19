@@ -40,6 +40,12 @@ struct CleanupLevelTests {
         #expect(s.effectivePrompt == CleanupPrompt.prompt(for: .polished))
     }
 
+    @Test func hasCustomPromptIgnoresBlank() {
+        #expect(!AppSettings().hasCustomPrompt)
+        #expect(!AppSettings(customCleanupPrompt: " \n ").hasCustomPrompt)
+        #expect(AppSettings(customCleanupPrompt: " x ").hasCustomPrompt)
+    }
+
     @Test func legacyPromptKeyIsIgnored() throws {
         let (d, done) = try defaults(); defer { done() }
         d.set("x", forKey: "cleanupPrompt")
