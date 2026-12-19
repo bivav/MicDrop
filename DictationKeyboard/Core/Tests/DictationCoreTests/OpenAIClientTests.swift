@@ -34,6 +34,8 @@ extension StubbedNetwork {
         let body = String(decoding: req.body, as: UTF8.self)
         #expect(body.contains("name=\"model\"\r\n\r\ngpt-transcribe"))
         #expect(body.contains("name=\"response_format\"\r\n\r\njson"))
+        #expect(body.contains("name=\"prompt\"\r\n\r\n\(TranscriptionHint.default)\r\n"))
+        #expect(!body.contains("name=\"language\""))
         #expect(body.contains("filename=\"audio.m4a\""))
 
         _ = try await client().transcribe(audioFile: file, mimeType: "audio/webm")

@@ -17,9 +17,28 @@ public enum TypingRules {
     /// returned (at least `minTruncatedMatch` characters) is a tail of `inserted`.
     public static func restyleReplacement(before: String?, inserted: String, selected: String?) -> Int? {
         guard !inserted.isEmpty, let before, !before.isEmpty, selected?.isEmpty ?? true else { return nil }
-        if before.hasSuffix(inserted) { return inserted.count }
-        if inserted.hasSuffix(before), before.count >= minTruncatedMatch { return inserted.count }
+        if before.hasSuffix(inserted) { return deleteBackwardCount(for: inserted) }
+        if inserted.hasSuffix(before), before.count >= minTruncatedMatch { return deleteBackwardCount(for: inserted) }
         return nil
+    }
+
+    /// How many `deleteBackward()` calls remove `text` in a UITextDocumentProxy: emoji graphemes go in one call,
+    /// Indic graphemes go roughly one Unicode scalar per call, everything else one grapheme per call.
+    public static func deleteBackwardCount(for text: String) -> Int {
+        text.reduce(0) { total, grapheme in
+            let scalars = grapheme.unicodeScalars
+            if isEmojiGrapheme(scalars) { return total + 1 }
+            if scalars.contains(where: { (0x0900...0x0DFF).contains($0.value) }) { return total + scalars.count }
+            return total + 1
+        }
+    }
+
+    private static func isEmojiGrapheme(_ scalars: String.UnicodeScalarView) -> Bool {
+        scalars.contains { s in
+            let v = s.value
+            return s.properties.isEmojiPresentation || v == 0xFE0F || v == 0x200D || v == 0x20E3
+                || (0x1F1E6...0x1F1FF).contains(v) || (0x1F3FB...0x1F3FF).contains(v)
+        }
     }
 
     /// Prepends a space when inserting after a word; skips it at field start,

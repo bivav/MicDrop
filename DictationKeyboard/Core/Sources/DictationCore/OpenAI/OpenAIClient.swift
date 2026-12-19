@@ -44,6 +44,7 @@ public struct OpenAIClient: Sendable {
         }
         field("model", transcriptionModel)
         field("response_format", "json")
+        field("prompt", TranscriptionHint.default)
         body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.\(ext)\"\r\nContent-Type: \(mimeType)\r\n\r\n".utf8))
         body.append(audio)
         body.append(Data("\r\n--\(boundary)--\r\n".utf8))

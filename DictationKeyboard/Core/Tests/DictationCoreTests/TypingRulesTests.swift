@@ -74,12 +74,12 @@ struct RestyleReplacementTests {
     private let inserted = " this is a fairly long dictated sentence that was inserted"
 
     @Test func exactSuffixMatches() {
-        #expect(TypingRules.restyleReplacement(before: "Hi." + inserted, inserted: inserted, selected: nil) == inserted.count)
-        #expect(TypingRules.restyleReplacement(before: "Hi." + inserted, inserted: inserted, selected: "") == inserted.count)
+        #expect(TypingRules.restyleReplacement(before: "Hi." + inserted, inserted: inserted, selected: nil) == TypingRules.deleteBackwardCount(for: inserted))
+        #expect(TypingRules.restyleReplacement(before: "Hi." + inserted, inserted: inserted, selected: "") == TypingRules.deleteBackwardCount(for: inserted))
     }
     @Test func truncatedTailOfTwentyOrMoreMatches() {
         let tail = String(inserted.suffix(20))
-        #expect(TypingRules.restyleReplacement(before: tail, inserted: inserted, selected: nil) == inserted.count)
+        #expect(TypingRules.restyleReplacement(before: tail, inserted: inserted, selected: nil) == TypingRules.deleteBackwardCount(for: inserted))
     }
     @Test func truncatedTailUnderTwentyIsNil() {
         let tail = String(inserted.suffix(19))
@@ -98,6 +98,24 @@ struct RestyleReplacementTests {
     }
     @Test func emojiCountsAsOneCharacter() {
         let text = " sounds good to me 👍🏽"
-        #expect(TypingRules.restyleReplacement(before: "ok" + text, inserted: text, selected: nil) == text.count)
+        #expect(TypingRules.restyleReplacement(before: "ok" + text, inserted: text, selected: nil) == 1 + TypingRules.deleteBackwardCount(for: " sounds good to me "))
+    }
+}
+
+struct DeleteBackwardCountTests {
+    @Test func ascii() { #expect(TypingRules.deleteBackwardCount(for: "hello") == 5) }
+    @Test func precomposedAccent() { #expect(TypingRules.deleteBackwardCount(for: "\u{E9}") == 1) }
+    @Test func crlf() { #expect(TypingRules.deleteBackwardCount(for: "\r\n") == 1) }
+    @Test func skinTone() { #expect(TypingRules.deleteBackwardCount(for: "👍🏽") == 1) }
+    @Test func zwjFamily() { #expect(TypingRules.deleteBackwardCount(for: "👨‍👩‍👧") == 1) }
+    @Test func flag() { #expect(TypingRules.deleteBackwardCount(for: "🇳🇵") == 1) }
+    @Test func vs16Heart() { #expect(TypingRules.deleteBackwardCount(for: "❤️") == 1) }
+    @Test func devanagariByScalar() {
+        let t = "खस्छौ"
+        #expect(TypingRules.deleteBackwardCount(for: t) == t.unicodeScalars.count)
+        #expect(t.unicodeScalars.count > t.count)
+    }
+    @Test func mixed() {
+        #expect(TypingRules.deleteBackwardCount(for: "Bro यार 😂") == 4 + "यार".unicodeScalars.count + 1 + 1)
     }
 }
