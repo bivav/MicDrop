@@ -48,6 +48,10 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         voice.view.backgroundColor = .clear
         voice.safeAreaRegions = []
         voice.view.translatesAutoresizingMaskIntoConstraints = false
+        // Its SwiftUI content must never drive the keyboard's height (the 260 pt constraint decides it).
+        voice.sizingOptions = []
+        voice.view.setContentHuggingPriority(.defaultLow, for: .vertical)
+        voice.view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
         voice.view.isHidden = true
         voice.view.alpha = 0
         addChild(voice)

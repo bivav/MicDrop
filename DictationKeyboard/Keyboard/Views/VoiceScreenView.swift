@@ -21,6 +21,7 @@ struct VoiceScreenView: View {
         VStack(spacing: 0) {
             topBar
                 .frame(height: 44)
+                .padding(.top, 6) // breathing room under the keyboard's top edge
             orbButton
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             middleRow
