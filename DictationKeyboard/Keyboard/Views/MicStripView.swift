@@ -13,10 +13,12 @@ struct MicStripView: View {
             if model.canCancel { cancelButton.transition(.opacity) }
             status
             Spacer(minLength: 0)
+            if showsProofread { proofreadSlot.transition(.opacity) }
             micButton
         }
         .padding(.horizontal, 10)
         .animation(.easeOut(duration: 0.15), value: model.canCancel)
+        .animation(.easeOut(duration: 0.15), value: showsProofread)
     }
 
     private var cancelButton: some View {
@@ -61,7 +63,7 @@ struct MicStripView: View {
             } else {
                 HStack(spacing: 8) {
                     levelPill
-                    proofreadSlot
+                    if !showsProofread { chip("Tap mic · hold for raw") }
                 }
             }
         }
@@ -113,6 +115,11 @@ struct MicStripView: View {
 
     // MARK: - Fix typos
 
+    /// The Fix typos / Undo control sits beside the mic, on the idle strip only.
+    private var showsProofread: Bool {
+        model.mic == .idle && model.restyle == nil && (model.proofread != nil || model.canProofread)
+    }
+
     /// "Fix typos" once enough has been typed by hand; a spinner while fixing; "Undo" right after a fix.
     @ViewBuilder private var proofreadSlot: some View {
         switch model.proofread {
@@ -126,12 +133,8 @@ struct MicStripView: View {
                 model.undoProofread()
             }
         case nil:
-            if model.canProofread {
-                actionPill("Fix typos", systemImage: "checkmark", hint: "Fixes spelling, grammar and punctuation only") {
-                    model.fixTypos()
-                }
-            } else {
-                chip("Tap mic · hold for raw")
+            actionPill("Fix typos", systemImage: "checkmark", hint: "Fixes spelling, grammar and punctuation only") {
+                model.fixTypos()
             }
         }
     }
