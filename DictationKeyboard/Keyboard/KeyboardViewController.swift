@@ -7,6 +7,15 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     private var model: KeyboardModel?
     private var grid: KeyboardGridView?
 
+    /// The keyboard's root view is a `UIInputView` that adopts `UIInputViewAudioFeedback`, which is what
+    /// lets `UIDevice.playInputClick()` sound (with Full Access and the user's Keyboard Clicks setting).
+    override func loadView() {
+        let root = KeyboardInputView(frame: .zero, inputViewStyle: .keyboard)
+        root.allowsSelfSizing = true // height comes from the 260 pt @999 constraint below
+        inputView = root
+        view = root // same object; set explicitly so loadView always leaves a view
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = KeyboardTheme.background
@@ -57,9 +66,12 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         model?.didAppear()
-        // The system's edge-gesture gate delays touches that begin near the screen edges (the bottom row);
-        // keys must get them immediately.
-        view.window?.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false }
+        // The system's edge-gesture gate delays touches that begin or end near the screen edges (the bottom
+        // row); keys must get them immediately.
+        view.window?.gestureRecognizers?.forEach {
+            $0.delaysTouchesBegan = false
+            $0.delaysTouchesEnded = false
+        }
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -96,4 +108,9 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     func attachInputModeSwitch(to button: UIButton) {
         button.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
     }
+}
+
+/// Root input view: enables the system key click for `playInputClick()`.
+final class KeyboardInputView: UIInputView, UIInputViewAudioFeedback {
+    var enableInputClicksWhenVisible: Bool { true }
 }

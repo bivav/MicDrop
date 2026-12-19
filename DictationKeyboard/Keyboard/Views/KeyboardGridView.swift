@@ -9,13 +9,18 @@ import UIKit
 ///   (sliding onto another key retargets, like iOS).
 /// - Rollover: a new touch landing while another release key is still down commits that earlier key first,
 ///   so fast two-thumb typing never drops or reorders characters (`TouchRollover`).
-/// - Shift and backspace act on press; backspace repeats until its touch ends or is cancelled.
+/// - Shift and backspace act on press (after a 30 ms arming delay, see `holdArmingDelay`); backspace repeats
+///   until its touch ends or is cancelled, or until any other touch begins (that ends the repeat for good).
+///   While shift is held, every letter typed is uppercase.
 /// - A cancelled touch commits nothing.
 ///
 /// Per keystroke nothing is laid out: pressed state and the popup are layer property changes, and keys are
 /// relabelled only when the shift/page/return state actually changed (`refresh`).
-final class KeyboardGridView: UIView, UIInputViewAudioFeedback {
-    var enableInputClicksWhenVisible: Bool { true }
+final class KeyboardGridView: UIView {
+    /// A hold key (shift, backspace) acts only once its touch has survived this long without being cancelled,
+    /// so a system edge swipe that starts on it (and is cancelled within a few ms) neither deletes nor toggles.
+    /// A tap shorter than this, or another touch landing first, arms it immediately — nothing is lost.
+    private static let holdArmingDelay: Duration = .milliseconds(30)
 
     /// The model state the keys show; `refresh` only touches keys when this changes.
     private struct Snapshot: Equatable {
@@ -37,6 +42,8 @@ final class KeyboardGridView: UIView, UIInputViewAudioFeedback {
     /// Reused across pages; the first `keys.count` are visible.
     private var caps: [KeyCapView] = []
     private var tracker = TouchRollover<ObjectIdentifier, Key>()
+    /// Hold touches that haven't acted yet, with the timer that will arm them.
+    private var unarmedHolds: [ObjectIdentifier: (key: Key, timer: Task<Void, Never>)] = [:]
     private var shown: Snapshot?
     private var laidOutSize: CGSize = .zero
     private var needsKeyLayout = true
@@ -56,7 +63,6 @@ final class KeyboardGridView: UIView, UIInputViewAudioFeedback {
         popupBubble.cornerRadius = KeyboardTheme.popupCornerRadius
         popupBubble.cornerCurve = .continuous
         popupBubble.shadowOffset = CGSize(width: 0, height: 1)
-        popupBubble.shadowRadius = 4
         popupBubble.zPosition = 10
         popupBubble.isHidden = true
         popupLabel.alignmentMode = .center
@@ -79,12 +85,12 @@ final class KeyboardGridView: UIView, UIInputViewAudioFeedback {
         guard now != shown else { return }
         let old = shown
         shown = now
-        if old?.page != now.page || old?.showsGlobe != now.showsGlobe { rebuildKeys(for: now) }
+        if old?.page != now.page || old?.showsGlobe != now.showsGlobe { rebuildKeys(for: now, announce: old != nil) }
         for (i, key) in keys.enumerated() { caps[i].configure(key: key, face: face(for: key, in: now)) }
         showPressed()
     }
 
-    private func rebuildKeys(for state: Snapshot) {
+    private func rebuildKeys(for state: Snapshot, announce: Bool) {
         rows = Layouts.rows(page: state.page).map { row in state.showsGlobe ? row : row.filter { $0 != .globe } }
         keys = rows.flatMap { $0 }
         while caps.count < keys.count {
@@ -97,6 +103,8 @@ final class KeyboardGridView: UIView, UIInputViewAudioFeedback {
         globe.isHidden = !keys.contains(.globe)
         needsKeyLayout = true
         setNeedsLayout()
+        // A page switch replaces every key VoiceOver knows about.
+        if announce { UIAccessibility.post(notification: .layoutChanged, argument: nil) }
     }
 
     private func face(for key: Key, in s: Snapshot) -> KeyFace {
@@ -154,11 +162,22 @@ final class KeyboardGridView: UIView, UIInputViewAudioFeedback {
             // Rollover first, so the earlier key lands before this one acts (and a page switch it makes
             // applies before this touch is resolved).
             for key in tracker.flush() { commit(key) }
+            // Another finger landed, so any hold still arming is a real press: act on it now, in order.
+            for id in Array(unarmedHolds.keys) { armHold(id) }
+            // A new touch ends a live backspace repeat for good (also a second backspace press, which then
+            // starts its own fresh repeat); the first finger's later lift does nothing.
+            if !tracker.endHolds(where: { $0 == .backspace }).isEmpty { model.backspacePressEnded() }
             guard let key = key(at: touch.location(in: self)), key != .globe else { continue }
             model.keyFeedback(click: true)
             if key.isHeld {
-                tracker.begin(ObjectIdentifier(touch), on: key, mode: .hold)
-                if key == .backspace { model.backspacePressBegan() } else { model.tapShift() }
+                let id = ObjectIdentifier(touch)
+                tracker.begin(id, on: key, mode: .hold)
+                let timer = Task { [weak self] in
+                    try? await Task.sleep(for: Self.holdArmingDelay)
+                    guard !Task.isCancelled else { return }
+                    self?.armHold(id, onlyIfStillHeld: true)
+                }
+                unarmedHolds[id] = (key, timer)
             } else {
                 tracker.begin(ObjectIdentifier(touch), on: key, mode: .commitOnRelease)
             }
@@ -179,27 +198,64 @@ final class KeyboardGridView: UIView, UIInputViewAudioFeedback {
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
-            release(tracker.end(ObjectIdentifier(touch)))
+            let id = ObjectIdentifier(touch)
+            armHold(id) // a tap quicker than the arming delay still deletes once / toggles shift
+            release(tracker.end(id))
         }
         showPressed()
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        for touch in touches { release(tracker.cancel(ObjectIdentifier(touch))) }
+        for touch in touches {
+            let id = ObjectIdentifier(touch)
+            if let unarmed = unarmedHolds.removeValue(forKey: id) {
+                // Cancelled before it acted (e.g. a system edge swipe): nothing happened, nothing to undo.
+                unarmed.timer.cancel()
+                _ = tracker.cancel(id)
+            } else {
+                release(tracker.cancel(id))
+            }
+        }
         showPressed()
     }
 
     /// Drops every tracked touch without committing (e.g. the keyboard is going away).
     func cancelAllTouches() {
-        for key in tracker.cancelAll() where key == .backspace { model.backspacePressEnded() }
+        for (_, unarmed) in unarmedHolds { unarmed.timer.cancel() }
+        unarmedHolds.removeAll()
+        for key in tracker.cancelAll() { endHold(key) }
         showPressed()
+    }
+
+    /// Performs a hold key's press action if it hasn't run yet.
+    private func armHold(_ id: ObjectIdentifier, onlyIfStillHeld: Bool = false) {
+        guard let unarmed = unarmedHolds.removeValue(forKey: id) else { return }
+        unarmed.timer.cancel()
+        if onlyIfStillHeld && !tracker.isHeld(id) { return }
+        switch unarmed.key {
+        case .backspace:
+            model.backspacePressBegan()
+        case .shift:
+            model.tapShift()
+            model.shiftHoldBegan()
+        default:
+            break
+        }
     }
 
     private func release(_ release: TouchRollover<ObjectIdentifier, Key>.Release) {
         switch release {
         case .commit(let key): commit(key)
-        case .endHold(let key): if key == .backspace { model.backspacePressEnded() }
+        case .endHold(let key): endHold(key)
         case .none: break
+        }
+    }
+
+    private func endHold(_ key: Key) {
+        switch key {
+        case .backspace: model.backspacePressEnded()
+        case .shift: model.shiftHoldEnded()
+        default: break
         }
     }
 
@@ -246,9 +302,12 @@ final class KeyboardGridView: UIView, UIInputViewAudioFeedback {
         let width = max(frame.width + 12, 40)
         let x = min(max(frame.midX - width / 2, 1), bounds.width - width - 1)
         popupBubble.frame = CGRect(x: x, y: frame.minY - height - 2, width: width, height: height)
+        let isDark = traits.userInterfaceStyle == .dark
         popupBubble.backgroundColor = KeyboardTheme.popup.resolvedColor(with: traits).cgColor
         popupBubble.shadowColor = UIColor.black.cgColor
-        popupBubble.shadowOpacity = traits.userInterfaceStyle == .dark ? 0.35 : 0.14
+        // Light: the near-white bubble sits over white keys, so it needs a clearly visible shadow.
+        popupBubble.shadowOpacity = isDark ? 0.35 : 0.18
+        popupBubble.shadowRadius = isDark ? 4 : 6
         popupBubble.shadowPath = UIBezierPath(roundedRect: popupBubble.bounds,
                                               cornerRadius: KeyboardTheme.popupCornerRadius).cgPath
         let font = KeyboardTheme.popupFont

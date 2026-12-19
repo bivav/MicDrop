@@ -79,6 +79,22 @@ public struct TouchRollover<Touch: Hashable, Key: Equatable> {
         return entry.state == .held ? .endHold(entry.key) : .none
     }
 
+    /// Ends every live hold whose key matches (e.g. backspace when another key is pressed) and marks those
+    /// touches spent, so their later lift or cancel does nothing. Returns the ended keys, oldest first.
+    public mutating func endHolds(where matches: (Key) -> Bool) -> [Key] {
+        var ended: [Key] = []
+        for i in entries.indices where entries[i].state == .held && matches(entries[i].key) {
+            ended.append(entries[i].key)
+            entries[i].state = .spent
+        }
+        return ended
+    }
+
+    /// True while `touch` is a live hold (not released, cancelled or ended by `endHolds`).
+    public func isHeld(_ touch: Touch) -> Bool {
+        entries.contains { $0.touch == touch && $0.state == .held }
+    }
+
     /// Cancels every touch; returns the hold keys whose hold must end.
     public mutating func cancelAll() -> [Key] {
         let held = entries.filter { $0.state == .held }.map(\.key)

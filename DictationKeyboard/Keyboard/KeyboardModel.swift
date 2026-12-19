@@ -101,6 +101,9 @@ final class KeyboardModel {
     @ObservationIgnored private var restyleToken = UUID()
     @ObservationIgnored private var backspaceTask: Task<Void, Never>?
     @ObservationIgnored private var lastShiftTap: Date?
+    /// The shift key is physically down: letters stay uppercase and autocap doesn't touch shift.
+    @ObservationIgnored private var shiftHeld = false
+    @ObservationIgnored private var typedDuringShiftHold = false
     @ObservationIgnored private var lastSpaceTap: Date?
     /// Bumped on every appearance; work started in one appearance only touches the text field in that same one.
     @ObservationIgnored private var session = 0
@@ -145,6 +148,8 @@ final class KeyboardModel {
         clearRestyle()
         backspaceTask?.cancel()
         backspaceTask = nil
+        shiftHeld = false
+        typedDuringShiftHold = false
         if case .recording = mic { stopAndProcess() }
     }
 
@@ -202,7 +207,8 @@ final class KeyboardModel {
         lastSpaceTap = nil
         // No need to re-read the document: the text now ends in a non-space character, which never
         // starts a sentence, so autocap would turn a one-shot shift off and leave a lock alone — exactly this.
-        set(\.shift, TypingRules.shiftAfterCharacter(shift))
+        if shiftHeld { typedDuringShiftHold = true }
+        set(\.shift, TypingRules.shiftAfterCharacter(shift, shiftHeld: shiftHeld))
     }
 
     func space() {
@@ -275,6 +281,20 @@ final class KeyboardModel {
         lastShiftTap = doubleTap ? nil : now
     }
 
+    /// Shift pressed and held (after `tapShift`): letters typed until release stay uppercase, like iOS.
+    func shiftHoldBegan() {
+        shiftHeld = true
+        typedDuringShiftHold = false
+    }
+
+    /// Shift released: if it was used as a modifier, shift turns off (a lock stays); a plain tap is unchanged.
+    func shiftHoldEnded() {
+        guard shiftHeld else { return }
+        shiftHeld = false
+        set(\.shift, TypingRules.shiftAfterHoldRelease(shift, typedDuringHold: typedDuringShiftHold))
+        typedDuringShiftHold = false
+    }
+
     func showPage(_ newPage: Int) {
         set(\.page, newPage)
         if newPage == 0 { updateAutoCapitalization() }
@@ -285,7 +305,7 @@ final class KeyboardModel {
     }
 
     private func updateAutoCapitalization() {
-        guard let proxy, shift != .locked else { return }
+        guard let proxy, shift != .locked, !shiftHeld else { return }
         if proxy.autocapitalizationType == UITextAutocapitalizationType.none {
             set(\.shift, .off)
             return

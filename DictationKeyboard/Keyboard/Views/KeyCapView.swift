@@ -68,6 +68,8 @@ final class KeyCapView: UIView {
             label.text = face.text
             label.font = face.isCharacterFont ? KeyboardTheme.characterFont : KeyboardTheme.specialFont
         }
+        // The label's vertical offset depends on the font kind.
+        if face.isCharacterFont != old.isCharacterFont { setNeedsLayout() }
         if face.symbol != old.symbol || keyChanged {
             symbolView.image = face.symbol.flatMap { UIImage(systemName: $0, withConfiguration: KeyboardTheme.symbolConfiguration) }
         }
@@ -119,7 +121,7 @@ final class KeyCapView: UIView {
         // The 0.5 pt strip above `body`: the fill with the highlight laid over it.
         layer.backgroundColor = Self.blend(highlight, over: resolvedFill).cgColor
         layer.shadowColor = KeyboardTheme.keyShadow.resolvedColor(with: traits).cgColor
-        underline.backgroundColor = KeyboardTheme.accent.resolvedColor(with: traits).cgColor
+        underline.backgroundColor = KeyboardTheme.accentGlyph.resolvedColor(with: traits).cgColor
         underline.isHidden = !face.underline
         CATransaction.commit()
     }
@@ -128,7 +130,7 @@ final class KeyCapView: UIView {
         switch tint {
         case .text: KeyboardTheme.text
         case .secondary: KeyboardTheme.secondaryText
-        case .accent: KeyboardTheme.accent
+        case .accent: KeyboardTheme.accentGlyph
         case .onAccent: KeyboardTheme.onAccent
         }
     }

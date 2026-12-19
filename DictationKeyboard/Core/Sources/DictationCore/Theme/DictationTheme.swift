@@ -30,6 +30,11 @@ public enum DictationTheme {
     public static let secondaryText = ThemeColor(dark: 0x8C8A85, light: 0x7A766E)
     /// Champagne.
     public static let accent = ThemeColor(dark: 0xD6B373, light: 0xA8823F)
+    /// Accent for glyphs and small text: the light value is darkened to reach ≥3:1 on light special keys
+    /// (#8A6A2E on #E1DCD2 ≈ 3.7:1).
+    public static let accentGlyph = ThemeColor(dark: 0xD6B373, light: 0x8A6A2E)
+    /// The character popup: lifted gray in dark, a warm near-white in light (read with a stronger shadow).
+    public static let popup = ThemeColor(dark: 0x30333A, light: 0xFBF8F2)
     /// Text and symbols drawn on an accent fill.
     public static let onAccent = ThemeColor(dark: 0x0E0F12, light: 0x0E0F12)
     /// Dark keys: a 0.5 pt inner top line instead of a drop shadow.

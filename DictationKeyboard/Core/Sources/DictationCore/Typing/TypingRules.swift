@@ -44,7 +44,15 @@ public enum TypingRules {
     }
 
     /// Shift state after a character is typed: a one-shot shift clears, a lock persists.
-    public static func shiftAfterCharacter(_ s: ShiftState) -> ShiftState {
-        s == .once ? .off : s
+    /// While the shift key is physically held, shift stays as it is, so every letter typed is uppercase.
+    public static func shiftAfterCharacter(_ s: ShiftState, shiftHeld: Bool = false) -> ShiftState {
+        if shiftHeld { return s }
+        return s == .once ? .off : s
+    }
+
+    /// Shift state when a held shift key is released: if letters were typed during the hold, the hold was
+    /// used as a modifier, so shift turns off (a lock stays); otherwise it was a plain tap and is unchanged.
+    public static func shiftAfterHoldRelease(_ s: ShiftState, typedDuringHold: Bool) -> ShiftState {
+        typedDuringHold && s != .locked ? .off : s
     }
 }

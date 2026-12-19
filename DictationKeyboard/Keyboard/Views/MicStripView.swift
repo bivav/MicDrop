@@ -94,7 +94,7 @@ struct MicStripView: View {
                     .opacity(loading ? 0 : 1)
                 if loading { ProgressView().controlSize(.mini).tint(Color.keyboardAccent) }
             }
-            .foregroundStyle(selected ? Color.keyboardBackground : Color.keyboardAccent)
+            .foregroundStyle(selected ? Color.keyboardBackground : Color.keyboardAccentText)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity)
             .frame(height: 28)
@@ -114,7 +114,7 @@ struct MicStripView: View {
         Button { model.cycleCleanupLevel() } label: {
             Text("✦ \(model.hasCustomPrompt ? "Custom" : model.cleanupLevel.title)")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.keyboardAccent)
+                .foregroundStyle(Color.keyboardAccentText)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(Capsule().fill(Color.keyboardAccent.opacity(0.12)))

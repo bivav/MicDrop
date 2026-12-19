@@ -135,3 +135,56 @@ import Testing
         #expect(!v15)
     }
 }
+
+@Suite struct HoldInteractionTests {
+    typealias Rollover = TouchRollover<Int, String>
+
+    @Test func newKeyEndsLiveBackspaceHoldAndItsLiftDoesNothing() {
+        var r = Rollover()
+        r.begin(1, on: "delete", mode: .hold)
+        let ended = r.endHolds { $0 == "delete" }
+        #expect(ended == ["delete"])
+        #expect(!r.isHeld(1))
+        r.begin(2, on: "a", mode: .commitOnRelease)
+        let lift = r.end(1)
+        #expect(lift == .none)
+        let typed = r.end(2)
+        #expect(typed == .commit("a"))
+    }
+
+    @Test func secondBackspaceRestartsAndFirstLiftDoesNotStopIt() {
+        var r = Rollover()
+        r.begin(1, on: "delete", mode: .hold)
+        let ended = r.endHolds { $0 == "delete" }       // second finger lands on delete
+        r.begin(2, on: "delete", mode: .hold)
+        #expect(ended == ["delete"])
+        let firstLift = r.end(1)
+        #expect(firstLift == .none)                      // must not stop the second hold
+        #expect(r.isHeld(2))
+        let secondLift = r.end(2)
+        #expect(secondLift == .endHold("delete"))
+    }
+
+    @Test func endHoldsLeavesOtherHoldsAlone() {
+        var r = Rollover()
+        r.begin(1, on: "shift", mode: .hold)
+        r.begin(2, on: "delete", mode: .hold)
+        let ended = r.endHolds { $0 == "delete" }
+        #expect(ended == ["delete"])
+        #expect(r.isHeld(1))
+        #expect(r.pressedKeys == ["shift"])
+    }
+
+    @Test func heldShiftKeepsEveryLetterUppercase() {
+        var shift = TypingRules.nextShift(after: .off, doubleTap: false)   // press shift
+        for _ in 0..<3 { shift = TypingRules.shiftAfterCharacter(shift, shiftHeld: true) }
+        #expect(shift == .once)
+        #expect(TypingRules.shiftAfterHoldRelease(shift, typedDuringHold: true) == .off)
+    }
+
+    @Test func shiftTapUnchanged() {
+        #expect(TypingRules.shiftAfterHoldRelease(.once, typedDuringHold: false) == .once)
+        #expect(TypingRules.shiftAfterCharacter(.once) == .off)
+        #expect(TypingRules.shiftAfterHoldRelease(.locked, typedDuringHold: true) == .locked)
+    }
+}

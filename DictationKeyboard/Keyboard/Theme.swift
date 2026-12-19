@@ -9,10 +9,12 @@ enum KeyboardTheme {
     static let background = DictationTheme.background.uiColor
     static let characterKey = DictationTheme.characterKey.uiColor
     static let specialKey = DictationTheme.specialKey.uiColor
-    static let popup = DictationTheme.pressed.uiColor
+    static let popup = DictationTheme.popup.uiColor
     static let text = DictationTheme.text.uiColor
     static let secondaryText = DictationTheme.secondaryText.uiColor
     static let accent = DictationTheme.accent.uiColor
+    /// Accent for glyphs on keys (darker in light mode for ≥3:1 on the special-key fill).
+    static let accentGlyph = DictationTheme.accentGlyph.uiColor
     static let onAccent = DictationTheme.onAccent.uiColor
     static let keyHighlight = DictationTheme.keyHighlight.uiColor
     static let keyShadow = DictationTheme.keyShadow.uiColor
@@ -48,5 +50,7 @@ extension Color {
     static let keyboardText = DictationTheme.text.color
     static let keyboardSecondary = DictationTheme.secondaryText.color
     static let keyboardAccent = DictationTheme.accent.color
+    /// Accent for small text on the strip (darker in light mode for contrast).
+    static let keyboardAccentText = DictationTheme.accentGlyph.color
     static let keyboardBackground = DictationTheme.background.color
 }
