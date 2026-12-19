@@ -8,6 +8,23 @@ struct OnboardingView: View {
         NavigationStack {
             List {
                 Section {
+                    HStack(spacing: 14) {
+                        Image("Logo")
+                            .resizable()
+                            .frame(width: 60, height: 60)
+                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("MicDrop").font(.title2.weight(.bold))
+                            Text("Say it, drop the mic, and it's typed.")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+                .themedCard()
+                Section {
                     item("Add keyboard", hint: "Settings > Keyboards > Add New Keyboard", done: model.keyboardEnabled) {
                         openSettings()
                     }
