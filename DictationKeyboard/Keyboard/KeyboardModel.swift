@@ -42,6 +42,8 @@ final class KeyboardModel {
         var selected: DictationStyle?
         /// The style being fetched, if any.
         var pending: DictationStyle?
+        /// Text each style already produced (before insertion spacing), so switching back is instant and identical.
+        var results: [DictationStyle: String] = [:]
     }
 
     var mic: MicState = .idle
@@ -576,7 +578,10 @@ final class KeyboardModel {
             selected = settings.hasCustomPrompt ? nil : .level(settings.cleanupLevel)
         }
         restyleToken = UUID()
-        restyle = RestyleState(raw: raw, inserted: inserted, selected: selected, pending: nil)
+        var state = RestyleState(raw: raw, inserted: inserted, selected: selected, pending: nil)
+        state.results[.raw] = raw
+        if let selected, let cleaned = record.cleaned, !cleaned.isEmpty { state.results[selected] = cleaned }
+        restyle = state
         scheduleRestyleExpiry()
     }
 
@@ -602,6 +607,10 @@ final class KeyboardModel {
     func selectRestyle(_ style: DictationStyle) {
         guard let state = restyle, state.pending == nil, state.selected != style, mic == .idle else { return }
         keyFeedback()
+        if let cached = state.results[style] {
+            applyRestyle(cached, style: style)
+            return
+        }
         switch style {
         case .raw:
             applyRestyle(state.raw, style: style)
@@ -652,6 +661,7 @@ final class KeyboardModel {
         state.inserted = replacement
         state.selected = style
         state.pending = nil
+        state.results[style] = text
         restyle = state
         scheduleRestyleExpiry()
         lastSpaceTap = nil

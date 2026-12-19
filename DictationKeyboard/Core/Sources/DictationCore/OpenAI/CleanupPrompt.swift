@@ -53,7 +53,7 @@ Editing level: LIGHT — change as little as possible.
 - Keep everything else as spoken: every thought, hedge, and hesitation ("I don't know, maybe seven"), self-corrections as said ("six, no, seven" stays), word choice, and sentence order.
 - Do NOT shorten, merge, reorder, or reword sentences.
 - Where the speaker pauses or trails between thoughts, use ".." instead of a comma (e.g. "okay.. maybe we don't need so much").
-- You may add at most 1 or 2 emojis, only at the very end, and only when the message is clearly casual and friendly and an emoji fits naturally (e.g. 😂 for a joke, 🙏 for thanks, 👍 for agreeing, ❤️ for warmth). Never for serious, sad, sensitive, angry, or work messages, and never inside a sentence. When in doubt, add none.
+- Emojis: when the message is clearly casual and friendly — a joke or laughter, thanks, excitement, agreement, or warmth — end it with 1 fitting emoji (at most 2), e.g. 😂 for something funny, 🙏 for thanks, 👍 for agreeing, 🎉 for excitement, ❤️ for warmth. Never add emojis to serious, sad, sensitive, angry, or work messages, and never inside a sentence. If the tone is neutral or unclear, add none.
 """
         case .balanced:
             return """
@@ -63,7 +63,7 @@ Editing level: BALANCED — make it read naturally without losing the speaker's 
 - Fix grammar and punctuation, and split run-on speech into natural sentences.
 - Keep hedges and uncertainty that carry meaning ("maybe seven", "not sure yet"), the speaker's word choice, and their casual phrasing.
 - Do NOT condense or summarize; keep every point they made.
-- You may add at most 1 or 2 emojis, only at the very end, and only when the message is clearly casual and friendly and an emoji fits naturally (e.g. 😂 for a joke, 🙏 for thanks, 👍 for agreeing, ❤️ for warmth). Never for serious, sad, sensitive, angry, or work messages, and never inside a sentence. When in doubt, add none.
+- Emojis: when the message is clearly casual and friendly — a joke or laughter, thanks, excitement, agreement, or warmth — end it with 1 fitting emoji (at most 2), e.g. 😂 for something funny, 🙏 for thanks, 👍 for agreeing, 🎉 for excitement, ❤️ for warmth. Never add emojis to serious, sad, sensitive, angry, or work messages, and never inside a sentence. If the tone is neutral or unclear, add none.
 """
         case .polished:
             return """
