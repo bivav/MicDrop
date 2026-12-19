@@ -67,11 +67,13 @@ public final class HistoryStore: @unchecked Sendable {
     }
 
     /// Takes the processing lease on a record: sets `processingUntil` to `until` and returns the updated record, in
-    /// one locked read-modify-write. Returns nil when the record is gone or another process's lease hasn't expired.
+    /// one locked read-modify-write. Returns nil when the record is gone, already finished (.done/.empty), or another
+    /// process's lease hasn't expired.
     public func lease(_ id: UUID, until: Date, now: Date) throws -> DictationRecord? {
         try locked {
             var records = try loadRecords()
-            guard let i = records.firstIndex(where: { $0.id == id }), !records[i].isLeased(at: now) else { return nil }
+            guard let i = records.firstIndex(where: { $0.id == id }), !records[i].isLeased(at: now),
+                  records[i].status != .done, records[i].status != .empty else { return nil }
             records[i].processingUntil = until
             try save(records)
             return records[i]
