@@ -48,7 +48,16 @@ final class KeyboardModel {
         let documentID: UUID?
     }
 
+    /// "Fix typos" for hand-typed text: fetching a fix, or offering Undo right after one.
+    enum ProofreadState: Equatable {
+        case fixing
+        case undo(original: String, fixed: String, documentID: UUID?)
+    }
+
     var mic: MicState = .idle
+    /// True when enough hand-typed text exists to offer "Fix typos" on the idle strip.
+    private(set) var canProofread = false
+    private(set) var proofread: ProofreadState?
     /// Non-nil while the re-style chip row is offered on the idle strip.
     private(set) var restyle: RestyleState?
     /// Cleanup level shown on the idle strip's pill; mirrors the App Group setting.
@@ -110,6 +119,15 @@ final class KeyboardModel {
     @ObservationIgnored private var restyleToken = UUID()
     /// True while `applyRestyle` is editing the field, so its own deletes don't look like a user edit.
     @ObservationIgnored private var isReplacing = false
+    /// What the user typed by hand since the last dictation/fix/field change (see `TypedRun`).
+    @ObservationIgnored private var typedRun = TypedRun()
+    /// The field `typedRun` was typed into.
+    @ObservationIgnored private var typedRunDocument: UUID?
+    /// The run as it was last proofread (or undone); not offered again until it changes.
+    @ObservationIgnored private var proofreadRun: String?
+    @ObservationIgnored private var proofreadTask: Task<Void, Never>?
+    @ObservationIgnored private var proofreadExpiry: Task<Void, Never>?
+    @ObservationIgnored private var proofreadToken = UUID()
     @ObservationIgnored private var backspaceTask: Task<Void, Never>?
     @ObservationIgnored private var lastShiftTap: Date?
     /// The shift key is physically down: letters stay uppercase and autocap doesn't touch shift.
@@ -157,6 +175,8 @@ final class KeyboardModel {
     func willDisappear() {
         isVisible = false
         clearRestyle()
+        cancelProofread()
+        resetTypedRun()
         backspaceTask?.cancel()
         backspaceTask = nil
         shiftHeld = false
@@ -176,6 +196,10 @@ final class KeyboardModel {
         default: set(\.appearanceIsDark, nil)
         }
         if restyle != nil, !isReplacing, !restyleTargetMatches() || restyleDeleteCount() == nil { clearRestyle() }
+        if !isReplacing, !typedRun.text.isEmpty, !typedRunStillMatches() {
+            // The cursor moved or the field changed under us: the mirror no longer describes what's there.
+            resetTypedRun()
+        }
         updateAutoCapitalization()
     }
 
@@ -216,6 +240,7 @@ final class KeyboardModel {
         clearRestyle()
         let text = (page == 0 && shift != .off) ? s.uppercased() : s
         proxy.insertText(text)
+        noteTyped(text)
         lastSpaceTap = nil
         // No need to re-read the document: the text now ends in a non-space character, which never
         // starts a sentence, so autocap would turn a one-shot shift off and leave a lock alone — exactly this.
@@ -231,9 +256,11 @@ final class KeyboardModel {
            TypingRules.doubleSpaceReplacement(before: proxy.documentContextBeforeInput) {
             proxy.deleteBackward()
             proxy.insertText(". ")
+            noteTyped(". ", deleting: 1)
             lastSpaceTap = nil
         } else {
             proxy.insertText(" ")
+            noteTyped(" ")
             lastSpaceTap = now
         }
         set(\.page, 0)
@@ -243,6 +270,7 @@ final class KeyboardModel {
     func returnKey() {
         clearRestyle()
         proxy?.insertText("\n")
+        noteTyped("\n")
         lastSpaceTap = nil
         updateAutoCapitalization()
     }
@@ -250,6 +278,7 @@ final class KeyboardModel {
     func backspace() {
         clearRestyle()
         proxy?.deleteBackward()
+        noteTyped("", deleting: 1)
         lastSpaceTap = nil
         updateAutoCapitalization()
     }
@@ -259,6 +288,7 @@ final class KeyboardModel {
         clearRestyle()
         let count = max(1, Self.wordDeletionCount(before: proxy.documentContextBeforeInput))
         for _ in 0..<count { proxy.deleteBackward() }
+        noteTyped("", deleting: count)
         lastSpaceTap = nil
         updateAutoCapitalization()
     }
@@ -414,6 +444,7 @@ final class KeyboardModel {
         guard !isStarting, recordingID == nil, let history else { return }
         chipTask?.cancel()
         clearRestyle()
+        cancelProofread()
         let record: DictationRecord
         do {
             record = try history.begin(mimeType: "audio/mp4", rawMode: raw)
@@ -546,6 +577,7 @@ final class KeyboardModel {
                 }
                 let inserted = TypingRules.textToInsert(dictated: text, before: proxy.documentContextBeforeInput)
                 proxy.insertText(inserted)
+                resetTypedRun() // dictated text isn't hand-typed
                 offerRestyle(inserted: inserted, recordID: id, history: history, settings: settings,
                              documentID: documentID)
                 mic = .idle
@@ -694,6 +726,7 @@ final class KeyboardModel {
         for _ in 0..<deleteCount { proxy.deleteBackward() }
         proxy.insertText(replacement)
         isReplacing = false
+        resetTypedRun()
         state.inserted = replacement
         state.selected = style
         state.pending = nil
@@ -702,6 +735,152 @@ final class KeyboardModel {
         scheduleRestyleExpiry()
         lastSpaceTap = nil
         updateAutoCapitalization()
+    }
+
+    // MARK: - Fix typos
+
+    /// Mirrors a keyboard edit into `typedRun`, drops any Undo offer, and refreshes whether "Fix typos" shows.
+    private func noteTyped(_ inserted: String, deleting: Int = 0) {
+        if proofread != nil { cancelProofread() }
+        if typedRun.text.isEmpty, !inserted.isEmpty { typedRunDocument = proxy?.documentIdentifier }
+        if deleting > 0 { typedRun.deleteBackward(deleting) }
+        if !inserted.isEmpty { typedRun.insert(inserted) }
+        updateCanProofread()
+    }
+
+    private func resetTypedRun() {
+        typedRun.reset()
+        typedRunDocument = nil
+        proofreadRun = nil
+        updateCanProofread()
+    }
+
+    private func updateCanProofread() {
+        let can = proofread == nil && typedRun.isOfferable && typedRun.text != proofreadRun
+        if canProofread != can { canProofread = can } // assign only on change: this runs on every keystroke
+    }
+
+    /// True while the text before the cursor in the same field still ends with the typed run.
+    private func typedRunStillMatches() -> Bool {
+        guard let proxy, proxy.documentIdentifier == typedRunDocument else { return false }
+        return TypingRules.restyleReplacement(before: proxy.documentContextBeforeInput, inserted: typedRun.text,
+                                              selected: proxy.selectedText) != nil
+    }
+
+    /// Drops an in-flight fix and any Undo offer (the text is left as it is).
+    private func cancelProofread() {
+        proofreadToken = UUID()
+        proofreadTask?.cancel()
+        proofreadTask = nil
+        proofreadExpiry?.cancel()
+        proofreadExpiry = nil
+        if proofread != nil { proofread = nil }
+        updateCanProofread()
+    }
+
+    /// "Fix typos" tapped: proofread the typed run and replace it in place.
+    func fixTypos() {
+        guard canProofread, proofread == nil, mic == .idle, restyle == nil else { return }
+        keyFeedback()
+        let run = typedRun
+        guard typedRunStillMatches() else {
+            resetTypedRun()
+            showChip("Text changed — can't fix", for: 2)
+            return
+        }
+        let token = UUID()
+        proofreadToken = token
+        proofread = .fixing
+        updateCanProofread()
+        let startSession = session
+        proofreadTask = Task {
+            do throws(DictationError) {
+                let fixed = try await OpenAIClient(secrets: KeychainStore.shared()).proofread(run.core)
+                guard token == proofreadToken, isActive(startSession) else { return }
+                finishProofread(run: run, fixed: fixed)
+            } catch {
+                guard token == proofreadToken, isActive(startSession) else { return }
+                proofreadTask = nil
+                proofread = nil
+                updateCanProofread()
+                showChip(Self.proofreadErrorText(error), for: 3)
+            }
+        }
+    }
+
+    private func finishProofread(run: TypedRun, fixed: String) {
+        proofreadTask = nil
+        proofread = nil
+        let fixedCore = fixed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard fixedCore != run.core else {
+            proofreadRun = run.text
+            updateCanProofread()
+            showChip("Looks good ✓", for: 1.5)
+            return
+        }
+        guard ProofreadPrompt.isPlausible(original: run.core, fixed: fixedCore) else {
+            proofreadRun = run.text
+            updateCanProofread()
+            showChip("Couldn't fix that", for: 2)
+            return
+        }
+        let replacement = run.replacement(fixed: fixedCore)
+        guard replaceTail(run.text, with: replacement, documentID: typedRunDocument) else {
+            resetTypedRun()
+            showChip("Text changed — can't fix", for: 2)
+            return
+        }
+        typedRun = TypedRun(replacement)
+        proofreadRun = replacement
+        proofread = .undo(original: run.text, fixed: replacement, documentID: typedRunDocument)
+        updateCanProofread()
+        proofreadExpiry = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(5)) } catch { return }
+            guard let self, case .undo = self.proofread else { return }
+            self.proofread = nil
+            self.updateCanProofread()
+        }
+    }
+
+    /// "Undo" tapped: put back exactly what was typed.
+    func undoProofread() {
+        guard case .undo(let original, let fixed, let documentID) = proofread else { return }
+        keyFeedback()
+        proofreadExpiry?.cancel()
+        proofreadExpiry = nil
+        proofread = nil
+        guard replaceTail(fixed, with: original, documentID: documentID) else {
+            resetTypedRun()
+            showChip("Text changed — can't undo", for: 2)
+            return
+        }
+        typedRun = TypedRun(original)
+        typedRunDocument = documentID
+        proofreadRun = original
+        updateCanProofread()
+    }
+
+    /// Replaces `old` (which must still end the text before the cursor, in field `documentID`) with `new`.
+    private func replaceTail(_ old: String, with new: String, documentID: UUID?) -> Bool {
+        guard let proxy, proxy.documentIdentifier == documentID,
+              let count = TypingRules.restyleReplacement(before: proxy.documentContextBeforeInput, inserted: old,
+                                                         selected: proxy.selectedText) else { return false }
+        isReplacing = true
+        for _ in 0..<count { proxy.deleteBackward() }
+        proxy.insertText(new)
+        isReplacing = false
+        lastSpaceTap = nil
+        updateAutoCapitalization()
+        return true
+    }
+
+    private static func proofreadErrorText(_ error: DictationError) -> String {
+        switch error {
+        case .network: "No connection — try again"
+        case .timeout: "OpenAI is slow — try again"
+        case .server: "OpenAI error — try again"
+        default: error.chipText
+        }
     }
 
     /// Processes records left pending (or orphaned mid-recording) into History, without inserting anything.

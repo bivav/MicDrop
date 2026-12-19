@@ -61,7 +61,7 @@ struct MicStripView: View {
             } else {
                 HStack(spacing: 8) {
                     levelPill
-                    chip("Tap mic · hold for raw")
+                    proofreadSlot
                 }
             }
         }
@@ -109,6 +109,49 @@ struct MicStripView: View {
         .accessibilityLabel(title)
         .accessibilityHint(selected ? "Current style" : "Rewrites the last dictation in this style")
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    // MARK: - Fix typos
+
+    /// "Fix typos" once enough has been typed by hand; a spinner while fixing; "Undo" right after a fix.
+    @ViewBuilder private var proofreadSlot: some View {
+        switch model.proofread {
+        case .fixing:
+            HStack(spacing: 6) {
+                ProgressView().controlSize(.mini).tint(Color.keyboardAccent)
+                chip("Fixing…")
+            }
+        case .undo:
+            actionPill("Fixed · Undo", systemImage: "arrow.uturn.backward", hint: "Puts back exactly what you typed") {
+                model.undoProofread()
+            }
+        case nil:
+            if model.canProofread {
+                actionPill("Fix typos", systemImage: "checkmark", hint: "Fixes spelling, grammar and punctuation only") {
+                    model.fixTypos()
+                }
+            } else {
+                chip("Tap mic · hold for raw")
+            }
+        }
+    }
+
+    private func actionPill(_ title: String, systemImage: String, hint: String,
+                            action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .labelStyle(.titleAndIcon)
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(Color.keyboardAccentText)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background(Capsule().strokeBorder(Color.keyboardAccent.opacity(0.5), lineWidth: 1))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+        .accessibilityHint(hint)
     }
 
     private var levelPill: some View {

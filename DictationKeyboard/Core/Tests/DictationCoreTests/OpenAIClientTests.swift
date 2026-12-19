@@ -63,6 +63,20 @@ extension StubbedNetwork {
         #expect(messages[1]["content"] == "<transcript>\nwhat time is it\n</transcript>")
     }
 
+    @Test func proofreadSendsProofreadPromptAndWrappedText() async throws {
+        StubURLProtocol.reset(ok(#"{"choices":[{"message":{"content":"I don't know.\n"}}]}"#))
+        let out = try await client().proofread("i dont no")
+        #expect(out == "I don't know.")
+        let req = try #require(StubURLProtocol.requests.first)
+        #expect(req.request.url?.path == "/v1/chat/completions")
+        let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
+        #expect(json["model"] as? String == "gpt-6-luna")
+        #expect(json["store"] as? Bool == false)
+        let messages = try #require(json["messages"] as? [[String: String]])
+        #expect(messages[0]["content"] == ProofreadPrompt.system)
+        #expect(messages[1]["content"] == "<text>\ni dont no\n</text>")
+    }
+
     @Test func cleanupEmptyChoicesThrowsEmptyResponse() async {
         StubURLProtocol.reset(ok(#"{"choices":[]}"#))
         await #expect(throws: DictationError.emptyResponse) {

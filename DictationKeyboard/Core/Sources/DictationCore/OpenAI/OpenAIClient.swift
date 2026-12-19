@@ -55,12 +55,20 @@ public struct OpenAIClient: Sendable {
     }
 
     public func cleanup(transcript: String, systemPrompt: String, timeout: TimeInterval = 8) async throws(DictationError) -> String {
+        try await chat(system: systemPrompt, user: CleanupPrompt.userMessage(for: transcript), timeout: timeout)
+    }
+
+    /// Proofreads hand-typed text: fixes spelling, grammar and punctuation only (see `ProofreadPrompt`).
+    public func proofread(_ text: String, timeout: TimeInterval = 8) async throws(DictationError) -> String {
+        try await chat(system: ProofreadPrompt.system, user: ProofreadPrompt.userMessage(for: text), timeout: timeout)
+    }
+
+    private func chat(system: String, user: String, timeout: TimeInterval) async throws(DictationError) -> String {
         var request = try makeRequest(path: "chat/completions", method: "POST", timeout: timeout)
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let payload = ChatRequest(
             model: cleanupModel,
-            messages: [.init(role: "system", content: systemPrompt),
-                       .init(role: "user", content: CleanupPrompt.userMessage(for: transcript))])
+            messages: [.init(role: "system", content: system), .init(role: "user", content: user)])
         let body: Data
         do { body = try JSONEncoder().encode(payload) } catch { throw .network(error.localizedDescription) }
         let data = try await send(request, body: body)

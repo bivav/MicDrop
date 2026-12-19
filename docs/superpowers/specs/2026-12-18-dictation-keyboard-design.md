@@ -189,3 +189,11 @@ User feedback after the first real dictation: cleanup is good but sometimes too 
 - **Custom prompt:** an optional advanced override kept as `customCleanupPrompt`. When it is empty, the level's prompt is used. The old `cleanupPrompt` key is ignored. The settings screen saved the default text there on any change, so it can't tell a real customization apart.
 - **Where to change it:** the app's Settings has a 3-stop slider with each level's summary. On the keyboard, the strip's idle chip shows the level, and tapping it cycles to the next one. That works per chat and needs no app jump.
 - **Prompt-eval:** `run.sh --level light|balanced|polished` (the default is balanced).
+
+## Addendum — Fix typos (2026-12-19)
+
+Proofread for text typed by hand on the keyboard.
+- The keyboard mirrors what its own keys put before the cursor (`TypedRun`) since the last dictation, fix, field change or cursor move. Once that run has ≥ 8 non-space characters with a letter, the idle strip shows **Fix typos** in place of the hint.
+- Tap → `gpt-6-luna` with `ProofreadPrompt`: fixes spelling, grammar slips, punctuation and capitalization only. Wording, word order, tone, slang/shorthand (u, gonna, lol), emojis, line breaks and romanized Nepali/Hindi (pronouns included) stay as typed. An all-lowercase message stays lowercase (only i → I).
+- Only the typed run is replaced, with its own leading/trailing whitespace, using the re-style replacement rules (same field, no selection, still ends the text). An unchanged result shows "Looks good ✓"; an implausible one (length far off: a reply or rewrite) is refused.
+- After a fix, **Fixed · Undo** shows for 5 s and restores exactly what was typed. Typing, dictating, or leaving drops it.
