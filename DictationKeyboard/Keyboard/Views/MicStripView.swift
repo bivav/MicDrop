@@ -9,12 +9,25 @@ struct MicStripView: View {
     @State private var longPressFired = false
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: 6) {
+            if model.canCancel { cancelButton }
             status
             Spacer(minLength: 0)
             micButton
         }
         .padding(.horizontal, 10)
+    }
+
+    private var cancelButton: some View {
+        Button { model.cancelDictation() } label: {
+            Image(systemName: "xmark")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color.keyboardSecondary)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Cancel dictation")
     }
 
     // MARK: - Status
@@ -42,11 +55,59 @@ struct MicStripView: View {
         case .needsSetup(let message), .error(let message):
             chip(message)
         case .idle:
-            HStack(spacing: 8) {
-                levelPill
-                chip("Tap mic · hold for raw")
+            if let state = model.restyle {
+                restyleRow(state)
+            } else {
+                HStack(spacing: 8) {
+                    levelPill
+                    chip("Tap mic · hold for raw")
+                }
             }
         }
+    }
+
+    // MARK: - Re-style chips
+
+    private static let restyleStyles: [(KeyboardModel.DictationStyle, String)] = [
+        (.raw, "Raw"), (.level(.light), "Light"), (.level(.balanced), "Balanced"), (.level(.polished), "Polished"),
+    ]
+
+    private func restyleRow(_ state: KeyboardModel.RestyleState) -> some View {
+        HStack(spacing: 4) {
+            ForEach(Self.restyleStyles, id: \.1) { style, title in
+                restyleChip(style, title: title, state: state)
+            }
+        }
+    }
+
+    private func restyleChip(_ style: KeyboardModel.DictationStyle, title: String,
+                             state: KeyboardModel.RestyleState) -> some View {
+        let selected = state.selected == style
+        let loading = state.pending == style
+        let blocked = state.pending != nil && !loading
+        return Button { model.selectRestyle(style) } label: {
+            ZStack {
+                Text(title)
+                    .font(.system(size: 12, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .opacity(loading ? 0 : 1)
+                if loading { ProgressView().controlSize(.mini).tint(Color.keyboardAccent) }
+            }
+            .foregroundStyle(selected ? Color.keyboardBackground : Color.keyboardAccent)
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity)
+            .frame(height: 28)
+            .background(Capsule().fill(selected ? Color.keyboardAccent : Color.keyboardAccent.opacity(0.12)))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(state.pending != nil)
+        .opacity(blocked ? 0.4 : 1)
+        .accessibilityLabel(title)
+        .accessibilityHint(selected ? "Current style" : "Rewrites the last dictation in this style")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private var levelPill: some View {

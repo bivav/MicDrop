@@ -23,7 +23,30 @@ final class KeyboardModel {
         case error(String)
     }
 
+    /// A style the last dictation can be shown in: the raw transcript, or a cleanup level.
+    enum DictationStyle: Hashable {
+        case raw
+        case level(CleanupLevel)
+
+        var level: CleanupLevel? {
+            if case .level(let level) = self { level } else { nil }
+        }
+    }
+
+    /// The last inserted dictation, kept so it can be re-styled in place.
+    struct RestyleState: Equatable {
+        let raw: String
+        /// Exactly what is in the text field (after `TypingRules.textToInsert`).
+        var inserted: String
+        /// The style that produced `inserted`; nil when a custom prompt did.
+        var selected: DictationStyle?
+        /// The style being fetched, if any.
+        var pending: DictationStyle?
+    }
+
     var mic: MicState = .idle
+    /// Non-nil while the re-style chip row is offered on the idle strip.
+    private(set) var restyle: RestyleState?
     /// Cleanup level shown on the idle strip's pill; mirrors the App Group setting.
     var cleanupLevel: CleanupLevel = .default
     /// A custom prompt overrides the level, so the pill shows "Custom" and doesn't cycle.
@@ -61,10 +84,21 @@ final class KeyboardModel {
     @ObservationIgnored private lazy var haptic = UIImpactFeedbackGenerator(style: .light)
 
     @ObservationIgnored private var recordingID: UUID?
+    /// The record being transcribed/cleaned (set between stop and outcome).
+    /// The latest recorder stop; a new recording waits for it so it can't be stopped by a stale cancel.
+    @ObservationIgnored private var pendingStop: Task<TimeInterval?, Never>?
+    @ObservationIgnored private var currentRecordID: UUID?
     @ObservationIgnored private var isStarting = false
     @ObservationIgnored private var recordingStartedAt = Date()
     @ObservationIgnored private var timerTask: Task<Void, Never>?
     @ObservationIgnored private var chipTask: Task<Void, Never>?
+    /// The in-flight stop/transcribe/cleanup task, cancelled by `cancelDictation`.
+    @ObservationIgnored private var processingTask: Task<Void, Never>?
+    /// Identifies the current dictation; cancelling (or starting another) replaces it, so a late result is dropped.
+    @ObservationIgnored private var dictationToken = UUID()
+    @ObservationIgnored private var restyleTask: Task<Void, Never>?
+    @ObservationIgnored private var restyleExpiry: Task<Void, Never>?
+    @ObservationIgnored private var restyleToken = UUID()
     @ObservationIgnored private var backspaceTask: Task<Void, Never>?
     @ObservationIgnored private var lastShiftTap: Date?
     @ObservationIgnored private var lastSpaceTap: Date?
@@ -108,6 +142,7 @@ final class KeyboardModel {
 
     func willDisappear() {
         isVisible = false
+        clearRestyle()
         backspaceTask?.cancel()
         backspaceTask = nil
         if case .recording = mic { stopAndProcess() }
@@ -161,6 +196,7 @@ final class KeyboardModel {
 
     func type(_ s: String) {
         guard let proxy else { return }
+        clearRestyle()
         let text = (page == 0 && shift != .off) ? s.uppercased() : s
         proxy.insertText(text)
         lastSpaceTap = nil
@@ -171,6 +207,7 @@ final class KeyboardModel {
 
     func space() {
         guard let proxy else { return }
+        clearRestyle()
         let now = Date()
         if let last = lastSpaceTap, now.timeIntervalSince(last) < Self.doubleSpaceWindow,
            TypingRules.doubleSpaceReplacement(before: proxy.documentContextBeforeInput) {
@@ -186,12 +223,14 @@ final class KeyboardModel {
     }
 
     func returnKey() {
+        clearRestyle()
         proxy?.insertText("\n")
         lastSpaceTap = nil
         updateAutoCapitalization()
     }
 
     func backspace() {
+        clearRestyle()
         proxy?.deleteBackward()
         lastSpaceTap = nil
         updateAutoCapitalization()
@@ -199,6 +238,7 @@ final class KeyboardModel {
 
     func deleteWord() {
         guard let proxy else { return }
+        clearRestyle()
         let count = max(1, Self.wordDeletionCount(before: proxy.documentContextBeforeInput))
         for _ in 0..<count { proxy.deleteBackward() }
         lastSpaceTap = nil
@@ -341,6 +381,7 @@ final class KeyboardModel {
     private func startRecording(raw: Bool) {
         guard !isStarting, recordingID == nil, let history else { return }
         chipTask?.cancel()
+        clearRestyle()
         let record: DictationRecord
         do {
             record = try history.begin(mimeType: "audio/mp4", rawMode: raw)
@@ -352,11 +393,14 @@ final class KeyboardModel {
         Self.claimed.insert(id)
         isStarting = true
         let startSession = session
-        recorder.onChunk = { data in try? history.appendAudio(data, to: id) }
-        recorder.onLevel = { [weak self] level in self?.levelChanged(level) }
 
         Task {
             defer { isStarting = false }
+            _ = await pendingStop?.value
+            pendingStop = nil
+            // Set only after any earlier stop finished, so its final chunk can't land in this record.
+            recorder.onChunk = { data in try? history.appendAudio(data, to: id) }
+            recorder.onLevel = { [weak self] level in self?.levelChanged(level) }
             await recorder.prepare()
             do {
                 try await recorder.start()
@@ -410,14 +454,21 @@ final class KeyboardModel {
     private func stopAndProcess() {
         guard let id = recordingID, let history else { return }
         recordingID = nil
+        currentRecordID = id
         timerTask?.cancel()
         timerTask = nil
         let stopSession = session
         let elapsed = Date().timeIntervalSince(recordingStartedAt)
         mic = .processing
+        let token = UUID()
+        dictationToken = token
 
-        Task {
-            let duration = (try? await recorder.stop()) ?? elapsed
+        let stopTask = Task { try? await recorder.stop() }
+        pendingStop = stopTask
+        processingTask = Task {
+            let duration = await stopTask.value ?? elapsed
+            // After a cancel the model may already be recording again; leave the recorder's callbacks alone.
+            guard token == dictationToken else { return }
             recorder.onChunk = nil
             recorder.onLevel = nil
             if var record = history.all().first(where: { $0.id == id }) {
@@ -428,6 +479,10 @@ final class KeyboardModel {
             let outcome = await makePipeline(history).process(id)
             Self.claimed.remove(id)
 
+            // Cancelled meanwhile: the record is already deleted and the strip is idle; insert nothing.
+            guard token == dictationToken, !Task.isCancelled else { return }
+            processingTask = nil
+            currentRecordID = nil
             guard isActive(stopSession) else {
                 // Hidden or reopened elsewhere: never type into another field; the result is in History.
                 mic = .idle
@@ -436,7 +491,9 @@ final class KeyboardModel {
             switch outcome {
             case .insert(let text):
                 if let proxy {
-                    proxy.insertText(TypingRules.textToInsert(dictated: text, before: proxy.documentContextBeforeInput))
+                    let inserted = TypingRules.textToInsert(dictated: text, before: proxy.documentContextBeforeInput)
+                    proxy.insertText(inserted)
+                    offerRestyle(inserted: inserted, recordID: id, history: history)
                 }
                 mic = .idle
                 updateAutoCapitalization()
@@ -446,6 +503,125 @@ final class KeyboardModel {
                 showChip(error.chipText, for: 3)
             }
         }
+    }
+
+    // MARK: - Cancel
+
+    var canCancel: Bool {
+        switch mic {
+        case .recording, .processing: true
+        default: false
+        }
+    }
+
+    /// Abandons the current recording or in-flight processing: nothing is inserted and the record is deleted.
+    func cancelDictation() {
+        guard canCancel else { return }
+        keyFeedback()
+        dictationToken = UUID() // a response that races in is dropped by the token check
+        timerTask?.cancel()
+        timerTask = nil
+        processingTask?.cancel()
+        processingTask = nil
+        let id = recordingID ?? currentRecordID
+        recordingID = nil
+        currentRecordID = nil
+        recorder.onChunk = nil
+        recorder.onLevel = nil
+        if case .recording = mic {
+            pendingStop = Task { try? await recorder.stop() }
+        }
+        if let id {
+            try? history?.delete(id: id)
+            Self.claimed.remove(id)
+        }
+        mic = .idle
+    }
+
+    // MARK: - Re-style
+
+    /// Remembers the dictation just inserted so the chip row can swap its style.
+    private func offerRestyle(inserted: String, recordID: UUID, history: HistoryStore) {
+        guard let record = history.all().first(where: { $0.id == recordID }),
+              let raw = record.raw, !raw.isEmpty else { return }
+        let selected: DictationStyle?
+        if record.rawMode || record.status == .rawOnly {
+            selected = .raw
+        } else {
+            let settings = AppSettings.load(from: UserDefaults.appGroup ?? .standard)
+            selected = settings.hasCustomPrompt ? nil : .level(settings.cleanupLevel)
+        }
+        restyleToken = UUID()
+        restyle = RestyleState(raw: raw, inserted: inserted, selected: selected, pending: nil)
+        scheduleRestyleExpiry()
+    }
+
+    private func scheduleRestyleExpiry() {
+        restyleExpiry?.cancel()
+        restyleExpiry = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(30)) } catch { return }
+            self?.clearRestyle()
+        }
+    }
+
+    /// Hides the chip row and drops any in-flight re-style result.
+    private func clearRestyle() {
+        restyleToken = UUID()
+        restyleTask?.cancel()
+        restyleTask = nil
+        restyleExpiry?.cancel()
+        restyleExpiry = nil
+        if restyle != nil { restyle = nil }
+    }
+
+    /// A chip was tapped: swap the inserted text for the same dictation in another style.
+    func selectRestyle(_ style: DictationStyle) {
+        guard let state = restyle, state.pending == nil, state.selected != style, mic == .idle else { return }
+        keyFeedback()
+        switch style {
+        case .raw:
+            applyRestyle(state.raw, style: style)
+        case .level(let level):
+            guard let history else { return }
+            restyle?.pending = style
+            let token = UUID()
+            restyleToken = token
+            let startSession = session
+            restyleTask = Task {
+                do throws(DictationError) {
+                    let text = try await makePipeline(history).restyle(rawTranscript: state.raw, level: level)
+                    guard token == restyleToken, isActive(startSession) else { return }
+                    applyRestyle(text, style: style)
+                } catch {
+                    guard token == restyleToken, isActive(startSession) else { return }
+                    restyle?.pending = nil
+                    showChip(error.chipText, for: 3) // the row returns afterwards; the text is untouched
+                }
+            }
+        }
+    }
+
+    /// Replaces the previously inserted text, but only if it is still exactly what precedes the cursor.
+    private func applyRestyle(_ text: String, style: DictationStyle) {
+        guard let proxy, var state = restyle else { return }
+        let before = proxy.documentContextBeforeInput ?? ""
+        guard before.hasSuffix(state.inserted) else {
+            clearRestyle()
+            showChip("Text changed — can't replace", for: 2)
+            return
+        }
+        let prefix = String(before.dropLast(state.inserted.count))
+        let replacement = TypingRules.textToInsert(dictated: text, before: prefix)
+        // deleteBackward removes one composed character per call, which is what `String.count` counts.
+        for _ in 0..<state.inserted.count { proxy.deleteBackward() }
+        proxy.insertText(replacement)
+        state.inserted = replacement
+        state.selected = style
+        state.pending = nil
+        restyle = state
+        scheduleRestyleExpiry()
+        lastSpaceTap = nil
+        updateAutoCapitalization()
     }
 
     /// Processes records left pending (or orphaned mid-recording) into History, without inserting anything.

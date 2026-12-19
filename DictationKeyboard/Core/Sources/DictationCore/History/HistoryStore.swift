@@ -55,11 +55,27 @@ public final class HistoryStore: @unchecked Sendable {
         audioDirectory.appendingPathComponent("\(id.uuidString).bin")
     }
 
+    /// Replaces a stored record. A no-op when the record no longer exists (`begin` is the only way to add one), so a
+    /// pipeline still running for a deleted (cancelled) dictation can never bring it back.
     public func update(_ record: DictationRecord) throws {
         try locked {
             var records = loadRecords()
-            if let i = records.firstIndex(where: { $0.id == record.id }) { records[i] = record } else { records.append(record) }
+            guard let i = records.firstIndex(where: { $0.id == record.id }) else { return }
+            records[i] = record
             try save(records)
+        }
+    }
+
+    /// Removes a record and its audio file. A no-op for an unknown id.
+    public func delete(id: UUID) throws {
+        try locked {
+            var records = loadRecords()
+            if let i = records.firstIndex(where: { $0.id == id }) {
+                records.remove(at: i)
+                try save(records)
+            }
+            let url = audioURL(for: id)
+            if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
         }
     }
 

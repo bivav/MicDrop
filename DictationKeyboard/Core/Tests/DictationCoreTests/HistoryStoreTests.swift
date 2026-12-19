@@ -106,6 +106,27 @@ struct HistoryStoreTests {
         #expect(result.allSatisfy { $0.status == .done && $0.cleaned != nil })
     }
 
+    @Test func deleteRemovesRecordAndAudio() throws {
+        let s = store()
+        let keep = try s.begin(mimeType: "audio/mp4", rawMode: false)
+        let gone = try s.begin(mimeType: "audio/mp4", rawMode: false)
+        try s.delete(id: gone.id)
+        #expect(s.all().map(\.id) == [keep.id])
+        #expect(!FileManager.default.fileExists(atPath: s.audioURL(for: gone.id).path))
+        #expect(FileManager.default.fileExists(atPath: s.audioURL(for: keep.id).path))
+        try s.delete(id: gone.id) // unknown id: no-op
+        #expect(s.all().count == 1)
+    }
+
+    @Test func updateOfDeletedRecordIsNoOp() throws {
+        let s = store()
+        var r = try s.begin(mimeType: "audio/mp4", rawMode: false)
+        try s.delete(id: r.id)
+        r.status = .pending
+        try s.update(r)
+        #expect(s.all().isEmpty)
+    }
+
     @Test func deleteAudioRemovesFile() throws {
         let s = store()
         let r = try s.begin(mimeType: "audio/mp4", rawMode: false)

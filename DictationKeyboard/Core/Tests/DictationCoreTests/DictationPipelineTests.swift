@@ -115,5 +115,52 @@ extension StubbedNetwork {
         let messages = try #require(json["messages"] as? [[String: String]])
         #expect(messages[0]["content"] == CleanupPrompt.prompt(for: .light))
     }
+    private func requestBody(_ req: StubURLProtocol.Captured) throws -> [String: Any] {
+        try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
+    }
+
+    @Test func restyleSendsLevelPromptAndReturnsTrimmedText() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [cleanupPath: chat("  Hello there.\\n")])
+        let (p, _, _) = try setup(custom: "MY PROMPT")
+        let text = try await p.restyle(rawTranscript: "hello there", level: .polished)
+        #expect(text == "Hello there.")
+        let req = try #require(StubURLProtocol.requests.last)
+        let messages = try #require(try requestBody(req)["messages"] as? [[String: String]])
+        #expect(messages[0]["content"] == CleanupPrompt.prompt(for: .polished))
+        #expect(messages[1]["content"] == CleanupPrompt.userMessage(for: "hello there"))
+    }
+
+    @Test func restyleRawMakesNoRequest() async throws {
+        StubURLProtocol.reset(ok("x"))
+        let (p, _, _) = try setup()
+        #expect(try await p.restyle(rawTranscript: "um hi", level: nil) == "um hi")
+        #expect(StubURLProtocol.requests.isEmpty)
+    }
+
+    @Test func restyleEmptyResultThrowsEmptyResponse() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [cleanupPath: chat("")])
+        let (p, _, _) = try setup()
+        await #expect(throws: DictationError.emptyResponse) {
+            try await p.restyle(rawTranscript: "hi", level: .light)
+        }
+    }
+
+    @Test func processOfDeletedRecordDoesNotRecreateIt() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hey"}"#), cleanupPath: chat("Hey.")])
+        let (p, store, rec) = try setup()
+        try store.delete(id: rec.id)
+        #expect(await p.process(rec.id) == .nothing)
+        #expect(store.all().isEmpty)
+    }
+
+    @Test func cancelledProcessLeavesDeletedRecordDeleted() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hey"}"#), cleanupPath: chat("Hey.")])
+        let (p, store, rec) = try setup()
+        let task = Task { await p.process(rec.id) }
+        try store.delete(id: rec.id)
+        task.cancel()
+        _ = await task.value
+        #expect(store.all().isEmpty)
+    }
 }
 }
