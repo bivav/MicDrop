@@ -69,3 +69,35 @@ import Testing
         #expect(TypingRules.shiftAfterCharacter(state) == state)
     }
 }
+
+struct RestyleReplacementTests {
+    private let inserted = " this is a fairly long dictated sentence that was inserted"
+
+    @Test func exactSuffixMatches() {
+        #expect(TypingRules.restyleReplacement(before: "Hi." + inserted, inserted: inserted, selected: nil) == inserted.count)
+        #expect(TypingRules.restyleReplacement(before: "Hi." + inserted, inserted: inserted, selected: "") == inserted.count)
+    }
+    @Test func truncatedTailOfTwentyOrMoreMatches() {
+        let tail = String(inserted.suffix(20))
+        #expect(TypingRules.restyleReplacement(before: tail, inserted: inserted, selected: nil) == inserted.count)
+    }
+    @Test func truncatedTailUnderTwentyIsNil() {
+        let tail = String(inserted.suffix(19))
+        #expect(TypingRules.restyleReplacement(before: tail, inserted: inserted, selected: nil) == nil)
+    }
+    @Test func tailMismatchIsNil() {
+        #expect(TypingRules.restyleReplacement(before: "Hi." + inserted + "x", inserted: inserted, selected: nil) == nil)
+        #expect(TypingRules.restyleReplacement(before: "completely different text here", inserted: inserted, selected: nil) == nil)
+    }
+    @Test func selectionIsNil() {
+        #expect(TypingRules.restyleReplacement(before: "Hi." + inserted, inserted: inserted, selected: "sentence") == nil)
+    }
+    @Test func emptyBeforeIsNil() {
+        #expect(TypingRules.restyleReplacement(before: "", inserted: inserted, selected: nil) == nil)
+        #expect(TypingRules.restyleReplacement(before: nil, inserted: inserted, selected: nil) == nil)
+    }
+    @Test func emojiCountsAsOneCharacter() {
+        let text = " sounds good to me 👍🏽"
+        #expect(TypingRules.restyleReplacement(before: "ok" + text, inserted: text, selected: nil) == text.count)
+    }
+}

@@ -10,12 +10,13 @@ struct MicStripView: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            if model.canCancel { cancelButton }
+            if model.canCancel { cancelButton.transition(.opacity) }
             status
             Spacer(minLength: 0)
             micButton
         }
         .padding(.horizontal, 10)
+        .animation(.easeOut(duration: 0.15), value: model.canCancel)
     }
 
     private var cancelButton: some View {

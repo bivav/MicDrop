@@ -84,9 +84,9 @@ final class KeyboardModel {
     @ObservationIgnored private lazy var haptic = UIImpactFeedbackGenerator(style: .light)
 
     @ObservationIgnored private var recordingID: UUID?
-    /// The record being transcribed/cleaned (set between stop and outcome).
     /// The latest recorder stop; a new recording waits for it so it can't be stopped by a stale cancel.
     @ObservationIgnored private var pendingStop: Task<TimeInterval?, Never>?
+    /// The record being transcribed/cleaned (set between stop and outcome).
     @ObservationIgnored private var currentRecordID: UUID?
     @ObservationIgnored private var isStarting = false
     @ObservationIgnored private var recordingStartedAt = Date()
@@ -99,6 +99,8 @@ final class KeyboardModel {
     @ObservationIgnored private var restyleTask: Task<Void, Never>?
     @ObservationIgnored private var restyleExpiry: Task<Void, Never>?
     @ObservationIgnored private var restyleToken = UUID()
+    /// True while `applyRestyle` is editing the field, so its own deletes don't look like a user edit.
+    @ObservationIgnored private var isReplacing = false
     @ObservationIgnored private var backspaceTask: Task<Void, Never>?
     @ObservationIgnored private var lastShiftTap: Date?
     /// The shift key is physically down: letters stay uppercase and autocap doesn't touch shift.
@@ -164,6 +166,7 @@ final class KeyboardModel {
         case .light: set(\.appearanceIsDark, false)
         default: set(\.appearanceIsDark, nil)
         }
+        if restyle != nil, !isReplacing, restyleDeleteCount() == nil { clearRestyle() }
         updateAutoCapitalization()
     }
 
@@ -420,7 +423,7 @@ final class KeyboardModel {
             pendingStop = nil
             // Set only after any earlier stop finished, so its final chunk can't land in this record.
             recorder.onChunk = { data in try? history.appendAudio(data, to: id) }
-            recorder.onLevel = { [weak self] level in self?.levelChanged(level) }
+            recorder.onLevel = { level in self.levelChanged(level) }
             await recorder.prepare()
             do {
                 try await recorder.start()
@@ -482,6 +485,8 @@ final class KeyboardModel {
         mic = .processing
         let token = UUID()
         dictationToken = token
+        // Read once: the level that cleans this dictation is the one the chip row will highlight.
+        let settings = AppSettings.load(from: UserDefaults.appGroup ?? .standard)
 
         let stopTask = Task { try? await recorder.stop() }
         pendingStop = stopTask
@@ -496,7 +501,7 @@ final class KeyboardModel {
                 record.status = .pending
                 try? history.update(record)
             }
-            let outcome = await makePipeline(history).process(id)
+            let outcome = await makePipeline(history, settings: settings).process(id)
             Self.claimed.remove(id)
 
             // Cancelled meanwhile: the record is already deleted and the strip is idle; insert nothing.
@@ -513,7 +518,7 @@ final class KeyboardModel {
                 if let proxy {
                     let inserted = TypingRules.textToInsert(dictated: text, before: proxy.documentContextBeforeInput)
                     proxy.insertText(inserted)
-                    offerRestyle(inserted: inserted, recordID: id, history: history)
+                    offerRestyle(inserted: inserted, recordID: id, history: history, settings: settings)
                 }
                 mic = .idle
                 updateAutoCapitalization()
@@ -561,14 +566,13 @@ final class KeyboardModel {
     // MARK: - Re-style
 
     /// Remembers the dictation just inserted so the chip row can swap its style.
-    private func offerRestyle(inserted: String, recordID: UUID, history: HistoryStore) {
+    private func offerRestyle(inserted: String, recordID: UUID, history: HistoryStore, settings: AppSettings) {
         guard let record = history.all().first(where: { $0.id == recordID }),
               let raw = record.raw, !raw.isEmpty else { return }
         let selected: DictationStyle?
         if record.rawMode || record.status == .rawOnly {
             selected = .raw
         } else {
-            let settings = AppSettings.load(from: UserDefaults.appGroup ?? .standard)
             selected = settings.hasCustomPrompt ? nil : .level(settings.cleanupLevel)
         }
         restyleToken = UUID()
@@ -621,20 +625,30 @@ final class KeyboardModel {
         }
     }
 
+    /// How many characters to delete to replace the inserted dictation, or nil when the field no longer matches.
+    private func restyleDeleteCount() -> Int? {
+        guard let proxy, let state = restyle else { return nil }
+        return TypingRules.restyleReplacement(before: proxy.documentContextBeforeInput, inserted: state.inserted,
+                                              selected: proxy.selectedText)
+    }
+
     /// Replaces the previously inserted text, but only if it is still exactly what precedes the cursor.
     private func applyRestyle(_ text: String, style: DictationStyle) {
         guard let proxy, var state = restyle else { return }
-        let before = proxy.documentContextBeforeInput ?? ""
-        guard before.hasSuffix(state.inserted) else {
+        guard let deleteCount = restyleDeleteCount() else {
             clearRestyle()
             showChip("Text changed — can't replace", for: 2)
             return
         }
-        let prefix = String(before.dropLast(state.inserted.count))
-        let replacement = TypingRules.textToInsert(dictated: text, before: prefix)
+        let before = proxy.documentContextBeforeInput ?? ""
+        // When the host truncated the context, `before` may be shorter than the inserted text.
+        let prefix = before.hasSuffix(state.inserted) ? String(before.dropLast(state.inserted.count)) : ""
+        let replacement = TypingRules.textToInsert(dictated: text, before: prefix.isEmpty ? nil : prefix)
+        isReplacing = true
         // deleteBackward removes one composed character per call, which is what `String.count` counts.
-        for _ in 0..<state.inserted.count { proxy.deleteBackward() }
+        for _ in 0..<deleteCount { proxy.deleteBackward() }
         proxy.insertText(replacement)
+        isReplacing = false
         state.inserted = replacement
         state.selected = style
         state.pending = nil
@@ -670,10 +684,11 @@ final class KeyboardModel {
         Self.claimed.remove(record.id)
     }
 
-    private func makePipeline(_ history: HistoryStore) -> DictationPipeline {
+    private func makePipeline(_ history: HistoryStore,
+                              settings: AppSettings = AppSettings.load(from: UserDefaults.appGroup ?? .standard)) -> DictationPipeline {
         DictationPipeline(client: OpenAIClient(secrets: KeychainStore.shared()),
                           history: history,
-                          settings: AppSettings.load(from: UserDefaults.appGroup ?? .standard))
+                          settings: settings)
     }
 
     private func isActive(_ startedIn: Int) -> Bool {

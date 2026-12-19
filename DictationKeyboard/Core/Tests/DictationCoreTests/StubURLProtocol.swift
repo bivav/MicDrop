@@ -17,10 +17,19 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) private static var routes: [String: Result] = [:]
     nonisolated(unsafe) private static var captured: [Captured] = []
 
+    /// A request to `path` signals `started`, then blocks until `release` is signalled.
+    struct Gate: Sendable {
+        let path: String
+        let started = DispatchSemaphore(value: 0)
+        let release = DispatchSemaphore(value: 0)
+    }
+    nonisolated(unsafe) private static var gate: Gate?
+    static func setGate(_ g: Gate?) { lock.lock(); gate = g; lock.unlock() }
+
     /// `routes` maps a request URL path (e.g. "/v1/chat/completions") to its own result; other paths get `result`.
     static func reset(_ result: Result, routes: [String: Result] = [:]) {
         lock.lock(); defer { lock.unlock() }
-        handler = result; self.routes = routes; captured = []
+        handler = result; self.routes = routes; captured = []; gate = nil
     }
     static var requests: [Captured] {
         lock.lock(); defer { lock.unlock() }
@@ -50,7 +59,9 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         Self.lock.lock()
         Self.captured.append(Captured(request: request, body: body))
         let result = Self.routes[request.url?.path ?? ""] ?? Self.handler
+        let gate = Self.gate?.path == request.url?.path ? Self.gate : nil
         Self.lock.unlock()
+        if let gate { gate.started.signal(); gate.release.wait() }
         switch result {
         case .failure(let code):
             client?.urlProtocol(self, didFailWithError: URLError(code))

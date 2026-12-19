@@ -8,6 +8,20 @@ public enum TypingRules {
     /// Characters after which dictated text should not get a leading space.
     private static let noSpaceAfter: Set<Character> = ["(", "\"", "\u{201C}", "'", "[", "{", "/", "-"]
 
+    /// Smallest context tail that still counts as "our text" when the host truncates `documentContextBeforeInput`.
+    public static let minTruncatedMatch = 20
+
+    /// Characters to delete to replace `inserted` (the last dictation) in place, or nil when the field no longer
+    /// matches or a selection exists (deleteBackward would delete the selection instead). The text counts as
+    /// unchanged when the context ends with `inserted`, or when the host truncated the context and what it
+    /// returned (at least `minTruncatedMatch` characters) is a tail of `inserted`.
+    public static func restyleReplacement(before: String?, inserted: String, selected: String?) -> Int? {
+        guard !inserted.isEmpty, let before, !before.isEmpty, selected?.isEmpty ?? true else { return nil }
+        if before.hasSuffix(inserted) { return inserted.count }
+        if inserted.hasSuffix(before), before.count >= minTruncatedMatch { return inserted.count }
+        return nil
+    }
+
     /// Prepends a space when inserting after a word; skips it at field start,
     /// after whitespace, or after an opening/separator character.
     public static func textToInsert(dictated: String, before: String?) -> String {

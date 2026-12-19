@@ -155,12 +155,22 @@ extension StubbedNetwork {
 
     @Test func cancelledProcessLeavesDeletedRecordDeleted() async throws {
         StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hey"}"#), cleanupPath: chat("Hey.")])
+        let gate = StubURLProtocol.Gate(path: transcribePath)
+        StubURLProtocol.setGate(gate)
         let (p, store, rec) = try setup()
         let task = Task { await p.process(rec.id) }
+        // The transcription request is now in flight and blocked: delete + cancel, then let the response through.
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global().async { gate.started.wait(); c.resume() }
+        }
         try store.delete(id: rec.id)
         task.cancel()
-        _ = await task.value
+        gate.release.signal()
+        let outcome = await task.value
+        if case .insert = outcome { Issue.record("cancelled dictation must not insert, got \(outcome)") }
         #expect(store.all().isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: store.audioURL(for: rec.id).path))
+        StubURLProtocol.setGate(nil)
     }
 }
 }
