@@ -5,14 +5,48 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var settings = UserDefaults.appGroup.map(AppSettings.load(from:)) ?? AppSettings()
 
+    @Environment(\.scenePhase) private var scenePhase
+
+    private var levelIndex: Binding<Double> {
+        Binding(get: { Double(CleanupLevel.allCases.firstIndex(of: settings.cleanupLevel) ?? 1) },
+                set: { settings.cleanupLevel = CleanupLevel.allCases[min(2, max(0, Int($0.rounded())))] })
+    }
+
+    /// The keyboard can change the level while the app is open, so always re-read from the App Group.
+    private func reload() {
+        guard let defaults = UserDefaults.appGroup else { return }
+        let fresh = AppSettings.load(from: defaults)
+        if fresh != settings { settings = fresh }
+    }
+
     private static let lengths = [30, 60, 120, 300]
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Cleanup prompt") {
-                    TextEditor(text: $settings.cleanupPrompt).frame(minHeight: 200)
-                    Button("Reset to default") { settings.cleanupPrompt = CleanupPrompt.default }
+                Section("Cleanup") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Slider(value: levelIndex, in: 0...2, step: 1)
+                        HStack {
+                            ForEach(CleanupLevel.allCases, id: \.self) { level in
+                                Text(level.title)
+                                    .font(.caption)
+                                    .fontWeight(level == settings.cleanupLevel ? .semibold : .regular)
+                                    .foregroundStyle(level == settings.cleanupLevel ? Color.primary : Color.secondary)
+                                if level != CleanupLevel.allCases.last { Spacer() }
+                            }
+                        }
+                        Text(settings.cleanupLevel.summary)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    DisclosureGroup("Custom prompt (advanced)") {
+                        TextEditor(text: $settings.customCleanupPrompt).frame(minHeight: 200)
+                        Text("Leave empty to use the level above.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        Button("Clear") { settings.customCleanupPrompt = "" }
+                    }
                 }
                 Section("Max recording length") {
                     Picker("Length", selection: $settings.maxRecordingSeconds) {
@@ -25,6 +59,8 @@ struct SettingsView: View {
                 }
             }
             .navigationTitle("Settings")
+            .onAppear(perform: reload)
+            .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
             .onChange(of: settings) { _, new in
                 if let defaults = UserDefaults.appGroup { new.save(to: defaults) }
             }

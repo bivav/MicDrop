@@ -178,3 +178,14 @@ The transcript is between <transcript> tags.
 - The audio format negotiation in `MediaRecorder` and any conversion it needs.
 - Visual styling of the keyboard (follow system light/dark, look like the native keyboard).
 - The test strategy for the Swift package. The keyboard UI and web view spike are verified by hand on the device.
+
+## Addendum (2026-12-19): cleanup levels
+
+User feedback after the first real dictation: cleanup is good but sometimes too strong. "Six, I don't know, maybe seven" became "around seven" and lost the hesitation. The fix is a 3-stop slider: **Light**, **Balanced** (the default) and **Polished**.
+
+- **Why not a continuous slider:** the model can't apply a fraction of an instruction, so any slider snaps to distinct prompts anyway.
+- **Prompts:** `CleanupPrompt.prompt(for:)` is the shared base rules (format, safety, language, never answer) plus a block of level rules. The old prompt is now Polished.
+- **Storage:** the level is kept as `cleanupLevel` in App Group defaults and defaults to Balanced.
+- **Custom prompt:** an optional advanced override kept as `customCleanupPrompt`. When it is empty, the level's prompt is used. The old `cleanupPrompt` key is ignored. The settings screen saved the default text there on any change, so it can't tell a real customization apart.
+- **Where to change it:** the app's Settings has a 3-stop slider with each level's summary. On the keyboard, the strip's idle chip shows the level, and tapping it cycles to the next one. That works per chat and needs no app jump.
+- **Prompt-eval:** `run.sh --level light|balanced|polished` (the default is balanced).

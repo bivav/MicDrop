@@ -7,26 +7,37 @@ extension UserDefaults {
 
 public struct AppSettings: Sendable, Equatable {
     public static let appGroupID = "group.com.bivav.dictation"
-    private static let promptKey = "cleanupPrompt"
+    private static let levelKey = "cleanupLevel"
+    private static let customPromptKey = "customCleanupPrompt"
     private static let maxSecondsKey = "maxRecordingSeconds"
 
-    public var cleanupPrompt: String
+    public var cleanupLevel: CleanupLevel
+    public var customCleanupPrompt: String
     public var maxRecordingSeconds: Int
 
-    public init(cleanupPrompt: String = CleanupPrompt.default, maxRecordingSeconds: Int = 120) {
-        self.cleanupPrompt = cleanupPrompt
+    public init(cleanupLevel: CleanupLevel = .default, customCleanupPrompt: String = "", maxRecordingSeconds: Int = 120) {
+        self.cleanupLevel = cleanupLevel
+        self.customCleanupPrompt = customCleanupPrompt
         self.maxRecordingSeconds = maxRecordingSeconds
     }
 
+    /// The system prompt to send: a non-blank custom prompt wins, otherwise the level's prompt.
+    public var effectivePrompt: String {
+        let custom = customCleanupPrompt.trimmingCharacters(in: .whitespacesAndNewlines)
+        return custom.isEmpty ? CleanupPrompt.prompt(for: cleanupLevel) : customCleanupPrompt
+    }
+
     public static func load(from defaults: UserDefaults) -> AppSettings {
-        let prompt = defaults.string(forKey: promptKey)
+        let level = defaults.string(forKey: levelKey).flatMap(CleanupLevel.init(rawValue:)) ?? .default
         let seconds = defaults.integer(forKey: maxSecondsKey)
-        return AppSettings(cleanupPrompt: (prompt?.isEmpty == false) ? prompt! : CleanupPrompt.default,
+        return AppSettings(cleanupLevel: level,
+                           customCleanupPrompt: defaults.string(forKey: customPromptKey) ?? "",
                            maxRecordingSeconds: seconds > 0 ? seconds : 120)
     }
 
     public func save(to defaults: UserDefaults) {
-        defaults.set(cleanupPrompt, forKey: Self.promptKey)
+        defaults.set(cleanupLevel.rawValue, forKey: Self.levelKey)
+        defaults.set(customCleanupPrompt, forKey: Self.customPromptKey)
         defaults.set(maxRecordingSeconds, forKey: Self.maxSecondsKey)
     }
 }

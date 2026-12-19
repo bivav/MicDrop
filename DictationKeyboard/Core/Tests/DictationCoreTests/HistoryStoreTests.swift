@@ -120,11 +120,11 @@ struct SettingsTests {
         let d = try #require(UserDefaults(suiteName: suite))
         defer { d.removePersistentDomain(forName: suite) }
         let defaults = AppSettings.load(from: d)
-        #expect(defaults.cleanupPrompt == CleanupPrompt.default)
+        #expect(defaults.cleanupLevel == .balanced)
         #expect(defaults.maxRecordingSeconds == 120)
-        AppSettings(cleanupPrompt: "custom", maxRecordingSeconds: 60).save(to: d)
+        AppSettings(cleanupLevel: .light, customCleanupPrompt: "custom", maxRecordingSeconds: 60).save(to: d)
         let loaded = AppSettings.load(from: d)
-        #expect(loaded.cleanupPrompt == "custom")
+        #expect(loaded.cleanupLevel == .light && loaded.customCleanupPrompt == "custom")
         #expect(loaded.maxRecordingSeconds == 60)
     }
 

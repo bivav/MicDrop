@@ -11,37 +11,55 @@ MODEL="gpt-6-luna"
 REASONING="none"
 PROMPT_FILE=""
 PRINT_PROMPT=0
+LEVEL="balanced"
 
 while [ $# -gt 0 ]; do
   case "$1" in
     --prompt) PROMPT_FILE="${2:-}"; shift 2 ;;
     --reasoning) REASONING="${2:-}"; shift 2 ;;
     --model) MODEL="${2:-}"; shift 2 ;;
+    --level) LEVEL="${2:-}"; shift 2 ;;
     --print-prompt) PRINT_PROMPT=1; shift ;;
-    -h|--help) echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--print-prompt]"; exit 0 ;;
+    -h|--help) echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level light|balanced|polished] [--print-prompt]"; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
+case "$LEVEL" in light|balanced|polished) ;; *) echo "invalid --level '$LEVEL' (use light|balanced|polished)" >&2
+  echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level light|balanced|polished] [--print-prompt]" >&2; exit 2 ;; esac
 
-# Extract the body of the first """ ... """ literal. Swift strips the closing
-# delimiter's indentation from every line; the newline before the closing """ is excluded.
+# Rebuild exactly what CleanupPrompt.prompt(for: level) returns:
+# base literal + "\n" + level literal + "\nThe transcript is between <transcript> tags.\n".
+# Swift strips the closing delimiter's indentation from every line; the newline before the closing """ is excluded.
 extract_prompt() {
-  python3 -I - "$SWIFT" <<'PY'
+  python3 -I - "$SWIFT" "$LEVEL" <<'PY'
 import sys
 lines = open(sys.argv[1], encoding="utf-8").read().split("\n")
-start = next((i for i, l in enumerate(lines) if l.rstrip().endswith('"""') and l.count('"""') == 1), None)
-if start is None: sys.exit("no opening \"\"\" found")
-end = next((i for i in range(start + 1, len(lines)) if lines[i].strip() == '"""'), None)
-if end is None: sys.exit("no closing \"\"\" found")
-indent = lines[end][: len(lines[end]) - len(lines[end].lstrip())]
-body = []
-for l in lines[start + 1 : end]:
-    if l.startswith(indent): l = l[len(indent):]
-    elif l.strip(): sys.exit("line less indented than closing delimiter")
-    body.append(l)
-text = "\n".join(body)
-if "\\" in text: sys.exit("backslash escape in literal; extractor does not handle it")
-sys.stdout.write(text)
+level = sys.argv[2]
+
+def l_(i): return lines[i]
+
+def literal(marker, after="static let base ="):
+    a = next((i for i, l in enumerate(lines) if after in l), None)
+    if a is None: sys.exit("marker not found: " + after)
+    m = next((i for i in range(a, len(lines)) if marker in l_(i)), None)
+    if m is None: sys.exit("marker not found: " + marker)
+    start = next((i for i in range(m, len(lines)) if lines[i].rstrip().endswith('"""') and lines[i].count('"""') == 1), None)
+    if start is None: sys.exit("no opening \"\"\" after " + marker)
+    end = next((i for i in range(start + 1, len(lines)) if lines[i].strip() == '"""'), None)
+    if end is None: sys.exit("no closing \"\"\" after " + marker)
+    indent = lines[end][: len(lines[end]) - len(lines[end].lstrip())]
+    body = []
+    for l in lines[start + 1 : end]:
+        if l.startswith(indent): l = l[len(indent):]
+        elif l.strip(): sys.exit("line less indented than closing delimiter")
+        body.append(l)
+    text = "\n".join(body)
+    if "\\" in text: sys.exit("backslash escape in literal; extractor does not handle it")
+    return text
+
+base = literal("static let base =")
+rules = literal("case ." + level + ":", after="static func levelRules")
+sys.stdout.write(base + "\n" + rules + "\nThe transcript is between <transcript> tags.\n")
 PY
 }
 
@@ -49,7 +67,9 @@ if [ -n "$PROMPT_FILE" ]; then
   [ -f "$PROMPT_FILE" ] || { echo "prompt file not found: $PROMPT_FILE" >&2; exit 2; }
   PROMPT="$(cat "$PROMPT_FILE")"
 else
-  PROMPT="$(extract_prompt)" || { echo "failed to extract prompt from $SWIFT" >&2; exit 2; }
+  # trailing "x" keeps the final newline that $(...) would otherwise strip
+  PROMPT="$(extract_prompt && printf x)" || { echo "failed to extract prompt from $SWIFT" >&2; exit 2; }
+  PROMPT="${PROMPT%x}"
 fi
 
 if [ "$PRINT_PROMPT" = 1 ]; then printf '%s' "$PROMPT"; exit 0; fi
@@ -99,8 +119,8 @@ OUT="$DIR/results-$TS.md"
 {
   echo "# Prompt eval $TS"
   echo
-  if [ "$IS_REASONING" = 1 ]; then echo "Model: $MODEL | reasoning_effort $REASONING | verbosity low | prompt: ${PROMPT_FILE:-CleanupPrompt.swift}"
-  else echo "Model: $MODEL | temperature 0.2 | prompt: ${PROMPT_FILE:-CleanupPrompt.swift}"; fi
+  if [ "$IS_REASONING" = 1 ]; then echo "Model: $MODEL | reasoning_effort $REASONING | verbosity low | prompt: ${PROMPT_FILE:-CleanupPrompt.swift} | level: ${PROMPT_FILE:+n/a (custom file)}${PROMPT_FILE:-$LEVEL}"
+  else echo "Model: $MODEL | temperature 0.2 | prompt: ${PROMPT_FILE:-CleanupPrompt.swift} | level: ${PROMPT_FILE:+n/a (custom file)}${PROMPT_FILE:-$LEVEL}"; fi
   echo
 } > "$OUT"
 

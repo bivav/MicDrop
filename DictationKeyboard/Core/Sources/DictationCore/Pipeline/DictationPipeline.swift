@@ -51,7 +51,7 @@ public struct DictationPipeline: Sendable {
 
         let cleanupError: DictationError
         do throws(DictationError) {
-            let cleaned = try await client.cleanup(transcript: raw, systemPrompt: settings.cleanupPrompt)
+            let cleaned = try await client.cleanup(transcript: raw, systemPrompt: settings.effectivePrompt)
             if !cleaned.isEmpty {
                 record.cleaned = cleaned
                 record.status = .done

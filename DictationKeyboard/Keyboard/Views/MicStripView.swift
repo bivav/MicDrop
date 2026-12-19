@@ -41,8 +41,25 @@ struct MicStripView: View {
         case .needsSetup(let message), .error(let message):
             chip(message)
         case .idle:
-            chip("Tap to dictate · hold for raw")
+            HStack(spacing: 8) {
+                levelPill
+                chip("Tap mic · hold for raw")
+            }
         }
+    }
+
+    private var levelPill: some View {
+        Button { model.cycleCleanupLevel() } label: {
+            Text("✦ \(model.cleanupLevel.title)")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(KeyStyle.foreground(scheme))
+                .padding(.horizontal, 10)
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Cleanup level: \(model.cleanupLevel.title)")
+        .accessibilityHint("Double tap to switch level")
     }
 
     private func chip(_ text: String) -> some View {

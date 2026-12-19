@@ -16,7 +16,7 @@ extension StubbedNetwork {
     private func ok(_ s: String) -> StubURLProtocol.Result { .response(status: 200, body: Data(s.utf8)) }
     private func chat(_ s: String) -> StubURLProtocol.Result { ok(#"{"choices":[{"message":{"content":"\#(s)"}}]}"#) }
 
-    private func setup(rawMode: Bool = false, prompt: String = CleanupPrompt.default)
+    private func setup(rawMode: Bool = false, level: CleanupLevel = .default, custom: String = "")
         throws -> (DictationPipeline, HistoryStore, DictationRecord) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pipe-\(UUID().uuidString)")
         let store = HistoryStore(directory: dir)
@@ -24,7 +24,7 @@ extension StubbedNetwork {
         try store.appendAudio(Data("AUDIO".utf8), to: rec.id)
         let client = OpenAIClient(secrets: FakeSecrets(), session: StubURLProtocol.makeSession())
         let pipeline = DictationPipeline(client: client, history: store,
-                                         settings: AppSettings(cleanupPrompt: prompt, maxRecordingSeconds: 120))
+                                         settings: AppSettings(cleanupLevel: level, customCleanupPrompt: custom, maxRecordingSeconds: 120))
         return (pipeline, store, rec)
     }
     private func current(_ store: HistoryStore, _ id: UUID) throws -> DictationRecord {
@@ -98,12 +98,22 @@ extension StubbedNetwork {
 
     @Test func usesCustomPromptFromSettings() async throws {
         StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hi"}"#), cleanupPath: chat("Hi")])
-        let (p, _, rec) = try setup(prompt: "MY PROMPT")
+        let (p, _, rec) = try setup(custom: "MY PROMPT")
         _ = await p.process(rec.id)
         let req = try #require(StubURLProtocol.requests.last)
         let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
         let messages = try #require(json["messages"] as? [[String: String]])
         #expect(messages[0]["content"] == "MY PROMPT")
+    }
+
+    @Test func sendsLevelPromptAsSystemMessage() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hi"}"#), cleanupPath: chat("Hi")])
+        let (p, _, rec) = try setup(level: .light)
+        _ = await p.process(rec.id)
+        let req = try #require(StubURLProtocol.requests.last)
+        let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
+        let messages = try #require(json["messages"] as? [[String: String]])
+        #expect(messages[0]["content"] == CleanupPrompt.prompt(for: .light))
     }
 }
 }
