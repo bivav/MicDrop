@@ -32,9 +32,13 @@ enum KeyboardTheme {
 
     // MARK: Metrics
 
-    static let stripHeight: CGFloat = 44
-    static let rowHeight: CGFloat = 54
-    static let totalHeight: CGFloat = stripHeight + 4 * rowHeight
+    static let stripHeight: CGFloat = 52
+    /// Row pitch on the letters page (number row + 3 letter rows + bottom row); the symbol pages have one row
+    /// fewer and share the same height, so their keys are a little taller.
+    static let rowHeight: CGFloat = 58
+    static let letterRows: CGFloat = 5
+    /// ≈ SwiftKey's height on a 6.3" iPhone (342 pt).
+    static let totalHeight: CGFloat = stripHeight + letterRows * rowHeight
     static let keyCornerRadius: CGFloat = 7
     static let horizontalGap: CGFloat = 6
     static let verticalGap: CGFloat = 10

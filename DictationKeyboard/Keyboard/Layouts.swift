@@ -25,6 +25,7 @@ enum Layouts {
     private static func chars(_ s: String) -> [Key] { s.map { .character(String($0)) } }
 
     private static let letters: [[Key]] = [
+        chars("1234567890"),
         chars("qwertyuiop"),
         chars("asdfghjkl"),
         [.shift] + chars("zxcvbnm") + [.backspace],
@@ -64,14 +65,14 @@ extension Key {
 
 extension Layouts {
     /// Key rects for one page laid out in `size` (rows of equal height; gaps split evenly around each key).
-    /// The letters page's middle row (9 keys) is inset by half a key on each side, like the system keyboard.
+    /// The letters page's 9-key row (a–l) is inset by half a key on each side, like the system keyboard.
     static func frames(rows: [[Key]], page: Int, in size: CGSize, hGap: CGFloat, vGap: CGFloat) -> [CGRect] {
         guard !rows.isEmpty, size.width > 0 else { return [] }
         let unit = size.width / 10
         let rowHeight = size.height / CGFloat(rows.count)
         var frames: [CGRect] = []
         for (r, row) in rows.enumerated() {
-            let inset = page == 0 && r == 1 && row.count == 9 ? unit / 2 : 0
+            let inset = page == 0 && row.count == 9 ? unit / 2 : 0
             let available = size.width - 2 * inset
             let fixed = row.compactMap(\.fixedUnits).reduce(0, +) * unit
             let flexibleCount = CGFloat(row.filter { $0.fixedUnits == nil }.count)
