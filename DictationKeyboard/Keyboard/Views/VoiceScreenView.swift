@@ -332,10 +332,11 @@ struct StrandsWave: View {
     }
 
     private static let strands: [Strand] = [
-        Strand(amplitude: 1.0, frequency: 2.1, speed: 0.75, offset: 0.4, width: 1.5, opacity: 0.95, response: 3.2, tint: 0),
-        Strand(amplitude: 0.78, frequency: 2.6, speed: -0.55, offset: 1.7, width: 1.1, opacity: 0.7, response: 2.5, tint: 1),
-        Strand(amplitude: 0.6, frequency: 1.7, speed: 0.45, offset: 3.0, width: 1.0, opacity: 0.55, response: 2.0, tint: 2),
-        Strand(amplitude: 0.42, frequency: 3.2, speed: -0.85, offset: 4.4, width: 0.9, opacity: 0.45, response: 1.6, tint: 3),
+        // All drift the same way, slowly, with a few broad waves: they flow together instead of fluttering.
+        Strand(amplitude: 1.0, frequency: 1.5, speed: 0.35, offset: 0.4, width: 1.5, opacity: 0.95, response: 2.4, tint: 0),
+        Strand(amplitude: 0.8, frequency: 1.8, speed: 0.28, offset: 1.7, width: 1.1, opacity: 0.7, response: 2.0, tint: 1),
+        Strand(amplitude: 0.62, frequency: 1.25, speed: 0.22, offset: 3.0, width: 1.0, opacity: 0.55, response: 1.7, tint: 2),
+        Strand(amplitude: 0.45, frequency: 2.1, speed: 0.4, offset: 4.4, width: 0.9, opacity: 0.45, response: 1.4, tint: 3),
     ]
 
     final class Motion {
@@ -371,7 +372,7 @@ struct StrandsWave: View {
         func ease(_ value: CGFloat, to target: CGFloat, rate: CGFloat) -> CGFloat {
             value + (target - value) * (1 - exp(-dt * rate))
         }
-        m.voice = ease(m.voice, to: phase == .listening ? voice : 0, rate: 3.5) // a slow swell, not a flicker
+        m.voice = ease(m.voice, to: phase == .listening ? voice : 0, rate: 2.2) // a slow swell, not a flicker
         m.writing = ease(m.writing, to: phase == .writing ? 1 : 0, rate: 4)
         let target: CGFloat = switch phase {
         case .resting: 0.07
@@ -399,7 +400,7 @@ struct StrandsWave: View {
                          .init(color: colors[1].opacity(0), location: 1),
                      ]), center: .zero, startRadius: 0, endRadius: r))
 
-        let speedUp = 1 + 0.5 * Double(m.voice)
+        let speedUp = 1 + 0.25 * Double(m.voice) // the voice lifts the strands; it barely speeds them
         var paths: [Path] = []
         for (i, s) in Self.strands.enumerated() {
             var path = Path()
@@ -409,7 +410,7 @@ struct StrandsWave: View {
             while x <= w {
                 let u = Double(x / w)
                 let envelope = pow(sin(Double.pi * u), 2.2) // tapers to a hairline at both edges
-                let wave = sin(2 * .pi * s.frequency * u + drift) + 0.3 * sin(2 * .pi * s.frequency * 1.9 * u - drift * 0.7)
+                let wave = sin(2 * .pi * s.frequency * u + drift) + 0.25 * sin(2 * .pi * s.frequency * 1.6 * u + drift * 0.6)
                 let y = mid - amp * CGFloat(envelope * wave / 1.3)
                 if x == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
                 x += 2.5
