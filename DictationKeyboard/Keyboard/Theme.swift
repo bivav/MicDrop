@@ -34,11 +34,11 @@ enum KeyboardTheme {
 
     // MARK: Metrics
 
-    static let stripHeight: CGFloat = 48
+    static let stripHeight: CGFloat = 45
     /// Row pitch: every page has 5 rows (number row + 3 rows + bottom row), like SwiftKey.
     static let rowHeight: CGFloat = 58
     static let keyRows: CGFloat = 5
-    /// 338 pt in all.
+    /// 335 pt in all.
     static let totalHeight: CGFloat = stripHeight + keyRows * rowHeight
     static let keyCornerRadius: CGFloat = 7
     static let horizontalGap: CGFloat = 4
