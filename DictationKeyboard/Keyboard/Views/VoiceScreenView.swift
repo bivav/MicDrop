@@ -434,7 +434,7 @@ struct StrandsWave: View {
                 let envelope = 0.35 + 0.65 * pow(sin(Double.pi * u), 1.2)
                 // A very slow change in height along each swell keeps it organic, not mechanical.
                 let swell = 0.8 + 0.2 * sin(2 * .pi * 0.5 * u - t * 0.25 + s.offset * 2)
-                let wave = sin(2 * .pi * s.frequency * u + drift)
+                let wave = sin(2 * .pi * s.frequency * u - drift) // minus: the swells roll left to right
                 let y = mid - amp * CGFloat(envelope * swell * wave)
                 if x == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
                 x += 2.5
