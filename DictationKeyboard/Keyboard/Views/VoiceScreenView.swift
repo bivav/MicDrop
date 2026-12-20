@@ -4,8 +4,9 @@ import SwiftUI
 ///
 /// ```
 ///  ✕               Listening · 0:07                 ⌨
-///                    ( orb = mic )               tap: dictate / stop · hold: raw
-///                  ▁▂▅▇▅▃▂▁▂▄▆▇▆▄▂▁          (re-style chips once done)
+///   ～～～～～～ strands of light ～～～～～～      the whole wave area is the mic:
+///                       ( ◯ )                      tap: dictate / stop · hold: raw
+///                  (re-style chips once done)
 ///  ✦ Light          space            return   ⌫
 /// ```
 struct VoiceScreenView: View {
@@ -22,7 +23,7 @@ struct VoiceScreenView: View {
             topBar
                 .frame(height: 44)
                 .padding(.top, 6) // breathing room under the keyboard's top edge
-            orbButton
+            voiceArea
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             middleRow
                 .frame(height: 44)
@@ -41,7 +42,7 @@ struct VoiceScreenView: View {
         if case .recording = model.mic { true } else { false }
     }
 
-    private var orbPhase: VoiceOrb.Phase {
+    private var wavePhase: StrandsWave.Phase {
         switch model.mic {
         case .recording: .listening
         case .processing: .writing
@@ -100,10 +101,7 @@ struct VoiceScreenView: View {
             RestyleChips(model: model, state: state)
                 .transition(.opacity.combined(with: .move(edge: .bottom)))
         } else {
-            MirroredWaveform(levels: model.levels, active: isRecording)
-                .frame(height: 30)
-                .frame(maxWidth: .infinity)
-                .accessibilityHidden(true)
+            Color.clear
         }
     }
 
@@ -205,18 +203,20 @@ struct VoiceScreenView: View {
         }
     }
 
-    /// The orb is the mic: tap to dictate, tap again to finish; hold for a raw dictation.
-    private var orbButton: some View {
-        ZStack {
-            VoiceOrb(amplitude: amplitude, phase: orbPhase, paused: !model.voiceMode || reduceMotion)
-            orbGlyph
-                .foregroundStyle(Color.keyboardBackground)
-                .animation(.easeOut(duration: 0.2), value: orbPhase)
+    /// The strands and the mic ring below them. The whole area is the mic: tap to dictate, tap again to finish;
+    /// hold for a raw dictation.
+    private var voiceArea: some View {
+        VStack(spacing: 4) {
+            StrandsWave(voice: amplitude, phase: wavePhase, paused: !model.voiceMode || reduceMotion)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.top, 2)
+            micRing
+                .scaleEffect(micPressing ? 0.92 : 1)
+                .animation(.spring(response: 0.25, dampingFraction: 0.6), value: micPressing)
+                .padding(.bottom, 4)
         }
-        .scaleEffect(micPressing ? 0.94 : 1)
-        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: micPressing)
         .opacity(micEnabled ? 1 : 0.5)
-        .contentShape(Circle().scale(0.9))
+        .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0)
                 .updating($micPressing) { _, pressing, _ in pressing = true }
@@ -238,18 +238,39 @@ struct VoiceScreenView: View {
         .accessibilityAction { model.tapMic() }
     }
 
+    /// A fine gradient ring with the mic (waiting), a stop square (listening) or a spinner (writing).
+    private var micRing: some View {
+        let listening = wavePhase == .listening
+        return ZStack {
+            Circle()
+                .fill(Color.keyboardAccent.opacity(listening ? 0.10 : 0.05))
+            Circle()
+                .strokeBorder(
+                    LinearGradient(colors: [StrandsWave.champagneLight.opacity(0.9), Color.keyboardAccent.opacity(0.25),
+                                            Color.keyboardAccent.opacity(0.6)],
+                                   startPoint: .top, endPoint: .bottom),
+                    lineWidth: 1)
+            orbGlyph
+                .foregroundStyle(Color.keyboardAccentText)
+                .animation(.easeOut(duration: 0.2), value: wavePhase)
+        }
+        .frame(width: 48, height: 48)
+        .shadow(color: Color.keyboardAccent.opacity(listening ? 0.35 : 0), radius: 10)
+        .animation(.easeOut(duration: 0.3), value: listening)
+    }
+
     @ViewBuilder private var orbGlyph: some View {
-        switch orbPhase {
+        switch wavePhase {
         case .resting:
-            Image(systemName: "mic.fill").font(.system(size: 22, weight: .semibold))
+            Image(systemName: "mic.fill").font(.system(size: 18, weight: .medium))
                 .transition(.scale.combined(with: .opacity))
         case .listening:
-            RoundedRectangle(cornerRadius: 4, style: .continuous)
-                .frame(width: 16, height: 16)
-                .opacity(0.85)
+            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                .frame(width: 13, height: 13)
                 .transition(.scale.combined(with: .opacity))
         case .writing:
-            EmptyView()
+            ProgressView().controlSize(.small).tint(Color.keyboardAccent)
+                .transition(.opacity)
         }
     }
 
@@ -282,93 +303,155 @@ private struct VoiceKeyStyle: ButtonStyle {
     }
 }
 
-/// The champagne orb: breathes at rest, ripples with the voice while listening, shimmers while writing.
-struct VoiceOrb: View {
+/// Hairline strands of light across the voice screen. They drift almost flat while waiting, swell and weave
+/// with the voice while listening (each strand follows at its own pace, so they never move in lockstep),
+/// and calm to a glinting thread while writing. A faint warm light blooms behind the centre as you speak.
+struct StrandsWave: View {
     enum Phase { case resting, listening, writing }
 
     static let champagneLight = Color(red: 0.96, green: 0.88, blue: 0.70)
-    static let champagneDeep = Color(red: 0.56, green: 0.42, blue: 0.19)
 
-    let amplitude: CGFloat
+    /// 0...1 voice strength.
+    let voice: CGFloat
     let phase: Phase
     let paused: Bool
 
+    @Environment(\.colorScheme) private var colorScheme
+    /// Smoothed per-frame values (a reference type, so drawing can update it without re-rendering).
+    @State private var motion = Motion()
+
+    private struct Strand {
+        let amplitude: CGFloat // share of the full swing
+        let frequency: Double // waves across the width
+        let speed: Double // phase drift, radians per second
+        let offset: Double
+        let width: CGFloat
+        let opacity: Double
+        let response: CGFloat // how fast it follows the voice
+        let tint: Int // index into the palette
+    }
+
+    private static let strands: [Strand] = [
+        Strand(amplitude: 1.0, frequency: 2.1, speed: 1.9, offset: 0.4, width: 1.5, opacity: 0.95, response: 9, tint: 0),
+        Strand(amplitude: 0.78, frequency: 2.6, speed: -1.4, offset: 1.7, width: 1.1, opacity: 0.7, response: 6, tint: 1),
+        Strand(amplitude: 0.6, frequency: 1.7, speed: 1.1, offset: 3.0, width: 1.0, opacity: 0.55, response: 4.5, tint: 2),
+        Strand(amplitude: 0.42, frequency: 3.2, speed: -2.3, offset: 4.4, width: 0.9, opacity: 0.45, response: 3.5, tint: 3),
+    ]
+
+    final class Motion {
+        var amps: [CGFloat] = Array(repeating: 0.06, count: 4)
+        var voice: CGFloat = 0
+        var writing: CGFloat = 0
+        var last: TimeInterval = 0
+    }
+
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 60, paused: paused)) { context in
-            let t = paused ? 0 : context.date.timeIntervalSinceReferenceDate
             Canvas { ctx, size in
-                draw(in: &ctx, size: size, t: t)
+                draw(in: &ctx, size: size, t: context.date.timeIntervalSinceReferenceDate)
             }
         }
+        .accessibilityHidden(true)
+    }
+
+    private var palette: [Color] {
+        colorScheme == .dark
+            ? [Self.champagneLight, Color(red: 0.89, green: 0.77, blue: 0.54),
+               Color(red: 0.86, green: 0.62, blue: 0.50), Color(red: 0.74, green: 0.56, blue: 0.29)]
+            : [Color(red: 0.54, green: 0.42, blue: 0.18), Color(red: 0.69, green: 0.54, blue: 0.27),
+               Color(red: 0.72, green: 0.45, blue: 0.35), Color(red: 0.61, green: 0.46, blue: 0.22)]
     }
 
     private func draw(in ctx: inout GraphicsContext, size: CGSize, t: TimeInterval) {
-        let c = CGPoint(x: size.width / 2, y: size.height / 2)
-        let maxR = min(size.width, size.height) / 2
-        let a = amplitude
-        let breathe = 1 + 0.035 * sin(t * (phase == .writing ? 3.2 : 1.6))
-        let r = min(maxR * 0.5, 36) * (phase == .listening ? 1 + 0.22 * a : breathe)
-        let accent = Color.keyboardAccent
+        guard size.width > 1, size.height > 1 else { return }
+        // Ease every value toward its target, frame by frame.
+        let m = motion
+        let dt = CGFloat(m.last == 0 || paused ? 1 : min(0.05, max(0, t - m.last)))
+        m.last = t
+        func ease(_ value: CGFloat, to target: CGFloat, rate: CGFloat) -> CGFloat {
+            value + (target - value) * (1 - exp(-dt * rate))
+        }
+        m.voice = ease(m.voice, to: phase == .listening ? voice : 0, rate: 10)
+        m.writing = ease(m.writing, to: phase == .writing ? 1 : 0, rate: 4)
+        let target: CGFloat = switch phase {
+        case .resting: 0.07
+        case .listening: 0.14 + 0.86 * m.voice
+        case .writing: 0.05
+        }
+        for i in m.amps.indices { m.amps[i] = ease(m.amps[i], to: target, rate: Self.strands[i].response) }
 
-        // Ripples: three rings drifting outward. Faster and brighter with the voice.
-        if phase != .writing {
-            let speed = phase == .listening ? 0.55 + 0.6 * Double(a) : 0.22
-            let strength = phase == .listening ? 0.22 + 0.6 * Double(a) : 0.12
-            for i in 0..<3 {
-                let p = (t * speed + Double(i) / 3).truncatingRemainder(dividingBy: 1)
-                let ringR = r + CGFloat(p) * (maxR - r)
-                let alpha = pow(1 - p, 2) * strength
-                let ring = Path(ellipseIn: CGRect(x: c.x - ringR, y: c.y - ringR, width: 2 * ringR, height: 2 * ringR))
-                ctx.stroke(ring, with: .color(accent.opacity(alpha)), lineWidth: 1.5)
+        let w = size.width, h = size.height, mid = h / 2
+        let swing = h * 0.42
+        let dark = colorScheme == .dark
+        let colors = palette
+
+        // Warm bloom behind the centre, brighter with the voice.
+        let bloom = 0.05 + 0.22 * Double(m.voice) + 0.06 * Double(m.writing)
+        // A circle squashed into a wide oval, fading fully to clear at its rim (no visible edge).
+        var glowCtx = ctx
+        glowCtx.translateBy(x: w / 2, y: mid)
+        glowCtx.scaleBy(x: 1, y: min(1, h * 0.5 / (w * 0.34)))
+        let r = w * 0.34
+        glowCtx.fill(Path(ellipseIn: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r)),
+                     with: .radialGradient(Gradient(stops: [
+                         .init(color: colors[1].opacity(bloom * (dark ? 1 : 0.6)), location: 0),
+                         .init(color: colors[1].opacity(bloom * 0.35 * (dark ? 1 : 0.6)), location: 0.55),
+                         .init(color: colors[1].opacity(0), location: 1),
+                     ]), center: .zero, startRadius: 0, endRadius: r))
+
+        let speedUp = 1 + 1.6 * Double(m.voice)
+        var paths: [Path] = []
+        for (i, s) in Self.strands.enumerated() {
+            var path = Path()
+            let amp = swing * s.amplitude * m.amps[i]
+            let drift = t * s.speed * speedUp + s.offset
+            var x: CGFloat = 0
+            while x <= w {
+                let u = Double(x / w)
+                let envelope = pow(sin(Double.pi * u), 2.2) // tapers to a hairline at both edges
+                let wave = sin(2 * .pi * s.frequency * u + drift) + 0.3 * sin(2 * .pi * s.frequency * 1.9 * u - drift * 0.7)
+                let y = mid - amp * CGFloat(envelope * wave / 1.3)
+                if x == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
+                x += 2.5
+            }
+            paths.append(path)
+        }
+
+        func fade(_ color: Color, _ opacity: Double) -> GraphicsContext.Shading {
+            .linearGradient(Gradient(stops: [
+                .init(color: color.opacity(0), location: 0.02),
+                .init(color: color.opacity(opacity * 0.25), location: 0.16),
+                .init(color: color.opacity(opacity), location: 0.36),
+                .init(color: color.opacity(opacity), location: 0.64),
+                .init(color: color.opacity(opacity * 0.25), location: 0.84),
+                .init(color: color.opacity(0), location: 0.98),
+            ]), startPoint: .zero, endPoint: CGPoint(x: w, y: 0))
+        }
+
+        // Soft glow under the strands.
+        ctx.drawLayer { glow in
+            glow.addFilter(.blur(radius: 4))
+            for (i, s) in Self.strands.enumerated() {
+                glow.stroke(paths[i], with: fade(colors[s.tint], s.opacity * (dark ? 0.55 : 0.25)),
+                            style: StrokeStyle(lineWidth: s.width * 3.5, lineCap: .round))
             }
         }
-
-        // Glow + core.
-        let core = Path(ellipseIn: CGRect(x: c.x - r, y: c.y - r, width: 2 * r, height: 2 * r))
-        ctx.drawLayer { layer in
-            layer.addFilter(.shadow(color: accent.opacity(0.35 + 0.45 * Double(a)), radius: 12 + 18 * a))
-            layer.fill(core, with: .radialGradient(
-                Gradient(colors: [Self.champagneLight, accent, Self.champagneDeep]),
-                center: CGPoint(x: c.x - r * 0.35, y: c.y - r * 0.4), startRadius: 0, endRadius: r * 1.6))
+        // The hairlines themselves, the brightest on top.
+        for (i, s) in Self.strands.enumerated().reversed() {
+            ctx.stroke(paths[i], with: fade(colors[s.tint], s.opacity),
+                       style: StrokeStyle(lineWidth: s.width, lineCap: .round, lineJoin: .round))
         }
-        // Soft highlight.
-        let hl = CGRect(x: c.x - r * 0.55, y: c.y - r * 0.62, width: r * 0.6, height: r * 0.38)
-        ctx.fill(Path(ellipseIn: hl), with: .color(.white.opacity(0.28)))
 
-        // Writing: a bright arc circling the orb.
-        if phase == .writing {
-            let ringR = r + 10
-            var arc = Path()
-            let start = Angle.radians(t * 2.6)
-            arc.addArc(center: c, radius: ringR, startAngle: start, endAngle: start + .degrees(110), clockwise: false)
-            ctx.stroke(arc, with: .color(accent.opacity(0.9)), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-            var faint = Path()
-            faint.addEllipse(in: CGRect(x: c.x - ringR, y: c.y - ringR, width: 2 * ringR, height: 2 * ringR))
-            ctx.stroke(faint, with: .color(accent.opacity(0.15)), lineWidth: 2.5)
+        // Writing: a glint of light travels along the brightest strand.
+        if m.writing > 0.01 {
+            let p = (t * 0.55).truncatingRemainder(dividingBy: 1) * 1.3 - 0.15
+            let glint = Color.white.opacity(0.9 * Double(m.writing) * (dark ? 1 : 0.6))
+            ctx.stroke(paths[0], with: .linearGradient(Gradient(stops: [
+                .init(color: .clear, location: max(0, p - 0.1)),
+                .init(color: glint, location: min(1, max(0, p))),
+                .init(color: .clear, location: min(1, p + 0.1)),
+            ]), startPoint: .zero, endPoint: CGPoint(x: w, y: 0)),
+            style: StrokeStyle(lineWidth: 2, lineCap: .round))
         }
-    }
-}
-
-/// The mic levels mirrored around the center, newest in the middle, so the wave grows outward.
-private struct MirroredWaveform: View {
-    let levels: [Float]
-    let active: Bool
-
-    var body: some View {
-        let bars = Array(levels.reversed()) + levels
-        HStack(alignment: .center, spacing: 3) {
-            ForEach(bars.indices, id: \.self) { i in
-                Capsule()
-                    .fill(Color.keyboardAccent.opacity(active ? 0.9 : 0.25))
-                    .frame(width: 3, height: active ? Self.height(bars[i]) : 3)
-            }
-        }
-        .animation(.linear(duration: 0.1), value: levels)
-        .animation(.easeOut(duration: 0.25), value: active)
-    }
-
-    private static func height(_ level: Float) -> CGFloat {
-        let scaled = min(1, sqrt(CGFloat(max(0, level))) * 1.8)
-        return 3 + scaled * 27
     }
 }
