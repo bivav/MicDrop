@@ -343,12 +343,12 @@ struct StrandsWave: View {
     }
 
     private static let strands: [Strand] = [
-        // Swells travelling one way at a steady pace: a crest takes 5–8 s to cross the screen
+        // Swells travelling one way at a steady pace: a crest takes 4–6.5 s to cross the screen
         // (speed = 2π · frequency / seconds per crossing).
-        Strand(amplitude: 1.0, frequency: 1.4, speed: 1.76, offset: 0.4, width: 1.5, opacity: 0.95, response: 3.6, tint: 0),
-        Strand(amplitude: 0.8, frequency: 1.7, speed: 1.67, offset: 1.7, width: 1.1, opacity: 0.7, response: 3.0, tint: 1),
-        Strand(amplitude: 0.65, frequency: 1.1, speed: 0.88, offset: 3.0, width: 1.0, opacity: 0.55, response: 2.6, tint: 2),
-        Strand(amplitude: 0.5, frequency: 2.0, speed: 2.2, offset: 4.4, width: 0.9, opacity: 0.45, response: 2.2, tint: 3),
+        Strand(amplitude: 1.0, frequency: 1.4, speed: 2.2, offset: 0.4, width: 1.5, opacity: 0.95, response: 3.6, tint: 0),
+        Strand(amplitude: 0.8, frequency: 1.7, speed: 2.09, offset: 1.7, width: 1.1, opacity: 0.7, response: 3.0, tint: 1),
+        Strand(amplitude: 0.65, frequency: 1.1, speed: 1.1, offset: 3.0, width: 1.0, opacity: 0.55, response: 2.6, tint: 2),
+        Strand(amplitude: 0.5, frequency: 2.0, speed: 2.75, offset: 4.4, width: 0.9, opacity: 0.45, response: 2.2, tint: 3),
     ]
 
     final class Motion {
