@@ -51,7 +51,7 @@ struct VoiceScreenView: View {
     }
 
     /// 0...1 voice strength from the last few mic levels, in decibels behind a noise gate: room noise
-    /// (below about -36 dB) is silence, so the strands only rise for actual speech.
+    /// (below about -40 dB) is silence, so the strands only rise for actual speech.
     private var amplitude: CGFloat {
         guard isRecording else { return 0 }
         let recent = model.levels.suffix(4)
@@ -59,8 +59,8 @@ struct VoiceScreenView: View {
         return Self.voiceStrength(rms: mean)
     }
 
-    static let noiseGateDB: Float = -36
-    static let loudDB: Float = -10
+    static let noiseGateDB: Float = -40
+    static let loudDB: Float = -14
 
     static func voiceStrength(rms: Float) -> CGFloat {
         guard rms > 0 else { return 0 }
@@ -345,10 +345,10 @@ struct StrandsWave: View {
     private static let strands: [Strand] = [
         // Swells travelling one way at a steady pace: a crest takes 7–11 s to cross the screen
         // (speed = 2π · frequency / seconds per crossing).
-        Strand(amplitude: 1.0, frequency: 1.4, speed: 1.26, offset: 0.4, width: 1.5, opacity: 0.95, response: 1.8, tint: 0),
-        Strand(amplitude: 0.8, frequency: 1.7, speed: 1.19, offset: 1.7, width: 1.1, opacity: 0.7, response: 1.5, tint: 1),
-        Strand(amplitude: 0.65, frequency: 1.1, speed: 0.63, offset: 3.0, width: 1.0, opacity: 0.55, response: 1.3, tint: 2),
-        Strand(amplitude: 0.5, frequency: 2.0, speed: 1.57, offset: 4.4, width: 0.9, opacity: 0.45, response: 1.1, tint: 3),
+        Strand(amplitude: 1.0, frequency: 1.4, speed: 1.26, offset: 0.4, width: 1.5, opacity: 0.95, response: 3.6, tint: 0),
+        Strand(amplitude: 0.8, frequency: 1.7, speed: 1.19, offset: 1.7, width: 1.1, opacity: 0.7, response: 3.0, tint: 1),
+        Strand(amplitude: 0.65, frequency: 1.1, speed: 0.63, offset: 3.0, width: 1.0, opacity: 0.55, response: 2.6, tint: 2),
+        Strand(amplitude: 0.5, frequency: 2.0, speed: 1.57, offset: 4.4, width: 0.9, opacity: 0.45, response: 2.2, tint: 3),
     ]
 
     final class Motion {
@@ -356,6 +356,7 @@ struct StrandsWave: View {
         var voice: CGFloat = 0
         var writing: CGFloat = 0
         var last: TimeInterval = 0
+        var phases: [Double] = Array(repeating: 0, count: 4)
     }
 
     var body: some View {
@@ -384,14 +385,21 @@ struct StrandsWave: View {
         func ease(_ value: CGFloat, to target: CGFloat, rate: CGFloat) -> CGFloat {
             value + (target - value) * (1 - exp(-dt * rate))
         }
-        m.voice = ease(m.voice, to: phase == .listening ? voice : 0, rate: 1.6) // the sea rises with the voice; it never shakes
+        // Like a level meter: rises promptly with the voice, settles slowly, so it follows speech without flicker.
+        let voiceTarget = phase == .listening ? voice : 0
+        m.voice = ease(m.voice, to: voiceTarget, rate: voiceTarget > m.voice ? 6 : 1.8)
         m.writing = ease(m.writing, to: phase == .writing ? 1 : 0, rate: 4)
         let target: CGFloat = switch phase {
         case .resting: 0.14
         case .listening: 0.16 + 0.84 * m.voice // silent: calm, gentle swells
         case .writing: 0.1
         }
-        for i in m.amps.indices { m.amps[i] = ease(m.amps[i], to: target, rate: Self.strands[i].response) }
+        let pace = 1 + 0.7 * Double(m.voice)
+        for i in m.phases.indices { m.phases[i] += Double(dt) * Self.strands[i].speed * pace }
+        for i in m.amps.indices {
+            let rate = Self.strands[i].response * (target > m.amps[i] ? 1.6 : 0.8)
+            m.amps[i] = ease(m.amps[i], to: target, rate: rate)
+        }
 
         let w = size.width, h = size.height, mid = h / 2
         let swing = h * 0.36
@@ -416,7 +424,8 @@ struct StrandsWave: View {
         for (i, s) in Self.strands.enumerated() {
             var path = Path()
             let amp = swing * s.amplitude * m.amps[i]
-            let drift = t * s.speed + s.offset // a steady roll; the voice changes height, not speed
+            // A steady roll that quickens a little while you talk (accumulated, so a speed change never jumps).
+            let drift = m.phases[i] + s.offset
             var x: CGFloat = 0
             while x <= w {
                 let u = Double(x / w)
