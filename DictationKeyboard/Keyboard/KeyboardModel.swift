@@ -150,6 +150,9 @@ final class KeyboardModel {
 
     private var proxy: (any UITextDocumentProxy)? { host?.textDocumentProxy }
 
+    /// The character just before the cursor (what key targeting judges the next tap by).
+    var characterBeforeCursor: Character? { proxy?.documentContextBeforeInput?.last }
+
     // MARK: - Lifecycle (called by the view controller)
 
     func willAppear() {

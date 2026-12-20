@@ -39,6 +39,8 @@ final class KeyboardGridView: UIView {
     private var rows: [[Key]] = []
     private var keys: [Key] = []
     private var keyFrames: [CGRect] = []
+    /// What each key types, lowercased (nil for non-character keys): the inputs to `KeyTargeting`.
+    private var keyCharacters: [Character?] = []
     /// Reused across pages; the first `keys.count` are visible.
     private var caps: [KeyCapView] = []
     private var tracker = TouchRollover<ObjectIdentifier, Key>()
@@ -153,6 +155,10 @@ final class KeyboardGridView: UIView {
     private func rebuildKeys(for state: Snapshot, announce: Bool) {
         rows = Layouts.rows(page: state.page).map { row in state.showsGlobe ? row : row.filter { $0 != .globe } }
         keys = rows.flatMap { $0 }
+        keyCharacters = keys.map { key in
+            guard case .character(let c) = key, c.count == 1 else { return nil }
+            return Character(c.lowercased())
+        }
         while caps.count < keys.count {
             let cap = KeyCapView()
             cap.onActivate = { [weak self] key in self?.activate(key) }
@@ -215,7 +221,13 @@ final class KeyboardGridView: UIView {
 
     private func key(at point: CGPoint) -> Key? {
         if needsKeyLayout { layoutIfNeeded() }
-        return KeyHitResolver.index(at: point, in: keyFrames).map { keys[$0] }
+        // Letters page: a tap near a key's edge or between keys goes to the likelier letter (SwiftKey-style).
+        // Symbol pages: plain nearest key.
+        let index = (shown?.page ?? 0) == 0
+            ? KeyTargeting.index(at: point, in: keyFrames, characters: keyCharacters,
+                                 previous: model.characterBeforeCursor)
+            : KeyHitResolver.index(at: point, in: keyFrames)
+        return index.map { keys[$0] }
     }
 
     // MARK: - Touches
