@@ -313,9 +313,10 @@ private struct VoiceKeyStyle: ButtonStyle {
     }
 }
 
-/// Hairline strands of light across the voice screen. They drift almost flat while waiting, swell and weave
-/// with the voice while listening (each strand follows at its own pace, so they never move in lockstep),
-/// and calm to a glinting thread while writing. A faint warm light blooms behind the centre as you speak.
+/// Hairline strands of light rolling across the voice screen like slow sea swells. They roll gently while
+/// waiting; while listening the voice raises the swells, slowly, the way the sea gets rougher (it never
+/// shakes them); while writing they calm and a glint of light travels along them. Back strands are smaller,
+/// dimmer and slower, for depth. A faint warm light blooms behind the centre as you speak.
 struct StrandsWave: View {
     enum Phase { case resting, listening, writing }
 
@@ -342,11 +343,12 @@ struct StrandsWave: View {
     }
 
     private static let strands: [Strand] = [
-        // All drift the same way, slowly: they flow together instead of fluttering.
-        Strand(amplitude: 1.0, frequency: 2.6, speed: 0.3, offset: 0.4, width: 1.5, opacity: 0.95, response: 2.4, tint: 0),
-        Strand(amplitude: 0.8, frequency: 3.0, speed: 0.24, offset: 1.7, width: 1.1, opacity: 0.7, response: 2.0, tint: 1),
-        Strand(amplitude: 0.62, frequency: 2.2, speed: 0.2, offset: 3.0, width: 1.0, opacity: 0.55, response: 1.7, tint: 2),
-        Strand(amplitude: 0.45, frequency: 3.4, speed: 0.34, offset: 4.4, width: 0.9, opacity: 0.45, response: 1.4, tint: 3),
+        // Swells travelling one way at a steady pace: a crest takes 7–11 s to cross the screen
+        // (speed = 2π · frequency / seconds per crossing).
+        Strand(amplitude: 1.0, frequency: 1.4, speed: 1.26, offset: 0.4, width: 1.5, opacity: 0.95, response: 1.8, tint: 0),
+        Strand(amplitude: 0.8, frequency: 1.7, speed: 1.19, offset: 1.7, width: 1.1, opacity: 0.7, response: 1.5, tint: 1),
+        Strand(amplitude: 0.65, frequency: 1.1, speed: 0.63, offset: 3.0, width: 1.0, opacity: 0.55, response: 1.3, tint: 2),
+        Strand(amplitude: 0.5, frequency: 2.0, speed: 1.57, offset: 4.4, width: 0.9, opacity: 0.45, response: 1.1, tint: 3),
     ]
 
     final class Motion {
@@ -382,17 +384,17 @@ struct StrandsWave: View {
         func ease(_ value: CGFloat, to target: CGFloat, rate: CGFloat) -> CGFloat {
             value + (target - value) * (1 - exp(-dt * rate))
         }
-        m.voice = ease(m.voice, to: phase == .listening ? voice : 0, rate: 2.2) // a slow swell, not a flicker
+        m.voice = ease(m.voice, to: phase == .listening ? voice : 0, rate: 1.6) // the sea rises with the voice; it never shakes
         m.writing = ease(m.writing, to: phase == .writing ? 1 : 0, rate: 4)
         let target: CGFloat = switch phase {
-        case .resting: 0.07
-        case .listening: 0.09 + 0.91 * m.voice // silent: calm, gentle waves
-        case .writing: 0.05
+        case .resting: 0.14
+        case .listening: 0.16 + 0.84 * m.voice // silent: calm, gentle swells
+        case .writing: 0.1
         }
         for i in m.amps.indices { m.amps[i] = ease(m.amps[i], to: target, rate: Self.strands[i].response) }
 
         let w = size.width, h = size.height, mid = h / 2
-        let swing = h * 0.42
+        let swing = h * 0.36
         let dark = colorScheme == .dark
         let colors = palette
 
@@ -410,18 +412,21 @@ struct StrandsWave: View {
                          .init(color: colors[1].opacity(0), location: 1),
                      ]), center: .zero, startRadius: 0, endRadius: r))
 
-        let speedUp = 1 + 0.25 * Double(m.voice) // the voice lifts the strands; it barely speeds them
         var paths: [Path] = []
         for (i, s) in Self.strands.enumerated() {
             var path = Path()
             let amp = swing * s.amplitude * m.amps[i]
-            let drift = t * s.speed * speedUp + s.offset
+            let drift = t * s.speed + s.offset // a steady roll; the voice changes height, not speed
             var x: CGFloat = 0
             while x <= w {
                 let u = Double(x / w)
-                let envelope = pow(sin(Double.pi * u), 2.2) // tapers to a hairline at both edges
-                let wave = sin(2 * .pi * s.frequency * u + drift) + 0.25 * sin(2 * .pi * s.frequency * 1.6 * u + drift * 0.6)
-                let y = mid - amp * CGFloat(envelope * wave / 1.3)
+                // Tallest in the middle, but the swells keep rolling right to the (faded) edges: not pinned
+                // like a plucked string.
+                let envelope = 0.35 + 0.65 * pow(sin(Double.pi * u), 1.2)
+                // A very slow change in height along each swell keeps it organic, not mechanical.
+                let swell = 0.8 + 0.2 * sin(2 * .pi * 0.5 * u - t * 0.25 + s.offset * 2)
+                let wave = sin(2 * .pi * s.frequency * u + drift)
+                let y = mid - amp * CGFloat(envelope * swell * wave)
                 if x == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
                 x += 2.5
             }
