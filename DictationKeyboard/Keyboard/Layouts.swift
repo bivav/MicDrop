@@ -60,7 +60,7 @@ extension Key {
     /// Width in keyboard units (a tenth of the width) for function keys; nil shares what's left equally.
     var fixedUnits: CGFloat? {
         switch self {
-        case .shift, .backspace: 1.4
+        case .shift, .backspace: 1.5 // leaves z–m exactly one key wide, like the rows above
         case .page, .globe: 1.25
         case .period: 1
         case .returnKey: 1.5 // an icon now, not a word
@@ -78,7 +78,9 @@ extension Layouts {
         let rowHeight = size.height / CGFloat(rows.count)
         var frames: [CGRect] = []
         for (r, row) in rows.enumerated() {
-            let inset = page == 0 && row.count == 9 ? unit / 2 : 0
+            // Only the a–l row (all letters); shift + z–m + ⌫ is also 9 keys but sits edge to edge.
+            let inset = page == 0 && row.count == 9 && row.allSatisfy({ if case .character = $0 { true } else { false } })
+                ? unit / 2 : 0
             let available = size.width - 2 * inset
             let fixed = row.compactMap(\.fixedUnits).reduce(0, +) * unit
             let flexibleCount = CGFloat(row.filter { $0.fixedUnits == nil }.count)
