@@ -60,7 +60,7 @@ struct VoiceScreenView: View {
     }
 
     static let noiseGateDB: Float = -40
-    static let loudDB: Float = -14
+    static let loudDB: Float = -16
 
     static func voiceStrength(rms: Float) -> CGFloat {
         guard rms > 0 else { return 0 }
@@ -387,22 +387,22 @@ struct StrandsWave: View {
         }
         // Like a level meter: rises promptly with the voice, settles slowly, so it follows speech without flicker.
         let voiceTarget = phase == .listening ? voice : 0
-        m.voice = ease(m.voice, to: voiceTarget, rate: voiceTarget > m.voice ? 6 : 1.8)
+        m.voice = ease(m.voice, to: voiceTarget, rate: voiceTarget > m.voice ? 9 : 2.3)
         m.writing = ease(m.writing, to: phase == .writing ? 1 : 0, rate: 4)
         let target: CGFloat = switch phase {
         case .resting: 0.14
         case .listening: 0.16 + 0.84 * m.voice // silent: calm, gentle swells
         case .writing: 0.1
         }
-        let pace = 1 + 0.7 * Double(m.voice)
+        let pace = 1 + 1.0 * Double(m.voice)
         for i in m.phases.indices { m.phases[i] += Double(dt) * Self.strands[i].speed * pace }
         for i in m.amps.indices {
-            let rate = Self.strands[i].response * (target > m.amps[i] ? 1.6 : 0.8)
+            let rate = Self.strands[i].response * (target > m.amps[i] ? 2.0 : 0.9)
             m.amps[i] = ease(m.amps[i], to: target, rate: rate)
         }
 
         let w = size.width, h = size.height, mid = h / 2
-        let swing = h * 0.36
+        let swing = h * 0.40
         let dark = colorScheme == .dark
         let colors = palette
 
