@@ -32,7 +32,7 @@ struct VoiceScreenView: View {
                 .padding(.horizontal, 10)
                 .padding(.bottom, 4)
         }
-        .background(Color.keyboardBackground)
+        .contentShape(Rectangle()) // see-through, like the keys: iOS's panel shows behind
     }
 
     // MARK: - State

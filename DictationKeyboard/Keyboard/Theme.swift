@@ -2,27 +2,31 @@ import DictationCore
 import SwiftUI
 import UIKit
 
-/// "Ink & Champagne" for the keyboard: colors (from `DictationTheme`), metrics and fonts.
+/// "Ink & Champagne" for the keyboard: colors (accents from `DictationTheme`, keys tuned for iOS's panel), metrics and fonts.
 enum KeyboardTheme {
     // MARK: Colors (dynamic: they follow the view's light/dark trait)
 
-    static let background = DictationTheme.background.uiColor
-    static let characterKey = DictationTheme.characterKey.uiColor
-    static let specialKey = DictationTheme.specialKey.uiColor
-    static let popup = DictationTheme.popup.uiColor
+    /// The keyboard is see-through: iOS's own keyboard panel shows behind the keys, so the band iOS sometimes
+    /// adds above the keyboard (after switching keyboards) and its globe/mic bar below blend with it.
+    static let background = UIColor.clear
+    /// Key fills tuned to sit on iOS's panel (like the system keys: lifted in dark, white in light).
+    static let characterKey = ThemeColor(dark: 0x4A4B50, light: 0xFFFFFF).uiColor
+    static let specialKey = ThemeColor(dark: 0x2E2F34, light: 0xD3D0CA).uiColor
+    static let popup = ThemeColor(dark: 0x5B5C62, light: 0xFFFFFF).uiColor
     static let text = DictationTheme.text.uiColor
     static let secondaryText = DictationTheme.secondaryText.uiColor
     static let accent = DictationTheme.accent.uiColor
-    /// Accent for glyphs on keys (darker in light mode for ≥3:1 on the special-key fill).
+    /// Accent for glyphs on keys (darker in light mode: #8A6A2E on #D3D0CA ≈ 3.1:1).
     static let accentGlyph = DictationTheme.accentGlyph.uiColor
     static let onAccent = DictationTheme.onAccent.uiColor
     static let keyHighlight = DictationTheme.keyHighlight.uiColor
-    static let keyShadow = DictationTheme.keyShadow.uiColor
+    /// A soft drop shadow in both modes, as keys on iOS's panel have.
+    static let keyShadow = ThemeColor(dark: 0x000000, light: 0x000000, darkOpacity: 0.25, lightOpacity: 0.2).uiColor
 
-    /// A pressed character-fill key (characters, space): darker in light, lifted in dark.
-    static let characterKeyPressed = ThemeColor(dark: DictationTheme.pressed.dark, light: DictationTheme.specialKey.light).uiColor
+    /// A pressed character-fill key (characters, space): toward the special fill in light, lifted in dark.
+    static let characterKeyPressed = ThemeColor(dark: 0x606168, light: 0xD3D0CA).uiColor
     /// A pressed special key flips toward the character fill, like the system keyboard.
-    static let specialKeyPressed = ThemeColor(dark: DictationTheme.pressed.dark, light: DictationTheme.characterKey.light).uiColor
+    static let specialKeyPressed = ThemeColor(dark: 0x4A4B50, light: 0xFFFFFF).uiColor
     static let accentPressed = ThemeColor(dark: DictationTheme.accent.dark, light: DictationTheme.accent.light,
                                           darkOpacity: 0.7, lightOpacity: 0.7).uiColor
 
