@@ -9,16 +9,19 @@ enum Key: Hashable {
     case page(Int, label: String)
     case globe
     case space
+    /// The full stop beside space on the letters page.
+    case period
     case returnKey
 }
 
-/// The three keyboard pages. Each page is a list of rows; the bottom row is shared.
+/// The three keyboard pages, five rows each like SwiftKey (number row on top), so every page's keys are the
+/// same size. The bottom row is shared; the letters page adds a full stop beside space.
 enum Layouts {
     static func rows(page: Int) -> [[Key]] {
         switch page {
-        case 1: symbols + [bottomRow(pageKey: .page(0, label: "ABC"))]
-        case 2: moreSymbols + [bottomRow(pageKey: .page(0, label: "ABC"))]
-        default: letters + [bottomRow(pageKey: .page(1, label: "123"))]
+        case 1: symbols + [bottomRow(pageKey: .page(0, label: "ABC"), period: false)]
+        case 2: moreSymbols + [bottomRow(pageKey: .page(0, label: "ABC"), period: false)]
+        default: letters + [bottomRow(pageKey: .page(1, label: "123"), period: true)]
         }
     }
 
@@ -33,18 +36,20 @@ enum Layouts {
 
     private static let symbols: [[Key]] = [
         chars("1234567890"),
+        chars("[]{}#%^*+="),
         chars("-/:;()$&@\""),
         [.page(2, label: "#+=")] + chars(".,?!'") + [.backspace],
     ]
 
     private static let moreSymbols: [[Key]] = [
-        chars("[]{}#%^*+="),
+        chars("1234567890"),
         chars("_\\|~<>€£¥•"),
+        chars("`°§©®™¢±…·"),
         [.page(1, label: "123")] + chars(".,?!'") + [.backspace],
     ]
 
-    private static func bottomRow(pageKey: Key) -> [Key] {
-        [pageKey, .globe, .space, .returnKey]
+    private static func bottomRow(pageKey: Key, period: Bool) -> [Key] {
+        period ? [pageKey, .globe, .space, .period, .returnKey] : [pageKey, .globe, .space, .returnKey]
     }
 }
 
@@ -57,7 +62,8 @@ extension Key {
         switch self {
         case .shift, .backspace: 1.4
         case .page, .globe: 1.25
-        case .returnKey: 2.25
+        case .period: 1
+        case .returnKey: 1.5 // an icon now, not a word
         case .character, .space: nil
         }
     }

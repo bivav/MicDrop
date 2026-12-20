@@ -184,8 +184,11 @@ final class KeyboardGridView: UIView {
             return KeyFace() // the UIButton on top draws the symbol and is the accessibility element
         case .space:
             return KeyFace(text: "space", tint: .secondary, fill: .character, accessibilityLabel: "space")
+        case .period:
+            return KeyFace(text: ".", isCharacterFont: true, fill: .character, accessibilityLabel: "full stop")
         case .returnKey:
-            return KeyFace(text: s.returnLabel, tint: s.returnIsPrimary ? .onAccent : .text,
+            // ⏎ icon; a send/go/search field still gets the champagne fill.
+            return KeyFace(symbol: "return.left", tint: s.returnIsPrimary ? .onAccent : .text,
                            fill: s.returnIsPrimary ? .primary : .special, accessibilityLabel: s.returnLabel)
         }
     }
@@ -323,6 +326,7 @@ final class KeyboardGridView: UIView {
         switch key {
         case .character(let c): model.type(c)
         case .space: model.space()
+        case .period: model.type(".")
         case .returnKey: model.returnKey()
         case .page(let page, _): model.showPage(page)
         case .shift, .backspace, .globe: break
