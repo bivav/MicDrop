@@ -50,12 +50,22 @@ struct VoiceScreenView: View {
         }
     }
 
-    /// 0...1 voice strength from the last few mic levels (smoothed so the orb doesn't flicker).
+    /// 0...1 voice strength from the last few mic levels, in decibels behind a noise gate: room noise
+    /// (below about -36 dB) is silence, so the strands only rise for actual speech.
     private var amplitude: CGFloat {
         guard isRecording else { return 0 }
-        let recent = model.levels.suffix(3)
+        let recent = model.levels.suffix(4)
         let mean = recent.reduce(0, +) / Float(max(1, recent.count))
-        return min(1, sqrt(CGFloat(max(0, mean))) * 1.9)
+        return Self.voiceStrength(rms: mean)
+    }
+
+    static let noiseGateDB: Float = -36
+    static let loudDB: Float = -10
+
+    static func voiceStrength(rms: Float) -> CGFloat {
+        guard rms > 0 else { return 0 }
+        let db = 20 * log10(rms)
+        return CGFloat(min(1, max(0, (db - noiseGateDB) / (loudDB - noiseGateDB))))
     }
 
     private var statusText: String {
@@ -332,11 +342,11 @@ struct StrandsWave: View {
     }
 
     private static let strands: [Strand] = [
-        // All drift the same way, slowly, with a few broad waves: they flow together instead of fluttering.
-        Strand(amplitude: 1.0, frequency: 1.5, speed: 0.35, offset: 0.4, width: 1.5, opacity: 0.95, response: 2.4, tint: 0),
-        Strand(amplitude: 0.8, frequency: 1.8, speed: 0.28, offset: 1.7, width: 1.1, opacity: 0.7, response: 2.0, tint: 1),
-        Strand(amplitude: 0.62, frequency: 1.25, speed: 0.22, offset: 3.0, width: 1.0, opacity: 0.55, response: 1.7, tint: 2),
-        Strand(amplitude: 0.45, frequency: 2.1, speed: 0.4, offset: 4.4, width: 0.9, opacity: 0.45, response: 1.4, tint: 3),
+        // All drift the same way, slowly: they flow together instead of fluttering.
+        Strand(amplitude: 1.0, frequency: 2.6, speed: 0.3, offset: 0.4, width: 1.5, opacity: 0.95, response: 2.4, tint: 0),
+        Strand(amplitude: 0.8, frequency: 3.0, speed: 0.24, offset: 1.7, width: 1.1, opacity: 0.7, response: 2.0, tint: 1),
+        Strand(amplitude: 0.62, frequency: 2.2, speed: 0.2, offset: 3.0, width: 1.0, opacity: 0.55, response: 1.7, tint: 2),
+        Strand(amplitude: 0.45, frequency: 3.4, speed: 0.34, offset: 4.4, width: 0.9, opacity: 0.45, response: 1.4, tint: 3),
     ]
 
     final class Motion {
@@ -376,7 +386,7 @@ struct StrandsWave: View {
         m.writing = ease(m.writing, to: phase == .writing ? 1 : 0, rate: 4)
         let target: CGFloat = switch phase {
         case .resting: 0.07
-        case .listening: 0.14 + 0.86 * m.voice
+        case .listening: 0.09 + 0.91 * m.voice // silent: calm, gentle waves
         case .writing: 0.05
         }
         for i in m.amps.indices { m.amps[i] = ease(m.amps[i], to: target, rate: Self.strands[i].response) }
