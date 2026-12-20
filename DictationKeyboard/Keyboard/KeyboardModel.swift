@@ -439,6 +439,18 @@ final class KeyboardModel {
         voiceMode = false
     }
 
+    /// The strip's mic: opens the voice screen without recording (dictation starts from there). While a
+    /// recording runs (the keys were brought back mid-dictation) it stops it instead.
+    func openVoice() {
+        switch mic {
+        case .recording: stopAndProcess()
+        default:
+            guard !voiceMode else { return }
+            keyFeedback()
+            voiceMode = true
+        }
+    }
+
     func tapMic() {
         switch mic {
         case .idle, .error:

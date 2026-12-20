@@ -279,8 +279,10 @@ struct VoiceScreenView: View {
                 .frame(width: 13, height: 13)
                 .transition(.scale.combined(with: .opacity))
         case .writing:
-            ProgressView().controlSize(.small).tint(Color.keyboardAccent)
-                .transition(.opacity)
+            Image(systemName: "sparkle")
+                .font(.system(size: 17, weight: .medium))
+                .symbolEffect(.pulse)
+                .transition(.scale.combined(with: .opacity))
         }
     }
 
@@ -467,15 +469,51 @@ struct StrandsWave: View {
                        style: StrokeStyle(lineWidth: s.width, lineCap: .round, lineJoin: .round))
         }
 
-        // Writing: a glint of light travels along the brightest strand.
+        // Writing: little stars twinkle along the brightest strand (the AI at work), and a glint travels it.
         if m.writing > 0.01 {
+            func strandY(_ x: CGFloat) -> CGFloat {
+                let s = Self.strands[0]
+                let u = Double(x / w)
+                let envelope = 0.35 + 0.65 * pow(sin(Double.pi * u), 1.2)
+                let swell = 0.8 + 0.2 * sin(2 * .pi * 0.5 * u - t * 0.25 + s.offset * 2)
+                return mid - swing * s.amplitude * m.amps[0] * CGFloat(envelope * swell * sin(2 * .pi * s.frequency * u - (m.phases[0] + s.offset)))
+            }
+            func hash(_ n: Double) -> Double { let v = sin(n * 12.9898) * 43758.5453; return v - v.rounded(.down) }
+            func star(at c: CGPoint, radius r: CGFloat) -> Path {
+                var p = Path()
+                let k = r * 0.26
+                p.move(to: CGPoint(x: c.x, y: c.y - r))
+                p.addQuadCurve(to: CGPoint(x: c.x + r, y: c.y), control: CGPoint(x: c.x + k, y: c.y - k))
+                p.addQuadCurve(to: CGPoint(x: c.x, y: c.y + r), control: CGPoint(x: c.x + k, y: c.y + k))
+                p.addQuadCurve(to: CGPoint(x: c.x - r, y: c.y), control: CGPoint(x: c.x - k, y: c.y + k))
+                p.addQuadCurve(to: CGPoint(x: c.x, y: c.y - r), control: CGPoint(x: c.x - k, y: c.y - k))
+                return p
+            }
+            let starColor = dark ? Self.champagneLight : colors[0]
+            for k in 0..<4 {
+                // Each star twinkles in and out over ~1.6 s, then reappears somewhere new along the strand.
+                let cycle = t / 1.6 + Double(k) / 4
+                let n = cycle.rounded(.down)
+                let life = cycle - n
+                let twinkle = pow(sin(Double.pi * life), 2)
+                let x = w * CGFloat(0.2 + 0.6 * hash(n * 7 + Double(k)))
+                let lift = CGFloat(-6 - 10 * hash(n * 3 + Double(k) + 0.5))
+                let c = CGPoint(x: x, y: strandY(x) + lift)
+                let r = CGFloat(2.5 + 4.5 * twinkle) * (k == 0 ? 1.25 : 1)
+                let alpha = twinkle * Double(m.writing)
+                ctx.drawLayer { glow in
+                    glow.addFilter(.blur(radius: 3))
+                    glow.fill(star(at: c, radius: r * 1.5), with: .color(starColor.opacity(alpha * 0.6)))
+                }
+                ctx.fill(star(at: c, radius: r), with: .color(starColor.opacity(alpha)))
+            }
+
             let p = (t * 0.35).truncatingRemainder(dividingBy: 1) * 1.3 - 0.15
             let glint = Color.white.opacity(0.9 * Double(m.writing) * (dark ? 1 : 0.6))
-            ctx.stroke(paths[0], with: .linearGradient(Gradient(stops: [
-                .init(color: .clear, location: max(0, p - 0.1)),
-                .init(color: glint, location: min(1, max(0, p))),
-                .init(color: .clear, location: min(1, p + 0.1)),
-            ]), startPoint: .zero, endPoint: CGPoint(x: w, y: 0)),
+            // The gradient spans just the glint (clear beyond it), so it never lights the whole strand.
+            ctx.stroke(paths[0], with: .linearGradient(Gradient(colors: [.clear, glint, .clear]),
+                                                       startPoint: CGPoint(x: w * CGFloat(p - 0.1), y: 0),
+                                                       endPoint: CGPoint(x: w * CGFloat(p + 0.1), y: 0)),
             style: StrokeStyle(lineWidth: 2, lineCap: .round))
         }
     }

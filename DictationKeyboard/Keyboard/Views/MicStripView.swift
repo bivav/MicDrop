@@ -63,7 +63,7 @@ struct MicStripView: View {
             } else {
                 HStack(spacing: 8) {
                     levelPill
-                    if !showsProofread { chip("Tap mic · hold for raw") }
+                    if !showsProofread { chip("Tap mic for voice") }
                 }
             }
         }
@@ -178,7 +178,10 @@ struct MicStripView: View {
             } else {
                 Circle().fill(Color.keyboardAccent)
                 if model.mic == .processing {
-                    ProgressView().tint(Color.keyboardBackground)
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Color.keyboardBackground)
+                        .symbolEffect(.pulse)
                 } else {
                     Image(systemName: "mic.fill")
                         .font(.system(size: 17, weight: .semibold))
@@ -197,20 +200,20 @@ struct MicStripView: View {
         .onDisappear { cancelLongPress() }
         .allowsHitTesting(isEnabled)
         .accessibilityElement()
-        .accessibilityLabel(isRecording ? "Stop dictation" : "Dictate")
-        .accessibilityHint("Hold to dictate without cleanup")
+        .accessibilityLabel(isRecording ? "Stop dictation" : "Voice")
+        .accessibilityHint(isRecording ? "Finishes and writes the message" : "Opens the voice screen")
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { model.tapMic() }
+        .accessibilityAction { model.openVoice() }
     }
 
-    /// Tap → `tapMic`; held 0.5 s → `longPressMic` (fires while still held; the release then does nothing).
+    /// Tap (or hold) → `openVoice`: the voice screen opens and dictation starts from there.
     /// A cancelled touch fires neither: `onEnded` isn't called and `isPressing` resets, cancelling the timer.
     private var pressGesture: some Gesture {
         DragGesture(minimumDistance: 0)
             .updating($isPressing) { _, pressing, _ in pressing = true }
             .onEnded { _ in
                 cancelLongPress()
-                if !longPressFired { model.tapMic() }
+                if !longPressFired { model.openVoice() }
                 longPressFired = false
             }
     }
@@ -224,7 +227,7 @@ struct MicStripView: View {
             guard !Task.isCancelled else { return }
             longPressFired = true
             model.keyFeedback()
-            model.longPressMic()
+            model.openVoice()
         }
     }
 
