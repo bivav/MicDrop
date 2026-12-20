@@ -332,10 +332,10 @@ struct StrandsWave: View {
     }
 
     private static let strands: [Strand] = [
-        Strand(amplitude: 1.0, frequency: 2.1, speed: 1.9, offset: 0.4, width: 1.5, opacity: 0.95, response: 9, tint: 0),
-        Strand(amplitude: 0.78, frequency: 2.6, speed: -1.4, offset: 1.7, width: 1.1, opacity: 0.7, response: 6, tint: 1),
-        Strand(amplitude: 0.6, frequency: 1.7, speed: 1.1, offset: 3.0, width: 1.0, opacity: 0.55, response: 4.5, tint: 2),
-        Strand(amplitude: 0.42, frequency: 3.2, speed: -2.3, offset: 4.4, width: 0.9, opacity: 0.45, response: 3.5, tint: 3),
+        Strand(amplitude: 1.0, frequency: 2.1, speed: 0.75, offset: 0.4, width: 1.5, opacity: 0.95, response: 3.2, tint: 0),
+        Strand(amplitude: 0.78, frequency: 2.6, speed: -0.55, offset: 1.7, width: 1.1, opacity: 0.7, response: 2.5, tint: 1),
+        Strand(amplitude: 0.6, frequency: 1.7, speed: 0.45, offset: 3.0, width: 1.0, opacity: 0.55, response: 2.0, tint: 2),
+        Strand(amplitude: 0.42, frequency: 3.2, speed: -0.85, offset: 4.4, width: 0.9, opacity: 0.45, response: 1.6, tint: 3),
     ]
 
     final class Motion {
@@ -371,7 +371,7 @@ struct StrandsWave: View {
         func ease(_ value: CGFloat, to target: CGFloat, rate: CGFloat) -> CGFloat {
             value + (target - value) * (1 - exp(-dt * rate))
         }
-        m.voice = ease(m.voice, to: phase == .listening ? voice : 0, rate: 10)
+        m.voice = ease(m.voice, to: phase == .listening ? voice : 0, rate: 3.5) // a slow swell, not a flicker
         m.writing = ease(m.writing, to: phase == .writing ? 1 : 0, rate: 4)
         let target: CGFloat = switch phase {
         case .resting: 0.07
@@ -399,7 +399,7 @@ struct StrandsWave: View {
                          .init(color: colors[1].opacity(0), location: 1),
                      ]), center: .zero, startRadius: 0, endRadius: r))
 
-        let speedUp = 1 + 1.6 * Double(m.voice)
+        let speedUp = 1 + 0.5 * Double(m.voice)
         var paths: [Path] = []
         for (i, s) in Self.strands.enumerated() {
             var path = Path()
@@ -444,7 +444,7 @@ struct StrandsWave: View {
 
         // Writing: a glint of light travels along the brightest strand.
         if m.writing > 0.01 {
-            let p = (t * 0.55).truncatingRemainder(dividingBy: 1) * 1.3 - 0.15
+            let p = (t * 0.35).truncatingRemainder(dividingBy: 1) * 1.3 - 0.15
             let glint = Color.white.opacity(0.9 * Double(m.writing) * (dark ? 1 : 0.6))
             ctx.stroke(paths[0], with: .linearGradient(Gradient(stops: [
                 .init(color: .clear, location: max(0, p - 0.1)),
