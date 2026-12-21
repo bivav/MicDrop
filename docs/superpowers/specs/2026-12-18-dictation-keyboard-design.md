@@ -214,3 +214,13 @@ Three word suggestions while typing. This replaces "no suggestions" in the origi
 - **From:** iOS's `UITextChecker` (spelling, completions), the user's contact names and text replacements (`UILexicon`), a small built-in list of common words and word pairs, and what the user types. Ranked by `SuggestionRanker`. All on the phone; nothing is sent to OpenAI.
 - **Speed:** typing never waits. Lookups run off the main thread, only for the latest key; the words are plain UIKit labels.
 - **Learning:** when a message ends, its hand-typed words and word pairs are counted in `learned-words.json` in the App Group (complete file protection). A word iOS doesn't know is suggested from its second use. Never learned: dictated text, anything with digits or symbols, and fields for passwords, codes, usernames, emails, addresses, cards, or with correction turned off. The app's Settings can clear it.
+
+## Addendum — Fix typos on the whole message (2026-12-21)
+
+Replaces the scope and Undo rules of "Fix typos (2026-12-19)". The prompt is unchanged: mistakes only, never a rewrite.
+- **Always there:** ✓ sits beside the mic whenever the strip is idle, including next to suggestions and the re-style chips. It is dimmed while the field has no words. With room it reads "Fix typos".
+- **What it fixes:** the whole message, however it got there (typed, dictated, pasted, another keyboard). Up to about 2,000 characters, reaching at most 1,000 past the cursor. Not password, code, email or similar fields.
+- **How it reads it:** iOS shows a keyboard only a sentence or two around the cursor, so `MessageToFix` steps the cursor to the end, back to the start, and to the end again, checking every step. If that doesn't add up (some apps don't let keyboards move the cursor), it fixes only the text shown before the cursor. Keys are ignored while it reads. The cursor ends up at the end of the message.
+- **Replacing:** only from the first difference on, so mentions and formatting before it survive. Nothing before the last attachment is touched.
+- **Undo:** "Fixed · Undo" stays until the text changes (typing, sending, moving the cursor), instead of 5 s. It restores the text exactly.
+- **OpenAI replies:** the reply limit (was 400 tokens) and the wait grow with the message, and a reply that was cut off is refused. This applies to dictation cleanup too, where the raw words are used instead.

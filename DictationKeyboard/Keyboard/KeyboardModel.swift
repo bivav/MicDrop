@@ -48,10 +48,17 @@ final class KeyboardModel {
         let documentID: UUID?
     }
 
-    /// "Fix typos" for hand-typed text: fetching a fix, or offering Undo right after one.
+    /// "Fix typos": fetching a fix, or offering Undo after one until the text changes.
     enum ProofreadState: Equatable {
         case fixing
-        case undo(original: String, fixed: String, documentID: UUID?)
+        case undo(original: String, fixed: String, at: FieldPlace)
+    }
+
+    /// Where the cursor is, as far as the keyboard can tell: the field and the text shown around the cursor.
+    struct FieldPlace: Equatable {
+        let documentID: UUID?
+        let before: String
+        let after: String
     }
 
     var mic: MicState = .idle
@@ -151,20 +158,23 @@ final class KeyboardModel {
     @ObservationIgnored private var restyleToken = UUID()
     /// True while `applyRestyle` is editing the field, so its own deletes don't look like a user edit.
     @ObservationIgnored private var isReplacing = false
-    /// What the user typed by hand since the last dictation/fix/field change (see `TypedRun`).
+    /// What the user typed by hand since the last dictation/field change (see `TypedRun`).
     @ObservationIgnored private var typedRun = TypedRun()
     /// The field `typedRun` was typed into.
     @ObservationIgnored private var typedRunDocument: UUID?
-    /// The run as it was last proofread (or undone); not offered again until it changes.
-    @ObservationIgnored private var proofreadRun: String?
     @ObservationIgnored private var proofreadTask: Task<Void, Never>?
-    @ObservationIgnored private var proofreadExpiry: Task<Void, Never>?
     @ObservationIgnored private var proofreadToken = UUID()
+    /// "Fix typos" is stepping the cursor through the message (a moment): a key now would land in the wrong place.
+    @ObservationIgnored private var isReadingMessage = false
+    /// Until then, a slow app may still be catching up with a fix.
+    @ObservationIgnored private var undoSettlesBy = Date.distantPast
     @ObservationIgnored private var suggestionTask: Task<Void, Never>?
     /// What `suggestions` are for.
     @ObservationIgnored private var suggestedContext: TypingContext?
     /// The field holds ordinary writing, not a password, code, email...: words are suggested and learned.
     @ObservationIgnored private var fieldTakesWords = true
+    /// The field holds a message, whatever its autocorrection setting: "Fix typos" works in it.
+    @ObservationIgnored private var fieldHoldsWriting = true
     /// The space before the cursor came with a picked suggestion.
     @ObservationIgnored private var endsWithAutoSpace = false
     @ObservationIgnored private var backspaceTask: Task<Void, Never>?
@@ -246,7 +256,18 @@ final class KeyboardModel {
             resetTypedRun(stillTyping: proxy.documentIdentifier == typedRunDocument)
         }
         // After the reset, which learns from what was typed in the field as it was.
-        fieldTakesWords = Self.takesWords(proxy)
+        fieldHoldsWriting = Self.holdsWriting(proxy)
+        fieldTakesWords = fieldHoldsWriting && proxy.autocorrectionType != .no
+        if !isReplacing, case .undo(let original, let fixed, let place) = proofread, place != fieldPlace {
+            let now = fieldPlace
+            if Date() < undoSettlesBy, now.documentID == place.documentID, !now.before.isEmpty,
+               place.before.hasSuffix(now.before) || now.before.hasSuffix(place.before) {
+                proofread = .undo(original: original, fixed: fixed, at: now) // the app caught up with the fix
+            } else {
+                cancelProofread() // sent, or the cursor moved
+            }
+        }
+        updateCanProofread()
         if !isReplacing { updateSuggestions() }
         updateAutoCapitalization()
     }
@@ -284,7 +305,7 @@ final class KeyboardModel {
     }
 
     func type(_ s: String) {
-        guard let proxy else { return }
+        guard let proxy, !isReadingMessage else { return }
         clearRestyle()
         let text = (page == 0 && shift != .off) ? s.uppercased() : s
         if endsWithAutoSpace, ".,?!;:)".contains(text), proxy.documentContextBeforeInput?.last == " " {
@@ -304,7 +325,7 @@ final class KeyboardModel {
     }
 
     func space() {
-        guard let proxy else { return }
+        guard let proxy, !isReadingMessage else { return }
         clearRestyle()
         let now = Date()
         if endsWithAutoSpace, proxy.documentContextBeforeInput?.last == " " {
@@ -327,6 +348,7 @@ final class KeyboardModel {
     }
 
     func returnKey() {
+        guard !isReadingMessage else { return }
         clearRestyle()
         proxy?.insertText("\n")
         noteTyped("\n")
@@ -335,6 +357,7 @@ final class KeyboardModel {
     }
 
     func backspace() {
+        guard !isReadingMessage else { return }
         clearRestyle()
         proxy?.deleteBackward()
         noteTyped("", deleting: 1)
@@ -343,7 +366,7 @@ final class KeyboardModel {
     }
 
     func deleteWord() {
-        guard let proxy else { return }
+        guard let proxy, !isReadingMessage else { return }
         clearRestyle()
         let count = max(1, Self.wordDeletionCount(before: proxy.documentContextBeforeInput))
         for _ in 0..<count { proxy.deleteBackward() }
@@ -925,7 +948,7 @@ final class KeyboardModel {
 
     /// A suggestion was tapped: it replaces the word being typed, with a space after it.
     func pickSuggestion(_ word: String) {
-        guard let proxy, proxy.selectedText?.isEmpty ?? true else { return }
+        guard let proxy, !isReadingMessage, proxy.selectedText?.isEmpty ?? true else { return }
         let after = proxy.documentContextAfterInput
         let context = TypingContext(before: proxy.documentContextBeforeInput, after: after)
         guard context.isWord else { return }
@@ -942,9 +965,9 @@ final class KeyboardModel {
         showPage(0)
     }
 
-    /// False for fields that hold something other than writing, or that ask for no correction.
-    private static func takesWords(_ traits: any UITextDocumentProxy) -> Bool {
-        if traits.isSecureTextEntry == true || traits.autocorrectionType == .no { return false }
+    /// False for fields that hold something other than writing.
+    private static func holdsWriting(_ traits: any UITextDocumentProxy) -> Bool {
+        if traits.isSecureTextEntry == true { return false }
         switch traits.keyboardType ?? .default {
         case .default, .twitter, .webSearch, .asciiCapable, .namePhonePad: break
         default: return false
@@ -985,13 +1008,17 @@ final class KeyboardModel {
         updateSuggestions()
         typedRun.reset()
         typedRunDocument = nil
-        proofreadRun = nil
         updateCanProofread()
     }
 
+    /// "Fix typos" is on whenever the field has words in it. Runs on every keystroke, so the field is only read
+    /// when nothing was typed by hand, and the value is only assigned when it changes.
     private func updateCanProofread() {
-        let can = proofread == nil && typedRun.isOfferable && typedRun.text != proofreadRun
-        if canProofread != can { canProofread = can } // assign only on change: this runs on every keystroke
+        let can = proofread == nil && fieldHoldsWriting
+            && (MessageToFix.isWorthFixing(typedRun.text)
+                || MessageToFix.isWorthFixing(proxy?.documentContextBeforeInput ?? "")
+                || MessageToFix.isWorthFixing(proxy?.documentContextAfterInput ?? ""))
+        if canProofread != can { canProofread = can }
     }
 
     /// True while the text before the cursor in the same field still ends with the typed run.
@@ -1001,111 +1028,155 @@ final class KeyboardModel {
                                               selected: proxy.selectedText) != nil
     }
 
+    private var fieldPlace: FieldPlace {
+        FieldPlace(documentID: proxy?.documentIdentifier, before: proxy?.documentContextBeforeInput ?? "",
+                   after: proxy?.documentContextAfterInput ?? "")
+    }
+
+    private var hasSelection: Bool { !(proxy?.selectedText?.isEmpty ?? true) }
+
     /// Drops an in-flight fix and any Undo offer (the text is left as it is).
     private func cancelProofread() {
         proofreadToken = UUID()
         proofreadTask?.cancel()
         proofreadTask = nil
-        proofreadExpiry?.cancel()
-        proofreadExpiry = nil
         if proofread != nil { proofread = nil }
         updateCanProofread()
     }
 
-    /// "Fix typos" tapped: proofread the typed run and replace it in place.
+    /// "Fix typos" tapped: proofread the whole message and replace it in place.
     func fixTypos() {
-        guard canProofread, proofread == nil, mic == .idle, restyle == nil else { return }
+        guard canProofread, proofread == nil, !isReadingMessage, mic == .idle, restyle?.pending == nil else { return }
         keyFeedback()
-        let run = typedRun
-        guard typedRunStillMatches() else {
-            resetTypedRun()
-            showChip("Text changed — can't fix", for: 2)
-            return
-        }
+        guard !hasSelection else { return showChip("Deselect the text first", for: 2) }
+        clearRestyle()
         let token = UUID()
         proofreadToken = token
         proofread = .fixing
         updateCanProofread()
         let startSession = session
         proofreadTask = Task {
+            let message = await readMessage()
+            guard token == proofreadToken, isActive(startSession) else { return }
+            guard MessageToFix.isWorthFixing(message) else { return endProofread("Nothing to fix here", for: 2) }
+            let place = fieldPlace
             do throws(DictationError) {
-                let fixed = try await OpenAIClient(secrets: KeychainStore.shared()).proofread(run.core)
+                let fixed = try await OpenAIClient(secrets: KeychainStore.shared()).proofread(TypedRun(message).core)
                 guard token == proofreadToken, isActive(startSession) else { return }
-                finishProofread(run: run, fixed: fixed)
+                await finishProofread(message, fixed: fixed, place: place, token: token)
             } catch {
                 guard token == proofreadToken, isActive(startSession) else { return }
-                proofreadTask = nil
-                proofread = nil
-                updateCanProofread()
-                showChip(Self.proofreadErrorText(error), for: 3)
+                endProofread(Self.proofreadErrorText(error), for: 3)
             }
         }
     }
 
-    private func finishProofread(run: TypedRun, fixed: String) {
-        proofreadTask = nil
-        proofread = nil
-        let fixedCore = fixed.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard fixedCore != run.core else {
-            proofreadRun = run.text
-            updateCanProofread()
-            showChip("Looks good ✓", for: 1.5)
-            return
-        }
-        guard ProofreadPrompt.isPlausible(original: run.core, fixed: fixedCore) else {
-            proofreadRun = run.text
-            updateCanProofread()
-            showChip("Couldn't fix that", for: 2)
-            return
-        }
-        let replacement = run.replacement(fixed: fixedCore)
-        guard replaceTail(run.text, with: replacement, documentID: typedRunDocument) else {
-            resetTypedRun()
-            showChip("Text changed — can't fix", for: 2)
-            return
-        }
-        typedRun = TypedRun(replacement)
-        proofreadRun = replacement
-        proofread = .undo(original: run.text, fixed: replacement, documentID: typedRunDocument)
-        updateCanProofread()
-        proofreadExpiry = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(5)) } catch { return }
-            guard let self, case .undo = self.proofread else { return }
-            self.proofread = nil
-            self.updateCanProofread()
-        }
-    }
-
-    /// "Undo" tapped: put back exactly what was typed.
-    func undoProofread() {
-        guard case .undo(let original, let fixed, let documentID) = proofread else { return }
-        keyFeedback()
-        proofreadExpiry?.cancel()
-        proofreadExpiry = nil
-        proofread = nil
-        guard replaceTail(fixed, with: original, documentID: documentID) else {
-            resetTypedRun()
-            showChip("Text changed — can't undo", for: 2)
-            return
-        }
-        typedRun = TypedRun(original)
-        typedRunDocument = documentID
-        proofreadRun = original
-        updateCanProofread()
-    }
-
-    /// Replaces `old` (which must still end the text before the cursor, in field `documentID`) with `new`.
-    private func replaceTail(_ old: String, with new: String, documentID: UUID?) -> Bool {
-        guard let proxy, proxy.documentIdentifier == documentID,
-              let count = TypingRules.restyleReplacement(before: proxy.documentContextBeforeInput, inserted: old,
-                                                         selected: proxy.selectedText) else { return false }
+    /// The whole message, with the cursor left at its end; or, where the app doesn't allow that, what is shown.
+    private func readMessage() async -> String {
+        guard let proxy else { return "" }
         isReplacing = true
-        for _ in 0..<count { proxy.deleteBackward() }
-        proxy.insertText(new)
+        isReadingMessage = true
+        let message = await MessageToFix.read(ProxyCursor(proxy: proxy))
         isReplacing = false
+        isReadingMessage = false
+        // The cursor may have moved off the typed run.
+        if !typedRun.text.isEmpty, !typedRunStillMatches() { resetTypedRun(stillTyping: true) }
+        return message ?? MessageToFix.visiblePart(proxy.documentContextBeforeInput ?? "")
+    }
+
+    /// Back to idle with a message; the text is as it was.
+    private func endProofread(_ chip: String, for seconds: Double) {
+        cancelProofread()
+        showChip(chip, for: seconds)
+    }
+
+    private func finishProofread(_ message: String, fixed: String, place: FieldPlace, token: UUID) async {
+        let original = TypedRun(message)
+        let fixedCore = fixed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard fixedCore != original.core else { return endProofread("Looks good ✓", for: 1.5) }
+        guard ProofreadPrompt.isPlausible(original: original.core, fixed: fixedCore) else {
+            return endProofread("Couldn't fix that", for: 2)
+        }
+        let replacement = original.replacement(fixed: fixedCore)
+        // Only hand-typed words are learned, so the run is kept only if it is the whole message.
+        let isHandTyped = typedRun.text == message
+        guard let newPlace = await replace(message, with: replacement, at: place) else {
+            guard token == proofreadToken else { return }
+            return endProofread("Text changed — can't fix", for: 2)
+        }
+        setTypedRun(isHandTyped ? replacement : "")
+        guard token == proofreadToken else { return }
+        proofreadTask = nil
+        undoSettlesBy = Date().addingTimeInterval(0.5 + Double(message.count) / 500) // slower with more to replace
+        proofread = .undo(original: message, fixed: replacement, at: newPlace)
+        updateCanProofread()
+    }
+
+    private func setTypedRun(_ text: String) {
+        typedRun = TypedRun(text)
+        typedRunDocument = text.isEmpty ? nil : proxy?.documentIdentifier
+        endsWithAutoSpace = false
+    }
+
+    /// "Undo" tapped: put back exactly what was there.
+    func undoProofread() {
+        guard case .undo(let original, let fixed, let place) = proofread, !isReadingMessage else { return }
+        keyFeedback()
+        let wasHandTyped = typedRun.text == fixed
+        Task {
+            guard await replace(fixed, with: original, at: place) != nil else {
+                return endProofread("Text changed — can't undo", for: 2)
+            }
+            setTypedRun(wasHandTyped ? original : "")
+            cancelProofread()
+            updateSuggestions()
+        }
+    }
+
+    /// Changes `old`, which ended at the cursor when it was at `place`, into `new`. Nil, with nothing changed, if the
+    /// cursor or the text isn't as it was; otherwise the new place.
+    private func replace(_ old: String, with new: String, at place: FieldPlace) async -> FieldPlace? {
+        guard let proxy, fieldPlace == place, !hasSelection else { return nil }
+        let edit = MessageToFix.edit(from: old, to: new)
+        isReplacing = true
+        isReadingMessage = true
+        for _ in 0..<edit.deleteCount { proxy.deleteBackward() }
+        if !edit.insert.isEmpty { proxy.insertText(edit.insert) }
+        await ProxyCursor(proxy: proxy).settle(steadyFor: 8)
+        isReplacing = false
+        isReadingMessage = false
         lastSpaceTap = nil
         updateAutoCapitalization()
-        return true
+        return fieldPlace
+    }
+
+    /// The text field's cursor for `MessageToFix`.
+    private struct ProxyCursor: FieldCursor {
+        let proxy: any UITextDocumentProxy
+
+        var before: String? { proxy.documentContextBeforeInput }
+        var after: String? { proxy.documentContextAfterInput }
+
+        func move(by offset: Int) async -> Bool {
+            let old = [before, after]
+            proxy.adjustTextPosition(byCharacterOffset: offset)
+            return await settle(from: old)
+        }
+
+        /// The proxy first guesses, then shows what the app really has (about 10 ms later). So wait until it has been
+        /// `steadyFor` reads the same, 10 ms apart, and give a change from `old` 120 ms to appear.
+        @discardableResult func settle(from old: [String?]? = nil, steadyFor: Int = 3) async -> Bool {
+            var last = [before, after]
+            var steady = 0
+            for _ in 0..<40 {
+                try? await Task.sleep(for: .milliseconds(10))
+                let now = [before, after]
+                steady = now == last ? steady + 1 : 0
+                last = now
+                if steady >= (now == old ? 12 : steadyFor) { break }
+            }
+            return last != old
+        }
     }
 
     private static func proofreadErrorText(_ error: DictationError) -> String {

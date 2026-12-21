@@ -12,11 +12,11 @@ struct MicStripView: View {
         HStack(spacing: 6) {
             if model.canCancel { cancelButton.transition(.opacity) }
             status
-            if model.showsSuggestions {
+            if !model.showsSuggestions && model.restyle == nil { Spacer(minLength: 0) }
+            if showsProofread {
+                proofreadSlot.transition(.opacity)
+            } else if showsFixTyposIcon {
                 fixTyposIcon
-            } else {
-                Spacer(minLength: 0)
-                if showsProofread { proofreadSlot.transition(.opacity) }
             }
             micButton
         }
@@ -81,12 +81,21 @@ struct MicStripView: View {
 
     // MARK: - Fix typos
 
-    /// The Fix typos / Undo control sits beside the mic, on the idle strip only.
+    /// Room for words: "Fix typos" when there is text, a spinner while fixing, then Undo.
     private var showsProofread: Bool {
-        model.mic == .idle && model.restyle == nil && (model.proofread != nil || model.canProofread)
+        model.mic == .idle && model.restyle == nil && !model.showsSuggestions
+            && (model.proofread != nil || model.canProofread)
     }
 
-    /// "Fix typos" once enough has been typed by hand; a spinner while fixing; "Undo" right after a fix.
+    /// Otherwise it is a ✓ in the same place beside the mic, dimmed while there is nothing to fix.
+    private var showsFixTyposIcon: Bool {
+        switch model.mic {
+        case .idle, .error: true
+        case .needsSetup: model.showsSuggestions
+        case .recording, .processing: false
+        }
+    }
+
     @ViewBuilder private var proofreadSlot: some View {
         switch model.proofread {
         case .fixing:
@@ -105,7 +114,6 @@ struct MicStripView: View {
         }
     }
 
-    /// "Fix typos" while suggestions take the strip. Its place is kept while it's off, so the words don't shift.
     private var fixTyposIcon: some View {
         Button { model.fixTypos() } label: {
             Image(systemName: "checkmark")
@@ -115,14 +123,13 @@ struct MicStripView: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .opacity(canFixTypos ? 1 : 0)
+        .opacity(canFixTypos ? 1 : 0.3)
         .disabled(!canFixTypos)
-        .accessibilityHidden(!canFixTypos)
         .accessibilityLabel("Fix typos")
         .accessibilityHint("Fixes spelling, grammar and punctuation only")
     }
 
-    private var canFixTypos: Bool { model.canProofread && model.mic == .idle }
+    private var canFixTypos: Bool { model.canProofread && model.mic == .idle && model.restyle?.pending == nil }
 
     private func actionPill(_ title: String, systemImage: String, hint: String,
                             action: @escaping () -> Void) -> some View {

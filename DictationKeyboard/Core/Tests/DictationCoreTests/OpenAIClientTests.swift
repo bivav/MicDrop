@@ -77,6 +77,20 @@ extension StubbedNetwork {
         #expect(messages[1]["content"] == "<text>\ni dont no\n</text>")
     }
 
+    @Test func longMessagesGetRoomForTheWholeReply() async throws {
+        StubURLProtocol.reset(ok(#"{"choices":[{"message":{"content":"x"},"finish_reason":"stop"}]}"#))
+        _ = try await client().proofread(String(repeating: "abcd ", count: 500))
+        let req = try #require(StubURLProtocol.requests.first)
+        let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
+        #expect(json["max_completion_tokens"] as? Int == 2500)
+        #expect(req.request.timeoutInterval == 18)
+    }
+
+    @Test func aReplyThatWasCutOffIsRefused() async {
+        StubURLProtocol.reset(ok(#"{"choices":[{"message":{"content":"Only the first ha"},"finish_reason":"length"}]}"#))
+        await #expect(throws: DictationError.emptyResponse) { try await client().proofread("x") }
+    }
+
     @Test func cleanupEmptyChoicesThrowsEmptyResponse() async {
         StubURLProtocol.reset(ok(#"{"choices":[]}"#))
         await #expect(throws: DictationError.emptyResponse) {

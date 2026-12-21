@@ -54,26 +54,33 @@ public struct OpenAIClient: Sendable {
         return decoded.text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    public func cleanup(transcript: String, systemPrompt: String, timeout: TimeInterval = 8) async throws(DictationError) -> String {
-        try await chat(system: systemPrompt, user: CleanupPrompt.userMessage(for: transcript), timeout: timeout)
+    public func cleanup(transcript: String, systemPrompt: String, timeout: TimeInterval? = nil) async throws(DictationError) -> String {
+        try await chat(system: systemPrompt, user: CleanupPrompt.userMessage(for: transcript),
+                       length: transcript.count, timeout: timeout)
     }
 
-    /// Proofreads hand-typed text: fixes spelling, grammar and punctuation only (see `ProofreadPrompt`).
-    public func proofread(_ text: String, timeout: TimeInterval = 8) async throws(DictationError) -> String {
-        try await chat(system: ProofreadPrompt.system, user: ProofreadPrompt.userMessage(for: text), timeout: timeout)
+    /// Proofreads a message: fixes spelling, grammar and punctuation only (see `ProofreadPrompt`).
+    public func proofread(_ text: String, timeout: TimeInterval? = nil) async throws(DictationError) -> String {
+        try await chat(system: ProofreadPrompt.system, user: ProofreadPrompt.userMessage(for: text),
+                       length: text.count, timeout: timeout)
     }
 
-    private func chat(system: String, user: String, timeout: TimeInterval) async throws(DictationError) -> String {
-        var request = try makeRequest(path: "chat/completions", method: "POST", timeout: timeout)
+    /// `length`: characters in the message itself. The reply is about as long, so its limit and the wait grow with it.
+    private func chat(system: String, user: String, length: Int,
+                      timeout: TimeInterval?) async throws(DictationError) -> String {
+        var request = try makeRequest(path: "chat/completions", method: "POST",
+                                      timeout: timeout ?? 8 + TimeInterval(length / 250))
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let payload = ChatRequest(
             model: cleanupModel,
-            messages: [.init(role: "system", content: system), .init(role: "user", content: user)])
+            messages: [.init(role: "system", content: system), .init(role: "user", content: user)],
+            maxCompletionTokens: max(400, length))
         let body: Data
         do { body = try JSONEncoder().encode(payload) } catch { throw .network(error.localizedDescription) }
         let data = try await send(request, body: body)
         guard let response = try? JSONDecoder().decode(ChatResponse.self, from: data),
-              let content = response.choices.first?.message.content else { throw .emptyResponse }
+              let choice = response.choices.first, let content = choice.message.content,
+              choice.finishReason != "length" else { throw .emptyResponse } // cut off: never replace a whole text with it
         return content.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -125,16 +132,20 @@ public struct OpenAIClient: Sendable {
         let reasoningEffort = "none"
         let verbosity = "low"
         let store = false
-        let maxCompletionTokens = 400
+        let maxCompletionTokens: Int
         enum CodingKeys: String, CodingKey {
             case model, messages, verbosity, store
             case reasoningEffort = "reasoning_effort"
             case maxCompletionTokens = "max_completion_tokens"
         }
-        init(model: String, messages: [Message]) { self.model = model; self.messages = messages }
     }
     private struct ChatResponse: Decodable {
-        struct Choice: Decodable { struct Msg: Decodable { let content: String? }; let message: Msg }
+        struct Choice: Decodable {
+            struct Msg: Decodable { let content: String? }
+            let message: Msg
+            let finishReason: String?
+            enum CodingKeys: String, CodingKey { case message, finishReason = "finish_reason" }
+        }
         let choices: [Choice]
     }
 }

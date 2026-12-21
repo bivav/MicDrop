@@ -1,12 +1,10 @@
 import Foundation
 
 /// The text the user typed by hand since the last dictation, fix, or field change: a mirror of what the
-/// keyboard's own keys put before the cursor. "Fix typos" proofreads only this run.
+/// keyboard's own keys put before the cursor. Words are learned from it.
 public struct TypedRun: Equatable, Sendable {
     /// Longest run kept; older text is dropped from the front at a word boundary.
     public static let maxLength = 1000
-    /// Fewest non-whitespace characters before "Fix typos" is offered.
-    public static let minOfferLength = 8
 
     public private(set) var text = ""
 
@@ -29,12 +27,6 @@ public struct TypedRun: Equatable, Sendable {
     }
 
     public mutating func reset() { text = "" }
-
-    /// Enough typed text (with at least one letter) to be worth proofreading.
-    public var isOfferable: Bool {
-        let core = text.filter { !$0.isWhitespace }
-        return core.count >= Self.minOfferLength && core.contains(where: \.isLetter)
-    }
 
     /// The run without its leading and trailing whitespace: what gets sent to proofreading.
     public var core: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
