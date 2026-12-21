@@ -106,8 +106,6 @@ final class KeyboardModel {
     @ObservationIgnored private(set) var returnLabel = "return"
     /// The return key is a primary action (send, go, search, done, join, next, route): drawn in the accent.
     @ObservationIgnored private(set) var returnIsPrimary = false
-    /// Set when the host field asks for a specific keyboard appearance; nil follows the system color scheme.
-    @ObservationIgnored private(set) var appearanceIsDark: Bool?
     /// Called synchronously after any key-state value above changes.
     @ObservationIgnored var onKeyStateChange: (@MainActor () -> Void)?
     /// Recent mic levels (0...1), oldest first, for the level bars.
@@ -239,17 +237,12 @@ final class KeyboardModel {
         if case .recording = mic { stopAndProcess() }
     }
 
-    /// The host field or its traits changed: refresh the return label, appearance and autocap.
+    /// The host field or its traits changed: refresh the return label and autocap.
     func textDidChange() {
         guard let proxy else { return }
         let returnType = proxy.returnKeyType ?? .default
         set(\.returnLabel, Self.returnLabel(for: returnType))
         set(\.returnIsPrimary, Self.isPrimaryReturn(returnType))
-        switch proxy.keyboardAppearance ?? .default {
-        case .dark: set(\.appearanceIsDark, true)
-        case .light: set(\.appearanceIsDark, false)
-        default: set(\.appearanceIsDark, nil)
-        }
         if restyle != nil, !isReplacing, !restyleTargetMatches() || restyleDeleteCount() == nil { clearRestyle() }
         if !isReplacing, !typedRun.text.isEmpty, !typedRunStillMatches() {
             // The cursor moved or the field changed under us: the mirror no longer describes what's there.

@@ -180,15 +180,12 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         UIAccessibility.post(notification: .screenChanged, argument: on ? emoji : grid)
     }
 
-    /// Key state changed: relabel the grid and follow the host field's requested appearance.
+    /// Key state changed: relabel the grid.
+    ///
+    /// Light or dark is never set here: the keys take it from the window, as the panel iOS draws behind them does.
+    /// `keyboardAppearance` can't be used: it keeps its old value when the theme changes with the keyboard open.
     private func keyStateChanged() {
         grid?.refresh()
-        let style: UIUserInterfaceStyle = switch model?.appearanceIsDark {
-        case true?: .dark
-        case false?: .light
-        case nil: .unspecified
-        }
-        if view.overrideUserInterfaceStyle != style { view.overrideUserInterfaceStyle = style }
     }
 
     // MARK: - KeyboardHost
