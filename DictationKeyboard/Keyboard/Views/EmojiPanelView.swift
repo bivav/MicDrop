@@ -6,7 +6,7 @@ import UIKit
 /// ```
 ///  Smileys & People
 ///  😀 😁 😂 …  five rows, scrolling sideways through recents and every category
-///  ABC  🕘 ☺ 🐾 🍴 ⚽ 🚗 💡 ♥ ⚑  ⌫
+///  ABC  🔍 🕘 ☺ 🐾 🍴 ⚽ 🚗 💡 ♥ ⚑  ⌫
 /// ```
 /// Tap to type; hold an emoji that has skin tones to pick one (remembered for that emoji).
 /// Created when opened and dropped when closed, and drawn by `EmojiRenderer`, to stay inside the keyboard's
@@ -32,6 +32,7 @@ final class EmojiPanelView: UIView {
     private let layout = UICollectionViewFlowLayout()
     private let collection: UICollectionView
     private let lettersButton = UIButton(type: .custom)
+    private let searchButton = UIButton(type: .custom)
     private let deleteButton = RepeatDeleteButton()
     private var categoryButtons: [UIButton] = []
     private var currentSection = -1
@@ -77,6 +78,17 @@ final class EmojiPanelView: UIView {
             self?.model.hideEmoji()
         }, for: .touchUpInside)
         addSubview(lettersButton)
+
+        searchButton.setImage(UIImage(systemName: "magnifyingglass",
+                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)),
+                              for: .normal)
+        searchButton.tintColor = KeyboardTheme.text
+        searchButton.accessibilityLabel = "Search emoji"
+        searchButton.addAction(UIAction { [weak self] _ in
+            self?.model.keyFeedback(click: true)
+            self?.model.searchEmoji()
+        }, for: .touchUpInside)
+        addSubview(searchButton)
 
         for (i, section) in sections.enumerated() {
             let button = UIButton(type: .custom)
@@ -136,8 +148,8 @@ final class EmojiPanelView: UIView {
         let side = w / 10 * 1.25 // ABC sits exactly where the 123 key was
         lettersButton.frame = CGRect(x: 0, y: barY, width: side, height: Self.barHeight)
         deleteButton.frame = CGRect(x: w - side, y: barY, width: side, height: Self.barHeight)
-        let slot = (w - 2 * side) / CGFloat(max(1, categoryButtons.count))
-        for (i, button) in categoryButtons.enumerated() {
+        let slot = (w - 2 * side) / CGFloat(categoryButtons.count + 1)
+        for (i, button) in ([searchButton] + categoryButtons).enumerated() {
             button.frame = CGRect(x: side + CGFloat(i) * slot, y: barY, width: slot, height: Self.barHeight)
         }
     }
@@ -246,7 +258,8 @@ extension EmojiPanelView: UICollectionViewDataSource, UICollectionViewDelegateFl
     }
 }
 
-private final class EmojiCell: UICollectionViewCell {
+/// One emoji, in the panel and in the search results.
+final class EmojiCell: UICollectionViewCell {
     static let reuseID = "emoji"
     private let imageView = UIImageView()
 

@@ -54,6 +54,10 @@ final class KeyboardModel {
         case undo(original: String, fixed: String, at: FieldPlace)
     }
 
+    /// What stands in for the keys: nothing, the emoji panel, or emoji search, where the letter keys come back but
+    /// type `emojiQuery` instead of text in the app.
+    enum EmojiMode { case off, panel, search }
+
     /// Where the cursor is, as far as the keyboard can tell: the field and the text shown around the cursor.
     struct FieldPlace: Equatable {
         let documentID: UUID?
@@ -69,15 +73,23 @@ final class KeyboardModel {
     /// The voice screen replaces the keys: entered when a dictation starts, left with ✕ (or ⌨ when idle).
     private(set) var voiceMode = false {
         didSet {
-            if voiceMode { emojiMode = false }
+            if voiceMode { emojiMode = .off }
             if oldValue != voiceMode { onVoiceModeChange?(voiceMode) }
         }
     }
-    /// The emoji panel replaces the keys (the strip stays).
-    private(set) var emojiMode = false {
-        didSet { if oldValue != emojiMode { onEmojiModeChange?(emojiMode) } }
+    private(set) var emojiMode = EmojiMode.off {
+        didSet {
+            guard oldValue != emojiMode else { return }
+            if oldValue == .search || emojiMode == .search { emojiSearchChanged() }
+            onEmojiModeChange?(emojiMode)
+        }
     }
-    @ObservationIgnored var onEmojiModeChange: (@MainActor (Bool) -> Void)?
+    @ObservationIgnored var onEmojiModeChange: (@MainActor (EmojiMode) -> Void)?
+    /// What is typed in emoji search. Never reaches the app, the suggestions or the learned words.
+    @ObservationIgnored private(set) var emojiQuery = "" {
+        didSet { if oldValue != emojiQuery { onEmojiQueryChange?() } }
+    }
+    @ObservationIgnored var onEmojiQueryChange: (@MainActor () -> Void)?
     @ObservationIgnored private(set) lazy var emojiHistory = EmojiHistory.load(from: UserDefaults.appGroup ?? .standard)
     @ObservationIgnored var onVoiceModeChange: (@MainActor (Bool) -> Void)?
     /// True when enough hand-typed text exists to offer "Fix typos" on the idle strip.
@@ -193,7 +205,9 @@ final class KeyboardModel {
     private var proxy: (any UITextDocumentProxy)? { host?.textDocumentProxy }
 
     /// The character just before the cursor (what key targeting judges the next tap by).
-    var characterBeforeCursor: Character? { proxy?.documentContextBeforeInput?.last }
+    var characterBeforeCursor: Character? {
+        emojiMode == .search ? emojiQuery.last : proxy?.documentContextBeforeInput?.last
+    }
 
     // MARK: - Lifecycle (called by the view controller)
 
@@ -225,7 +239,7 @@ final class KeyboardModel {
     func willDisappear() {
         isVisible = false
         voiceMode = false // always reopen on the keys
-        emojiMode = false
+        emojiMode = .off
         clearRestyle()
         cancelProofread()
         resetTypedRun()
@@ -298,9 +312,19 @@ final class KeyboardModel {
     }
 
     func type(_ s: String) {
+        let text = (page == 0 && shift != .off) ? s.uppercased() : s
+        if emojiMode == .search {
+            emojiQuery += text
+            shiftAfterCharacter()
+        } else {
+            insert(text)
+        }
+    }
+
+    /// Types into the app.
+    private func insert(_ text: String) {
         guard let proxy, !isReadingMessage else { return }
         clearRestyle()
-        let text = (page == 0 && shift != .off) ? s.uppercased() : s
         if endsWithAutoSpace, ".,?!;:)".contains(text), proxy.documentContextBeforeInput?.last == " " {
             // Punctuation goes right after the picked word.
             proxy.deleteBackward()
@@ -311,13 +335,22 @@ final class KeyboardModel {
             noteTyped(text)
         }
         lastSpaceTap = nil
-        // No need to re-read the document: the text now ends in a non-space character, which never
-        // starts a sentence, so autocap would turn a one-shot shift off and leave a lock alone — exactly this.
+        shiftAfterCharacter()
+    }
+
+    /// No need to re-read the document: the text now ends in a non-space character, which never
+    /// starts a sentence, so autocap would turn a one-shot shift off and leave a lock alone — exactly this.
+    private func shiftAfterCharacter() {
         if shiftHeld { typedDuringShiftHold = true }
         set(\.shift, TypingRules.shiftAfterCharacter(shift, shiftHeld: shiftHeld))
     }
 
     func space() {
+        if emojiMode == .search {
+            if let last = emojiQuery.last, last != " " { emojiQuery += " " }
+            set(\.page, 0)
+            return
+        }
         guard let proxy, !isReadingMessage else { return }
         clearRestyle()
         let now = Date()
@@ -341,6 +374,7 @@ final class KeyboardModel {
     }
 
     func returnKey() {
+        if emojiMode == .search { return closeEmojiSearch() }
         guard !isReadingMessage else { return }
         clearRestyle()
         proxy?.insertText("\n")
@@ -350,6 +384,10 @@ final class KeyboardModel {
     }
 
     func backspace() {
+        if emojiMode == .search {
+            _ = emojiQuery.popLast()
+            return
+        }
         guard !isReadingMessage else { return }
         clearRestyle()
         proxy?.deleteBackward()
@@ -359,6 +397,10 @@ final class KeyboardModel {
     }
 
     func deleteWord() {
+        if emojiMode == .search {
+            emojiQuery.removeLast(Self.wordDeletionCount(before: emojiQuery))
+            return
+        }
         guard let proxy, !isReadingMessage else { return }
         clearRestyle()
         let count = max(1, Self.wordDeletionCount(before: proxy.documentContextBeforeInput))
@@ -378,12 +420,16 @@ final class KeyboardModel {
                 try await Task.sleep(for: .seconds(0.4))
                 while !Task.isCancelled {
                     // Nothing left before the cursor: stop rather than keep firing deletes.
-                    guard let self, self.proxy?.documentContextBeforeInput != "" else { return }
+                    guard let self, self.hasTextToDelete else { return }
                     if ContinuousClock.now - start >= .seconds(1.5) { self.deleteWord() } else { self.backspace() }
                     try await Task.sleep(for: .seconds(0.08))
                 }
             } catch {}
         }
+    }
+
+    private var hasTextToDelete: Bool {
+        emojiMode == .search ? !emojiQuery.isEmpty : proxy?.documentContextBeforeInput != ""
     }
 
     func backspacePressEnded() {
@@ -419,16 +465,33 @@ final class KeyboardModel {
 
     // MARK: - Emoji
 
-    func showEmoji() { emojiMode = true }
+    /// The emoji key; while searching it goes back to the panel.
+    func showEmoji() { emojiMode = .panel }
 
     /// ABC on the emoji panel: back to the letters.
     func hideEmoji() {
-        emojiMode = false
+        emojiMode = .off
         showPage(0)
     }
 
+    /// 🔍 on the emoji panel.
+    func searchEmoji() { emojiMode = .search }
+
+    /// Back to the panel (✕, return).
+    func closeEmojiSearch() { if emojiMode == .search { emojiMode = .panel } }
+
+    /// Search opened or closed: the keys now type somewhere else, so nothing carries over.
+    private func emojiSearchChanged() {
+        backspacePressEnded() // held through the change, it would delete in the other place
+        emojiQuery = ""
+        lastSpaceTap = nil
+        set(\.page, 0)
+        if emojiMode == .search { set(\.shift, .off) } else { updateAutoCapitalization() }
+    }
+
+    /// Always into the app, while searching too.
     func insertEmoji(_ emoji: String) {
-        type(emoji)
+        insert(emoji)
         emojiHistory.used(emoji)
         emojiHistory.save(to: UserDefaults.appGroup ?? .standard)
     }
@@ -444,7 +507,7 @@ final class KeyboardModel {
     }
 
     private func updateAutoCapitalization() {
-        guard let proxy, shift != .locked, !shiftHeld else { return }
+        guard let proxy, emojiMode != .search, shift != .locked, !shiftHeld else { return }
         if proxy.autocapitalizationType == UITextAutocapitalizationType.none {
             set(\.shift, .off)
             return
@@ -905,7 +968,7 @@ final class KeyboardModel {
 
     /// The strip shows suggestions: something is typed, and no message, style chips or Undo needs the space.
     var showsSuggestions: Bool {
-        guard isTyping, !emojiMode, !voiceMode, restyle == nil, proofread == nil else { return false }
+        guard isTyping, emojiMode == .off, !voiceMode, restyle == nil, proofread == nil else { return false }
         return switch mic {
         case .idle, .needsSetup: true
         case .recording, .processing, .error: false

@@ -12,6 +12,7 @@
 		164D420375459FE050C23AF8 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F3FA220F99BA2D4BC4298A /* OnboardingView.swift */; };
 		18FE9CCFDA8F9FC179CEECD6 /* SuggestionBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 700DD5897B60352EFDBF4B08 /* SuggestionBar.swift */; };
 		1C40D5E9E9ACA9C1627E6B38 /* EmojiPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12AEE0861BD5EE78E49DE63F /* EmojiPanelView.swift */; };
+		25FC1428125C09DC45146FE9 /* EmojiSearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3E3AC4D0815C3D0C1806D91 /* EmojiSearchView.swift */; };
 		29270A0122E75E75413E4413 /* KeyCapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B72BD4D411F61D05D77E6370 /* KeyCapView.swift */; };
 		31838042596F67F4C3FEFAB9 /* MicDropApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2016EB6C9210C76921A5CFE /* MicDropApp.swift */; };
 		3520249CE54646C278269888 /* recorder.html in Resources */ = {isa = PBXBuildFile; fileRef = B4C0BF1EBED384FD37349678 /* recorder.html */; };
@@ -82,6 +83,7 @@
 		B72BD4D411F61D05D77E6370 /* KeyCapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyCapView.swift; sourceTree = "<group>"; };
 		CACDF891E198E1C11D10795F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CFBF94F0F1E23A9FFA5CA366 /* VoiceScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceScreenView.swift; sourceTree = "<group>"; };
+		D3E3AC4D0815C3D0C1806D91 /* EmojiSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiSearchView.swift; sourceTree = "<group>"; };
 		DB78EF3A92181ABA2491B246 /* WordSuggester.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordSuggester.swift; sourceTree = "<group>"; };
 		DC57C3C0E68FAA6EDD4779A3 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
 		E1EA29C5D4607CA8A80F980B /* MicStripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicStripView.swift; sourceTree = "<group>"; };
@@ -130,6 +132,7 @@
 			children = (
 				12AEE0861BD5EE78E49DE63F /* EmojiPanelView.swift */,
 				692D20AC6EC35AB5D1CE34E9 /* EmojiRenderer.swift */,
+				D3E3AC4D0815C3D0C1806D91 /* EmojiSearchView.swift */,
 				4EDC04EE54FFBACC046D006E /* KeyboardGridView.swift */,
 				B72BD4D411F61D05D77E6370 /* KeyCapView.swift */,
 				E1EA29C5D4607CA8A80F980B /* MicStripView.swift */,
@@ -327,6 +330,7 @@
 			files = (
 				1C40D5E9E9ACA9C1627E6B38 /* EmojiPanelView.swift in Sources */,
 				35BB1C95B14E573E4DF656BB /* EmojiRenderer.swift in Sources */,
+				25FC1428125C09DC45146FE9 /* EmojiSearchView.swift in Sources */,
 				29270A0122E75E75413E4413 /* KeyCapView.swift in Sources */,
 				B289CE8746744C5DFFDAF678 /* KeyboardGridView.swift in Sources */,
 				D2B90C170FE4C5105A98E8BA /* KeyboardModel.swift in Sources */,

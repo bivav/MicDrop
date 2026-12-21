@@ -224,3 +224,13 @@ Replaces the scope and Undo rules of "Fix typos (2026-12-19)". The prompt is unc
 - **Replacing:** only from the first difference on, so mentions and formatting before it survive. Nothing before the last attachment is touched.
 - **Undo:** "Undo" takes the place of "Fix", in the same style, and stays until the text changes (typing, sending, moving the cursor), instead of 5 s. It restores the text exactly.
 - **OpenAI replies:** the reply limit (was 400 tokens) and the wait grow with the message, and a reply that was cut off is refused. This applies to dictation cleanup too, where the raw words are used instead.
+
+## Addendum — Emoji search (2026-12-21)
+
+A magnifying glass in the emoji panel's bottom bar, right after ABC, opens search.
+- **Where:** the letter keys come back. The query takes the place of the strip and one sideways row of results takes the place of the number row, so the keyboard keeps its 335 pt height. Digits can't be typed while searching.
+- **Typing:** letters, space, full stop and delete (held too) edit the query and never the app's text. The query is not used for suggestions, "Fix" or learned words. Return, the emoji key and ✕ go back to the panel. Leaving the keyboard or starting a dictation closes search.
+- **Results:** tapping one types it in the skin tone remembered for it, and search stays open for more. Nothing typed yet: recents, or common emoji. Tones can't be picked by holding here, only in the panel.
+- **From:** Unicode's own character names, English country names from iOS, and a hand-written list of what people type in chats (`EmojiKeywords`: lol, ty, congrats, momo, namaste…). Nothing is downloaded or sent.
+- **Order:** every word must begin one of the emoji's words. Whole words come before beginnings, then what an emoji is called before words that are merely in its name, then recently used, then the list's own order. At most 60.
+- **Memory:** the index (about 350 KB) is built off the main thread when search opens and dropped when it closes, and the panel is dropped while search is open. Results are drawn by `EmojiRenderer`, like the panel.

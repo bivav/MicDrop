@@ -8,7 +8,8 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     private var grid: KeyboardGridView?
     private var strip: UIView?
     private var voice: UIView?
-    private var emoji: EmojiPanelView?
+    /// The emoji panel or emoji search, whichever is open.
+    private var emoji: UIView?
 
     /// The keyboard's root view is a `UIInputView` that adopts `UIInputViewAudioFeedback`, which is what
     /// lets `UIDevice.playInputClick()` sound (with Full Access and the user's Keyboard Clicks setting).
@@ -63,7 +64,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
 
         model.onKeyStateChange = { [weak self] in self?.keyStateChanged() }
         model.onVoiceModeChange = { [weak self] on in self?.voiceModeChanged(on) }
-        model.onEmojiModeChange = { [weak self] on in self?.emojiModeChanged(on) }
+        model.onEmojiModeChange = { [weak self] mode in self?.emojiModeChanged(mode) }
 
         let height = view.heightAnchor.constraint(equalToConstant: KeyboardTheme.totalHeight)
         height.priority = UILayoutPriority(999)
@@ -156,28 +157,49 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         UIAccessibility.post(notification: .screenChanged, argument: on ? voice : grid)
     }
 
-    /// Keys ↔ emoji panel, in the same place. The panel exists only while open (see `EmojiPanelView`).
-    private func emojiModeChanged(_ on: Bool) {
-        guard let grid, let model else { return }
+    /// Keys ↔ emoji panel, in the same place, ↔ emoji search, which covers the strip and the number row and keeps
+    /// the letters. The panel and search exist only while open (see `EmojiPanelView`).
+    private func emojiModeChanged(_ mode: KeyboardModel.EmojiMode) {
+        guard let grid, let strip, let model else { return }
         emoji?.removeFromSuperview()
         emoji = nil
+        model.onEmojiQueryChange = nil
         grid.cancelAllTouches()
-        grid.isHidden = on
-        if on {
+        grid.refresh()
+        grid.isHidden = mode == .panel
+        strip.isHidden = mode == .search
+        var focus: UIView = grid
+        switch mode {
+        case .off:
+            break
+        case .panel:
             let panel = EmojiPanelView(model: model)
-            panel.translatesAutoresizingMaskIntoConstraints = false
-            view.insertSubview(panel, aboveSubview: grid)
-            NSLayoutConstraint.activate([
-                panel.leadingAnchor.constraint(equalTo: grid.leadingAnchor),
-                panel.trailingAnchor.constraint(equalTo: grid.trailingAnchor),
-                panel.topAnchor.constraint(equalTo: grid.topAnchor),
-                panel.bottomAnchor.constraint(equalTo: grid.bottomAnchor),
-            ])
-            emoji = panel
-            panel.alpha = 0
-            UIView.animate(withDuration: 0.15, delay: 0, options: .allowUserInteraction) { panel.alpha = 1 }
+            show(panel, from: grid.topAnchor, to: grid.bottomAnchor)
+            focus = panel
+        case .search:
+            let search = EmojiSearchView(model: model)
+            model.onEmojiQueryChange = { [weak search] in search?.queryChanged() }
+            show(search, from: view.topAnchor, to: grid.topAnchor, extending: KeyboardTheme.rowHeight)
+            focus = search.initialFocus
         }
-        UIAccessibility.post(notification: .screenChanged, argument: on ? emoji : grid)
+        UIAccessibility.post(notification: .screenChanged, argument: focus)
+    }
+
+    /// Behind the grid, so the popups of the top letter row rise over the search results. (The panel hides the grid.)
+    private func show(_ emojiView: UIView, from top: NSLayoutYAxisAnchor, to bottom: NSLayoutYAxisAnchor,
+                      extending extra: CGFloat = 0) {
+        guard let grid else { return }
+        emojiView.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(emojiView, belowSubview: grid)
+        NSLayoutConstraint.activate([
+            emojiView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            emojiView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            emojiView.topAnchor.constraint(equalTo: top),
+            emojiView.bottomAnchor.constraint(equalTo: bottom, constant: extra),
+        ])
+        emoji = emojiView
+        emojiView.alpha = 0
+        UIView.animate(withDuration: 0.15, delay: 0, options: .allowUserInteraction) { emojiView.alpha = 1 }
     }
 
     /// Key state changed: relabel the grid.
