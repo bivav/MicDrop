@@ -18,25 +18,18 @@ public struct ThemeColor: Sendable, Equatable {
     }
 }
 
-/// "Ink & Champagne": the palette shared by the app and the keyboard.
+/// "Black & White": the palette shared by the app and the keyboard. Neutral grays, and one accent that is
+/// white on dark and near-black on light.
 public enum DictationTheme {
-    public static let background = ThemeColor(dark: 0x0E0F12, light: 0xF2EFE9)
+    public static let background = ThemeColor(dark: 0x0F0F11, light: 0xF2F2F5)
     /// Character keys in the keyboard; cards in the app.
-    public static let characterKey = ThemeColor(dark: 0x24262C, light: 0xFFFFFF)
-    public static let specialKey = ThemeColor(dark: 0x18191D, light: 0xE1DCD2)
-    /// Pressed keys and the character popup.
-    public static let pressed = ThemeColor(dark: 0x30333A, light: 0xF8F6F1)
-    public static let text = ThemeColor(dark: 0xEDEAE4, light: 0x1B1A18)
-    public static let secondaryText = ThemeColor(dark: 0x8C8A85, light: 0x7A766E)
-    /// Champagne.
-    public static let accent = ThemeColor(dark: 0xD6B373, light: 0xA8823F)
-    /// Accent for glyphs and small text: the light value is darkened to reach ≥3:1 on light special keys
-    /// (#8A6A2E on #E1DCD2 ≈ 3.7:1).
-    public static let accentGlyph = ThemeColor(dark: 0xD6B373, light: 0x8A6A2E)
-    /// The character popup: lifted gray in dark, a warm near-white in light (read with a stronger shadow).
-    public static let popup = ThemeColor(dark: 0x30333A, light: 0xFBF8F2)
+    public static let characterKey = ThemeColor(dark: 0x26262A, light: 0xFFFFFF)
+    public static let text = ThemeColor(dark: 0xF5F5F7, light: 0x111113)
+    public static let secondaryText = ThemeColor(dark: 0x98989F, light: 0x6A6A70)
+    /// Filled controls (mic, ✓, active shift, send) and glyphs that stand out.
+    public static let accent = ThemeColor(dark: 0xFFFFFF, light: 0x111113)
     /// Text and symbols drawn on an accent fill.
-    public static let onAccent = ThemeColor(dark: 0x0E0F12, light: 0x0E0F12)
+    public static let onAccent = ThemeColor(dark: 0x0F0F11, light: 0xFFFFFF)
     /// Dark keys: a 0.5 pt inner top line instead of a drop shadow.
     public static let keyHighlight = ThemeColor(dark: 0xFFFFFF, light: 0xFFFFFF, darkOpacity: 0.06, lightOpacity: 0)
     /// Light keys: soft shadow, y = 1, no blur.

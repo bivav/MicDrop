@@ -3,12 +3,13 @@ import SwiftUI
 /// The voice screen: replaces the keys while dictating and afterwards.
 ///
 /// ```
-///  ✕               Listening · 0:07                 ⌨
-///   ～～～～～～ strands of light ～～～～～～      the whole wave area is the mic:
-///                       ( ◯ )                      tap: dictate / stop · hold: raw
-///                  (re-style chips once done)
-///  ✦ Light          space            return   ⌫
+///   (✕)            ✦ Light            (✓)     ✕ drops it · tap the pill to change the style · ✓ writes it
+///
+///    ～～～～～～ 2 · 1, then the waves ～～～～～～
+///                     0:07
 /// ```
+/// Once written, ✕ becomes ⌨ and ✓ the mic, and the re-style chips and space / return / ⌫ appear below.
+/// The wave area is a mic too: tap to dictate or finish, hold for raw.
 struct VoiceScreenView: View {
     let model: KeyboardModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -21,18 +22,24 @@ struct VoiceScreenView: View {
     var body: some View {
         VStack(spacing: 0) {
             topBar
-                .frame(height: 44)
-                .padding(.top, 6) // breathing room under the keyboard's top edge
+                .frame(height: 48)
+                .padding(.top, 8) // breathing room under the keyboard's top edge
+                .padding(.horizontal, 14)
             voiceArea
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            middleRow
-                .frame(height: 44)
+            if !isBusy {
+                Group {
+                    middleRow
+                        .frame(height: 44)
+                    bottomRow
+                        .frame(height: 56)
+                        .padding(.bottom, 4)
+                }
                 .padding(.horizontal, 10)
-            bottomRow
-                .frame(height: 56)
-                .padding(.horizontal, 10)
-                .padding(.bottom, 4)
+                .transition(.opacity)
+            }
         }
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: isBusy)
         .contentShape(Rectangle()) // see-through, like the keys: iOS's panel shows behind
     }
 
@@ -41,6 +48,9 @@ struct VoiceScreenView: View {
     private var isRecording: Bool {
         if case .recording = model.mic { true } else { false }
     }
+
+    /// A dictation is in flight (starting, recording or writing): only ✕, the style and ✓ are offered.
+    private var isBusy: Bool { model.canCancel }
 
     private var wavePhase: StrandsWave.Phase {
         switch model.mic {
@@ -71,9 +81,10 @@ struct VoiceScreenView: View {
     private var statusText: String {
         switch model.mic {
         case .recording(let seconds, _, let raw):
-            "\(raw ? "Raw" : "Listening") · \(String(format: "%d:%02d", seconds / 60, seconds % 60))"
+            "\(raw ? "Raw · " : "")\(String(format: "%d:%02d", seconds / 60, seconds % 60))"
         case .processing: "Writing…"
         case .needsSetup(let message), .error(let message): message
+        case .idle where isBusy: " " // the count is showing
         case .idle: model.restyle == nil ? "Tap to speak · hold for raw" : "Done · tap to speak again"
         }
     }
@@ -81,30 +92,46 @@ struct VoiceScreenView: View {
     // MARK: - Rows
 
     private var topBar: some View {
-        HStack(spacing: 0) {
-            Group {
-                if model.canCancel {
-                    iconButton("xmark", label: "Cancel dictation") { model.cancelDictation() }
-                } else {
-                    Color.clear
-                }
+        HStack(spacing: 10) {
+            roundButton(isBusy ? "xmark" : "keyboard", label: isBusy ? "Cancel dictation" : "Show keyboard") {
+                model.closeVoice()
             }
-            .frame(width: 96, alignment: .leading)
             Spacer(minLength: 0)
-            Text(statusText)
-                .font(.system(size: 14, weight: .medium).monospacedDigit())
-                .foregroundStyle(isRecording ? Color.keyboardText : Color.keyboardSecondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
-                .contentTransition(.numericText())
-                .animation(.easeOut(duration: 0.2), value: statusText)
+            levelPill
             Spacer(minLength: 0)
-            // Top right, where the strip's mic was: the same spot toggles keys ↔ voice.
-            iconButton("keyboard", label: "Show keyboard") { model.showKeys() }
-                .frame(width: 96, alignment: .trailing)
+            primaryButton
         }
-        .padding(.horizontal, 10)
     }
+
+    /// The one filled button: mic when idle, ✓ while listening, a pulsing ✦ while the AI writes.
+    private var primaryButton: some View {
+        let symbol = switch wavePhase {
+        case .writing: "sparkle"
+        case .listening: "checkmark"
+        case .resting: isBusy ? "checkmark" : "mic.fill"
+        }
+        return Button {
+            if model.mic != .processing { model.keyFeedback() }
+            model.tapMic()
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 18, weight: .semibold))
+                .symbolEffect(.pulse, isActive: wavePhase == .writing && !reduceMotion)
+                .contentTransition(.symbolEffect(.replace))
+                .foregroundStyle(Color.keyboardOnAccent)
+                .frame(width: 46, height: 46)
+                .background(Circle().fill(Color.keyboardAccent))
+                .contentShape(Circle())
+        }
+        .buttonStyle(VoiceKeyStyle())
+        .opacity(primaryEnabled ? 1 : wavePhase == .writing ? 0.85 : 0.35)
+        .allowsHitTesting(primaryEnabled)
+        .animation(.easeOut(duration: 0.2), value: primaryEnabled)
+        .accessibilityLabel(isBusy ? "Finish dictation" : "Dictate")
+        .accessibilityHint(isBusy ? "Writes the message" : "Starts listening")
+    }
+
+    private var primaryEnabled: Bool { micEnabled && model.countdown == nil }
 
     @ViewBuilder private var middleRow: some View {
         if model.mic == .idle, let state = model.restyle {
@@ -115,54 +142,61 @@ struct VoiceScreenView: View {
         }
     }
 
-    /// ✦ level · space (wide, centre) · return · ⌫ at the far right, like the keyboard's backspace corner.
+    /// space (wide) · return · ⌫ at the far right, like the keyboard's backspace corner.
     private var bottomRow: some View {
-        let editingLocked = model.canCancel // no field edits while a dictation is in flight
-        return HStack(spacing: 8) {
-            levelPill
+        HStack(spacing: 8) {
             pillKey(Text("space"), label: "space", width: nil) {
                 model.keyFeedback(click: true)
                 model.space()
             }
-            .disabled(editingLocked)
-            pillKey(Text(model.returnLabel), label: model.returnLabel) {
+            pillKey(Text(model.returnLabel), label: model.returnLabel, width: 88) {
                 model.keyFeedback(click: true)
                 model.returnKey()
             }
-            .disabled(editingLocked)
             deleteKey
-                .disabled(editingLocked)
         }
     }
 
     // MARK: - Controls
 
+    /// The cleanup style; it can still be changed while talking (it is read when the dictation ends).
     private var levelPill: some View {
         Button { model.cycleCleanupLevel() } label: {
-            Text("✦ \(model.hasCustomPrompt ? "Custom" : model.cleanupLevel.title)")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.keyboardAccentText)
+            Text("✦ \(levelTitle)")
+                .font(.system(size: 15, weight: .medium))
+                .foregroundStyle(Color.keyboardText)
                 .lineLimit(1)
-                .minimumScaleFactor(0.8)
-                .frame(width: 96, height: 44)
-                .background(Capsule().fill(Color.keyboardAccent.opacity(0.12)))
+                .padding(.horizontal, 18)
+                .frame(height: 40)
+                .background(Capsule().fill(Color.keyboardKey.opacity(0.55)))
                 .contentShape(Capsule())
         }
         .buttonStyle(VoiceKeyStyle())
-        .accessibilityLabel("Cleanup level: \(model.hasCustomPrompt ? "Custom" : model.cleanupLevel.title)")
+        .opacity(wavePhase == .writing ? 0.5 : 1)
+        .disabled(wavePhase == .writing || isRaw)
+        .accessibilityLabel("Cleanup level: \(levelTitle)")
         .accessibilityHint(model.hasCustomPrompt ? "Custom prompt is on" : "Double tap to switch level")
     }
 
-    private func iconButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
+    private var isRaw: Bool {
+        if case .recording(_, _, true) = model.mic { true } else { false }
+    }
+
+    private var levelTitle: String {
+        isRaw ? "Raw" : model.hasCustomPrompt ? "Custom" : model.cleanupLevel.title
+    }
+
+    private func roundButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: 17, weight: .medium))
+                .contentTransition(.symbolEffect(.replace))
                 .foregroundStyle(Color.keyboardText)
-                .frame(width: 44, height: 44)
-                .background(Circle().fill(Color.keyboardText.opacity(0.07)))
+                .frame(width: 46, height: 46)
+                .background(Circle().fill(Color.keyboardKey))
                 .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VoiceKeyStyle())
         .accessibilityLabel(label)
     }
 
@@ -176,7 +210,7 @@ struct VoiceScreenView: View {
                 .minimumScaleFactor(0.7)
                 .frame(width: width, height: 44)
                 .frame(maxWidth: width == nil ? .infinity : nil)
-                .background(Capsule().fill(Color.keyboardText.opacity(0.07)))
+                .background(Capsule().fill(Color.keyboardKey))
                 .contentShape(Capsule())
         }
         .buttonStyle(VoiceKeyStyle())
@@ -189,7 +223,8 @@ struct VoiceScreenView: View {
             .font(.system(size: 17, weight: .medium))
             .foregroundStyle(Color.keyboardText)
             .frame(width: 44, height: 44)
-            .background(Circle().fill(Color.keyboardText.opacity(deletePressing ? 0.16 : 0.07)))
+            .background(Circle().fill(Color.keyboardKey))
+            .opacity(deletePressing ? 0.6 : 1)
             .contentShape(Circle())
             .gesture(DragGesture(minimumDistance: 0).updating($deletePressing) { _, pressing, _ in pressing = true })
             .onChange(of: deletePressing) { _, pressing in
@@ -213,19 +248,37 @@ struct VoiceScreenView: View {
         }
     }
 
-    /// The strands and the mic ring below them. The whole area is the mic: tap to dictate, tap again to finish;
-    /// hold for a raw dictation.
+    /// The count, then the waves, with the time (or a hint) below. The whole area is a mic: tap to dictate, tap
+    /// again to finish; hold for a raw dictation.
     private var voiceArea: some View {
-        VStack(spacing: 4) {
-            StrandsWave(voice: amplitude, phase: wavePhase, paused: !model.voiceMode || reduceMotion)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(.top, 2)
-            micRing
-                .scaleEffect(micPressing ? 0.92 : 1)
-                .animation(.spring(response: 0.25, dampingFraction: 0.6), value: micPressing)
-                .padding(.bottom, 4)
+        VStack(spacing: 2) {
+            ZStack {
+                StrandsWave(voice: amplitude, phase: wavePhase, paused: !model.voiceMode || reduceMotion)
+                    .frame(maxWidth: .infinity, maxHeight: 170)
+                    .opacity(model.countdown == nil ? 1 : 0)
+                if let count = model.countdown {
+                    Text("\(count)")
+                        .font(.system(size: 76, weight: .thin, design: .rounded))
+                        .foregroundStyle(Color.keyboardText)
+                        .id(count)
+                        .transition(reduceMotion ? .opacity : .asymmetric(
+                            insertion: .scale(scale: 1.35).combined(with: .opacity),
+                            removal: .scale(scale: 0.7).combined(with: .opacity)))
+                        .accessibilityHidden(true)
+                }
+            }
+            .frame(maxHeight: .infinity)
+            .animation(.easeOut(duration: 0.22), value: model.countdown)
+            Text(statusText)
+                .font(.system(size: 14, weight: .medium).monospacedDigit())
+                .foregroundStyle(Color.keyboardSecondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .contentTransition(.numericText())
+                .animation(.easeOut(duration: 0.2), value: statusText)
+                .padding(.horizontal, 14)
+                .padding(.bottom, isBusy ? 22 : 2)
         }
-        .opacity(micEnabled ? 1 : 0.5)
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0)
@@ -246,44 +299,6 @@ struct VoiceScreenView: View {
         .accessibilityHint(isRecording ? "Finishes and writes the message" : "Hold to dictate without cleanup")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { model.tapMic() }
-    }
-
-    /// A fine gradient ring with the mic (waiting), a stop square (listening) or a spinner (writing).
-    private var micRing: some View {
-        let listening = wavePhase == .listening
-        return ZStack {
-            Circle()
-                .fill(Color.keyboardAccent.opacity(listening ? 0.10 : 0.05))
-            Circle()
-                .strokeBorder(
-                    LinearGradient(colors: [StrandsWave.champagneLight.opacity(0.9), Color.keyboardAccent.opacity(0.25),
-                                            Color.keyboardAccent.opacity(0.6)],
-                                   startPoint: .top, endPoint: .bottom),
-                    lineWidth: 1)
-            orbGlyph
-                .foregroundStyle(Color.keyboardAccentText)
-                .animation(.easeOut(duration: 0.2), value: wavePhase)
-        }
-        .frame(width: 48, height: 48)
-        .shadow(color: Color.keyboardAccent.opacity(listening ? 0.35 : 0), radius: 10)
-        .animation(.easeOut(duration: 0.3), value: listening)
-    }
-
-    @ViewBuilder private var orbGlyph: some View {
-        switch wavePhase {
-        case .resting:
-            Image(systemName: "mic.fill").font(.system(size: 18, weight: .medium))
-                .transition(.scale.combined(with: .opacity))
-        case .listening:
-            RoundedRectangle(cornerRadius: 3, style: .continuous)
-                .frame(width: 13, height: 13)
-                .transition(.scale.combined(with: .opacity))
-        case .writing:
-            Image(systemName: "sparkle")
-                .font(.system(size: 17, weight: .medium))
-                .symbolEffect(.pulse)
-                .transition(.scale.combined(with: .opacity))
-        }
     }
 
     private func micPressBegan() {
@@ -318,11 +333,9 @@ private struct VoiceKeyStyle: ButtonStyle {
 /// Hairline strands of light rolling across the voice screen like slow sea swells. They roll gently while
 /// waiting; while listening the voice raises the swells, slowly, the way the sea gets rougher (it never
 /// shakes them); while writing they calm and a glint of light travels along them. Back strands are smaller,
-/// dimmer and slower, for depth. A faint warm light blooms behind the centre as you speak.
+/// dimmer and slower, for depth. A faint light blooms behind the centre as you speak.
 struct StrandsWave: View {
     enum Phase { case resting, listening, writing }
-
-    static let champagneLight = Color(red: 0.96, green: 0.88, blue: 0.70)
 
     /// 0...1 voice strength.
     let voice: CGFloat
@@ -372,10 +385,8 @@ struct StrandsWave: View {
 
     private var palette: [Color] {
         colorScheme == .dark
-            ? [Self.champagneLight, Color(red: 0.89, green: 0.77, blue: 0.54),
-               Color(red: 0.86, green: 0.62, blue: 0.50), Color(red: 0.74, green: 0.56, blue: 0.29)]
-            : [Color(red: 0.54, green: 0.42, blue: 0.18), Color(red: 0.69, green: 0.54, blue: 0.27),
-               Color(red: 0.72, green: 0.45, blue: 0.35), Color(red: 0.61, green: 0.46, blue: 0.22)]
+            ? [.white, Color(white: 0.84), Color(white: 0.68), Color(white: 0.55)]
+            : [Color(white: 0.07), Color(white: 0.24), Color(white: 0.38), Color(white: 0.5)]
     }
 
     private func draw(in ctx: inout GraphicsContext, size: CGSize, t: TimeInterval) {
@@ -408,7 +419,7 @@ struct StrandsWave: View {
         let dark = colorScheme == .dark
         let colors = palette
 
-        // Warm bloom behind the centre, brighter with the voice.
+        // Soft bloom behind the centre, brighter with the voice.
         let bloom = 0.05 + 0.22 * Double(m.voice) + 0.06 * Double(m.writing)
         // A circle squashed into a wide oval, fading fully to clear at its rim (no visible edge).
         var glowCtx = ctx
@@ -417,8 +428,8 @@ struct StrandsWave: View {
         let r = w * 0.34
         glowCtx.fill(Path(ellipseIn: CGRect(x: -r, y: -r, width: 2 * r, height: 2 * r)),
                      with: .radialGradient(Gradient(stops: [
-                         .init(color: colors[1].opacity(bloom * (dark ? 1 : 0.6)), location: 0),
-                         .init(color: colors[1].opacity(bloom * 0.35 * (dark ? 1 : 0.6)), location: 0.55),
+                         .init(color: colors[1].opacity(bloom * (dark ? 0.7 : 0.25)), location: 0),
+                         .init(color: colors[1].opacity(bloom * 0.35 * (dark ? 0.7 : 0.25)), location: 0.55),
                          .init(color: colors[1].opacity(0), location: 1),
                      ]), center: .zero, startRadius: 0, endRadius: r))
 
@@ -489,7 +500,7 @@ struct StrandsWave: View {
                 p.addQuadCurve(to: CGPoint(x: c.x, y: c.y - r), control: CGPoint(x: c.x - k, y: c.y - k))
                 return p
             }
-            let starColor = dark ? Self.champagneLight : colors[0]
+            let starColor = colors[0]
             for k in 0..<4 {
                 // Each star twinkles in and out over ~1.6 s, then reappears somewhere new along the strand.
                 let cycle = t / 1.6 + Double(k) / 4

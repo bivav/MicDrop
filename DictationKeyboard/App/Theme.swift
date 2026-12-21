@@ -2,7 +2,7 @@ import DictationCore
 import SwiftUI
 import UIKit
 
-/// "Ink & Champagne" for the app, from the palette shared with the keyboard (`DictationTheme`).
+/// "Black & White" for the app, from the palette shared with the keyboard (`DictationTheme`).
 enum AppTheme {
     static let background = DictationTheme.background.color
     static let card = DictationTheme.characterKey.color

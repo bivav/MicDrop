@@ -55,7 +55,11 @@ final class KeyboardModel {
     }
 
     var mic: MicState = .idle
-    /// The voice screen replaces the keys: entered when a dictation starts, left with the ⌨ button.
+    /// The "2 · 1" shown over the start of a dictation; nil once the waves show. The recorder starts on the tap,
+    /// not after the count, so it covers the mic's warm-up without adding a wait; it stays on 1 until the
+    /// recorder is really running, so the waves always mean "listening".
+    private(set) var countdown: Int?
+    /// The voice screen replaces the keys: entered when a dictation starts, left with ✕ (or ⌨ when idle).
     private(set) var voiceMode = false {
         didSet { if oldValue != voiceMode { onVoiceModeChange?(voiceMode) } }
     }
@@ -97,6 +101,8 @@ final class KeyboardModel {
     private static let pendingStopTimeout: Duration = .seconds(3)
     /// Recordings shorter than this, or with less audio than `minAudioBytes`, are dropped without any API call.
     private static let minRecordingDuration: TimeInterval = 0.3
+    /// How long each number of the "2 · 1" count shows.
+    private static let countdownBeat: Duration = .milliseconds(450)
     private static let minAudioBytes = 1024
     /// Record IDs being recorded or processed in this process, so recovery never runs a record twice.
     private static var claimed: Set<UUID> = []
@@ -111,7 +117,12 @@ final class KeyboardModel {
     @ObservationIgnored private var pendingStop: Task<TimeInterval?, Never>?
     /// The record being transcribed/cleaned (set between stop and outcome).
     @ObservationIgnored private var currentRecordID: UUID?
-    @ObservationIgnored private var isStarting = false
+    /// From the mic tap until the recorder runs.
+    private var isStarting = false
+    /// Changes when a start is cancelled, so the abandoned start cleans up after itself.
+    @ObservationIgnored private var startToken = UUID()
+    @ObservationIgnored private var startTask: Task<Void, Never>?
+    @ObservationIgnored private var countdownTask: Task<Void, Never>?
     @ObservationIgnored private var recordingStartedAt = Date()
     @ObservationIgnored private var timerTask: Task<Void, Never>?
     @ObservationIgnored private var chipTask: Task<Void, Never>?
@@ -190,6 +201,7 @@ final class KeyboardModel {
         backspaceTask = nil
         shiftHeld = false
         typedDuringShiftHold = false
+        if isStarting { cancelStart() }
         if case .recording = mic { stopAndProcess() }
     }
 
@@ -432,23 +444,11 @@ final class KeyboardModel {
 
     // MARK: - Mic
 
-    /// ⌨ on the voice screen: back to the keys (a recording in progress carries on in the strip).
-    func showKeys() {
+    /// ✕ (or ⌨ when idle) on the voice screen: drops a dictation in flight and brings the keys back.
+    func closeVoice() {
         guard voiceMode else { return }
-        keyFeedback()
+        if canCancel { cancelDictation() } else { keyFeedback() }
         voiceMode = false
-    }
-
-    /// The strip's mic: opens the voice screen without recording (dictation starts from there). While a
-    /// recording runs (the keys were brought back mid-dictation) it stops it instead.
-    func openVoice() {
-        switch mic {
-        case .recording: stopAndProcess()
-        default:
-            guard !voiceMode else { return }
-            keyFeedback()
-            voiceMode = true
-        }
     }
 
     func tapMic() {
@@ -456,7 +456,7 @@ final class KeyboardModel {
         case .idle, .error:
             voiceMode = true
             startRecording(raw: false)
-        case .recording: stopAndProcess()
+        case .recording: finishRecording()
         case .needsSetup, .processing: break
         }
     }
@@ -467,8 +467,49 @@ final class KeyboardModel {
         case .idle, .error:
             voiceMode = true
             startRecording(raw: true)
-        case .recording: stopAndProcess()
+        case .recording: finishRecording()
         case .needsSetup, .processing: break
+        }
+    }
+
+    /// A second tap during the count is a double tap on the mic, not "done".
+    private func finishRecording() {
+        guard countdown == nil else { return }
+        stopAndProcess()
+    }
+
+    private func startCountdown() {
+        countdownTask?.cancel()
+        countdown = 2
+        countdownTask = Task { [weak self] in
+            do {
+                try await Task.sleep(for: Self.countdownBeat)
+                self?.countdown = 1
+                try await Task.sleep(for: Self.countdownBeat)
+                while self?.isStarting == true { try await Task.sleep(for: .milliseconds(30)) }
+            } catch { return }
+            self?.countdown = nil
+        }
+    }
+
+    private func endCountdown() {
+        countdownTask?.cancel()
+        countdownTask = nil
+        countdown = nil
+    }
+
+    /// Abandons a dictation whose recorder is still starting; the next start waits for it to be stopped.
+    private func cancelStart() {
+        startToken = UUID()
+        isStarting = false
+        endCountdown()
+        recorder.onChunk = nil
+        recorder.onLevel = nil
+        let starting = startTask
+        startTask = nil
+        pendingStop = Task {
+            await starting?.value
+            return try? await recorder.stop()
         }
     }
 
@@ -487,29 +528,37 @@ final class KeyboardModel {
         let id = record.id
         Self.claimed.insert(id)
         isStarting = true
+        let token = UUID()
+        startToken = token
         let startSession = session
+        startCountdown()
 
-        Task {
-            defer { isStarting = false }
+        startTask = Task {
+            defer { if token == startToken { isStarting = false } }
             if let stop = pendingStop {
                 // A wedged stop must not block dictation forever: after the timeout start anyway. The recorder
                 // drops any late level/chunk message from that stale recording (it carries an older generation).
                 _ = await Self.wait(for: stop, timeout: Self.pendingStopTimeout)
             }
+            guard token == startToken else { return discard(record) }
             pendingStop = nil
             // Set only after any earlier stop finished (or was abandoned), so its final chunk can't land in this record.
             recorder.onChunk = { data in try? history.appendAudio(data, to: id) }
             recorder.onLevel = { level in self.levelChanged(level) }
             await recorder.prepare()
+            guard token == startToken else { return discard(record) }
             do {
                 try await recorder.start()
             } catch {
+                guard token == startToken else { return discard(record) }
+                endCountdown()
                 recorder.onChunk = nil
                 recorder.onLevel = nil
                 discard(record)
                 showChip("Mic unavailable — check Full Access & mic permission", for: 3)
                 return
             }
+            guard token == startToken else { return discard(record) }
             if let mime = recorder.mimeType, mime != record.mimeType {
                 var updated = record
                 updated.mimeType = mime
@@ -552,6 +601,7 @@ final class KeyboardModel {
 
     private func stopAndProcess() {
         guard let id = recordingID, let history else { return }
+        endCountdown()
         recordingID = nil
         currentRecordID = id
         timerTask?.cancel()
@@ -625,7 +675,8 @@ final class KeyboardModel {
     // MARK: - Cancel
 
     var canCancel: Bool {
-        switch mic {
+        if isStarting { return true }
+        return switch mic {
         case .recording, .processing: true
         default: false
         }
@@ -635,6 +686,11 @@ final class KeyboardModel {
     func cancelDictation() {
         guard canCancel else { return }
         keyFeedback()
+        if isStarting {
+            cancelStart()
+            return
+        }
+        endCountdown()
         dictationToken = UUID() // a response that races in is dropped by the token check
         timerTask?.cancel()
         timerTask = nil

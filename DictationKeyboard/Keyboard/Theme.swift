@@ -2,7 +2,7 @@ import DictationCore
 import SwiftUI
 import UIKit
 
-/// "Ink & Champagne" for the keyboard: colors (accents from `DictationTheme`, keys tuned for iOS's panel), metrics and fonts.
+/// "Black & White" for the keyboard: colors (accents from `DictationTheme`, keys tuned for iOS's panel), metrics and fonts.
 enum KeyboardTheme {
     // MARK: Colors (dynamic: they follow the view's light/dark trait)
 
@@ -13,20 +13,18 @@ enum KeyboardTheme {
     static let background = UIColor(white: 0, alpha: 0.01)
     /// Key fills tuned to sit on iOS's panel (like the system keys: lifted in dark, white in light).
     static let characterKey = ThemeColor(dark: 0x4A4B50, light: 0xFFFFFF).uiColor
-    static let specialKey = ThemeColor(dark: 0x2E2F34, light: 0xD3D0CA).uiColor
+    static let specialKey = ThemeColor(dark: 0x2E2F34, light: 0xD0D1D6).uiColor
     static let popup = ThemeColor(dark: 0x5B5C62, light: 0xFFFFFF).uiColor
     static let text = DictationTheme.text.uiColor
     static let secondaryText = DictationTheme.secondaryText.uiColor
     static let accent = DictationTheme.accent.uiColor
-    /// Accent for glyphs on keys (darker in light mode: #8A6A2E on #D3D0CA ≈ 3.1:1).
-    static let accentGlyph = DictationTheme.accentGlyph.uiColor
     static let onAccent = DictationTheme.onAccent.uiColor
     static let keyHighlight = DictationTheme.keyHighlight.uiColor
     /// A soft drop shadow in both modes, as keys on iOS's panel have.
     static let keyShadow = ThemeColor(dark: 0x000000, light: 0x000000, darkOpacity: 0.25, lightOpacity: 0.2).uiColor
 
     /// A pressed character-fill key (characters, space): toward the special fill in light, lifted in dark.
-    static let characterKeyPressed = ThemeColor(dark: 0x606168, light: 0xD3D0CA).uiColor
+    static let characterKeyPressed = ThemeColor(dark: 0x606168, light: 0xD0D1D6).uiColor
     /// A pressed special key flips toward the character fill, like the system keyboard.
     static let specialKeyPressed = ThemeColor(dark: 0x4A4B50, light: 0xFFFFFF).uiColor
     static let accentPressed = ThemeColor(dark: DictationTheme.accent.dark, light: DictationTheme.accent.light,
@@ -59,7 +57,8 @@ extension Color {
     static let keyboardText = DictationTheme.text.color
     static let keyboardSecondary = DictationTheme.secondaryText.color
     static let keyboardAccent = DictationTheme.accent.color
-    /// Accent for small text on the strip (darker in light mode for contrast).
-    static let keyboardAccentText = DictationTheme.accentGlyph.color
-    static let keyboardBackground = DictationTheme.background.color
+    /// Glyphs and text on an accent fill.
+    static let keyboardOnAccent = DictationTheme.onAccent.color
+    /// Round buttons and pills on the voice screen: the same fill as a character key.
+    static let keyboardKey = Color(uiColor: KeyboardTheme.characterKey)
 }

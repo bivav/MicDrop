@@ -3,14 +3,14 @@ import UIKit
 /// What a key shows. Applying an equal face is a no-op, so only keys whose look changed are touched.
 struct KeyFace: Equatable {
     enum Fill { case character, special, primary }
-    enum Tint { case text, secondary, accent, onAccent }
+    enum Tint { case text, secondary, onAccent }
 
     var text: String?
     var symbol: String?
     var isCharacterFont = false
     var tint: Tint = .text
     var fill: Fill = .special
-    /// Caps lock: a small accent line under the symbol.
+    /// Caps lock: a small line under the symbol.
     var underline = false
     var isSelected = false
     var accessibilityLabel: String?
@@ -121,7 +121,7 @@ final class KeyCapView: UIView {
         // The 0.5 pt strip above `body`: the fill with the highlight laid over it.
         layer.backgroundColor = Self.blend(highlight, over: resolvedFill).cgColor
         layer.shadowColor = KeyboardTheme.keyShadow.resolvedColor(with: traits).cgColor
-        underline.backgroundColor = KeyboardTheme.accentGlyph.resolvedColor(with: traits).cgColor
+        underline.backgroundColor = Self.color(face.tint).resolvedColor(with: traits).cgColor
         underline.isHidden = !face.underline
         CATransaction.commit()
     }
@@ -130,7 +130,6 @@ final class KeyCapView: UIView {
         switch tint {
         case .text: KeyboardTheme.text
         case .secondary: KeyboardTheme.secondaryText
-        case .accent: KeyboardTheme.accentGlyph
         case .onAccent: KeyboardTheme.onAccent
         }
     }

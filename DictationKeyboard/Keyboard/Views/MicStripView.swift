@@ -63,7 +63,7 @@ struct MicStripView: View {
             } else {
                 HStack(spacing: 8) {
                     levelPill
-                    if !showsProofread { chip("Tap mic for voice") }
+                    if !showsProofread { chip("Tap mic · hold for raw") }
                 }
             }
         }
@@ -105,7 +105,7 @@ struct MicStripView: View {
             Label(title, systemImage: systemImage)
                 .labelStyle(.titleAndIcon)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.keyboardAccentText)
+                .foregroundStyle(Color.keyboardAccent)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(Capsule().strokeBorder(Color.keyboardAccent.opacity(0.5), lineWidth: 1))
@@ -121,7 +121,7 @@ struct MicStripView: View {
         Button { model.cycleCleanupLevel() } label: {
             Text("✦ \(model.hasCustomPrompt ? "Custom" : model.cleanupLevel.title)")
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.keyboardAccentText)
+                .foregroundStyle(Color.keyboardAccent)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
                 .background(Capsule().fill(Color.keyboardAccent.opacity(0.12)))
@@ -167,7 +167,7 @@ struct MicStripView: View {
     private var micButton: some View {
         ZStack {
             if isRecording {
-                // Recording: a champagne ring that glows with the voice.
+                // Recording: a ring that glows with the voice.
                 Circle().fill(Color.keyboardAccent.opacity(0.12))
                 Circle()
                     .strokeBorder(Color.keyboardAccent, lineWidth: 2)
@@ -180,12 +180,12 @@ struct MicStripView: View {
                 if model.mic == .processing {
                     Image(systemName: "sparkle")
                         .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Color.keyboardBackground)
+                        .foregroundStyle(Color.keyboardOnAccent)
                         .symbolEffect(.pulse)
                 } else {
                     Image(systemName: "mic.fill")
                         .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(Color.keyboardBackground)
+                        .foregroundStyle(Color.keyboardOnAccent)
                 }
             }
         }
@@ -200,20 +200,20 @@ struct MicStripView: View {
         .onDisappear { cancelLongPress() }
         .allowsHitTesting(isEnabled)
         .accessibilityElement()
-        .accessibilityLabel(isRecording ? "Stop dictation" : "Voice")
-        .accessibilityHint(isRecording ? "Finishes and writes the message" : "Opens the voice screen")
+        .accessibilityLabel(isRecording ? "Stop dictation" : "Dictate")
+        .accessibilityHint(isRecording ? "Finishes and writes the message" : "Hold to dictate without cleanup")
         .accessibilityAddTraits(.isButton)
-        .accessibilityAction { model.openVoice() }
+        .accessibilityAction { model.tapMic() }
     }
 
-    /// Tap (or hold) → `openVoice`: the voice screen opens and dictation starts from there.
+    /// Tap → `tapMic`; held 0.5 s → `longPressMic` (fires while still held; the release then does nothing).
     /// A cancelled touch fires neither: `onEnded` isn't called and `isPressing` resets, cancelling the timer.
     private var pressGesture: some Gesture {
         DragGesture(minimumDistance: 0)
             .updating($isPressing) { _, pressing, _ in pressing = true }
             .onEnded { _ in
                 cancelLongPress()
-                if !longPressFired { model.openVoice() }
+                if !longPressFired { model.tapMic() }
                 longPressFired = false
             }
     }
@@ -227,7 +227,7 @@ struct MicStripView: View {
             guard !Task.isCancelled else { return }
             longPressFired = true
             model.keyFeedback()
-            model.openVoice()
+            model.longPressMic()
         }
     }
 
@@ -269,7 +269,7 @@ struct RestyleChips: View {
                     .opacity(loading ? 0 : 1)
                 if loading { ProgressView().controlSize(.mini).tint(Color.keyboardAccent) }
             }
-            .foregroundStyle(selected ? Color.keyboardBackground : Color.keyboardAccentText)
+            .foregroundStyle(selected ? Color.keyboardOnAccent : Color.keyboardAccent)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity)
             .frame(height: 28)

@@ -180,7 +180,9 @@ final class KeyboardGridView: UIView {
             return KeyFace(text: text, isCharacterFont: true, fill: .character, accessibilityLabel: text)
         case .shift:
             return KeyFace(symbol: s.shift == .off ? "shift" : s.shift == .once ? "shift.fill" : "capslock.fill",
-                           tint: s.shift == .off ? .text : .accent, underline: s.shift == .locked,
+                           tint: s.shift == .off ? .text : .onAccent,
+                           fill: s.shift == .off ? .special : .primary, // active: a filled key, like iOS
+                           underline: s.shift == .locked,
                            isSelected: s.shift != .off, accessibilityLabel: "shift")
         case .backspace:
             return KeyFace(symbol: "delete.left", accessibilityLabel: "delete")
@@ -193,7 +195,7 @@ final class KeyboardGridView: UIView {
         case .period:
             return KeyFace(text: ".", isCharacterFont: true, fill: .character, accessibilityLabel: "full stop")
         case .returnKey:
-            // ⏎ icon; a send/go/search field still gets the champagne fill.
+            // ⏎ icon; a send/go/search field still gets the accent fill.
             return KeyFace(symbol: "return.left", tint: s.returnIsPrimary ? .onAccent : .text,
                            fill: s.returnIsPrimary ? .primary : .special, accessibilityLabel: s.returnLabel)
         }
