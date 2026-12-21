@@ -13,6 +13,8 @@ import UIKit
 ///   until its touch ends or is cancelled, or until any other touch begins (that ends the repeat for good).
 ///   While shift is held, every letter typed is uppercase.
 /// - A cancelled touch commits nothing.
+/// - Swipe typing: a finger that starts on a letter and quickly leaves it (`SwipeDetector`) stops being a tap; its
+///   path is drawn and goes to the model, which types the word when it lifts.
 ///
 /// Per keystroke nothing is laid out: pressed state and the popup are layer property changes, and keys are
 /// relabelled only when the shift/page/return state actually changed (`refresh`).
@@ -37,6 +39,7 @@ final class KeyboardGridView: UIView {
     private let globe = UIButton(type: .custom)
     private let popupBubble = CALayer()
     private let popupLabel = CATextLayer()
+    private let trail = CAShapeLayer()
 
     private var rows: [[Key]] = []
     private var keys: [Key] = []
@@ -48,6 +51,10 @@ final class KeyboardGridView: UIView {
     private var tracker = TouchRollover<ObjectIdentifier, Key>()
     /// Hold touches that haven't acted yet, with the timer that will arm them.
     private var unarmedHolds: [ObjectIdentifier: (key: Key, timer: Task<Void, Never>)] = [:]
+    /// The newest finger, if it started on a letter: a tap until its detector says it is a swipe.
+    private var swipe: (id: ObjectIdentifier, detector: SwipeDetector, path: [SIMD2<Float>], times: [TimeInterval])?
+    /// When the last letter was typed, on the touches' clock.
+    private var lastLetter: TimeInterval?
     private var shown: Snapshot?
     private var laidOutSize: CGSize = .zero
     private var needsKeyLayout = true
@@ -74,6 +81,14 @@ final class KeyboardGridView: UIView {
         popupLabel.alignmentMode = .center
         popupBubble.addSublayer(popupLabel)
         layer.addSublayer(popupBubble)
+
+        trail.fillColor = nil
+        trail.lineWidth = 6
+        trail.lineCap = .round
+        trail.lineJoin = .round
+        trail.zPosition = 9
+        trail.opacity = 0
+        layer.addSublayer(trail)
 
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.updatePopup() }
         refresh()
@@ -254,6 +269,8 @@ final class KeyboardGridView: UIView {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
+            // A word being swiped is finished before anything else happens.
+            endSwipe()
             // Rollover first, so the earlier key lands before this one acts (and a page switch it makes
             // applies before this touch is resolved).
             for key in tracker.flush() { commit(key) }
@@ -276,6 +293,11 @@ final class KeyboardGridView: UIView {
                 unarmedHolds[id] = (key, timer)
             } else {
                 tracker.begin(ObjectIdentifier(touch), on: key, mode: .commitOnRelease)
+                if case .character(let c) = key, Self.isLetter(c), model.canSwipe {
+                    let start = swipePoint(touch)
+                    swipe = (ObjectIdentifier(touch),
+                             SwipeDetector(at: start, time: touch.timestamp, lastLetter: lastLetter), [start], [touch.timestamp])
+                }
             }
         }
         showPressed()
@@ -285,6 +307,10 @@ final class KeyboardGridView: UIView {
         var changed = false
         for touch in touches {
             let id = ObjectIdentifier(touch)
+            if id == swipe?.id {
+                follow(event?.coalescedTouches(for: touch) ?? [touch])
+                if swipe?.detector.isSwipe == true { continue }
+            }
             guard tracker.isPending(id), let key = key(at: touch.location(in: self)),
                   !key.isHeld, key != .globe else { continue }
             if tracker.move(id, to: key) { changed = true }
@@ -295,6 +321,10 @@ final class KeyboardGridView: UIView {
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {
             let id = ObjectIdentifier(touch)
+            if id == swipe?.id {
+                follow([touch])
+                endSwipe()
+            }
             armHold(id) // a tap quicker than the arming delay still deletes once / toggles shift
             release(tracker.end(id))
         }
@@ -304,6 +334,7 @@ final class KeyboardGridView: UIView {
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches {
             let id = ObjectIdentifier(touch)
+            if id == swipe?.id { endSwipe(cancelled: true) }
             if let unarmed = unarmedHolds.removeValue(forKey: id) {
                 // Cancelled before it acted (e.g. a system edge swipe): nothing happened, nothing to undo.
                 unarmed.timer.cancel()
@@ -317,6 +348,7 @@ final class KeyboardGridView: UIView {
 
     /// Drops every tracked touch without committing (e.g. the keyboard is going away).
     func cancelAllTouches() {
+        endSwipe(cancelled: true)
         for (_, unarmed) in unarmedHolds { unarmed.timer.cancel() }
         unarmedHolds.removeAll()
         for key in tracker.cancelAll() { endHold(key) }
@@ -357,7 +389,9 @@ final class KeyboardGridView: UIView {
 
     private func commit(_ key: Key) {
         switch key {
-        case .character(let c): model.type(c)
+        case .character(let c):
+            model.type(c)
+            if Self.isLetter(c) { lastLetter = ProcessInfo.processInfo.systemUptime }
         case .space: model.space()
         case .period: model.type(".")
         case .returnKey: model.returnKey()
@@ -375,6 +409,73 @@ final class KeyboardGridView: UIView {
         case .shift: model.tapShift()
         default: commit(key)
         }
+    }
+
+    // MARK: - Swiping
+
+    private static func isLetter(_ s: String) -> Bool { s.utf8.count == 1 && s.utf8.allSatisfy { 97...122 ~= $0 | 0x20 } }
+
+    /// In key widths.
+    private func swipePoint(_ touch: UITouch) -> SIMD2<Float> {
+        let point = touch.location(in: self), unit = max(1, bounds.width / 10)
+        return SIMD2(Float(point.x / unit), Float(point.y / unit))
+    }
+
+    /// Where the letters are, in key widths; nil if one is missing.
+    private var swipeLayout: SwipeLayout? {
+        let unit = max(1, bounds.width / 10)
+        let centers = "abcdefghijklmnopqrstuvwxyz".compactMap { letter in
+            keyCharacters.firstIndex(of: letter).map {
+                SIMD2(Float(keyFrames[$0].midX / unit), Float(keyFrames[$0].midY / unit))
+            }
+        }
+        return centers.count == 26 ? SwipeLayout(centers: centers) : nil
+    }
+
+    private func follow(_ touches: [UITouch]) {
+        guard var swipe else { return }
+        self.swipe = nil // so the arrays grow in place
+        let was = swipe.detector.isSwipe
+        for touch in touches {
+            let point = swipePoint(touch)
+            _ = swipe.detector.move(to: point, time: touch.timestamp)
+            swipe.path.append(point)
+            swipe.times.append(touch.timestamp)
+        }
+        guard swipe.detector.isSwipe else { return self.swipe = swipe }
+        if !was {
+            guard tracker.isPending(swipe.id), let layout = swipeLayout else { return }
+            _ = tracker.cancel(swipe.id) // no longer a tap
+            showPressed()
+            model.swipeBegan(on: layout)
+        }
+        self.swipe = swipe
+        drawTrail()
+        model.swipeMoved(swipe.path)
+    }
+
+    private func endSwipe(cancelled: Bool = false) {
+        guard let swipe else { return }
+        self.swipe = nil
+        guard swipe.detector.isSwipe else { return }
+        if UIAccessibility.isReduceMotionEnabled { CATransaction.setDisableActions(true) }
+        trail.opacity = 0
+        if cancelled { model.swipeCancelled() } else { model.swipeEnded(swipe.path) }
+    }
+
+    /// The last third of a second of the path.
+    private func drawTrail() {
+        guard let swipe, let now = swipe.times.last else { return }
+        let unit = bounds.width / 10
+        let first = swipe.times.firstIndex { now - $0 < 0.35 } ?? 0
+        let path = CGMutablePath()
+        path.addLines(between: swipe.path[first...].map { CGPoint(x: CGFloat($0.x) * unit, y: CGFloat($0.y) * unit) })
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        trail.strokeColor = KeyboardTheme.accent.resolvedColor(with: traitCollection).withAlphaComponent(0.45).cgColor
+        trail.path = path
+        trail.opacity = 1
+        CATransaction.commit()
     }
 
     // MARK: - Pressed state and popup (layer changes only)

@@ -1,6 +1,6 @@
 # Swipe typing — design
 
-Status: approved 2026-12-21, downloads included. Step 1 (word list and matcher) is built and passed the gate.
+Status: approved 2026-12-21, downloads included. Steps 1 to 3 are built and checked in the simulator; next is step 4, trying it on the phone.
 
 ## Intent
 Type a word by gliding a finger across its letters without lifting, like SwiftKey's Flow, inside MicDrop. On the phone only: no network, no cost.
@@ -48,8 +48,7 @@ These figures come from different test sets, so compare them loosely. In some, e
 A touch becomes a swipe only when all of these hold; otherwise it stays a tap:
 - it began on a letter;
 - it has left that key and is at least 1 key width from where it began;
-- it has moved faster than 1.5 key widths a second;
-- this happened within 0.5 s of touching down;
+- this happened within 0.5 s of touching down (true of 99.5 to 100% of the recorded swipes);
 - if a letter was tapped in the last 0.5 s, stricter limits apply (6 key widths and 0.3 s, easing to normal), as in Android's open-source keyboard. This protects fast two-thumb typing.
 
 Neighbouring-key words (we, as, er) look like a tap that slid, so in version 1 they are tapped.
@@ -63,7 +62,7 @@ Distances are in key pitch (key width plus gap).
 5. Add how common the word is, the user's own words (`LearnedWords`), contact names, and what usually follows the previous word (`CommonWords.following` and learned pairs).
 6. Return the best four. Words on the same path (pot, pit, put) always bring each other along.
 
-Runs off the main thread; a newer result replaces an older one. The research agent's rough Mac test took about 1 ms per swipe with 50,000 words (3 ms at worst 5%). To be measured on the phone.
+The guesses shown during a swipe are found off the main thread, one at a time. The last one is found at once when the finger lifts, so a key tapped right after can't get in first. The research agent's rough Mac test took about 1 ms per swipe with 50,000 words (3 ms at worst 5%). To be measured on the phone.
 
 **Word list:** the top 50,000 or so of Android's open-source English list (Apache 2.0), built by a script into one read-only file of about 0.7 MB. It is memory-mapped, which Apple says doesn't count as the app's own memory. Ideal paths are worked out per swipe, never stored (all of them would take about 25 MB). The list is from around 2013, so chat words need checking; wordfreq (2021, CC BY-SA) is the fallback.
 
@@ -72,7 +71,7 @@ A Mac command-line runner replays real recorded swipes through the same code and
 - Data: FUTO's public swipe recordings (MIT licence), made with fingers on phones. Used on the Mac for testing only; never added to the repo or the app.
 - Tune on one part; keep another part unseen for the final number.
 - **Gate:** at least 78% first and 88% top three on the unseen part before any keyboard work. Below that, stop and look at approach B.
-- **Result, 2026-12-21:** on the unseen part, 86.3% first and 92.6% top three (28,044 swipes, `dev.jsonl`), and 86.0% and 95.1% on casual wording (11,272 swipes, `swipe2.jsonl`). 1.5 ms per swipe at worst 5% on the Mac. Swipes the recording marked as bad, single letters and paths shorter than a key are left out. No context from the previous word yet. Tuning changed three numbers above: 8 end keys instead of 4, 0.3 key of free error instead of 0.45, and the first letter weighs most.
+- **Result, 2026-12-21:** on the unseen part, 86.3% first and 92.6% top three (28,044 swipes, `dev.jsonl`), and 86.0% and 95.1% on casual wording (11,272 swipes, `swipe2.jsonl`). 1.5 ms per swipe at worst 5% on the Mac. Swipes the recording marked as bad, single letters and paths shorter than a key are left out. With the previous word, as the keyboard uses it: 86.4% and 92.6%, 86.3% and 95.2%. Tuning changed three numbers above: 8 end keys instead of 4, 0.3 key of free error instead of 0.45, and the first letter weighs most.
 
 ## Risks
 | Risk | Answer |
@@ -80,7 +79,7 @@ A Mac command-line runner replays real recorded swipes through the same code and
 | iOS may delay touches at the left edge (Q, A) by up to a second, reported by developers on real phones | Test on the phone first. MicDrop already turns off that delay for taps |
 | Fast typing mistaken for a swipe | The rule above; count false swipes on the phone (counts only, never text) |
 | Bottom-row swipes interrupted by the home gesture | Test on the phone; a cancelled swipe types nothing |
-| Memory | Memory-mapped list, nothing precomputed; measure before and after |
+| Memory | Memory-mapped list, nothing precomputed. Measured in the simulator: 38 MB before, 36 to 37 MB while swiping, 47 MB at most with the emoji panel and search opened too |
 | Words that share a path | Alternatives in the bar; context from the previous word |
 
 ## Build order

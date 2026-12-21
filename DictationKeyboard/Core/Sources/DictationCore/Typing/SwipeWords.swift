@@ -33,10 +33,12 @@ public struct SwipeWords: Sendable {
 
     /// Fast access for the length of one search.
     struct Reader {
+        let count: Int
         private let bytes: UnsafeRawBufferPointer
         private let textStarts, commonnesses, texts: Int
 
         init(_ bytes: UnsafeRawBufferPointer, count: Int) {
+            self.count = count
             self.bytes = bytes
             textStarts = headerSize + 4 * (groupCount + 1)
             commonnesses = textStarts + 4 * (count + 1)

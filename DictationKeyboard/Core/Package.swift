@@ -8,7 +8,8 @@ let package = Package(
         .library(name: "DictationCore", targets: ["DictationCore"]),
     ],
     targets: [
-        .target(name: "DictationCore"),
+        // Optimised in debug builds too: those are what runs on the phone, and matching a swipe unoptimised is slow.
+        .target(name: "DictationCore", swiftSettings: [.unsafeFlags(["-O"], .when(configuration: .debug))]),
         .testTarget(name: "DictationCoreTests", dependencies: ["DictationCore"]),
     ],
     swiftLanguageModes: [.v6]

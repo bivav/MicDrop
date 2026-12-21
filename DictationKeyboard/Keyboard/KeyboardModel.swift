@@ -108,6 +108,7 @@ final class KeyboardModel {
     var cleanupLevel: CleanupLevel = .default
     /// A custom prompt overrides the level, so the pill shows "Custom" and doesn't cycle.
     var hasCustomPrompt = false
+    @ObservationIgnored private var swipeTyping = true
 
     // Key state is not observed by SwiftUI: the UIKit key grid redraws from `onKeyStateChange`, which fires
     // only when one of these values actually changes (never for a keystroke that leaves them as they were).
@@ -187,6 +188,11 @@ final class KeyboardModel {
     @ObservationIgnored private var fieldHoldsWriting = true
     /// The space before the cursor came with a picked suggestion.
     @ObservationIgnored private var endsWithAutoSpace = false
+    /// The swipe under way.
+    @ObservationIgnored private var swipe: Swipe?
+    /// The word just swiped, while it can still be swapped or taken back.
+    @ObservationIgnored private var swiped: SwipedWord?
+    @ObservationIgnored private var swipeHabits = WordSuggester.SwipeHabits()
     @ObservationIgnored private var backspaceTask: Task<Void, Never>?
     @ObservationIgnored private var lastShiftTap: Date?
     /// The shift key is physically down: letters stay uppercase and autocap doesn't touch shift.
@@ -220,6 +226,7 @@ final class KeyboardModel {
         let loaded = AppSettings.load(from: UserDefaults.appGroup ?? .standard)
         cleanupLevel = loaded.cleanupLevel
         hasCustomPrompt = loaded.hasCustomPrompt
+        swipeTyping = loaded.swipeTyping
         evaluateSetup()
         textDidChange()
         recoverPending()
@@ -358,6 +365,10 @@ final class KeyboardModel {
             // The picked word already brought its space: this tap is that space.
             endsWithAutoSpace = false
             lastSpaceTap = now
+            if swiped != nil { // kept: on to the next word
+                swiped = nil
+                updateSuggestions()
+            }
         } else if let last = lastSpaceTap, now.timeIntervalSince(last) < Self.doubleSpaceWindow,
            TypingRules.doubleSpaceReplacement(before: proxy.documentContextBeforeInput) {
             proxy.deleteBackward()
@@ -388,7 +399,7 @@ final class KeyboardModel {
             _ = emojiQuery.popLast()
             return
         }
-        guard !isReadingMessage else { return }
+        guard !isReadingMessage, !takeBackSwipe() else { return }
         clearRestyle()
         proxy?.deleteBackward()
         noteTyped("", deleting: 1)
@@ -979,6 +990,15 @@ final class KeyboardModel {
     /// key cancels it.
     private func updateSuggestions() {
         suggestionTask?.cancel()
+        guard swipe == nil else { return } // the swipe shows its own
+        if let swiped {
+            if isInPlace(swiped) {
+                suggestedContext = nil
+                suggestions = Array(swiped.alternatives.prefix(SuggestionRanker.limit))
+                return
+            }
+            self.swiped = nil
+        }
         guard isTyping else { return clearSuggestions() }
         suggestionTask = Task { [weak self] in
             guard let self, !Task.isCancelled, let proxy = self.proxy else { return }
@@ -1004,7 +1024,8 @@ final class KeyboardModel {
 
     /// A suggestion was tapped: it replaces the word being typed, with a space after it.
     func pickSuggestion(_ word: String) {
-        guard let proxy, !isReadingMessage, proxy.selectedText?.isEmpty ?? true else { return }
+        guard let proxy, swipe == nil, !isReadingMessage, proxy.selectedText?.isEmpty ?? true else { return }
+        if let swiped { return swap(swiped, for: word) }
         let after = proxy.documentContextAfterInput
         let context = TypingContext(before: proxy.documentContextBeforeInput, after: after)
         guard context.isWord else { return }
@@ -1019,6 +1040,160 @@ final class KeyboardModel {
         endsWithAutoSpace = addsSpace
         lastSpaceTap = nil
         showPage(0)
+    }
+
+    // MARK: - Swipe typing
+
+    private struct Swipe {
+        let decoder: SwipeDecoder
+        let shift: ShiftState
+        /// The word before it, lowercased.
+        let previous: String?
+        /// Whether the strip showed suggestions before it.
+        let wasTyping: Bool
+        var path: [SIMD2<Float>] = []
+        /// Finds the words so far; one at a time, always for the newest path.
+        var preview: Task<Void, Never>?
+    }
+
+    private struct SwipedWord {
+        /// Spaces that went in around it.
+        let lead: String
+        let tail: String
+        /// Empty once backspace took it back; the alternatives stay on offer.
+        var word: String
+        /// Best first, in the word's capitals.
+        var alternatives: [String]
+        /// All the text before the cursor, right after the change.
+        var before: String
+
+        var inserted: String { word.isEmpty ? "" : lead + word + tail }
+    }
+
+    /// Mapped, not read: its pages don't count toward the keyboard's memory limit.
+    private static let swipeWords = Bundle.main.url(forResource: "SwipeWords", withExtension: "bin")
+        .flatMap(SwipeWords.init(contentsOf:))
+
+    /// A finger that starts on a letter now may swipe.
+    var canSwipe: Bool {
+        swipeTyping && page == 0 && emojiMode == .off && !voiceMode && fieldHoldsWriting && !isReadingMessage
+            && !UIAccessibility.isVoiceOverRunning && Self.swipeWords != nil
+    }
+
+    /// `layout`: where the letters are, in the same coordinates as the path.
+    func swipeBegan(on layout: SwipeLayout) {
+        guard let words = Self.swipeWords else { return }
+        suggestionTask?.cancel()
+        let lead = Self.space(after: proxy?.documentContextBeforeInput)
+        let before = (proxy?.documentContextBeforeInput ?? "") + lead
+        // Right after "Hi." shift is still off: the space that starts a sentence comes with the word.
+        let startsSentence = shift == .off && !lead.isEmpty && TypingRules.shouldAutoCapitalize(before: before)
+            && proxy?.autocapitalizationType != UITextAutocapitalizationType.none
+        swipe = Swipe(decoder: SwipeDecoder(words: words, layout: layout), shift: startsSentence ? .once : shift,
+                      previous: TypingContext(before: before).previous,
+                      wasTyping: isTyping)
+        if !isTyping { isTyping = true } // the strip makes room for the words
+        suggestedContext = nil
+        suggestions = []
+        Task { swipeHabits = await WordSuggester.shared.swipeHabits() }
+    }
+
+    func swipeMoved(_ path: [SIMD2<Float>]) {
+        swipe?.path = path
+        guard let swipe, swipe.preview == nil else { return }
+        let habits = swipeHabits
+        self.swipe?.preview = Task { [weak self] in
+            let words = await Task.detached(priority: .userInitiated) { Self.words(for: swipe, habits) }.value
+            guard let self, !Task.isCancelled else { return }
+            self.suggestions = Array(words.prefix(SuggestionRanker.limit))
+            do { try await Task.sleep(for: .milliseconds(60)) } catch { return }
+            self.swipe?.preview = nil
+            if let newest = self.swipe?.path, newest.count != path.count { self.swipeMoved(newest) }
+        }
+    }
+
+    /// Nothing is typed.
+    func swipeCancelled() {
+        guard let swipe else { return }
+        swipe.preview?.cancel()
+        self.swipe = nil
+        if isTyping != swipe.wasTyping { isTyping = swipe.wasTyping }
+        updateSuggestions()
+    }
+
+    /// The finger lifted: types the likeliest word, with a space after it. Done at once, so a key tapped right
+    /// after can't get in before it.
+    func swipeEnded(_ path: [SIMD2<Float>]) {
+        guard var swipe, let proxy, !isReadingMessage else { return swipeCancelled() }
+        swipe.path = path
+        var words = Self.words(for: swipe, swipeHabits)
+        guard !words.isEmpty else { return swipeCancelled() }
+        swipe.preview?.cancel()
+        self.swipe = nil
+        clearRestyle()
+        let new = SwipedWord(lead: Self.space(after: proxy.documentContextBeforeInput),
+                             tail: proxy.documentContextAfterInput?.first?.isWhitespace == true ? "" : " ",
+                             word: words.removeFirst(), alternatives: words, before: "")
+        put(new, replacing: "")
+    }
+
+    /// Best first, in the capitals shift asks for.
+    private nonisolated static func words(for swipe: Swipe, _ habits: WordSuggester.SwipeHabits) -> [String] {
+        swipe.decoder.guesses(for: swipe.path, extras: habits.words,
+                              bonus: SwipeDecoder.familiarity(after: swipe.previous, learned: habits.learned))
+            .map { guess in
+                let word = habits.learned.written(guess.word)
+                return switch swipe.shift {
+                case .off: word
+                case .once: word.contains(where: \.isUppercase) ? word : word.prefix(1).uppercased() + word.dropFirst()
+                case .locked: word.uppercased()
+                }
+            }
+    }
+
+    /// The space a word needs after `before`, if any.
+    private static func space(after before: String?) -> String {
+        TypingRules.textToInsert(dictated: "a", before: before).hasPrefix(" ") ? " " : ""
+    }
+
+    private func put(_ new: SwipedWord, replacing old: String) {
+        guard let proxy else { return }
+        isReplacing = true
+        for _ in 0..<TypingRules.deleteBackwardCount(for: old) { proxy.deleteBackward() }
+        if !new.inserted.isEmpty { proxy.insertText(new.inserted) }
+        isReplacing = false
+        noteTyped(new.inserted, deleting: old.count)
+        endsWithAutoSpace = !new.inserted.isEmpty && !new.tail.isEmpty
+        lastSpaceTap = nil
+        swiped = new
+        swiped?.before = proxy.documentContextBeforeInput ?? ""
+        updateSuggestions()
+        if !new.inserted.isEmpty { shiftAfterCharacter() }
+        updateAutoCapitalization()
+    }
+
+    /// Nothing changed since the word went in (or was taken back).
+    private func isInPlace(_ swiped: SwipedWord) -> Bool {
+        (proxy?.documentContextBeforeInput ?? "") == swiped.before
+    }
+
+    /// Another word was meant. The one it replaces takes its place in the bar.
+    private func swap(_ old: SwipedWord, for word: String) {
+        guard isInPlace(old) else { return updateSuggestions() }
+        keyFeedback(click: true)
+        var new = old
+        new.word = word
+        new.alternatives = old.alternatives.map { $0 == word ? old.word : $0 }.filter { !$0.isEmpty }
+        put(new, replacing: old.inserted)
+    }
+
+    /// Backspace right after a swipe removes the whole word. False when there is none.
+    private func takeBackSwipe() -> Bool {
+        guard let old = swiped, !old.word.isEmpty, isInPlace(old), !hasSelection else { return false }
+        var new = old
+        new.word = ""
+        put(new, replacing: old.inserted)
+        return true
     }
 
     /// False for fields that hold something other than writing.
@@ -1042,6 +1217,7 @@ final class KeyboardModel {
     /// Mirrors a keyboard edit into `typedRun`, drops any Undo offer, and refreshes whether "Fix typos" shows.
     private func noteTyped(_ inserted: String, deleting: Int = 0) {
         if proofread != nil { cancelProofread() }
+        swiped = nil
         if typedRun.text.isEmpty, !inserted.isEmpty { typedRunDocument = proxy?.documentIdentifier }
         if deleting > 0 { typedRun.deleteBackward(deleting) }
         if !inserted.isEmpty { typedRun.insert(inserted) }
@@ -1060,6 +1236,7 @@ final class KeyboardModel {
             Task { await WordSuggester.shared.learn(text, isComplete: isComplete) }
         }
         endsWithAutoSpace = false
+        swiped = nil
         if isTyping, !stillTyping { isTyping = false }
         updateSuggestions()
         typedRun.reset()

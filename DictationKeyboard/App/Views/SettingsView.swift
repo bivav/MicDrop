@@ -69,6 +69,17 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                 }
                 .themedCard()
+                Section("Swipe typing") {
+                    Toggle(isOn: $settings.swipeTyping) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text("Swipe to type")
+                            Text("Slide across the letters of a word, then lift.")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .themedCard()
                 Section("Word suggestions") {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(learnedCount == 1 ? "1 word learned" : "\(learnedCount) words learned")

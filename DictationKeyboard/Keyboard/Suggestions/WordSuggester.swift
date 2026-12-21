@@ -18,7 +18,8 @@ actor WordSuggester {
 
     private lazy var checker = SpellChecker()
     private var shortcuts: [Shortcut] = []
-    private var learned = LearnedWords()
+    private var learned = LearnedWords() { didSet { swipeWords = nil } }
+    private var swipeWords: [SwipeDecoder.ExtraWord]?
 
     /// Loads everything before the first key needs it. Reads the learned words again each time, since the app
     /// can clear them.
@@ -27,7 +28,25 @@ actor WordSuggester {
         _ = checker.hints(for: "warm")
     }
 
-    func use(_ shortcuts: [Shortcut]) { self.shortcuts = shortcuts }
+    func use(_ shortcuts: [Shortcut]) {
+        self.shortcuts = shortcuts
+        swipeWords = nil
+    }
+
+    /// What a swipe needs to know about the user.
+    struct SwipeHabits: Sendable {
+        var learned = LearnedWords()
+        /// The user's own words and contact names, which the word list may lack.
+        var words: [SwipeDecoder.ExtraWord] = []
+    }
+
+    func swipeHabits() -> SwipeHabits {
+        let words = swipeWords ?? learned.swipeWords + shortcuts.compactMap {
+            $0.text.lowercased() == $0.input ? SwipeDecoder.ExtraWord($0.text) : nil
+        }
+        swipeWords = words
+        return SwipeHabits(learned: learned, words: words)
+    }
 
     /// Best first; nil when a newer key made this lookup pointless before it began.
     func suggestions(for context: TypingContext) -> [String]? {

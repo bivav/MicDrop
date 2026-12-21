@@ -1,7 +1,7 @@
 import DictationCore
 import Foundation
 
-// swipe-eval WORDS.bin RECORDINGS.jsonl... [--tune] [--misses N]
+// swipe-eval WORDS.bin RECORDINGS.jsonl... [--tune] [--context WEIGHT] [--misses N]
 //
 // Replays recorded swipes and prints how often the right word came first and in the top three. Recording sessions are
 // split in two: --tune only ever sees the "tune" half; judge by the "unseen" half.
@@ -12,10 +12,13 @@ struct Recording: Decodable {
     let canvas_width, canvas_height: Float
     let data: [Point]
     let distance: Float?
+    let sentence: String?
+    let word_idx: Int?
 }
 
 struct Sample: Sendable {
     let target: String
+    let previous: String?
     let isKnown, isTuning: Bool
     let path: [SIMD2<Float>]
     let rowHeight: Float
@@ -49,7 +52,10 @@ func load(_ file: String, known: Set<String>) -> [Sample] {
         let path = r.data.map { SIMD2($0.x * 10, $0.y * 3 * rowHeight) }
         // Shorter than a key: the keyboard takes it as a tap.
         guard let first = path.first, path.contains(where: { (($0 - first) * ($0 - first)).sum() >= 1 }) else { return .short }
-        return .ok(Sample(target: word, isKnown: known.contains(word), isTuning: half(r.session), path: path, rowHeight: rowHeight))
+        let sentence = (r.sentence ?? "").split(separator: " "), place = r.word_idx ?? 0
+        let previous = 1...max(1, sentence.count) ~= place
+            ? TypingContext(before: sentence.prefix(place).joined(separator: " ") + " ").previous : nil
+        return .ok(Sample(target: word, previous: previous, isKnown: known.contains(word), isTuning: half(r.session), path: path, rowHeight: rowHeight))
     }
     var samples: [Sample] = []
     var left = ["marked bad": 0, "shorter than a key": 0, "not a plain word": 0, "unreadable": 0]
@@ -69,8 +75,13 @@ func load(_ file: String, known: Set<String>) -> [Sample] {
 
 struct Score: Sendable { var n = 0, first = 0, three = 0, missing = 0, milliseconds: [Double] = [] }
 
+/// How much the previous word counts; 0 leaves it out.
+nonisolated(unsafe) var contextWeight: Float = 0
+
 func guesses(_ s: Sample, _ words: SwipeWords, _ tuning: SwipeDecoder.Tuning) -> [SwipeDecoder.Guess] {
-    SwipeDecoder(words: words, layout: .qwerty(rowHeight: s.rowHeight), tuning: tuning).guesses(for: s.path)
+    SwipeDecoder(words: words, layout: .qwerty(rowHeight: s.rowHeight), tuning: tuning)
+        .guesses(for: s.path, bonus: contextWeight > 0
+            ? SwipeDecoder.familiarity(after: s.previous, learned: LearnedWords(), weight: contextWeight) : nil)
 }
 
 func isRight(_ guess: String, _ s: Sample) -> Bool {
@@ -110,6 +121,7 @@ setvbuf(stdout, nil, _IOLBF, 0)
 var args = Array(CommandLine.arguments.dropFirst())
 let tunes = args.contains("--tune")
 args.removeAll { $0 == "--tune" }
+if let i = args.firstIndex(of: "--context") { contextWeight = Float(args[i + 1])!; args.removeSubrange(i...(i + 1)) }
 var misses = 0
 if let i = args.firstIndex(of: "--misses") { misses = Int(args[i + 1])!; args.removeSubrange(i...(i + 1)) }
 guard args.count >= 2, let words = SwipeWords(contentsOf: URL(fileURLWithPath: args[0])) else {

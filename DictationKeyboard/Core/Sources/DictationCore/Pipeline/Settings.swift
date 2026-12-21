@@ -10,15 +10,20 @@ public struct AppSettings: Sendable, Equatable {
     private static let levelKey = "cleanupLevel"
     private static let customPromptKey = "customCleanupPrompt"
     private static let maxSecondsKey = "maxRecordingSeconds"
+    private static let swipeKey = "swipeTyping"
 
     public var cleanupLevel: CleanupLevel
     public var customCleanupPrompt: String
     public var maxRecordingSeconds: Int
+    /// Sliding across the letters of a word types it.
+    public var swipeTyping: Bool
 
-    public init(cleanupLevel: CleanupLevel = .default, customCleanupPrompt: String = "", maxRecordingSeconds: Int = 120) {
+    public init(cleanupLevel: CleanupLevel = .default, customCleanupPrompt: String = "", maxRecordingSeconds: Int = 120,
+                swipeTyping: Bool = true) {
         self.cleanupLevel = cleanupLevel
         self.customCleanupPrompt = customCleanupPrompt
         self.maxRecordingSeconds = maxRecordingSeconds
+        self.swipeTyping = swipeTyping
     }
 
     /// True when a non-blank custom prompt is set (it overrides the level).
@@ -42,13 +47,15 @@ public struct AppSettings: Sendable, Equatable {
         let seconds = defaults.integer(forKey: maxSecondsKey)
         return AppSettings(cleanupLevel: level,
                            customCleanupPrompt: defaults.string(forKey: customPromptKey) ?? "",
-                           maxRecordingSeconds: seconds > 0 ? seconds : 120)
+                           maxRecordingSeconds: seconds > 0 ? seconds : 120,
+                           swipeTyping: defaults.object(forKey: swipeKey) as? Bool ?? true)
     }
 
     public func save(to defaults: UserDefaults) {
         defaults.set(cleanupLevel.rawValue, forKey: Self.levelKey)
         defaults.set(customCleanupPrompt, forKey: Self.customPromptKey)
         defaults.set(maxRecordingSeconds, forKey: Self.maxSecondsKey)
+        defaults.set(swipeTyping, forKey: Self.swipeKey)
     }
 }
 
