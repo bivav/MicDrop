@@ -5,3 +5,4 @@ DictationKeyboard/Local.xcconfig
 DerivedData/
 DictationKeyboard/*.xcodeproj/
 DictationKeyboard/Tools/prompt-eval/results-*.md
+.swiftpm/

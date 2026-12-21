@@ -8,6 +8,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     private var grid: KeyboardGridView?
     private var strip: UIView?
     private var voice: UIView?
+    private var emoji: EmojiPanelView?
 
     /// The keyboard's root view is a `UIInputView` that adopts `UIInputViewAudioFeedback`, which is what
     /// lets `UIDevice.playInputClick()` sound (with Full Access and the user's Keyboard Clicks setting).
@@ -62,6 +63,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
 
         model.onKeyStateChange = { [weak self] in self?.keyStateChanged() }
         model.onVoiceModeChange = { [weak self] on in self?.voiceModeChanged(on) }
+        model.onEmojiModeChange = { [weak self] on in self?.emojiModeChanged(on) }
 
         let height = view.heightAnchor.constraint(equalToConstant: KeyboardTheme.totalHeight)
         height.priority = UILayoutPriority(999)
@@ -143,6 +145,30 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
             }
         }
         UIAccessibility.post(notification: .screenChanged, argument: on ? voice : grid)
+    }
+
+    /// Keys ↔ emoji panel, in the same place. The panel exists only while open (see `EmojiPanelView`).
+    private func emojiModeChanged(_ on: Bool) {
+        guard let grid, let model else { return }
+        emoji?.removeFromSuperview()
+        emoji = nil
+        grid.cancelAllTouches()
+        grid.isHidden = on
+        if on {
+            let panel = EmojiPanelView(model: model)
+            panel.translatesAutoresizingMaskIntoConstraints = false
+            view.insertSubview(panel, aboveSubview: grid)
+            NSLayoutConstraint.activate([
+                panel.leadingAnchor.constraint(equalTo: grid.leadingAnchor),
+                panel.trailingAnchor.constraint(equalTo: grid.trailingAnchor),
+                panel.topAnchor.constraint(equalTo: grid.topAnchor),
+                panel.bottomAnchor.constraint(equalTo: grid.bottomAnchor),
+            ])
+            emoji = panel
+            panel.alpha = 0
+            UIView.animate(withDuration: 0.15, delay: 0, options: .allowUserInteraction) { panel.alpha = 1 }
+        }
+        UIAccessibility.post(notification: .screenChanged, argument: on ? emoji : grid)
     }
 
     /// Key state changed: relabel the grid and follow the host field's requested appearance.

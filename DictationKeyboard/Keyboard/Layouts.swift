@@ -8,6 +8,8 @@ enum Key: Hashable {
     /// Switches to a page (0 letters, 1 symbols, 2 more symbols); `label` is what the key shows.
     case page(Int, label: String)
     case globe
+    /// Opens the emoji panel.
+    case emoji
     case space
     /// The full stop beside space on the letters page.
     case period
@@ -49,7 +51,7 @@ enum Layouts {
     ]
 
     private static func bottomRow(pageKey: Key, period: Bool) -> [Key] {
-        period ? [pageKey, .globe, .space, .period, .returnKey] : [pageKey, .globe, .space, .returnKey]
+        period ? [pageKey, .globe, .emoji, .space, .period, .returnKey] : [pageKey, .globe, .emoji, .space, .returnKey]
     }
 }
 
@@ -61,7 +63,7 @@ extension Key {
     var fixedUnits: CGFloat? {
         switch self {
         case .shift, .backspace: 1.5 // leaves z–m exactly one key wide, like the rows above
-        case .page, .globe: 1.25
+        case .page, .globe, .emoji: 1.25
         case .period: 1
         case .returnKey: 1.5 // an icon now, not a word
         case .character, .space: nil

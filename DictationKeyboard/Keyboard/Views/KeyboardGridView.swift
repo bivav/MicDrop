@@ -190,6 +190,8 @@ final class KeyboardGridView: UIView {
             return KeyFace(text: label, accessibilityLabel: label)
         case .globe:
             return KeyFace() // the UIButton on top draws the symbol and is the accessibility element
+        case .emoji:
+            return KeyFace(symbol: "face.smiling", accessibilityLabel: "emoji")
         case .space:
             return KeyFace(text: "space", tint: .secondary, fill: .character, accessibilityLabel: "space")
         case .period:
@@ -343,6 +345,7 @@ final class KeyboardGridView: UIView {
         case .period: model.type(".")
         case .returnKey: model.returnKey()
         case .page(let page, _): model.showPage(page)
+        case .emoji: model.showEmoji()
         case .shift, .backspace, .globe: break
         }
     }

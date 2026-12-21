@@ -61,8 +61,17 @@ final class KeyboardModel {
     private(set) var countdown: Int?
     /// The voice screen replaces the keys: entered when a dictation starts, left with ✕ (or ⌨ when idle).
     private(set) var voiceMode = false {
-        didSet { if oldValue != voiceMode { onVoiceModeChange?(voiceMode) } }
+        didSet {
+            if voiceMode { emojiMode = false }
+            if oldValue != voiceMode { onVoiceModeChange?(voiceMode) }
+        }
     }
+    /// The emoji panel replaces the keys (the strip stays).
+    @ObservationIgnored private(set) var emojiMode = false {
+        didSet { if oldValue != emojiMode { onEmojiModeChange?(emojiMode) } }
+    }
+    @ObservationIgnored var onEmojiModeChange: (@MainActor (Bool) -> Void)?
+    @ObservationIgnored private(set) lazy var emojiHistory = EmojiHistory.load(from: UserDefaults.appGroup ?? .standard)
     @ObservationIgnored var onVoiceModeChange: (@MainActor (Bool) -> Void)?
     /// True when enough hand-typed text exists to offer "Fix typos" on the idle strip.
     private(set) var canProofread = false
@@ -194,6 +203,7 @@ final class KeyboardModel {
     func willDisappear() {
         isVisible = false
         voiceMode = false // always reopen on the keys
+        emojiMode = false
         clearRestyle()
         cancelProofread()
         resetTypedRun()
@@ -361,6 +371,28 @@ final class KeyboardModel {
     func showPage(_ newPage: Int) {
         set(\.page, newPage)
         if newPage == 0 { updateAutoCapitalization() }
+    }
+
+    // MARK: - Emoji
+
+    func showEmoji() { emojiMode = true }
+
+    /// ABC on the emoji panel: back to the letters.
+    func hideEmoji() {
+        emojiMode = false
+        showPage(0)
+    }
+
+    func insertEmoji(_ emoji: String) {
+        type(emoji)
+        emojiHistory.used(emoji)
+        emojiHistory.save(to: UserDefaults.appGroup ?? .standard)
+    }
+
+    /// Picked from the skin tones: typed, and remembered for this emoji.
+    func insertEmoji(_ base: String, tone: EmojiTone?) {
+        emojiHistory.setTone(tone, for: base)
+        insertEmoji(emojiHistory.preferred(base))
     }
 
     func attachGlobe(_ button: UIButton) {
