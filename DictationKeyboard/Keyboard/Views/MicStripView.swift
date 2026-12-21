@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Top strip: dictation status and level bars on the left, the mic button on the right.
+/// Top strip: word suggestions while typing, or dictation status, on the left; the mic button on the right.
 struct MicStripView: View {
     let model: KeyboardModel
     /// Resets on its own when the touch ends or is cancelled, so a cancelled hold can't fire later.
@@ -12,8 +12,12 @@ struct MicStripView: View {
         HStack(spacing: 6) {
             if model.canCancel { cancelButton.transition(.opacity) }
             status
-            Spacer(minLength: 0)
-            if showsProofread { proofreadSlot.transition(.opacity) }
+            if model.showsSuggestions {
+                fixTyposIcon
+            } else {
+                Spacer(minLength: 0)
+                if showsProofread { proofreadSlot.transition(.opacity) }
+            }
             micButton
         }
         .padding(.horizontal, 10)
@@ -37,6 +41,8 @@ struct MicStripView: View {
 
     @ViewBuilder private var status: some View {
         switch model.mic {
+        case _ where model.showsSuggestions:
+            SuggestionBar(model: model)
         case .recording(let seconds, _, let raw):
             HStack(spacing: 8) {
                 LevelBars(levels: model.levels)
@@ -98,6 +104,25 @@ struct MicStripView: View {
             }
         }
     }
+
+    /// "Fix typos" while suggestions take the strip. Its place is kept while it's off, so the words don't shift.
+    private var fixTyposIcon: some View {
+        Button { model.fixTypos() } label: {
+            Image(systemName: "checkmark")
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(Color.keyboardAccent)
+                .frame(width: 34, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .opacity(canFixTypos ? 1 : 0)
+        .disabled(!canFixTypos)
+        .accessibilityHidden(!canFixTypos)
+        .accessibilityLabel("Fix typos")
+        .accessibilityHint("Fixes spelling, grammar and punctuation only")
+    }
+
+    private var canFixTypos: Bool { model.canProofread && model.mic == .idle }
 
     private func actionPill(_ title: String, systemImage: String, hint: String,
                             action: @escaping () -> Void) -> some View {

@@ -10,6 +10,7 @@
 		0F7E197C9E8042E60942A8AC /* VoiceScreenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFBF94F0F1E23A9FFA5CA366 /* VoiceScreenView.swift */; };
 		13D39B46E5B21A52434F7853 /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1F0AAB1B9F5549B70BA58E43 /* HistoryView.swift */; };
 		164D420375459FE050C23AF8 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F3FA220F99BA2D4BC4298A /* OnboardingView.swift */; };
+		18FE9CCFDA8F9FC179CEECD6 /* SuggestionBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 700DD5897B60352EFDBF4B08 /* SuggestionBar.swift */; };
 		1C40D5E9E9ACA9C1627E6B38 /* EmojiPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12AEE0861BD5EE78E49DE63F /* EmojiPanelView.swift */; };
 		29270A0122E75E75413E4413 /* KeyCapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B72BD4D411F61D05D77E6370 /* KeyCapView.swift */; };
 		31838042596F67F4C3FEFAB9 /* MicDropApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2016EB6C9210C76921A5CFE /* MicDropApp.swift */; };
@@ -24,6 +25,7 @@
 		872CE7ECB3D8EC0A0FDA8760 /* APIKeyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4FA843B4CF05F0C449E9A6A2 /* APIKeyView.swift */; };
 		8F13CB5984FB6E87314A9271 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 992196D9EB92B1DCF94BA01F /* Theme.swift */; };
 		B289CE8746744C5DFFDAF678 /* KeyboardGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDC04EE54FFBACC046D006E /* KeyboardGridView.swift */; };
+		C6FC16DA56876B135826CAF1 /* WordSuggester.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB78EF3A92181ABA2491B246 /* WordSuggester.swift */; };
 		D2B90C170FE4C5105A98E8BA /* KeyboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93DBBC270B950782DF763E69 /* KeyboardModel.swift */; };
 		EBDBE4225373C5C53053FB05 /* WebAudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05CD8E46E38DF550C201B04B /* WebAudioRecorder.swift */; };
 		ECB0DB50C2203F32B2345C30 /* Layouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A27E3F05969FF55A5C704A30 /* Layouts.swift */; };
@@ -66,6 +68,7 @@
 		4FA843B4CF05F0C449E9A6A2 /* APIKeyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIKeyView.swift; sourceTree = "<group>"; };
 		59028F9ADB628C76A022C474 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		692D20AC6EC35AB5D1CE34E9 /* EmojiRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiRenderer.swift; sourceTree = "<group>"; };
+		700DD5897B60352EFDBF4B08 /* SuggestionBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuggestionBar.swift; sourceTree = "<group>"; };
 		7BFD5CD60A0F736CFA933857 /* Keyboard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Keyboard.entitlements; sourceTree = "<group>"; };
 		7F5FBCEEF46CCDF0F3183B54 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		93DBBC270B950782DF763E69 /* KeyboardModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardModel.swift; sourceTree = "<group>"; };
@@ -79,6 +82,7 @@
 		B72BD4D411F61D05D77E6370 /* KeyCapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyCapView.swift; sourceTree = "<group>"; };
 		CACDF891E198E1C11D10795F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CFBF94F0F1E23A9FFA5CA366 /* VoiceScreenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceScreenView.swift; sourceTree = "<group>"; };
+		DB78EF3A92181ABA2491B246 /* WordSuggester.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordSuggester.swift; sourceTree = "<group>"; };
 		DC57C3C0E68FAA6EDD4779A3 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
 		E1EA29C5D4607CA8A80F980B /* MicStripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicStripView.swift; sourceTree = "<group>"; };
 		FA8D222938AEE6C2A716FCEE /* MicDrop.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = MicDrop.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -105,6 +109,14 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		17C38EE4F14B949EA5A86245 /* Suggestions */ = {
+			isa = PBXGroup;
+			children = (
+				DB78EF3A92181ABA2491B246 /* WordSuggester.swift */,
+			);
+			path = Suggestions;
+			sourceTree = "<group>";
+		};
 		8B125F90DF3C5D404FF41E6C /* Packages */ = {
 			isa = PBXGroup;
 			children = (
@@ -121,6 +133,7 @@
 				4EDC04EE54FFBACC046D006E /* KeyboardGridView.swift */,
 				B72BD4D411F61D05D77E6370 /* KeyCapView.swift */,
 				E1EA29C5D4607CA8A80F980B /* MicStripView.swift */,
+				700DD5897B60352EFDBF4B08 /* SuggestionBar.swift */,
 				CFBF94F0F1E23A9FFA5CA366 /* VoiceScreenView.swift */,
 			);
 			path = Views;
@@ -197,6 +210,7 @@
 				A27E3F05969FF55A5C704A30 /* Layouts.swift */,
 				2DD8164818665797CF913579 /* Theme.swift */,
 				D99CC3BD23604ECF439E4C3B /* Recording */,
+				17C38EE4F14B949EA5A86245 /* Suggestions */,
 				9EAFF253B4DAA90E8624A2E6 /* Views */,
 			);
 			path = Keyboard;
@@ -319,9 +333,11 @@
 				6448F67D515FD053EF225111 /* KeyboardViewController.swift in Sources */,
 				ECB0DB50C2203F32B2345C30 /* Layouts.swift in Sources */,
 				51AF36177A18DB5C14047A73 /* MicStripView.swift in Sources */,
+				18FE9CCFDA8F9FC179CEECD6 /* SuggestionBar.swift in Sources */,
 				661C878FE8DB5E2DF1539ABF /* Theme.swift in Sources */,
 				0F7E197C9E8042E60942A8AC /* VoiceScreenView.swift in Sources */,
 				EBDBE4225373C5C53053FB05 /* WebAudioRecorder.swift in Sources */,
+				C6FC16DA56876B135826CAF1 /* WordSuggester.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -22,7 +22,7 @@ The app is for one user, on their own iPhone. It is never distributed.
 
 - Backend, accounts, sign-in, multiple users, App Store release, App Review compliance.
 - Voice commands ("make it shorter", "translate this"), and rewriting existing text in the field.
-- Autocorrect, word suggestions, swipe typing, emoji picker, themes. (The system emoji keyboard is one globe-tap away.)
+- Autocorrect, swipe typing, themes. (Emoji and word suggestions were added later: see the addenda.)
 - iPad, Mac, Android.
 
 ## Anti-goals (it fails if it…)
@@ -204,3 +204,13 @@ Proofread for text typed by hand on the keyboard.
 - Nepali/Hindi → cleanup prompt swaps the romanized rule for a Devanagari rule: Nepali/Hindi words in Devanagari, English words (spoken or commonly used: meeting, call, office…) stay in Latin letters; English-only speech is translated into casual Nepali/Hindi. No command → romanized, as before.
 - Applies to all levels, a custom prompt (rule appended), the re-style chips (re-parsed from the stored raw), and Raw mode (command removed only). History keeps the full raw transcript.
 - Prompt evals: `Tools/prompt-eval` now has 25 samples (cleanup, `lang-*`, `fix-*`) and `--only`/`--script` flags.
+
+## Addendum — Word suggestions (2026-12-21)
+
+Three word suggestions while typing. This replaces "no suggestions" in the original non-goals; autocorrect is still out.
+- **Where:** in the strip, left of the mic, as SwiftKey does. The number row stays and the keyboard keeps its 335 pt height. Considered and rejected by the user: suggestions in place of the number row (more room, but every digit would need the 123 page).
+- **When:** once something is typed. Before that, and once the message is sent, the strip shows the level pill and hint as before. "Fix typos" is an icon beside the mic while suggestions show. Re-style chips, Undo and messages take the strip as before.
+- **What:** best guess in the middle, semibold. Tapping one replaces the word being typed and adds a space; typing punctuation next removes that space. After a space, the likely next words. Nothing changes unless a suggestion is tapped.
+- **From:** iOS's `UITextChecker` (spelling, completions), the user's contact names and text replacements (`UILexicon`), a small built-in list of common words and word pairs, and what the user types. Ranked by `SuggestionRanker`. All on the phone; nothing is sent to OpenAI.
+- **Speed:** typing never waits. Lookups run off the main thread, only for the latest key; the words are plain UIKit labels.
+- **Learning:** when a message ends, its hand-typed words and word pairs are counted in `learned-words.json` in the App Group (complete file protection). A word iOS doesn't know is suggested from its second use. Never learned: dictated text, anything with digits or symbols, and fields for passwords, codes, usernames, emails, addresses, cards, or with correction turned off. The app's Settings can clear it.

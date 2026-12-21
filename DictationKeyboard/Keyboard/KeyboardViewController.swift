@@ -92,6 +92,15 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         model?.didAppear()
+        Task { await WordSuggester.shared.warmUp() }
+        // iOS calls this back on a background queue, so the closure must not be the main actor's.
+        requestSupplementaryLexicon { @Sendable lexicon in
+            Task { @MainActor in
+                await WordSuggester.shared.use(lexicon.entries.map {
+                    WordSuggester.Shortcut(input: $0.userInput.lowercased(), text: $0.documentText)
+                })
+            }
+        }
         // The system's edge-gesture gate delays touches that begin or end near the screen edges (the bottom
         // row); keys must get them immediately.
         view.window?.gestureRecognizers?.forEach {

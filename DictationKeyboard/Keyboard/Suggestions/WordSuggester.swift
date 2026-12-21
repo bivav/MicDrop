@@ -1,0 +1,88 @@
+import UIKit
+import DictationCore
+
+/// Finds word suggestions on its own queue, so typing never waits for them. Everything stays on the phone.
+actor WordSuggester {
+    /// One per process: making the checker and its first lookup take about 0.7 s, once.
+    static let shared = WordSuggester()
+
+    /// The user's contact names and text replacements, as iOS gives them to keyboards.
+    struct Shortcut: Sendable {
+        /// Lowercased.
+        let input: String
+        let text: String
+    }
+
+    private let queue = DispatchSerialQueue(label: "com.bivav.dictation.suggestions", qos: .userInitiated)
+    nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+
+    private lazy var checker = SpellChecker()
+    private var shortcuts: [Shortcut] = []
+    private var learned = LearnedWords()
+
+    /// Loads everything before the first key needs it. Reads the learned words again each time, since the app
+    /// can clear them.
+    func warmUp() {
+        learned = (try? LearnedWordsStore.shared()?.load()) ?? LearnedWords()
+        _ = checker.hints(for: "warm")
+    }
+
+    func use(_ shortcuts: [Shortcut]) { self.shortcuts = shortcuts }
+
+    /// Best first; nil when a newer key made this lookup pointless before it began.
+    func suggestions(for context: TypingContext) -> [String]? {
+        guard !Task.isCancelled else { return nil }
+        let typed = context.partial.lowercased()
+        var hints = SpellingHints()
+        var replacement: [String] = []
+        if context.isWord, !typed.isEmpty {
+            hints = checker.hints(for: context.partial)
+            for shortcut in shortcuts where shortcut.input.hasPrefix(typed) {
+                if shortcut.text.lowercased() == shortcut.input { hints.names.append(shortcut.text) }
+                else if shortcut.input == typed { replacement = [shortcut.text] } // omw → On my way!
+            }
+        }
+        let words = SuggestionRanker.suggestions(for: context, hints: hints, learned: learned)
+        return Array((replacement + words.filter { !replacement.contains($0) }).prefix(SuggestionRanker.limit))
+    }
+
+    /// Counts the words of a message the user typed by hand.
+    func learn(_ message: String, isComplete: Bool) {
+        // Without Full Access, or while the phone is locked, there is nowhere to keep them: skip.
+        if let updated = try? LearnedWordsStore.shared()?.learn(message, isComplete: isComplete) { learned = updated }
+    }
+}
+
+/// `UITextChecker` away from the main thread. The SDK marks the whole of UIKit as main-actor, but a lookup can
+/// take tens of milliseconds, which would make keys lag. This checker is made, used and kept on one serial
+/// queue only (7,000 lookups in a row there gave the same answers every time).
+private struct SpellChecker {
+    @objc private protocol Methods {
+        @objc(rangeOfMisspelledWordInString:range:startingAt:wrap:language:)
+        func misspelledRange(in string: String, range: NSRange, startingAt: Int, wrap: Bool, language: String) -> NSRange
+        @objc(guessesForWordRange:inString:language:)
+        func guesses(for range: NSRange, in string: String, language: String) -> [String]?
+        @objc(completionsForPartialWordRange:inString:language:)
+        func completions(for range: NSRange, in string: String, language: String) -> [String]?
+    }
+
+    private let methods: any Methods
+    private let language: String
+
+    init() {
+        let checker = (NSClassFromString("UITextChecker") as! NSObject.Type).init()
+        methods = unsafeBitCast(checker, to: (any Methods).self)
+        let preferred = Locale.preferredLanguages.first?.replacingOccurrences(of: "-", with: "_") ?? ""
+        let known = ["en_US", "en_GB", "en_AU", "en_CA", "en_IN", "en_NZ", "en_SG", "en_ZA"]
+        language = known.contains(preferred) ? preferred : "en_US"
+    }
+
+    func hints(for word: String) -> SpellingHints {
+        let range = NSRange(location: 0, length: (word as NSString).length)
+        let isKnown = methods.misspelledRange(in: word, range: range, startingAt: 0, wrap: false,
+                                              language: language).location == NSNotFound
+        return SpellingHints(isKnown: isKnown,
+                             corrections: isKnown ? [] : methods.guesses(for: range, in: word, language: language) ?? [],
+                             completions: methods.completions(for: range, in: word, language: language) ?? [])
+    }
+}

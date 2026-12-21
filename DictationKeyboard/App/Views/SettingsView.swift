@@ -19,6 +19,11 @@ struct SettingsView: View {
         if fresh != settings { settings = fresh }
     }
 
+    @State private var learnedCount = 0
+    @State private var confirmsClear = false
+
+    private func reloadLearned() { learnedCount = (try? LearnedWordsStore.shared()?.load().count) ?? 0 }
+
     private static let lengths = [30, 60, 120, 300]
 
     var body: some View {
@@ -64,6 +69,24 @@ struct SettingsView: View {
                     .pickerStyle(.segmented)
                 }
                 .themedCard()
+                Section("Word suggestions") {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(learnedCount == 1 ? "1 word learned" : "\(learnedCount) words learned")
+                        Text("From what you type with MicDrop. Kept on this iPhone only, never sent to OpenAI.")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                    }
+                    Button("Clear learned words", role: .destructive) { confirmsClear = true }
+                        .disabled(learnedCount == 0)
+                        .confirmationDialog("Clear every word MicDrop has learned?", isPresented: $confirmsClear,
+                                            titleVisibility: .visible) {
+                            Button("Clear learned words", role: .destructive) {
+                                try? LearnedWordsStore.shared()?.clear()
+                                reloadLearned()
+                            }
+                        }
+                }
+                .themedCard()
                 Section("OpenAI key") {
                     NavigationLink("Manage key") { APIKeyView().navigationTitle("OpenAI key") }
                 }
@@ -71,8 +94,8 @@ struct SettingsView: View {
             }
             .themedBackground()
             .navigationTitle("Settings")
-            .onAppear(perform: reload)
-            .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
+            .onAppear { reload(); reloadLearned() }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { reload(); reloadLearned() } }
             .onChange(of: settings) { _, new in
                 if let defaults = UserDefaults.appGroup { new.save(to: defaults) }
             }

@@ -67,7 +67,7 @@ final class KeyboardModel {
         }
     }
     /// The emoji panel replaces the keys (the strip stays).
-    @ObservationIgnored private(set) var emojiMode = false {
+    private(set) var emojiMode = false {
         didSet { if oldValue != emojiMode { onEmojiModeChange?(emojiMode) } }
     }
     @ObservationIgnored var onEmojiModeChange: (@MainActor (Bool) -> Void)?
@@ -76,6 +76,13 @@ final class KeyboardModel {
     /// True when enough hand-typed text exists to offer "Fix typos" on the idle strip.
     private(set) var canProofread = false
     private(set) var proofread: ProofreadState?
+    /// Something was typed in this field and is still there: the strip shows suggestions instead of the pill.
+    private var isTyping = false
+    /// Best first. Not observed: the suggestion bar's labels update from `onSuggestionsChange`.
+    @ObservationIgnored private(set) var suggestions: [String] = [] {
+        didSet { if oldValue != suggestions { onSuggestionsChange?(suggestions) } }
+    }
+    @ObservationIgnored var onSuggestionsChange: (@MainActor ([String]) -> Void)?
     /// Non-nil while the re-style chip row is offered on the idle strip.
     private(set) var restyle: RestyleState?
     /// Cleanup level shown on the idle strip's pill; mirrors the App Group setting.
@@ -153,6 +160,13 @@ final class KeyboardModel {
     @ObservationIgnored private var proofreadTask: Task<Void, Never>?
     @ObservationIgnored private var proofreadExpiry: Task<Void, Never>?
     @ObservationIgnored private var proofreadToken = UUID()
+    @ObservationIgnored private var suggestionTask: Task<Void, Never>?
+    /// What `suggestions` are for.
+    @ObservationIgnored private var suggestedContext: TypingContext?
+    /// The field holds ordinary writing, not a password, code, email...: words are suggested and learned.
+    @ObservationIgnored private var fieldTakesWords = true
+    /// The space before the cursor came with a picked suggestion.
+    @ObservationIgnored private var endsWithAutoSpace = false
     @ObservationIgnored private var backspaceTask: Task<Void, Never>?
     @ObservationIgnored private var lastShiftTap: Date?
     /// The shift key is physically down: letters stay uppercase and autocap doesn't touch shift.
@@ -229,8 +243,11 @@ final class KeyboardModel {
         if restyle != nil, !isReplacing, !restyleTargetMatches() || restyleDeleteCount() == nil { clearRestyle() }
         if !isReplacing, !typedRun.text.isEmpty, !typedRunStillMatches() {
             // The cursor moved or the field changed under us: the mirror no longer describes what's there.
-            resetTypedRun()
+            resetTypedRun(stillTyping: proxy.documentIdentifier == typedRunDocument)
         }
+        // After the reset, which learns from what was typed in the field as it was.
+        fieldTakesWords = Self.takesWords(proxy)
+        if !isReplacing { updateSuggestions() }
         updateAutoCapitalization()
     }
 
@@ -270,8 +287,15 @@ final class KeyboardModel {
         guard let proxy else { return }
         clearRestyle()
         let text = (page == 0 && shift != .off) ? s.uppercased() : s
-        proxy.insertText(text)
-        noteTyped(text)
+        if endsWithAutoSpace, ".,?!;:)".contains(text), proxy.documentContextBeforeInput?.last == " " {
+            // Punctuation goes right after the picked word.
+            proxy.deleteBackward()
+            proxy.insertText(text)
+            noteTyped(text, deleting: 1)
+        } else {
+            proxy.insertText(text)
+            noteTyped(text)
+        }
         lastSpaceTap = nil
         // No need to re-read the document: the text now ends in a non-space character, which never
         // starts a sentence, so autocap would turn a one-shot shift off and leave a lock alone — exactly this.
@@ -283,7 +307,11 @@ final class KeyboardModel {
         guard let proxy else { return }
         clearRestyle()
         let now = Date()
-        if let last = lastSpaceTap, now.timeIntervalSince(last) < Self.doubleSpaceWindow,
+        if endsWithAutoSpace, proxy.documentContextBeforeInput?.last == " " {
+            // The picked word already brought its space: this tap is that space.
+            endsWithAutoSpace = false
+            lastSpaceTap = now
+        } else if let last = lastSpaceTap, now.timeIntervalSince(last) < Self.doubleSpaceWindow,
            TypingRules.doubleSpaceReplacement(before: proxy.documentContextBeforeInput) {
             proxy.deleteBackward()
             proxy.insertText(". ")
@@ -857,6 +885,79 @@ final class KeyboardModel {
         updateAutoCapitalization()
     }
 
+    // MARK: - Word suggestions
+
+    /// The strip shows suggestions: something is typed, and no message, style chips or Undo needs the space.
+    var showsSuggestions: Bool {
+        guard isTyping, !emojiMode, !voiceMode, restyle == nil, proofread == nil else { return false }
+        return switch mic {
+        case .idle, .needsSetup: true
+        case .recording, .processing, .error: false
+        }
+    }
+
+    /// Looks up suggestions for the text before the cursor. Runs after the key that called it is done; a newer
+    /// key cancels it.
+    private func updateSuggestions() {
+        suggestionTask?.cancel()
+        guard isTyping else { return clearSuggestions() }
+        suggestionTask = Task { [weak self] in
+            guard let self, !Task.isCancelled, let proxy = self.proxy else { return }
+            var before = proxy.documentContextBeforeInput ?? ""
+            if before.isEmpty { before = self.typedRun.text } // some apps give nothing after a return
+            guard !before.isEmpty, self.fieldTakesWords else {
+                self.isTyping = false
+                return self.clearSuggestions()
+            }
+            guard proxy.selectedText?.isEmpty ?? true else { return self.clearSuggestions() }
+            let context = TypingContext(before: before, after: proxy.documentContextAfterInput)
+            guard context != self.suggestedContext else { return }
+            guard let words = await WordSuggester.shared.suggestions(for: context), !Task.isCancelled else { return }
+            self.suggestedContext = context
+            self.suggestions = words
+        }
+    }
+
+    private func clearSuggestions() {
+        suggestedContext = nil
+        suggestions = []
+    }
+
+    /// A suggestion was tapped: it replaces the word being typed, with a space after it.
+    func pickSuggestion(_ word: String) {
+        guard let proxy, proxy.selectedText?.isEmpty ?? true else { return }
+        let after = proxy.documentContextAfterInput
+        let context = TypingContext(before: proxy.documentContextBeforeInput, after: after)
+        guard context.isWord else { return }
+        keyFeedback(click: true)
+        let addsSpace = after?.first?.isWhitespace != true
+        let text = addsSpace ? word + " " : word
+        isReplacing = true
+        for _ in 0..<TypingRules.deleteBackwardCount(for: context.partial) { proxy.deleteBackward() }
+        proxy.insertText(text)
+        isReplacing = false
+        noteTyped(text, deleting: context.partial.count)
+        endsWithAutoSpace = addsSpace
+        lastSpaceTap = nil
+        showPage(0)
+    }
+
+    /// False for fields that hold something other than writing, or that ask for no correction.
+    private static func takesWords(_ traits: any UITextDocumentProxy) -> Bool {
+        if traits.isSecureTextEntry == true || traits.autocorrectionType == .no { return false }
+        switch traits.keyboardType ?? .default {
+        case .default, .twitter, .webSearch, .asciiCapable, .namePhonePad: break
+        default: return false
+        }
+        guard let type = traits.textContentType ?? nil else { return true }
+        let isPrivate: [UITextContentType] = [
+            .password, .newPassword, .oneTimeCode, .username, .emailAddress, .telephoneNumber, .URL,
+            .creditCardNumber, .creditCardSecurityCode, .creditCardExpiration, .creditCardName,
+            .fullStreetAddress, .streetAddressLine1, .streetAddressLine2, .postalCode, .birthdate,
+        ]
+        return !isPrivate.contains(type)
+    }
+
     // MARK: - Fix typos
 
     /// Mirrors a keyboard edit into `typedRun`, drops any Undo offer, and refreshes whether "Fix typos" shows.
@@ -866,9 +967,22 @@ final class KeyboardModel {
         if deleting > 0 { typedRun.deleteBackward(deleting) }
         if !inserted.isEmpty { typedRun.insert(inserted) }
         updateCanProofread()
+        endsWithAutoSpace = false
+        if !isTyping { isTyping = true }
+        updateSuggestions()
     }
 
-    private func resetTypedRun() {
+    /// Forgets the typed run, after learning its words. `stillTyping`: the cursor only moved.
+    private func resetTypedRun(stillTyping: Bool = false) {
+        if fieldTakesWords, !typedRun.text.isEmpty {
+            let text = typedRun.text
+            // An empty field means the message was sent, so its last word was finished.
+            let isComplete = proxy?.documentContextBeforeInput?.isEmpty ?? true
+            Task { await WordSuggester.shared.learn(text, isComplete: isComplete) }
+        }
+        endsWithAutoSpace = false
+        if isTyping, !stillTyping { isTyping = false }
+        updateSuggestions()
         typedRun.reset()
         typedRunDocument = nil
         proofreadRun = nil
