@@ -79,7 +79,7 @@ A Mac command-line runner replays real recorded swipes through the same code and
 | iOS may delay touches at the left edge (Q, A) by up to a second, reported by developers on real phones | Test on the phone first. MicDrop already turns off that delay for taps |
 | Fast typing mistaken for a swipe | The rule above; count false swipes on the phone (counts only, never text) |
 | Bottom-row swipes interrupted by the home gesture | Test on the phone; a cancelled swipe types nothing |
-| Memory | Memory-mapped list, nothing precomputed. Measured in the simulator: 38 MB before, 36 to 37 MB while swiping, 47 MB at most with the emoji panel and search opened too |
+| Memory | Memory-mapped list, nothing precomputed. Measured in the simulator: 38 MB before, 36 to 37 MB while swiping. Reopening the keyboard used to add about 1 MB each time (not from swiping); fixed, it stays at 34 to 36 MB |
 | Words that share a path | Alternatives in the bar; context from the previous word |
 
 ## Build order

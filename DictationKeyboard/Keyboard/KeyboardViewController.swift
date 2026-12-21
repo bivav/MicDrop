@@ -4,6 +4,7 @@ import DictationCore
 
 /// Hosts the mic strip (SwiftUI) above the key grid (UIKit) and forwards lifecycle events to `KeyboardModel`.
 final class KeyboardViewController: UIInputViewController, KeyboardHost {
+    private var root: UIView?
     private var model: KeyboardModel?
     private var grid: KeyboardGridView?
     private var strip: UIView?
@@ -16,8 +17,16 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     override func loadView() {
         let root = KeyboardInputView(frame: .zero, inputViewStyle: .keyboard)
         root.allowsSelfSizing = true // height comes from the 260 pt @999 constraint below
+        self.root = root
         inputView = root
         view = root // same object; set explicitly so loadView always leaves a view
+    }
+
+    /// iOS can keep a closed keyboard's root view for as long as the process lives. Emptied, it is only a bare
+    /// view; otherwise the keys, the model and the recorder's web view would stay with it, over 1 MB per opening.
+    isolated deinit {
+        guard let root else { return }
+        DispatchQueue.main.async { root.subviews.forEach { $0.removeFromSuperview() } }
     }
 
     override func viewDidLoad() {
