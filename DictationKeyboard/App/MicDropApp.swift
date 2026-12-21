@@ -3,7 +3,7 @@ import DictationCore
 import SwiftUI
 
 @main
-struct DictationApp: App {
+struct MicDropApp: App {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase
 

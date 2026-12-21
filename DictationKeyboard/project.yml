@@ -1,6 +1,7 @@
-# XcodeGen spec — the source of truth for DictationApp.xcodeproj (which is not checked in).
-# Setup: cp Local.xcconfig.example Local.xcconfig, put your Team ID in it, then run `xcodegen generate`.
-name: DictationApp
+# XcodeGen spec — the source of truth for MicDrop.xcodeproj. The project is checked in because Xcode Cloud needs
+# it: after changing this file, or adding, moving or removing a source file, run `xcodegen generate` and commit both.
+# Setup: cp Local.xcconfig.example Local.xcconfig and put your Team ID in it.
+name: MicDrop
 
 options:
   bundleIdPrefix: com.bivav
@@ -8,8 +9,8 @@ options:
     iOS: "26.0"
 
 configFiles:
-  Debug: Local.xcconfig
-  Release: Local.xcconfig
+  Debug: Config/Signing.xcconfig
+  Release: Config/Signing.xcconfig
 
 settings:
   base:
@@ -26,7 +27,7 @@ packages:
     path: Core
 
 targets:
-  DictationApp:
+  MicDrop:
     type: application
     platform: iOS
     sources:
@@ -34,7 +35,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bivav.dictation
-        PRODUCT_NAME: DictationApp
+        PRODUCT_NAME: MicDrop
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: App/Info.plist
         CODE_SIGN_ENTITLEMENTS: App/App.entitlements
@@ -42,10 +43,10 @@ targets:
     dependencies:
       - package: Core
         product: DictationCore
-      - target: DictationKeyboard
+      - target: MicDropKeyboard
         embed: true
 
-  DictationKeyboard:
+  MicDropKeyboard:
     type: app-extension
     platform: iOS
     sources:
@@ -53,7 +54,7 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.bivav.dictation.keyboard
-        PRODUCT_NAME: DictationKeyboard
+        PRODUCT_NAME: MicDropKeyboard
         INFOPLIST_FILE: Keyboard/Info.plist
         CODE_SIGN_ENTITLEMENTS: Keyboard/Keyboard.entitlements
         GENERATE_INFOPLIST_FILE: NO
@@ -63,11 +64,11 @@ targets:
         product: DictationCore
 
 schemes:
-  DictationApp:
+  MicDrop:
     build:
       targets:
-        DictationApp: all
-        DictationKeyboard: all
+        MicDrop: all
+        MicDropKeyboard: all
     run:
       config: Debug
     archive:
