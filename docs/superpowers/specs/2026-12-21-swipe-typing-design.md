@@ -1,6 +1,6 @@
 # Swipe typing — design
 
-Status: approved 2026-12-21, downloads included. Building step 1 (word list and matcher).
+Status: approved 2026-12-21, downloads included. Step 1 (word list and matcher) is built and passed the gate.
 
 ## Intent
 Type a word by gliding a finger across its letters without lifting, like SwiftKey's Flow, inside MicDrop. On the phone only: no network, no cost.
@@ -72,6 +72,7 @@ A Mac command-line runner replays real recorded swipes through the same code and
 - Data: FUTO's public swipe recordings (MIT licence), made with fingers on phones. Used on the Mac for testing only; never added to the repo or the app.
 - Tune on one part; keep another part unseen for the final number.
 - **Gate:** at least 78% first and 88% top three on the unseen part before any keyboard work. Below that, stop and look at approach B.
+- **Result, 2026-12-21:** on the unseen part, 86.3% first and 92.6% top three (28,044 swipes, `dev.jsonl`), and 86.0% and 95.1% on casual wording (11,272 swipes, `swipe2.jsonl`). 1.5 ms per swipe at worst 5% on the Mac. Swipes the recording marked as bad, single letters and paths shorter than a key are left out. No context from the previous word yet. Tuning changed three numbers above: 8 end keys instead of 4, 0.3 key of free error instead of 0.45, and the first letter weighs most.
 
 ## Risks
 | Risk | Answer |

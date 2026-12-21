@@ -1,0 +1,234 @@
+import Foundation
+
+/// Where the letters are, in key widths (centre to centre), so the same numbers fit any keyboard size.
+public struct SwipeLayout: Sendable {
+    /// a…z.
+    let centers: [SIMD2<Float>]
+
+    public init(centers: [SIMD2<Float>]) {
+        precondition(centers.count == 26)
+        self.centers = centers
+    }
+
+    /// QWERTY with the usual offsets; `rowHeight` in key widths.
+    public static func qwerty(rowHeight: Float) -> SwipeLayout {
+        var centers = [SIMD2<Float>](repeating: .zero, count: 26)
+        for (row, (letters, inset)) in [("qwertyuiop", Float(0.5)), ("asdfghjkl", 1), ("zxcvbnm", 2)].enumerated() {
+            for (column, letter) in letters.utf8.enumerated() {
+                centers[Int(letter) - 97] = SIMD2(inset + Float(column), (Float(row) + 0.5) * rowHeight)
+            }
+        }
+        return SwipeLayout(centers: centers)
+    }
+}
+
+/// Turns the path of a finger into words: compares it with the ideal path through each word's letters, then weighs
+/// how common the word is. (The idea of SHARK², Kristensson & Zhai 2004, with an elastic match between the paths.)
+public struct SwipeDecoder: Sendable {
+    /// Tuned with `Tools/swipe/eval` on recorded swipes.
+    public struct Tuning: Sendable {
+        /// Letters nearest the start (and the end) that a word may start (end) with.
+        public var endKeys = 8
+        /// Distance from the ideal path that costs nothing: nobody hits the middle of every key.
+        public var slack: Float = 0.3
+        /// Weight of the path against how common the word is.
+        public var path: Float = 13.5
+        /// Weight of a letter the path never came near.
+        public var miss: Float = 0.67
+        /// Extra weight of the first and last letter.
+        public var start: Float = 3.4
+        public var end: Float = 1.5
+        /// Weight of being longer or shorter than the ideal path.
+        public var length: Float = 1.5
+        public var commonness: Float = 0.05
+        /// How far the two paths may run out of step, in points.
+        public var band = 3
+
+        public init() {}
+    }
+
+    public struct Guess: Sendable, Equatable {
+        public let word: String
+        /// Lower is better.
+        public let cost: Float
+    }
+
+    static let points = 32
+    /// A letter this far from the whole path rules a word out.
+    private static let farthestMiss: Float = 1.5
+
+    private let words: SwipeWords
+    public var layout: SwipeLayout
+    public var tuning: Tuning
+
+    public init(words: SwipeWords, layout: SwipeLayout, tuning: Tuning = Tuning()) {
+        self.words = words
+        self.layout = layout
+        self.tuning = tuning
+    }
+
+    /// Best first. `path` is in key widths, in the layout's coordinates.
+    /// - Parameter bonus: what else speaks for a word (the words before it, the user's habits); lowers its cost.
+    public func guesses(for path: [SIMD2<Float>], limit: Int = 4, bonus: ((String) -> Float)? = nil) -> [Guess] {
+        guard let first = path.first, let last = path.last else { return [] }
+        let swipe = Self.resample(path)
+        let swipeLength = Self.length(path)
+        // How far each letter is from the nearest part of the path.
+        let misses = layout.centers.map { center in Self.distance(from: center, to: swipe) }
+        let starts = nearest(to: first), ends = nearest(to: last)
+        // With a bonus, the best few by path are kept and then weighed again.
+        let kept = bonus == nil ? limit : max(limit, 24)
+
+        var best: [(word: Int, cost: Float)] = []
+        var worst = Float.infinity
+        var letters = [Int](repeating: 0, count: 40)
+        var ideal = [SIMD2<Float>](repeating: .zero, count: Self.points)
+
+        return words.read { reader in
+            for start in starts {
+                for end in ends {
+                    for word in reader.group(first: start.letter, last: end.letter) {
+                        let common = tuning.commonness * (255 - reader.commonness(word))
+                        let known = common + tuning.start * start.cost + tuning.end * end.cost
+                        // Most common first, so nothing after this one in the group can do better either.
+                        if known >= worst { break }
+
+                        let count = Self.letters(of: reader.text(word), into: &letters)
+                        guard count > 1 else { continue }
+                        var missed: Float = 0
+                        var idealLength: Float = 0
+                        var farthest: Float = 0
+                        for i in 0..<count {
+                            let miss = misses[letters[i]]
+                            farthest = max(farthest, miss)
+                            missed += max(0, miss - tuning.slack)
+                            if i > 0 { idealLength += Self.length(layout.centers[letters[i]] - layout.centers[letters[i - 1]]) }
+                        }
+                        guard farthest < Self.farthestMiss, idealLength < swipeLength * 1.8 + 1.5,
+                              swipeLength < idealLength * 1.8 + 2.5 else { continue }
+                        let lengthCost = tuning.length * abs(log((swipeLength + 1) / (idealLength + 1)))
+                        let cheap = known + tuning.miss * missed + lengthCost
+                        guard cheap < worst else { continue }
+
+                        idealPath(letters, count: count, length: idealLength, into: &ideal)
+                        let room = (worst - cheap) / tuning.path * Float(Self.points)
+                        guard let warped = Self.warp(swipe, ideal, slack: tuning.slack, band: tuning.band, limit: room)
+                        else { continue }
+                        let cost = cheap + tuning.path * warped / Float(Self.points)
+                        guard cost < worst else { continue }
+                        let place = best.firstIndex { cost < $0.cost } ?? best.count
+                        best.insert((word, cost), at: place)
+                        if best.count > kept { best.removeLast() }
+                        if best.count == kept { worst = best[kept - 1].cost }
+                    }
+                }
+            }
+            var guesses = best.map { Guess(word: String(decoding: reader.text($0.word), as: UTF8.self), cost: $0.cost) }
+            if let bonus {
+                guesses = guesses.map { Guess(word: $0.word, cost: $0.cost - bonus($0.word)) }.sorted { $0.cost < $1.cost }
+            }
+            return Array(guesses.prefix(limit))
+        }
+    }
+
+    private func nearest(to point: SIMD2<Float>) -> [(letter: Int, cost: Float)] {
+        layout.centers.enumerated()
+            .map { (letter: $0.offset, cost: max(0, Self.length($0.element - point) - tuning.slack)) }
+            .sorted { $0.cost < $1.cost }.prefix(tuning.endKeys).map { $0 }
+    }
+
+    /// The keys a word goes through: no apostrophes, and a double letter once. Returns how many.
+    private static func letters(of text: UnsafeRawBufferPointer, into letters: inout [Int]) -> Int {
+        var count = 0
+        for byte in text {
+            let letter = Int(byte | 0x20) - 97
+            guard 0..<26 ~= letter, count == 0 || letters[count - 1] != letter, count < letters.count else { continue }
+            letters[count] = letter
+            count += 1
+        }
+        return count
+    }
+
+    // MARK: - Paths
+
+    private static func length(_ v: SIMD2<Float>) -> Float { (v * v).sum().squareRoot() }
+
+    static func length(_ path: [SIMD2<Float>]) -> Float {
+        zip(path, path.dropFirst()).reduce(0) { $0 + length($1.1 - $1.0) }
+    }
+
+    /// `points` points at equal steps along the path, however fast the finger went.
+    static func resample(_ path: [SIMD2<Float>]) -> [SIMD2<Float>] {
+        let step = length(path) / Float(points - 1)
+        guard step > 0 else { return Array(repeating: path[0], count: points) }
+        var out = [path[0]]
+        out.reserveCapacity(points)
+        var walked: Float = 0
+        for (a, b) in zip(path, path.dropFirst()) {
+            let piece = length(b - a)
+            guard piece > 0 else { continue }
+            while out.count < points - 1, Float(out.count) * step <= walked + piece {
+                out.append(a + (b - a) * ((Float(out.count) * step - walked) / piece))
+            }
+            walked += piece
+        }
+        while out.count < points { out.append(path[path.count - 1]) }
+        return out
+    }
+
+    /// The same for straight lines from letter to letter.
+    private func idealPath(_ letters: [Int], count: Int, length: Float, into out: inout [SIMD2<Float>]) {
+        let step = length / Float(Self.points - 1)
+        var i = 0
+        var walked: Float = 0
+        for leg in 1..<count {
+            let a = layout.centers[letters[leg - 1]], b = layout.centers[letters[leg]]
+            let piece = Self.length(b - a)
+            while i < Self.points - 1, Float(i) * step <= walked + piece {
+                out[i] = a + (b - a) * ((Float(i) * step - walked) / piece)
+                i += 1
+            }
+            walked += piece
+        }
+        while i < Self.points { out[i] = layout.centers[letters[count - 1]]; i += 1 }
+    }
+
+    /// From a point to the nearest piece of a path.
+    private static func distance(from point: SIMD2<Float>, to path: [SIMD2<Float>]) -> Float {
+        var best = Float.infinity
+        for i in 1..<path.count {
+            let a = path[i - 1], ab = path[i] - a
+            let square = (ab * ab).sum()
+            let t = square > 0 ? min(1, max(0, ((point - a) * ab).sum() / square)) : 0
+            let v = a + ab * t - point
+            best = min(best, (v * v).sum())
+        }
+        return best.squareRoot()
+    }
+
+    /// The least total distance between two paths when either may lag a little (dynamic time warping). Nil once it
+    /// passes `limit`.
+    private static func warp(_ a: [SIMD2<Float>], _ b: [SIMD2<Float>], slack: Float, band: Int, limit: Float) -> Float? {
+        let n = points
+        return withUnsafeTemporaryAllocation(of: Float.self, capacity: 2 * (n + 2)) { cells in
+            cells.initialize(repeating: .infinity)
+            var before = 0, now = n + 2 // each row has a border cell at either side
+            cells[before] = 0
+            for i in 0..<n {
+                let low = max(0, i - band), high = min(n - 1, i + band)
+                cells[now + low] = .infinity
+                var least = Float.infinity
+                for j in low...high {
+                    let reached = min(cells[before + j], cells[before + j + 1], cells[now + j])
+                    let cost = reached + max(0, length(a[i] - b[j]) - slack)
+                    cells[now + j + 1] = cost
+                    least = min(least, cost)
+                }
+                cells[now + high + 2] = .infinity
+                if least > limit { return nil }
+                swap(&before, &now)
+            }
+            return cells[before + n]
+        }
+    }
+}

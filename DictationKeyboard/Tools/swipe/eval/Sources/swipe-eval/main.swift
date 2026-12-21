@@ -1,0 +1,175 @@
+import DictationCore
+import Foundation
+
+// swipe-eval WORDS.bin RECORDINGS.jsonl... [--tune] [--misses N]
+//
+// Replays recorded swipes and prints how often the right word came first and in the top three. Recording sessions are
+// split in two: --tune only ever sees the "tune" half; judge by the "unseen" half.
+
+struct Recording: Decodable {
+    struct Point: Decodable { let x, y: Float }
+    let session, word: String
+    let canvas_width, canvas_height: Float
+    let data: [Point]
+    let distance: Float?
+}
+
+struct Sample: Sendable {
+    let target: String
+    let isKnown, isTuning: Bool
+    let path: [SIMD2<Float>]
+    let rowHeight: Float
+}
+
+func parallel<T: Sendable>(_ n: Int, _ body: @Sendable (Int) -> T?) -> [T?] {
+    let out = UnsafeMutableBufferPointer<T?>.allocate(capacity: n)
+    out.initialize(repeating: nil)
+    defer { out.deinitialize(); out.deallocate() }
+    nonisolated(unsafe) let cells = out
+    DispatchQueue.concurrentPerform(iterations: n) { cells[$0] = body($0) }
+    return Array(out)
+}
+
+func letters(_ s: String) -> String { s.filter { $0 != "'" } }
+
+/// The same half on every run (Swift's own hashes change).
+func half(_ session: String) -> Bool { session.utf8.reduce(UInt32(5381)) { $0 &* 33 &+ UInt32($1) } >> 8 & 1 == 0 }
+
+func load(_ file: String, known: Set<String>) -> [Sample] {
+    let data = try! Data(contentsOf: URL(fileURLWithPath: file), options: .alwaysMapped)
+    let lines = data.split(separator: 10)
+    enum Row: Sendable { case ok(Sample), flagged, short, notWord, broken }
+    let rows = parallel(lines.count) { i -> Row? in
+        guard let r = try? JSONDecoder().decode(Recording.self, from: Data(lines[i])) else { return .broken }
+        let word = r.word.lowercased().replacingOccurrences(of: "’", with: "'")
+            .trimmingCharacters(in: .punctuationCharacters.union(.whitespaces))
+        guard word.count > 1, word.utf8.allSatisfy({ 97...122 ~= $0 || $0 == 39 }) else { return .notWord }
+        if let d = r.distance, d >= 100_000 { return .flagged }
+        let rowHeight = (r.canvas_height / 3) / (r.canvas_width / 10)
+        let path = r.data.map { SIMD2($0.x * 10, $0.y * 3 * rowHeight) }
+        // Shorter than a key: the keyboard takes it as a tap.
+        guard let first = path.first, path.contains(where: { (($0 - first) * ($0 - first)).sum() >= 1 }) else { return .short }
+        return .ok(Sample(target: word, isKnown: known.contains(word), isTuning: half(r.session), path: path, rowHeight: rowHeight))
+    }
+    var samples: [Sample] = []
+    var left = ["marked bad": 0, "shorter than a key": 0, "not a plain word": 0, "unreadable": 0]
+    for row in rows {
+        switch row {
+        case .ok(let s): samples.append(s)
+        case .flagged: left["marked bad"]! += 1
+        case .short: left["shorter than a key"]! += 1
+        case .notWord: left["not a plain word"]! += 1
+        case .broken, nil: left["unreadable"]! += 1
+        }
+    }
+    print("\(URL(fileURLWithPath: file).lastPathComponent): \(samples.count) swipes; left out: "
+        + left.sorted { $0.key < $1.key }.map { "\($0.value) \($0.key)" }.joined(separator: ", "))
+    return samples
+}
+
+struct Score: Sendable { var n = 0, first = 0, three = 0, missing = 0, milliseconds: [Double] = [] }
+
+func guesses(_ s: Sample, _ words: SwipeWords, _ tuning: SwipeDecoder.Tuning) -> [SwipeDecoder.Guess] {
+    SwipeDecoder(words: words, layout: .qwerty(rowHeight: s.rowHeight), tuning: tuning).guesses(for: s.path)
+}
+
+func isRight(_ guess: String, _ s: Sample) -> Bool {
+    let g = guess.lowercased()
+    return g == s.target || (!s.isKnown && letters(g) == letters(s.target)) // "dont" for "don't"
+}
+
+func run(_ samples: [Sample], _ words: SwipeWords, _ tuning: SwipeDecoder.Tuning) -> Score {
+    let results = parallel(samples.count) { i -> (Int, Double)? in
+        let start = ContinuousClock.now
+        let found = guesses(samples[i], words, tuning)
+        let time = (ContinuousClock.now - start) / .milliseconds(1)
+        return (found.firstIndex { isRight($0.word, samples[i]) } ?? 99, time)
+    }
+    var score = Score()
+    for (s, r) in zip(samples, results) {
+        score.n += 1
+        if r!.0 == 0 { score.first += 1 }
+        if r!.0 < 3 { score.three += 1 }
+        if !s.isKnown { score.missing += 1 }
+        score.milliseconds.append(r!.1)
+    }
+    score.milliseconds.sort()
+    return score
+}
+
+func report(_ name: String, _ s: Score) {
+    guard s.n > 0 else { return }
+    func pct(_ a: Int, _ b: Int) -> String { String(format: "%.1f%%", 100 * Double(a) / Double(b)) }
+    let ms = s.milliseconds
+    print("\(name): \(s.n) swipes, first \(pct(s.first, s.n)), top three \(pct(s.three, s.n)), "
+        + "not in the word list \(pct(s.missing, s.n)), "
+        + String(format: "%.2f ms typical, %.2f ms worst 5%%", ms[ms.count / 2], ms[ms.count * 95 / 100]))
+}
+
+setvbuf(stdout, nil, _IOLBF, 0)
+var args = Array(CommandLine.arguments.dropFirst())
+let tunes = args.contains("--tune")
+args.removeAll { $0 == "--tune" }
+var misses = 0
+if let i = args.firstIndex(of: "--misses") { misses = Int(args[i + 1])!; args.removeSubrange(i...(i + 1)) }
+guard args.count >= 2, let words = SwipeWords(contentsOf: URL(fileURLWithPath: args[0])) else {
+    print("usage: swipe-eval WORDS.bin RECORDINGS.jsonl... [--tune] [--misses N]"); exit(1)
+}
+let known = Set(words.all().map { $0.lowercased() })
+let sets = args.dropFirst().map { (name: URL(fileURLWithPath: $0).lastPathComponent, samples: load($0, known: known)) }
+var tuning = SwipeDecoder.Tuning()
+
+if tunes {
+    let sample = sets.flatMap { Array($0.samples.filter(\.isTuning).shuffled().prefix(6000)) }
+    /// First guesses count most; the bar catches the rest.
+    func value(_ t: SwipeDecoder.Tuning) -> Double {
+        let s = run(sample, words, t)
+        return (Double(s.first) + 0.5 * Double(s.three)) / Double(s.n)
+    }
+    var best = value(tuning)
+    print(String(format: "tuning on %d swipes: %.4f", sample.count, best))
+    let knobs: [(String, WritableKeyPath<SwipeDecoder.Tuning, Float>)] = [
+        ("slack", \.slack), ("path", \.path), ("miss", \.miss), ("start", \.start), ("end", \.end),
+        ("length", \.length), ("commonness", \.commonness),
+    ]
+    var step: Float = 1.5
+    for _ in 0..<5 {
+        var improved = false
+        for (name, knob) in knobs {
+            for factor in [step, 1 / step] {
+                while true {
+                    var t = tuning
+                    t[keyPath: knob] *= factor
+                    let v = value(t)
+                    guard v > best + 0.0002 else { break }
+                    (tuning, best, improved) = (t, v, true)
+                    print(String(format: "  %@ %.3f -> %.4f", name, t[keyPath: knob], v))
+                }
+            }
+        }
+        for change in [(1, 0), (-1, 0), (0, 2), (0, -1)] {
+            var t = tuning
+            t.endKeys += change.0
+            t.band += change.1
+            guard t.endKeys > 1, t.band > 0 else { continue }
+            let v = value(t)
+            if v > best + 0.0005 { (tuning, best, improved) = (t, v, true); print("  endKeys \(t.endKeys) band \(t.band) -> \(v)") }
+        }
+        if !improved { step = 1 + (step - 1) / 2 }
+    }
+    print(tuning)
+}
+
+for set in sets {
+    report("\(set.name) tune half", run(set.samples.filter(\.isTuning), words, tuning))
+    report("\(set.name) UNSEEN half", run(set.samples.filter { !$0.isTuning }, words, tuning))
+}
+if misses > 0 {
+    // From the tuning half only, so the unseen half stays unseen.
+    for s in sets.flatMap({ $0.samples.filter(\.isTuning) }).shuffled() where misses > 0 {
+        let found = guesses(s, words, tuning)
+        if let first = found.first, isRight(first.word, s) { continue }
+        print(s.target + (s.isKnown ? "" : " (not in list)"), "->", found.map { "\($0.word) \(String(format: "%.1f", $0.cost))" }.joined(separator: ", "))
+        misses -= 1
+    }
+}
