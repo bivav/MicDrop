@@ -41,6 +41,43 @@ struct SwipeTests {
         #expect(helped.first == "too")
     }
 
+    /// 0.1 s from letter to letter, and `rest` more on the last one.
+    private func times(_ path: [SIMD2<Float>], rest: Double = 0) -> [TimeInterval] {
+        path.indices.map { Double($0) * 0.01 + ($0 == path.count - 1 ? rest : 0) }
+    }
+
+    @Test func aDoubleLetterIsSwipedOnceAndAPauseAsksForIt() {
+        let to = path("to")
+        #expect(Self.decoder.guesses(for: to, times: times(to)).first?.word == "to")
+        #expect(Self.decoder.guesses(for: to, times: times(to, rest: 0.5)).first?.word == "too")
+        // A slow swipe, 0.3 s to the O and half a second on it.
+        let slowly = to.indices.map { Double($0) * 0.03 + ($0 == to.count - 1 ? 0.5 : 0) }
+        #expect(Self.decoder.guesses(for: to, times: slowly).first?.word == "too")
+        let bel = path("bel")
+        #expect(Self.decoder.guesses(for: bel, times: times(bel)).map(\.word).contains("bell"))
+    }
+
+    /// "What the hell" came out as "What the help".
+    @Test func whatTheUserOftenTypesDoesNotOverruleAClearSwipe() {
+        var learned = LearnedWords()
+        for _ in 0..<60 { learned.learn("can you help me with the shopping, the car and the bus", isComplete: true) }
+        for _ in 0..<3 { learned.learn("What the help", isComplete: true) } // the wrong guess, learned
+        let habits = SwipeDecoder.familiarity(after: "the", learned: learned)
+        for off in [SIMD2<Float>(0, 0), SIMD2(0.2, 0), SIMD2(0.1, -0.2)] {
+            let hel = path("hel", off: off)
+            let found = Self.decoder.guesses(for: hel, times: times(hel), bonus: habits).map(\.word)
+            #expect(found.first == "hell", "\(found)")
+        }
+        let help = path("help")
+        #expect(Self.decoder.guesses(for: help, times: times(help), bonus: habits).first?.word == "help")
+    }
+
+    @Test func everydayWordsBeatBookishOnes() {
+        #expect(guesses("son").first == "soon")
+        #expect(guesses("fel").first == "feel")
+        #expect(guesses("prety").first == "pretty")
+    }
+
     @Test func swearWordsAreNeverGuessed() {
         #expect(!Self.words.all().contains { ["fuck", "shit"].contains($0.lowercased()) })
     }

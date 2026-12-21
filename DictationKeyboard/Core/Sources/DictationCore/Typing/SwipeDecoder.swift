@@ -49,7 +49,7 @@ public struct SwipeDecoder: Sendable {
         /// Distance from the ideal path that costs nothing: nobody hits the middle of every key.
         public var slack: Float = 0.3
         /// Weight of the path against how common the word is.
-        public var path: Float = 13.5
+        public var path: Float = 15
         /// Weight of a letter the path never came near.
         public var miss: Float = 0.67
         /// Extra weight of the first and last letter.
@@ -60,6 +60,18 @@ public struct SwipeDecoder: Sendable {
         public var commonness: Float = 0.05
         /// How far the two paths may run out of step, in points.
         public var band = 3
+        /// Weight of the time spent away from a word's letters: fingers slow down at the letters they mean.
+        public var away: Float = 2
+        /// What lingering on a double letter earns at most. Not lingering costs nothing: most people don't.
+        public var double: Float = 2.5
+        /// Lingering starts at this many times the time spent on the average other letter.
+        public var linger: Float = 1
+        /// A clear hold asks for the double letter: "too", not "to". It lasts that many seconds, and that many times
+        /// the time spent on the average other letter (slow swipers linger everywhere).
+        public var holdTime: Float = 0.4
+        public var holdRatio: Float = 1.5
+        /// The most a held word may cost over the one on the same path it replaces.
+        public var hold: Float = 3
 
         public init() {}
     }
@@ -105,11 +117,13 @@ public struct SwipeDecoder: Sendable {
 
     /// Best first. `path` is in key widths, in the layout's coordinates.
     /// - Parameter bonus: what else speaks for a word (the words before it, the user's habits); lowers its cost.
-    public func guesses(for path: [SIMD2<Float>], limit: Int = 4, extras: [ExtraWord] = [],
+    /// - Parameter times: when the finger was at each point, in seconds.
+    public func guesses(for path: [SIMD2<Float>], times: [TimeInterval] = [], limit: Int = 4, extras: [ExtraWord] = [],
                         bonus: ((String) -> Float)? = nil) -> [Guess] {
         guard let first = path.first, let last = path.last else { return [] }
         // With a bonus, the best few by path are kept and then weighed again. An extra word may be in the list too.
-        var search = Search(self, path: path, kept: bonus == nil && extras.isEmpty ? limit : max(limit, 24))
+        let pace = Pace(self, path: path, times: times)
+        var search = Search(self, path: path, kept: bonus == nil && extras.isEmpty && pace == nil ? limit : max(limit, 24))
         let starts = nearest(to: first), ends = nearest(to: last)
         var letters = [Int](repeating: 0, count: 40)
 
@@ -136,11 +150,80 @@ public struct SwipeDecoder: Sendable {
             var guesses = search.best.map { found in
                 let text = found.word < reader.count ? String(decoding: reader.text(found.word), as: UTF8.self)
                                                      : extras[found.word - reader.count].text
-                return Guess(word: text, cost: found.cost - (bonus?(text) ?? 0))
+                return Guess(word: text, cost: found.cost + (pace?.cost(of: text) ?? 0) - (bonus?(text) ?? 0))
             }
             guesses.sort { $0.cost < $1.cost }
+            if let pace, let first = guesses.first, !pace.holds(first.word),
+               let held = guesses.firstIndex(where: {
+                   $0.cost < first.cost + tuning.hold && Self.isOnSamePath($0.word, first.word) && pace.holds($0.word)
+               }) {
+                guesses.insert(guesses.remove(at: held), at: 0)
+            }
             var seen: Set<String> = []
             return Array(guesses.filter { seen.insert($0.word.lowercased()).inserted }.prefix(limit))
+        }
+    }
+
+    /// Where the finger spent its time.
+    private struct Pace {
+        private let tuning: Tuning
+        /// The letters near each piece of the path (a bit each), and how long the finger took over it.
+        private var pieces: [(near: UInt32, time: Float)] = []
+        private var total: Float = 0
+
+        init?(_ decoder: SwipeDecoder, path: [SIMD2<Float>], times: [TimeInterval]) {
+            tuning = decoder.tuning
+            guard times.count == path.count, path.count > 1, tuning.away > 0 || tuning.double > 0 else { return nil }
+            for i in 1..<path.count {
+                let time = Float(max(0, times[i] - times[i - 1])), middle = (path[i] + path[i - 1]) / 2
+                var near: UInt32 = 0
+                for (letter, center) in decoder.layout.centers.enumerated() where length(center - middle) < 0.7 {
+                    near |= 1 << UInt32(letter)
+                }
+                if near == pieces.last?.near { pieces[pieces.count - 1].time += time } else { pieces.append((near, time)) }
+                total += time
+            }
+            guard total > 0 else { return nil }
+        }
+
+        /// Whether the finger clearly stopped on this word's double letter.
+        func holds(_ word: String) -> Bool {
+            let (there, elsewhere) = lingering(on: letters(of: word))
+            return there > tuning.holdTime && there > tuning.holdRatio * elsewhere
+        }
+
+        func cost(of word: String) -> Float {
+            let letters = letters(of: word)
+            let on = pieces.reduce(0) { $1.near & letters.all != 0 ? $0 + $1.time : $0 }
+            var cost = tuning.away * (1 - on / total)
+            if letters.doubled != 0 {
+                let (there, elsewhere) = lingering(on: letters)
+                cost -= tuning.double * min(1.5, max(0, log(max(there, 0.001) / max(elsewhere, 0.001) / tuning.linger)))
+            }
+            return cost
+        }
+
+        /// Seconds on the average double letter, and on the average other one.
+        private func lingering(on letters: (all: UInt32, doubled: UInt32, count: Float)) -> (there: Float, elsewhere: Float) {
+            let doubles = Float(letters.doubled.nonzeroBitCount)
+            guard doubles > 0 else { return (0, 0) }
+            let time = pieces.reduce(0) { $1.near & letters.doubled != 0 ? $0 + $1.time : $0 }
+            return (time / doubles, (total - time) / max(1, letters.count - doubles))
+        }
+
+        /// A bit for each letter; a double one counts once.
+        private func letters(of word: String) -> (all: UInt32, doubled: UInt32, count: Float) {
+            var all: UInt32 = 0, doubled: UInt32 = 0, last: UInt32 = 0
+            var count: Float = 0
+            for byte in word.utf8 {
+                let letter = Int(byte | 0x20) - 97
+                guard 0..<26 ~= letter else { continue }
+                let bit = UInt32(1) << UInt32(letter)
+                if bit == last { doubled |= bit } else { count += 1 }
+                all |= bit
+                last = bit
+            }
+            return (all, doubled, count)
         }
     }
 
@@ -200,6 +283,15 @@ public struct SwipeDecoder: Sendable {
         layout.centers.enumerated()
             .map { (letter: $0.offset, cost: max(0, Self.length($0.element - point) - tuning.slack)) }
             .sorted { $0.cost < $1.cost }.prefix(tuning.endKeys).map { $0 }
+    }
+
+    private static func isOnSamePath(_ a: String, _ b: String) -> Bool {
+        func path(_ word: String) -> ArraySlice<Int> {
+            var word = word, out = [Int](repeating: 0, count: 40)
+            let count = word.withUTF8 { letters(of: UnsafeRawBufferPointer($0), into: &out) }
+            return out.prefix(count)
+        }
+        return path(a) == path(b)
     }
 
     /// The keys a word goes through: no apostrophes, and a double letter once. Returns how many.
@@ -285,14 +377,17 @@ public struct SwipeDecoder: Sendable {
 
 extension SwipeDecoder {
     /// What speaks for a word besides its path: what usually follows `previous` (lowercased), and what the user types.
-    public static func familiarity(after previous: String?, learned: LearnedWords, weight: Float = 2) -> (String) -> Float {
+    /// Only enough to decide between close words, however much they have typed: more made guesses worse.
+    public static func familiarity(after previous: String?, learned: LearnedWords) -> (String) -> Float {
         let following = previous.flatMap { CommonWords.following[$0] } ?? []
+        let usesOfPrevious = Float(previous.map(learned.uses(of:)) ?? 0)
         return { word in
             let word = word.lowercased()
-            var score = min(1.6, 0.4 * log2(1 + Float(learned.uses(of: word))))
-            score += min(2.4, 0.8 * log2(1 + Float(learned.uses(of: word, after: previous))))
+            var score = min(0.8, 0.2 * log2(1 + Float(learned.uses(of: word))))
+            // How often this word is what came next, not just how often it did.
+            score += 4.8 * (Float(learned.uses(of: word, after: previous)) / (usesOfPrevious + 5)).squareRoot()
             if let place = following.firstIndex(of: word) { score += 1.2 - 0.1 * Float(place) }
-            return weight * score
+            return score
         }
     }
 }

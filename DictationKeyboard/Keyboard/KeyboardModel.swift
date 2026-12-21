@@ -1052,6 +1052,8 @@ final class KeyboardModel {
         /// Whether the strip showed suggestions before it.
         let wasTyping: Bool
         var path: [SIMD2<Float>] = []
+        /// When the finger was at each point.
+        var times: [TimeInterval] = []
         /// Finds the words so far; one at a time, always for the newest path.
         var preview: Task<Void, Never>?
     }
@@ -1098,8 +1100,9 @@ final class KeyboardModel {
         Task { swipeHabits = await WordSuggester.shared.swipeHabits() }
     }
 
-    func swipeMoved(_ path: [SIMD2<Float>]) {
+    func swipeMoved(_ path: [SIMD2<Float>], _ times: [TimeInterval]) {
         swipe?.path = path
+        swipe?.times = times
         guard let swipe, swipe.preview == nil else { return }
         let habits = swipeHabits
         self.swipe?.preview = Task { [weak self] in
@@ -1108,7 +1111,7 @@ final class KeyboardModel {
             self.suggestions = Array(words.prefix(SuggestionRanker.limit))
             do { try await Task.sleep(for: .milliseconds(60)) } catch { return }
             self.swipe?.preview = nil
-            if let newest = self.swipe?.path, newest.count != path.count { self.swipeMoved(newest) }
+            if let newest = self.swipe, newest.path.count != path.count { self.swipeMoved(newest.path, newest.times) }
         }
     }
 
@@ -1123,9 +1126,10 @@ final class KeyboardModel {
 
     /// The finger lifted: types the likeliest word, with a space after it. Done at once, so a key tapped right
     /// after can't get in before it.
-    func swipeEnded(_ path: [SIMD2<Float>]) {
+    func swipeEnded(_ path: [SIMD2<Float>], _ times: [TimeInterval]) {
         guard var swipe, let proxy, !isReadingMessage else { return swipeCancelled() }
         swipe.path = path
+        swipe.times = times
         var words = Self.words(for: swipe, swipeHabits)
         guard !words.isEmpty else { return swipeCancelled() }
         swipe.preview?.cancel()
@@ -1139,7 +1143,7 @@ final class KeyboardModel {
 
     /// Best first, in the capitals shift asks for.
     private nonisolated static func words(for swipe: Swipe, _ habits: WordSuggester.SwipeHabits) -> [String] {
-        swipe.decoder.guesses(for: swipe.path, extras: habits.words,
+        swipe.decoder.guesses(for: swipe.path, times: swipe.times, extras: habits.words,
                               bonus: SwipeDecoder.familiarity(after: swipe.previous, learned: habits.learned))
             .map { guess in
                 let word = habits.learned.written(guess.word)

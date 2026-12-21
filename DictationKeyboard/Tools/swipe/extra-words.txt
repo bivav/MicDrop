@@ -74,3 +74,6 @@ Nepali 95
 Kathmandu 90
 momo 80
 momos 75
+hell 135
+damn 125
+soon 165

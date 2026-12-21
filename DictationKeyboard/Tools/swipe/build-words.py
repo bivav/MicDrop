@@ -10,6 +10,7 @@ import argparse, gzip, pathlib, re, struct
 
 ap = argparse.ArgumentParser()
 ap.add_argument("source"); ap.add_argument("out"); ap.add_argument("--count", type=int, default=50000)
+ap.add_argument("--chat", type=float, default=160)
 args = ap.parse_args()
 
 raw = pathlib.Path(args.source).read_bytes()
@@ -20,12 +21,14 @@ for line in pathlib.Path(__file__).with_name("extra-words.txt").read_text().spli
         word, common = line.split()
         extra[word.lower()] = (int(common), word)
 
-best = {}  # lowercase -> (commonness, as written)
+best, swears = {}, set()  # lowercase -> (commonness, as written)
 for line in text.splitlines():
     if not line.startswith(" word="):
         continue
     fields = dict(p.split("=", 1) for p in line.strip().split(",") if "=" in p)
     word, common = fields["word"], int(fields["f"])
+    if "possibly_offensive" in fields:
+        swears.add(word.lower())
     if common == 0 or "possibly_offensive" in fields or "not_a_word" in fields:
         continue
     if not re.fullmatch(r"[A-Za-z]+(?:'[A-Za-z]+)*'?", word):
@@ -36,6 +39,15 @@ for line in text.splitlines():
 for key in [k for k in best if k.endswith("'s") and k[:-2] in best and best[k][0] < 110]:
     del best[key]
 best.update({k: max(v, best.get(k, (0, ""))) if best.get(k, (0, ""))[1] == v[1] else v for k, v in extra.items()})
+
+# The list is from formal text: there "poetry" beats "pretty", and "bored" is rare. The app's own list of everyday
+# chat words, most common first, sets how common those are at least.
+chat = (pathlib.Path(__file__).parents[2] / "Core/Sources/DictationCore/Typing/CommonWords.swift").read_text()
+for rank, word in enumerate(dict.fromkeys(chat.split('"""')[1].replace("\\\n", " ").split())):
+    if word.lower() in swears:
+        continue
+    common, written = best.get(word.lower(), (0, word))
+    best[word.lower()] = (max(common, round(args.chat - 0.05 * rank)), written)
 
 def path(word):
     return re.sub(r"(.)\1+", r"\1", re.sub("[^a-z]", "", word.lower()))

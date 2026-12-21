@@ -1,13 +1,13 @@
 import DictationCore
 import Foundation
 
-// swipe-eval WORDS.bin RECORDINGS.jsonl... [--tune] [--context WEIGHT] [--misses N]
+// swipe-eval WORDS.bin RECORDINGS.jsonl... [--tune] [--tune-half] [--context] [--learn N] [--set KNOB=X,...] [--misses N] [--word a,b]
 //
 // Replays recorded swipes and prints how often the right word came first and in the top three. Recording sessions are
 // split in two: --tune only ever sees the "tune" half; judge by the "unseen" half.
 
 struct Recording: Decodable {
-    struct Point: Decodable { let x, y: Float }
+    struct Point: Decodable { let t: Double; let x, y: Float }
     let session, word: String
     let canvas_width, canvas_height: Float
     let data: [Point]
@@ -21,6 +21,8 @@ struct Sample: Sendable {
     let previous: String?
     let isKnown, isTuning: Bool
     let path: [SIMD2<Float>]
+    let times: [Double]
+    let sentence: String
     let rowHeight: Float
 }
 
@@ -55,7 +57,7 @@ func load(_ file: String, known: Set<String>) -> [Sample] {
         let sentence = (r.sentence ?? "").split(separator: " "), place = r.word_idx ?? 0
         let previous = 1...max(1, sentence.count) ~= place
             ? TypingContext(before: sentence.prefix(place).joined(separator: " ") + " ").previous : nil
-        return .ok(Sample(target: word, previous: previous, isKnown: known.contains(word), isTuning: half(r.session), path: path, rowHeight: rowHeight))
+        return .ok(Sample(target: word, previous: previous, isKnown: known.contains(word), isTuning: half(r.session), path: path, times: r.data.map { $0.t / 1000 }, sentence: r.sentence ?? "", rowHeight: rowHeight))
     }
     var samples: [Sample] = []
     var left = ["marked bad": 0, "shorter than a key": 0, "not a plain word": 0, "unreadable": 0]
@@ -73,15 +75,19 @@ func load(_ file: String, known: Set<String>) -> [Sample] {
     return samples
 }
 
+func hasDouble(_ s: String) -> Bool { zip(s, s.dropFirst()).contains { $0 == $1 } }
+
 struct Score: Sendable { var n = 0, first = 0, three = 0, missing = 0, milliseconds: [Double] = [] }
 
-/// How much the previous word counts; 0 leaves it out.
-nonisolated(unsafe) var contextWeight: Float = 0
+/// Use the previous word and the learned ones, as the keyboard does.
+nonisolated(unsafe) var usesContext = false
+/// What a user who typed some of the recorded sentences has taught the keyboard.
+nonisolated(unsafe) var learned = LearnedWords()
 
 func guesses(_ s: Sample, _ words: SwipeWords, _ tuning: SwipeDecoder.Tuning) -> [SwipeDecoder.Guess] {
     SwipeDecoder(words: words, layout: .qwerty(rowHeight: s.rowHeight), tuning: tuning)
-        .guesses(for: s.path, bonus: contextWeight > 0
-            ? SwipeDecoder.familiarity(after: s.previous, learned: LearnedWords(), weight: contextWeight) : nil)
+        .guesses(for: s.path, times: s.times, bonus: usesContext
+            ? SwipeDecoder.familiarity(after: s.previous, learned: learned) : nil)
 }
 
 func isRight(_ guess: String, _ s: Sample) -> Bool {
@@ -120,16 +126,48 @@ func report(_ name: String, _ s: Score) {
 setvbuf(stdout, nil, _IOLBF, 0)
 var args = Array(CommandLine.arguments.dropFirst())
 let tunes = args.contains("--tune")
+/// --tune-half: leave the unseen half alone while trying things out.
+let tuneHalfOnly = args.contains("--tune-half")
+args.removeAll { $0 == "--tune-half" }
 args.removeAll { $0 == "--tune" }
-if let i = args.firstIndex(of: "--context") { contextWeight = Float(args[i + 1])!; args.removeSubrange(i...(i + 1)) }
+usesContext = args.contains("--context")
+args.removeAll { $0 == "--context" }
+/// --word hell,help (or "doubles"): the tuning half's swipes of those words, with their guesses.
+var asked: Set<String> = []
+if let i = args.firstIndex(of: "--word") { asked = Set(args[i + 1].split(separator: ",").map(String.init)); args.removeSubrange(i...(i + 1)) }
+var tuning = SwipeDecoder.Tuning()
+/// --learn 400: as if the user had typed that many of the recorded sentences before.
+var learnCount = 0
+if let i = args.firstIndex(of: "--learn") { learnCount = Int(args[i + 1])!; args.removeSubrange(i...(i + 1)) }
+let knobs: [(String, WritableKeyPath<SwipeDecoder.Tuning, Float>)] = [
+    ("slack", \.slack), ("path", \.path), ("miss", \.miss), ("start", \.start), ("end", \.end),
+    ("length", \.length), ("commonness", \.commonness), ("away", \.away), ("double", \.double), ("linger", \.linger),
+    ("hold", \.hold), ("holdTime", \.holdTime), ("holdRatio", \.holdRatio),
+]
+/// --set away=2,double=3: try other settings.
+if let i = args.firstIndex(of: "--set") {
+    for setting in args[i + 1].split(separator: ",") {
+        let parts = setting.split(separator: "=")
+        tuning[keyPath: knobs.first { $0.0 == parts[0] }!.1] = Float(parts[1])!
+    }
+    args.removeSubrange(i...(i + 1))
+}
+struct Seed: RandomNumberGenerator { var x: UInt64 = 7; mutating func next() -> UInt64 { x = x &* 6364136223846793005 &+ 1442695040888963407; return x ^ x >> 33 } }
+var seed = Seed()
 var misses = 0
 if let i = args.firstIndex(of: "--misses") { misses = Int(args[i + 1])!; args.removeSubrange(i...(i + 1)) }
 guard args.count >= 2, let words = SwipeWords(contentsOf: URL(fileURLWithPath: args[0])) else {
-    print("usage: swipe-eval WORDS.bin RECORDINGS.jsonl... [--tune] [--misses N]"); exit(1)
+    print("usage: swipe-eval WORDS.bin RECORDINGS.jsonl... [--tune] [--tune-half] [--context] [--learn N] [--misses N] [--word a,b]"); exit(1)
 }
 let known = Set(words.all().map { $0.lowercased() })
-let sets = args.dropFirst().map { (name: URL(fileURLWithPath: $0).lastPathComponent, samples: load($0, known: known)) }
-var tuning = SwipeDecoder.Tuning()
+var sets = args.dropFirst().map { (name: URL(fileURLWithPath: $0).lastPathComponent, samples: load($0, known: known)) }
+if learnCount > 0 {
+    // Sentences are split in two by their text: one half is learned from, the other judged.
+    let sentences = Set(sets.flatMap(\.samples).map(\.sentence).filter { !$0.isEmpty && half($0) }).sorted().shuffled(using: &seed)
+    for sentence in sentences.prefix(learnCount) { learned.learn(sentence, isComplete: true) }
+    print("learned from \(min(learnCount, sentences.count)) of \(sentences.count) sentences, \(learned.count) words")
+    sets = sets.map { ($0.name, $0.samples.filter { !$0.sentence.isEmpty && !half($0.sentence) }) }
+}
 
 if tunes {
     let sample = sets.flatMap { Array($0.samples.filter(\.isTuning).shuffled().prefix(6000)) }
@@ -140,10 +178,6 @@ if tunes {
     }
     var best = value(tuning)
     print(String(format: "tuning on %d swipes: %.4f", sample.count, best))
-    let knobs: [(String, WritableKeyPath<SwipeDecoder.Tuning, Float>)] = [
-        ("slack", \.slack), ("path", \.path), ("miss", \.miss), ("start", \.start), ("end", \.end),
-        ("length", \.length), ("commonness", \.commonness),
-    ]
     var step: Float = 1.5
     for _ in 0..<5 {
         var improved = false
@@ -174,7 +208,13 @@ if tunes {
 
 for set in sets {
     report("\(set.name) tune half", run(set.samples.filter(\.isTuning), words, tuning))
-    report("\(set.name) UNSEEN half", run(set.samples.filter { !$0.isTuning }, words, tuning))
+    if !tuneHalfOnly { report("\(set.name) UNSEEN half", run(set.samples.filter { !$0.isTuning }, words, tuning)) }
+    let doubles = set.samples.filter { hasDouble($0.target) }
+    report("\(set.name) double letters, tune half", run(doubles.filter(\.isTuning), words, tuning))
+    if !tuneHalfOnly { report("\(set.name) double letters, UNSEEN half", run(doubles.filter { !$0.isTuning }, words, tuning)) }
+}
+for s in sets.flatMap(\.samples) where s.isTuning && (asked.contains(s.target) || asked.contains("doubles") && hasDouble(s.target)) {
+    print(s.previous ?? "-", s.target, "->", guesses(s, words, tuning).map { "\($0.word) \(String(format: "%.1f", $0.cost))" }.joined(separator: ", "))
 }
 if misses > 0 {
     // From the tuning half only, so the unseen half stays unseen.

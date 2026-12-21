@@ -451,7 +451,7 @@ final class KeyboardGridView: UIView {
         }
         self.swipe = swipe
         drawTrail()
-        model.swipeMoved(swipe.path)
+        model.swipeMoved(swipe.path, swipe.times)
     }
 
     private func endSwipe(cancelled: Bool = false) {
@@ -460,7 +460,7 @@ final class KeyboardGridView: UIView {
         guard swipe.detector.isSwipe else { return }
         if UIAccessibility.isReduceMotionEnabled { CATransaction.setDisableActions(true) }
         trail.opacity = 0
-        if cancelled { model.swipeCancelled() } else { model.swipeEnded(swipe.path) }
+        if cancelled { model.swipeCancelled() } else { model.swipeEnded(swipe.path, swipe.times) }
     }
 
     /// The last third of a second of the path.
