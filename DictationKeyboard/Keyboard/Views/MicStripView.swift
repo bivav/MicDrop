@@ -15,8 +15,9 @@ struct MicStripView: View {
             if !model.showsSuggestions && model.restyle == nil { Spacer(minLength: 0) }
             if showsProofread {
                 proofreadSlot.transition(.opacity)
-            } else if showsFixTyposIcon {
-                fixTyposIcon
+            } else if showsFixButton {
+                // Filled, with a gap: a button, not a fourth suggestion.
+                fixButton.padding(.leading, 8)
             }
             micButton
         }
@@ -81,14 +82,11 @@ struct MicStripView: View {
 
     // MARK: - Fix typos
 
-    /// Room for words: "Fix typos" when there is text, a spinner while fixing, then Undo.
-    private var showsProofread: Bool {
-        model.mic == .idle && model.restyle == nil && !model.showsSuggestions
-            && (model.proofread != nil || model.canProofread)
-    }
+    /// A spinner while fixing, then Undo.
+    private var showsProofread: Bool { model.mic == .idle && model.restyle == nil && model.proofread != nil }
 
-    /// Otherwise it is a ✓ in the same place beside the mic, dimmed while there is nothing to fix.
-    private var showsFixTyposIcon: Bool {
+    /// Otherwise "Fix", always in the same place beside the mic, dimmed while there is nothing to fix.
+    private var showsFixButton: Bool {
         switch model.mic {
         case .idle, .error: true
         case .needsSetup: model.showsSuggestions
@@ -104,47 +102,37 @@ struct MicStripView: View {
                 chip("Fixing…")
             }
         case .undo:
-            actionPill("Fixed · Undo", systemImage: "arrow.uturn.backward", hint: "Puts back exactly what you typed") {
-                model.undoProofread()
-            }
+            sideButton("Undo", hint: "Puts back exactly what was there") { model.undoProofread() }
         case nil:
-            actionPill("Fix typos", systemImage: "checkmark", hint: "Fixes spelling, grammar and punctuation only") {
-                model.fixTypos()
-            }
+            EmptyView()
         }
     }
 
-    private var fixTyposIcon: some View {
-        Button { model.fixTypos() } label: {
-            Image(systemName: "checkmark")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.keyboardAccent)
-                .frame(width: 34, height: 44)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .opacity(canFixTypos ? 1 : 0.3)
-        .disabled(!canFixTypos)
-        .accessibilityLabel("Fix typos")
-        .accessibilityHint("Fixes spelling, grammar and punctuation only")
+    private var fixButton: some View {
+        sideButton("Fix", isOn: canFixTypos, hint: "Fixes spelling, grammar and punctuation only") { model.fixTypos() }
+            .accessibilityLabel("Fix typos")
     }
 
     private var canFixTypos: Bool { model.canProofread && model.mic == .idle && model.restyle?.pending == nil }
 
-    private func actionPill(_ title: String, systemImage: String, hint: String,
-                            action: @escaping () -> Void) -> some View {
+    /// As tall as the mic beside it, so "Fix" is a matching circle ("Undo" is a little wider), but in the soft
+    /// fill: the mic stays the main button. Fainter while there is nothing to do.
+    private func sideButton(_ title: String, isOn: Bool = true, hint: String,
+                             action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .labelStyle(.titleAndIcon)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Color.keyboardAccent)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Capsule().strokeBorder(Color.keyboardAccent.opacity(0.5), lineWidth: 1))
+            Text(title)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(isOn ? Color.keyboardAccent : Color.keyboardSecondary.opacity(0.7))
+                .fixedSize()
+                .padding(.horizontal, 9)
+                .frame(minWidth: 40)
+                .frame(height: 40)
+                .background(Capsule().fill(Color.keyboardAccent.opacity(isOn ? 0.14 : 0.06)))
                 .frame(minHeight: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(!isOn)
         .accessibilityLabel(title)
         .accessibilityHint(hint)
     }
