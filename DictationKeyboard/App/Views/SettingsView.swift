@@ -84,7 +84,7 @@ struct SettingsView: View {
                 Section("Word suggestions") {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(learnedCount == 1 ? "1 word learned" : "\(learnedCount) words learned")
-                        Text("From what you type with MicDrop. Kept on this iPhone only, never sent to OpenAI.")
+                        Text("From what you type and dictate with MicDrop. Kept on this iPhone only, never sent to OpenAI.")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }

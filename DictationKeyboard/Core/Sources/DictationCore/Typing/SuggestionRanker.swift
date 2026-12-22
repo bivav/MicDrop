@@ -21,14 +21,17 @@ public struct SpellingHints: Equatable, Sendable {
 public enum SuggestionRanker {
     public static let limit = 3
 
-    public static func suggestions(for context: TypingContext, hints: SpellingHints, learned: LearnedWords) -> [String] {
+    /// - Parameter lean: which language the text before is in, from `OwnWords.lean`.
+    public static func suggestions(for context: TypingContext, hints: SpellingHints, learned: LearnedWords,
+                                   own: OwnWords? = nil, lean: Float = 0) -> [String] {
         guard context.isWord else { return [] }
-        return context.partial.isEmpty ? nextWords(context, learned) : wordsFor(context, hints, learned)
+        return context.partial.isEmpty ? nextWords(context, learned) : wordsFor(context, hints, learned, own, Double(lean))
     }
 
     // MARK: - The word being typed
 
-    private static func wordsFor(_ context: TypingContext, _ hints: SpellingHints, _ learned: LearnedWords) -> [String] {
+    private static func wordsFor(_ context: TypingContext, _ hints: SpellingHints, _ learned: LearnedWords,
+                                 _ own: OwnWords?, _ lean: Double) -> [String] {
         let typed = context.partial.lowercased()
         var best: [String: (text: String, score: Double)] = [:]
         func add(_ word: String, _ base: Double, writtenAs text: String? = nil) {
@@ -53,7 +56,9 @@ public enum SuggestionRanker {
             let possessive = word.hasSuffix("'s") && !typed.contains("'") ? 1.5 : 0
             add(word, 2.4 - 0.12 * Double(i) - leap(word) - possessive)
         }
-        for word in learned.completions(of: typed) { add(word, 2.4 - leap(word)) }
+        for word in learned.completions(of: typed) {
+            add(word, 2.4 - leap(word) + (own?.contains(word) == true ? 1.2 * lean : 0))
+        }
         for word in CommonWords.rank.keys where word.count > typed.count && word.hasPrefix(typed) { add(word, 2.1 - leap(word)) }
         for name in hints.names { add(name, 2.8 - leap(name), writtenAs: name) }
 

@@ -2,6 +2,7 @@ import DictationCore
 import Foundation
 
 // swipe-eval WORDS.bin RECORDINGS.jsonl... [--tune] [--tune-half] [--context] [--learn N] [--set KNOB=X,...] [--misses N] [--word a,b]
+//            [--nepali FILE] [--language N] [--sloppiness X]
 //
 // Replays recorded swipes and prints how often the right word came first and in the top three. Recording sessions are
 // split in two: --tune only ever sees the "tune" half; judge by the "unseen" half.
@@ -23,6 +24,7 @@ struct Sample: Sendable {
     let path: [SIMD2<Float>]
     let times: [Double]
     let sentence: String
+    let before: String
     let rowHeight: Float
 }
 
@@ -57,7 +59,8 @@ func load(_ file: String, known: Set<String>) -> [Sample] {
         let sentence = (r.sentence ?? "").split(separator: " "), place = r.word_idx ?? 0
         let previous = 1...max(1, sentence.count) ~= place
             ? TypingContext(before: sentence.prefix(place).joined(separator: " ") + " ").previous : nil
-        return .ok(Sample(target: word, previous: previous, isKnown: known.contains(word), isTuning: half(r.session), path: path, times: r.data.map { $0.t / 1000 }, sentence: r.sentence ?? "", rowHeight: rowHeight))
+        return .ok(Sample(target: word, previous: previous, isKnown: known.contains(word), isTuning: half(r.session), path: path, times: r.data.map { $0.t / 1000 }, sentence: r.sentence ?? "",
+                          before: sentence.prefix(place).joined(separator: " ") + " ", rowHeight: rowHeight))
     }
     var samples: [Sample] = []
     var left = ["marked bad": 0, "shorter than a key": 0, "not a plain word": 0, "unreadable": 0]
@@ -79,6 +82,11 @@ func hasDouble(_ s: String) -> Bool { zip(s, s.dropFirst()).contains { $0 == $1 
 
 struct Score: Sendable { var n = 0, first = 0, three = 0, missing = 0, milliseconds: [Double] = [] }
 
+/// --nepali FILE: messages in romanized Nepali. Every other one is learned as if dictated; the rest are swiped.
+nonisolated(unsafe) var own: OwnWords?
+nonisolated(unsafe) var extras: [SwipeDecoder.ExtraWord] = []
+nonisolated(unsafe) var languageWeight: Float = 3
+
 /// Use the previous word and the learned ones, as the keyboard does.
 nonisolated(unsafe) var usesContext = false
 /// What a user who typed some of the recorded sentences has taught the keyboard.
@@ -86,8 +94,9 @@ nonisolated(unsafe) var learned = LearnedWords()
 
 func guesses(_ s: Sample, _ words: SwipeWords, _ tuning: SwipeDecoder.Tuning) -> [SwipeDecoder.Guess] {
     SwipeDecoder(words: words, layout: .qwerty(rowHeight: s.rowHeight), tuning: tuning)
-        .guesses(for: s.path, times: s.times, bonus: usesContext
-            ? SwipeDecoder.familiarity(after: s.previous, learned: learned) : nil)
+        .guesses(for: s.path, times: s.times, extras: extras, bonus: usesContext
+            ? SwipeDecoder.familiarity(after: s.previous, learned: learned, own: own, lean: own?.lean(before: s.before) ?? 0,
+                                       weight: languageWeight) : nil)
 }
 
 func isRight(_ guess: String, _ s: Sample) -> Bool {
@@ -152,6 +161,14 @@ if let i = args.firstIndex(of: "--set") {
     }
     args.removeSubrange(i...(i + 1))
 }
+/// How far off the letters made-up swipes are, in key widths.
+nonisolated(unsafe) var sloppiness: Float = 0.4
+if let i = args.firstIndex(of: "--sloppiness") { sloppiness = Float(args[i + 1])!; args.removeSubrange(i...(i + 1)) }
+/// --language 3: how much the language of the words before counts.
+if let i = args.firstIndex(of: "--language") { languageWeight = Float(args[i + 1])!; args.removeSubrange(i...(i + 1)) }
+let nepaliAt = args.firstIndex(of: "--nepali")
+let nepaliFile = nepaliAt.map { try! String(contentsOfFile: args[$0 + 1], encoding: .utf8) } ?? ""
+if let i = nepaliAt { args.removeSubrange(i...(i + 1)) }
 struct Seed: RandomNumberGenerator { var x: UInt64 = 7; mutating func next() -> UInt64 { x = x &* 6364136223846793005 &+ 1442695040888963407; return x ^ x >> 33 } }
 var seed = Seed()
 var misses = 0
@@ -167,6 +184,48 @@ if learnCount > 0 {
     for sentence in sentences.prefix(learnCount) { learned.learn(sentence, isComplete: true) }
     print("learned from \(min(learnCount, sentences.count)) of \(sentences.count) sentences, \(learned.count) words")
     sets = sets.map { ($0.name, $0.samples.filter { !$0.sentence.isEmpty && !half($0.sentence) }) }
+}
+
+/// Nobody has recorded Nepali swipes, so these are made up: past the letters by `sloppiness` key widths. English words
+/// swiped this way come out right about as often as recorded ones do.
+func madeUp(_ word: String, in sentence: String, before: String, _ random: inout Seed) -> Sample? {
+    let word = word.lowercased().trimmingCharacters(in: .punctuationCharacters)
+    let layout = SwipeLayout.qwerty(rowHeight: 1.44)
+    guard Set(word.filter { $0 != "'" }).count > 1, word.utf8.allSatisfy({ 97...122 ~= $0 || $0 == 39 }) else { return nil }
+    func normal() -> Float { (0..<12).reduce(-6) { sum, _ in sum + Float.random(in: 0...1, using: &random) } }
+    let corners = word.utf8.filter { $0 != 39 }.map { layout.centers[Int($0) - 97] + SIMD2(normal(), normal()) * sloppiness }
+    var path: [SIMD2<Float>] = []
+    for (a, b) in zip(corners, corners.dropFirst()) {
+        for step in 0...10 { path.append(a + (b - a) * (Float(step) / 10)) }
+    }
+    return Sample(target: word, previous: TypingContext(before: before).previous, isKnown: known.contains(word), isTuning: half(sentence),
+                  path: path, times: path.indices.map { Double($0) * 0.012 }, sentence: sentence, before: before, rowHeight: 1.44)
+}
+if nepaliAt != nil {
+    let messages = nepaliFile.split(separator: "\n").map(String.init)
+    for _ in 0..<2 { for (i, message) in messages.enumerated() where i % 2 == 0 { learned.learn(message, isComplete: true, isDictated: true) } }
+    let swipeable = Set(learned.swipeWords.map { $0.text.lowercased() })
+    var made: [Sample] = [], unlearned = 0
+    for (i, message) in messages.enumerated() where i % 2 == 1 {
+        let words = message.split(separator: " ")
+        for (j, word) in words.enumerated() {
+            for _ in 0..<10 {
+                guard let s = madeUp(String(word), in: message, before: words.prefix(j).map { $0 + " " }.joined(), &seed) else { continue }
+                if !s.isKnown, !swipeable.contains(s.target) { unlearned += 1; continue }
+                made.append(s)
+            }
+        }
+    }
+    print("Nepali: \(messages.count) messages, half learned; left out \(unlearned / 10) words neither learned nor English")
+    let english = sets.flatMap(\.samples).filter { !$0.isTuning && $0.isKnown }.shuffled(using: &seed).prefix(4000)
+        .compactMap { madeUp($0.target, in: $0.sentence, before: $0.before, &seed) }
+    sets.append(("made-up English", english))
+    sets.append(("made-up Nepali", made))
+    sets.append(("  of those, words English lacks", made.filter { !$0.isKnown }))
+}
+if usesContext {
+    extras = learned.swipeWords
+    if languageWeight > 0 { own = OwnWords(learned, notIn: words) }
 }
 
 if tunes {

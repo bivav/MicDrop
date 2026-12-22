@@ -192,6 +192,8 @@ final class KeyboardModel {
     @ObservationIgnored private var swipe: Swipe?
     /// The word just swiped, while it can still be swapped or taken back.
     @ObservationIgnored private var swiped: SwipedWord?
+    /// The dictation just inserted, in its latest style, until its words are learned.
+    @ObservationIgnored private var dictated: String?
     @ObservationIgnored private var swipeHabits = WordSuggester.SwipeHabits()
     @ObservationIgnored private var backspaceTask: Task<Void, Never>?
     @ObservationIgnored private var lastShiftTap: Date?
@@ -810,6 +812,7 @@ final class KeyboardModel {
                 let inserted = TypingRules.textToInsert(dictated: text, before: proxy.documentContextBeforeInput)
                 proxy.insertText(inserted)
                 resetTypedRun() // dictated text isn't hand-typed
+                dictated = fieldTakesWords ? text : nil
                 offerRestyle(inserted: inserted, recordID: id, history: history, settings: settings,
                              documentID: documentID)
                 mic = .idle
@@ -890,8 +893,12 @@ final class KeyboardModel {
         }
     }
 
-    /// Hides the chip row and drops any in-flight re-style result.
+    /// Hides the chip row and drops any in-flight re-style result. The dictation is settled now: learn its words.
     private func clearRestyle() {
+        if let dictated {
+            self.dictated = nil
+            Task { await WordSuggester.shared.learn(dictated, isComplete: true, isDictated: true) }
+        }
         restyleToken = UUID()
         restyleTask?.cancel()
         restyleTask = nil
@@ -965,6 +972,7 @@ final class KeyboardModel {
         proxy.insertText(replacement)
         isReplacing = false
         resetTypedRun()
+        if dictated != nil { dictated = text }
         state.inserted = replacement
         state.selected = style
         state.pending = nil
@@ -1011,7 +1019,8 @@ final class KeyboardModel {
             guard proxy.selectedText?.isEmpty ?? true else { return self.clearSuggestions() }
             let context = TypingContext(before: before, after: proxy.documentContextAfterInput)
             guard context != self.suggestedContext else { return }
-            guard let words = await WordSuggester.shared.suggestions(for: context), !Task.isCancelled else { return }
+            guard let words = await WordSuggester.shared.suggestions(for: context, after: before, Self.swipeWords),
+                  !Task.isCancelled else { return }
             self.suggestedContext = context
             self.suggestions = words
         }
@@ -1047,6 +1056,8 @@ final class KeyboardModel {
     private struct Swipe {
         let decoder: SwipeDecoder
         let shift: ShiftState
+        /// The text it goes after.
+        let before: String
         /// The word before it, lowercased.
         let previous: String?
         /// Whether the strip showed suggestions before it.
@@ -1092,12 +1103,12 @@ final class KeyboardModel {
         let startsSentence = shift == .off && !lead.isEmpty && TypingRules.shouldAutoCapitalize(before: before)
             && proxy?.autocapitalizationType != UITextAutocapitalizationType.none
         swipe = Swipe(decoder: SwipeDecoder(words: words, layout: layout), shift: startsSentence ? .once : shift,
-                      previous: TypingContext(before: before).previous,
+                      before: before, previous: TypingContext(before: before).previous,
                       wasTyping: isTyping)
         if !isTyping { isTyping = true } // the strip makes room for the words
         suggestedContext = nil
         suggestions = []
-        Task { swipeHabits = await WordSuggester.shared.swipeHabits() }
+        Task { swipeHabits = await WordSuggester.shared.swipeHabits(words) }
     }
 
     func swipeMoved(_ path: [SIMD2<Float>], _ times: [TimeInterval]) {
@@ -1144,7 +1155,8 @@ final class KeyboardModel {
     /// Best first, in the capitals shift asks for.
     private nonisolated static func words(for swipe: Swipe, _ habits: WordSuggester.SwipeHabits) -> [String] {
         swipe.decoder.guesses(for: swipe.path, times: swipe.times, extras: habits.words,
-                              bonus: SwipeDecoder.familiarity(after: swipe.previous, learned: habits.learned))
+                              bonus: SwipeDecoder.familiarity(after: swipe.previous, learned: habits.learned, own: habits.own,
+                                                                      lean: habits.own?.lean(before: swipe.before) ?? 0))
             .map { guess in
                 let word = habits.learned.written(guess.word)
                 return switch swipe.shift {

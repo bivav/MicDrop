@@ -7,6 +7,6 @@ Tools for swipe typing. The matcher itself is `Core/Sources/DictationCore/Typing
   `python3 -I Tools/swipe/build-words.py en_US_wordlist.combined.gz Tools/swipe/SwipeWords.bin`
 - `eval`: replays recorded swipes through the matcher on the Mac and prints how often the right word came first and in the top three.
   `cd Tools/swipe/eval && swift run -c release swipe-eval ../SwipeWords.bin dev.jsonl swipe2.jsonl`
-  Add `--tune` to search for better settings, `--misses 40` to see wrong guesses, `--context` to use the previous word as the keyboard does, `--learn 400` to start with that many typed messages, `--word hell,doubles` to see single words.
+  Add `--tune` to search for better settings, `--misses 40` to see wrong guesses, `--context` to use the previous word as the keyboard does, `--learn 400` to start with that many typed messages, `--word hell,doubles` to see single words, `--nepali Tools/swipe/eval/nepali.txt` to learn romanized Nepali from half of those messages and swipe the other half (made-up swipes: nobody has recorded real ones).
 
 The recordings are FUTO's public swipes (huggingface.co/datasets/futo-org/swipe.futo.org, MIT): `dev.jsonl` and `swipe-2/swipe2.jsonl`. Keep them out of the repo. Recording sessions are split in two: tune on one half, judge by the "UNSEEN" half.

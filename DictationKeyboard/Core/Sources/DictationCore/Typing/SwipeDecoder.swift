@@ -3,7 +3,7 @@ import Foundation
 /// Where the letters are, in key widths (centre to centre), so the same numbers fit any keyboard size.
 public struct SwipeLayout: Sendable {
     /// a…z.
-    let centers: [SIMD2<Float>]
+    public let centers: [SIMD2<Float>]
 
     public init(centers: [SIMD2<Float>]) {
         precondition(centers.count == 26)
@@ -78,7 +78,7 @@ public struct SwipeDecoder: Sendable {
 
     /// A word that isn't in the list: one the user taught the keyboard, or a contact's name.
     public struct ExtraWord: Sendable {
-        let text: String
+        public let text: String
         fileprivate let letters: [Int]
         fileprivate let commonness: Float
 
@@ -378,7 +378,9 @@ public struct SwipeDecoder: Sendable {
 extension SwipeDecoder {
     /// What speaks for a word besides its path: what usually follows `previous` (lowercased), and what the user types.
     /// Only enough to decide between close words, however much they have typed: more made guesses worse.
-    public static func familiarity(after previous: String?, learned: LearnedWords) -> (String) -> Float {
+    /// - Parameter lean: which language the text before is in, from `OwnWords.lean`.
+    public static func familiarity(after previous: String?, learned: LearnedWords, own: OwnWords? = nil, lean: Float = 0,
+                                   weight: Float = 3) -> (String) -> Float {
         let following = previous.flatMap { CommonWords.following[$0] } ?? []
         let usesOfPrevious = Float(previous.map(learned.uses(of:)) ?? 0)
         return { word in
@@ -387,6 +389,7 @@ extension SwipeDecoder {
             // How often this word is what came next, not just how often it did.
             score += 4.8 * (Float(learned.uses(of: word, after: previous)) / (usesOfPrevious + 5)).squareRoot()
             if let place = following.firstIndex(of: word) { score += 1.2 - 0.1 * Float(place) }
+            if lean != 0, own?.contains(word) == true { score += weight * lean }
             return score
         }
     }

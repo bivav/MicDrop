@@ -120,6 +120,65 @@ struct SwipeTests {
         #expect(found.first?.word == "thikcha", "\(found)")
     }
 
+    @Test func dictatedWordsCanBeSwipedAfterTwoDictations() {
+        var learned = LearnedWords()
+        learned.learn("Kasto cha dai, kasto cha", isComplete: true, isDictated: true)
+        #expect(learned.swipeWords.isEmpty) // twice in one dictation may be one mishearing
+        learned.learn("कस्तो छ? kasto cha", isComplete: true, isDictated: true)
+        #expect(Set(learned.swipeWords.map(\.text)) == ["kasto", "cha"])
+        #expect(!learned.words.keys.contains { $0.contains("क") })
+    }
+
+    @Test func theUsersSpellingBeatsDictations() {
+        var learned = LearnedWords()
+        for _ in 0..<9 { learned.learn("thik chha ma pani garchhu, that is too much", isComplete: true, isDictated: true) }
+        #expect(learned.inTheUsersSpelling().uses(of: "chha") == 9) // nothing else to go by yet
+        for _ in 0..<2 { learned.learn("thik cha ma garchu to", isComplete: true) }
+        let own = learned.inTheUsersSpelling()
+        #expect(own.uses(of: "chha") == 0 && own.uses(of: "garchhu") == 0)
+        #expect(own.uses(of: "chha", after: "thik") == 0 && own.uses(of: "ma", after: "chha") == 0)
+        #expect(own.uses(of: "cha") == 2 && own.uses(of: "pani") == 9)
+        #expect(own.uses(of: "too") == 9) // English: not another spelling of "to"
+    }
+
+    @Test func dictationKeepsTypedCapitals() {
+        var learned = LearnedWords()
+        learned.learn("ask bivav", isComplete: true)
+        learned.learn("ask Bivav", isComplete: true, isDictated: true)
+        #expect(learned.written("bivav") == "bivav")
+    }
+
+    @Test func wordsLearnedBeforeDictationCountedStillLoad() throws {
+        let old = #"{"words":{"cha":{"text":"cha","uses":3,"last":1}},"pairs":{},"messages":1}"#
+        let learned = try JSONDecoder().decode(LearnedWords.self, from: Data(old.utf8))
+        #expect(learned.words["cha"]?.typed == 3)
+    }
+
+    @Test func theWordsBeforeTellTheLanguage() {
+        var learned = LearnedWords()
+        for _ in 0..<2 { learned.learn("malai kina bhok lagyo timi kasto chau", isComplete: true, isDictated: true) }
+        let own = OwnWords(learned, notIn: Self.words)
+        #expect(own.contains("kina") && !own.contains("the"))
+        #expect(own.lean(before: "malai bhok ") > 0.5)
+        #expect(own.lean(before: "I was going to ") < -0.5)
+        #expect(own.lean(before: "") == 0)
+        #expect(OwnWords(LearnedWords(), notIn: Self.words).lean(before: "I was going to ") == 0)
+        func first(_ letters: String, after before: String) -> String? {
+            Self.decoder.guesses(for: path(letters, off: SIMD2(0.15, 0)), extras: learned.swipeWords, bonus: SwipeDecoder.familiarity(
+                after: TypingContext(before: before).previous, learned: learned, own: own, lean: own.lean(before: before))).first?.word
+        }
+        func suggested(_ typed: String, after before: String) -> [String] {
+            SuggestionRanker.suggestions(for: TypingContext(before: before + typed),
+                                         hints: SpellingHints(isKnown: false, completions: ["kind", "kindly", "king", "kinds"]),
+                                         learned: learned, own: own, lean: own.lean(before: before))
+        }
+        #expect(suggested("kin", after: "timi malai ").first == "kina")
+        #expect(suggested("kin", after: "that was very ").first == "kind")
+        #expect(!suggested("kin", after: "that was very ").contains("kina"))
+        #expect(first("kina", after: "malai bhok lagyo ") == "kina")
+        #expect(first("kinda", after: "I was going to ") == "kinda")
+    }
+
     @Test func aWordInBothListsIsGuessedOnce() {
         let found = Self.decoder.guesses(for: path("helo"), extras: [.init("Hello")!]).map { $0.word.lowercased() }
         #expect(found.filter { $0 == "hello" }.count == 1)

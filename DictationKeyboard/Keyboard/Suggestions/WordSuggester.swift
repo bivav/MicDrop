@@ -18,13 +18,15 @@ actor WordSuggester {
 
     private lazy var checker = SpellChecker()
     private var shortcuts: [Shortcut] = []
-    private var learned = LearnedWords() { didSet { swipeWords = nil } }
+    private var learned = LearnedWords() { didSet { swipeWords = nil; own = nil } }
+    /// Tells the user's other language from English.
+    private var own: OwnWords?
     private var swipeWords: [SwipeDecoder.ExtraWord]?
 
     /// Loads everything before the first key needs it. Reads the learned words again each time, since the app
     /// can clear them.
     func warmUp() {
-        learned = (try? LearnedWordsStore.shared()?.load()) ?? LearnedWords()
+        learned = ((try? LearnedWordsStore.shared()?.load()) ?? LearnedWords()).inTheUsersSpelling()
         _ = checker.hints(for: "warm")
     }
 
@@ -38,18 +40,25 @@ actor WordSuggester {
         var learned = LearnedWords()
         /// The user's own words and contact names, which the word list may lack.
         var words: [SwipeDecoder.ExtraWord] = []
+        var own: OwnWords?
     }
 
-    func swipeHabits() -> SwipeHabits {
+    func swipeHabits(_ list: SwipeWords) -> SwipeHabits {
         let words = swipeWords ?? learned.swipeWords + shortcuts.compactMap {
             $0.text.lowercased() == $0.input ? SwipeDecoder.ExtraWord($0.text) : nil
         }
         swipeWords = words
-        return SwipeHabits(learned: learned, words: words)
+        return SwipeHabits(learned: learned, words: words, own: ownWords(list))
+    }
+
+    private func ownWords(_ list: SwipeWords) -> OwnWords {
+        let words = own ?? OwnWords(learned, notIn: list)
+        own = words
+        return words
     }
 
     /// Best first; nil when a newer key made this lookup pointless before it began.
-    func suggestions(for context: TypingContext) -> [String]? {
+    func suggestions(for context: TypingContext, after text: String, _ list: SwipeWords?) -> [String]? {
         guard !Task.isCancelled else { return nil }
         let typed = context.partial.lowercased()
         var hints = SpellingHints()
@@ -61,14 +70,18 @@ actor WordSuggester {
                 else if shortcut.input == typed { replacement = [shortcut.text] } // omw → On my way!
             }
         }
-        let words = SuggestionRanker.suggestions(for: context, hints: hints, learned: learned)
+        let own = list.map(ownWords)
+        let words = SuggestionRanker.suggestions(for: context, hints: hints, learned: learned,
+                                                 own: own, lean: own?.lean(before: String(text.dropLast(context.partial.count))) ?? 0)
         return Array((replacement + words.filter { !replacement.contains($0) }).prefix(SuggestionRanker.limit))
     }
 
-    /// Counts the words of a message the user typed by hand.
-    func learn(_ message: String, isComplete: Bool) {
+    /// Counts the words of a message the user typed or dictated.
+    func learn(_ message: String, isComplete: Bool, isDictated: Bool = false) {
         // Without Full Access, or while the phone is locked, there is nowhere to keep them: skip.
-        if let updated = try? LearnedWordsStore.shared()?.learn(message, isComplete: isComplete) { learned = updated }
+        if let updated = try? LearnedWordsStore.shared()?.learn(message, isComplete: isComplete, isDictated: isDictated) {
+            learned = updated.inTheUsersSpelling()
+        }
     }
 }
 
