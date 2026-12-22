@@ -78,6 +78,7 @@ struct SettingsView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+                    .tint(AppTheme.switchOn)
                 }
                 .themedCard()
                 Section("Word suggestions") {

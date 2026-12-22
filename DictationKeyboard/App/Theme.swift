@@ -7,6 +7,8 @@ enum AppTheme {
     static let background = DictationTheme.background.color
     static let card = DictationTheme.characterKey.color
     static let accent = DictationTheme.accent.color
+    /// A switch that is on. Its knob is always white, so the dark accent (white) would hide it.
+    static let switchOn = ThemeColor(dark: 0x8E8E93, light: DictationTheme.accent.light).color
 
     /// UIKit chrome SwiftUI doesn't style: New York serif navigation titles and the segmented control.
     @MainActor static func configureAppearance() {
