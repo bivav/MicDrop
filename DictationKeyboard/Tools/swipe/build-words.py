@@ -2,7 +2,7 @@
 """Builds the swipe word list (format: SwipeWords.swift) from Android's open-source English list plus extra-words.txt.
 
 The source is en_US_wordlist.combined.gz (Apache 2.0) from android.googlesource.com,
-platform/packages/inputmethods/LatinIME, dictionaries/. Swear words are left out: a swipe never guesses them.
+platform/packages/inputmethods/LatinIME, dictionaries/. Swear words, and the slurs in left-out-words.txt, are left out: a swipe never guesses them.
 
 Usage: python3 -I build-words.py en_US_wordlist.combined.gz SwipeWords.bin [--count 50000]
 """
@@ -21,7 +21,8 @@ for line in pathlib.Path(__file__).with_name("extra-words.txt").read_text().spli
         word, common = line.split()
         extra[word.lower()] = (int(common), word)
 
-best, swears = {}, set()  # lowercase -> (commonness, as written)
+best = {}  # lowercase -> (commonness, as written)
+swears = {w for w in pathlib.Path(__file__).with_name("left-out-words.txt").read_text().split("\n") if w and w[0] != "#"}
 for line in text.splitlines():
     if not line.startswith(" word="):
         continue
@@ -29,7 +30,7 @@ for line in text.splitlines():
     word, common = fields["word"], int(fields["f"])
     if "possibly_offensive" in fields:
         swears.add(word.lower())
-    if common == 0 or "possibly_offensive" in fields or "not_a_word" in fields:
+    if common == 0 or word.lower() in swears or "not_a_word" in fields:
         continue
     if not re.fullmatch(r"[A-Za-z]+(?:'[A-Za-z]+)*'?", word):
         continue

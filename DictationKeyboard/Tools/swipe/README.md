@@ -2,7 +2,7 @@
 
 Tools for swipe typing. The matcher itself is `Core/Sources/DictationCore/Typing/SwipeDecoder.swift`.
 
-- `SwipeWords.bin`: the 50,000 words a swipe can become. Built from the English list of Android's open-source keyboard (LatinIME, Copyright The Android Open Source Project, Apache License 2.0), trimmed, without swear words, plus `extra-words.txt`.
+- `SwipeWords.bin`: the 50,000 words a swipe can become. Built from the English list of Android's open-source keyboard (LatinIME, Copyright The Android Open Source Project, Apache License 2.0), trimmed, without swear words or the slurs in `left-out-words.txt`, plus `extra-words.txt`.
 - `build-words.py`: rebuilds it. Source: `dictionaries/en_US_wordlist.combined.gz` in android.googlesource.com/platform/packages/inputmethods/LatinIME.
   `python3 -I Tools/swipe/build-words.py en_US_wordlist.combined.gz Tools/swipe/SwipeWords.bin`
 - `eval`: replays recorded swipes through the matcher on the Mac and prints how often the right word came first and in the top three.

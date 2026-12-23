@@ -54,12 +54,21 @@ struct APIKeyView: View {
                 try await OpenAIClient(secrets: store).validateKey()
                 show("✓ Key works", error: false)
             } catch {
-                if case .invalidAPIKey = error {
-                    show("Saved, but OpenAI rejected it — check the key", error: true)
-                } else {
-                    show("Saved. Couldn't verify right now: \(error.chipText)", error: true)
-                }
+                show(Self.problem(error), error: true)
             }
+        }
+    }
+
+    private static func problem(_ error: DictationError) -> String {
+        switch error {
+        case .invalidAPIKey: "Saved, but OpenAI rejected it — check the key"
+        case .noCredit: "Saved, but this OpenAI account has no credit. Add some under Billing on platform.openai.com."
+        case .spendLimit: "Saved, but this OpenAI account has reached its spending limit. Raise it on platform.openai.com."
+        case .notAllowed: "Saved, but this key can't use the models MicDrop needs. Check its permissions on platform.openai.com."
+        case .unsupportedPlace: "Saved, but OpenAI doesn't work in the country you're in."
+        case .busy: "Saved. OpenAI is busy, so the key couldn't be checked."
+        case .network: "Saved. No connection, so the key couldn't be checked."
+        case .timeout, .server, .emptyResponse, .missingAPIKey: "Saved. The key couldn't be checked right now."
         }
     }
 

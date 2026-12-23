@@ -108,7 +108,7 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
   rewrite what you just said. **Raw** is your words as they were heard.
 - **Hold the mic** to skip the cleanup altogether.
 - **Finish with "in Nepali" or "in Hindi"** to get the message in that script. Without it, both are written in English
-  letters.
+  letters. If your sentence is about the language itself, pause before you say it.
 - **Lost something?** Every dictation is in the app under History, where you can copy it or retry one that failed.
 
 ### Swipe, fix and emoji
@@ -142,7 +142,8 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
   dictation starts faster.
 - **Your key** is stored in the iPhone's Keychain, readable only by MicDrop and its keyboard, and
   can't be moved to another device.
-- **Learned words and History** are kept on the phone, and are part of its normal iPhone backups.
+- **Learned words and History** are kept on the phone, and are part of its normal iPhone backups. History keeps the
+  last 200 dictations for 30 days, and you can delete one or all of them in the app.
 - "Full Access" is needed for the network and the shared Keychain. The code is here, so you can check what it does.
 
 ## For developers

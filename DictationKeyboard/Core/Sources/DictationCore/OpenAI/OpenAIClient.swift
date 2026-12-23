@@ -2,6 +2,13 @@ import Foundation
 
 public enum DictationError: Error, Equatable {
     case missingAPIKey, invalidAPIKey, network(String), timeout, server(Int), emptyResponse
+    /// The OpenAI account has no credit left, or reached the limit its owner set.
+    case noCredit, spendLimit
+    /// Too many requests, or OpenAI is overloaded.
+    case busy
+    /// The key works, but may not use the models.
+    case notAllowed
+    case unsupportedPlace
 
     public var chipText: String {
         switch self {
@@ -11,6 +18,11 @@ public enum DictationError: Error, Equatable {
         case .timeout: "OpenAI is slow — saved to History"
         case .server: "OpenAI error — saved to History"
         case .emptyResponse: "Didn't catch that"
+        case .noCredit: "No OpenAI credit left — saved to History"
+        case .spendLimit: "OpenAI spending limit reached — saved"
+        case .busy: "OpenAI is busy — saved to History"
+        case .notAllowed: "Your OpenAI key can't use the models"
+        case .unsupportedPlace: "OpenAI doesn't work in this country"
         }
     }
 }
@@ -91,9 +103,13 @@ public struct OpenAIClient: Sendable {
         return content.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Reading the list of models works without credit, so this also asks for a word (a tiny part of a cent).
     public func validateKey() async throws(DictationError) {
         let request = try makeRequest(path: "models", method: "GET", timeout: 10)
         _ = try await send(request, body: nil)
+        do throws(DictationError) {
+            _ = try await chat(system: "Reply with OK.", user: "OK", length: 2, timeout: 10)
+        } catch .emptyResponse {} // it answered: the key works
     }
 
     // MARK: - Private
@@ -126,9 +142,29 @@ public struct OpenAIClient: Sendable {
         guard let http = response as? HTTPURLResponse else { throw .network("Invalid response") }
         switch http.statusCode {
         case 200..<300: return data
-        case 401: throw .invalidAPIKey
-        default: throw .server(http.statusCode)
+        default: throw Self.refusal(status: http.statusCode, body: data)
         }
+    }
+
+    /// See developers.openai.com/api/docs/guides/error-codes.
+    private static func refusal(status: Int, body: Data) -> DictationError {
+        let error = (try? JSONDecoder().decode(ErrorResponse.self, from: body))?.error
+        let code = error?.code ?? error?.type ?? ""
+        switch status {
+        case 401: return .invalidAPIKey
+        case 429 where code.hasSuffix("spend_limit_exceeded"): return .spendLimit
+        case 429 where error?.type == "insufficient_quota" || code == "insufficient_quota"
+            || code == "credit_balance_exhausted" || code.hasPrefix("billing_"): return .noCredit
+        case 429, 503: return .busy
+        case 403 where code.hasPrefix("unsupported_country"): return .unsupportedPlace
+        case 403, 404: return .notAllowed
+        default: return .server(status)
+        }
+    }
+
+    private struct ErrorResponse: Decodable {
+        struct Details: Decodable { let type, code: String? }
+        let error: Details
     }
 
     private struct Message: Codable { let role: String; let content: String }

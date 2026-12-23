@@ -29,15 +29,14 @@ public final class HistoryStore: @unchecked Sendable {
         return HistoryStore(directory: base.appendingPathComponent("History", isDirectory: true))
     }
 
-    public func begin(mimeType: String, rawMode: Bool) throws -> DictationRecord {
+    /// Also prunes, so History stays small even if the app is never opened.
+    public func begin(mimeType: String, rawMode: Bool, now: Date = Date()) throws -> DictationRecord {
         try locked {
             let record = DictationRecord(rawMode: rawMode, mimeType: mimeType)
             guard FileManager.default.createFile(atPath: audioURL(for: record.id).path, contents: Data()) else {
                 throw CocoaError(.fileWriteUnknown)
             }
-            var records = try loadRecords()
-            records.append(record)
-            try save(records)
+            try save(pruned(try loadRecords(), to: Self.maxEntries - 1, now: now) + [record])
             return record
         }
     }
@@ -120,17 +119,33 @@ public final class HistoryStore: @unchecked Sendable {
     /// Keeps at most 200 records, none older than 30 days; deletes the audio of removed records.
     public func prune(now: Date) throws {
         try locked {
-            let sorted = try loadRecords().sorted { $0.createdAt > $1.createdAt }
-            let cutoff = now.addingTimeInterval(-Self.maxAge)
-            var kept: [DictationRecord] = []
-            for record in sorted {
-                if kept.count < Self.maxEntries && record.createdAt >= cutoff {
-                    kept.append(record)
-                } else {
-                    try? FileManager.default.removeItem(at: audioURL(for: record.id))
-                }
+            let records = try loadRecords()
+            let kept = pruned(records, to: Self.maxEntries, now: now)
+            if kept.count != records.count { try save(kept) }
+        }
+    }
+
+    /// The newest `limit` that aren't too old; deletes the audio of the others.
+    private func pruned(_ records: [DictationRecord], to limit: Int, now: Date) -> [DictationRecord] {
+        let cutoff = now.addingTimeInterval(-Self.maxAge)
+        var kept: [DictationRecord] = []
+        for record in records.sorted(by: { $0.createdAt > $1.createdAt }) {
+            if kept.count < limit && record.createdAt >= cutoff {
+                kept.append(record)
+            } else {
+                try? FileManager.default.removeItem(at: audioURL(for: record.id))
             }
-            if kept.count != sorted.count { try save(kept) }
+        }
+        return kept
+    }
+
+    /// Deletes every record, all audio, and any damaged list that was set aside.
+    public func clear() throws {
+        try locked {
+            for url in try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) {
+                try FileManager.default.removeItem(at: url)
+            }
+            try FileManager.default.createDirectory(at: audioDirectory, withIntermediateDirectories: true)
         }
     }
 

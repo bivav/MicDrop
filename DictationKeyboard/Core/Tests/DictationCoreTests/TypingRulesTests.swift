@@ -43,6 +43,20 @@ import Testing
         #expect(!TypingRules.doubleSpaceReplacement(before: before))
     }
 
+    /// At a sentence's start shift is already on, so pressing it turns it off: held, it must still give capitals.
+    @Test func holdingShiftAtASentenceStartTypesCapitals() {
+        var shift = TypingRules.nextShift(after: .once, doubleTap: false)
+        #expect(shift == .off)
+        for _ in 0..<2 {
+            shift = TypingRules.shiftBeforeCharacter(shift, shiftHeld: true)
+            #expect(shift == .once)
+            shift = TypingRules.shiftAfterCharacter(shift, shiftHeld: true)
+        }
+        #expect(TypingRules.shiftAfterHoldRelease(shift, typedDuringHold: true) == .off)
+        #expect(TypingRules.shiftBeforeCharacter(.off, shiftHeld: false) == .off)
+        #expect(TypingRules.shiftBeforeCharacter(.locked, shiftHeld: true) == .locked)
+    }
+
     @Test func nextShiftFromOff() {
         #expect(TypingRules.nextShift(after: .off, doubleTap: false) == .once)
     }

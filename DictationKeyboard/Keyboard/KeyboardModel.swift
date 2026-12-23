@@ -277,7 +277,7 @@ final class KeyboardModel {
         if restyle != nil, !isReplacing, !restyleTargetMatches() || restyleDeleteCount() == nil { clearRestyle() }
         if !isReplacing, !typedRun.text.isEmpty, !typedRunStillMatches() {
             // The cursor moved or the field changed under us: the mirror no longer describes what's there.
-            resetTypedRun(stillTyping: proxy.documentIdentifier == typedRunDocument)
+            resetTypedRun(stillTyping: proxy.fieldID == typedRunDocument)
         }
         // After the reset, which learns from what was typed in the field as it was.
         fieldHoldsWriting = Self.holdsWriting(proxy)
@@ -329,6 +329,7 @@ final class KeyboardModel {
     }
 
     func type(_ s: String) {
+        if page == 0 { set(\.shift, TypingRules.shiftBeforeCharacter(shift, shiftHeld: shiftHeld)) }
         let text = (page == 0 && shift != .off) ? s.uppercased() : s
         if emojiMode == .search {
             emojiQuery += text
@@ -472,10 +473,12 @@ final class KeyboardModel {
     }
 
     /// Shift released: if it was used as a modifier, shift turns off (a lock stays); a plain tap is unchanged.
-    func shiftHoldEnded() {
+    /// `letterPressed`: a letter is still under a finger.
+    func shiftHoldEnded(letterPressed: Bool = false) {
         guard shiftHeld else { return }
         shiftHeld = false
-        set(\.shift, TypingRules.shiftAfterHoldRelease(shift, typedDuringHold: typedDuringShiftHold))
+        set(\.shift, TypingRules.shiftAfterHoldRelease(shift, typedDuringHold: typedDuringShiftHold,
+                                                       letterPressed: letterPressed))
         typedDuringShiftHold = false
     }
 
@@ -690,7 +693,7 @@ final class KeyboardModel {
         let token = UUID()
         startToken = token
         let startSession = session
-        dictationDocument = proxy?.documentIdentifier
+        dictationDocument = proxy?.fieldID
         recorderFailed = false
         startCountdown()
 
@@ -826,7 +829,7 @@ final class KeyboardModel {
             }
             switch outcome {
             case .insert(let text):
-                guard let proxy, proxy.documentIdentifier == documentID else {
+                guard let proxy, proxy.fieldID == documentID else {
                     // The user moved to another field while this was processing: never type there.
                     showChip("Saved to History", for: 2)
                     return
@@ -968,7 +971,7 @@ final class KeyboardModel {
     /// True while the cursor is still in the field the dictation was inserted into.
     private func restyleTargetMatches() -> Bool {
         guard let proxy, let state = restyle else { return false }
-        return proxy.documentIdentifier == state.documentID
+        return proxy.fieldID == state.documentID
     }
 
     /// How many characters to delete to replace the inserted dictation, or nil when the field no longer matches.
@@ -1124,7 +1127,8 @@ final class KeyboardModel {
         // Right after "Hi." shift is still off: the space that starts a sentence comes with the word.
         let startsSentence = shift == .off && !lead.isEmpty && TypingRules.shouldAutoCapitalize(before: before)
             && proxy?.autocapitalizationType != UITextAutocapitalizationType.none
-        swipe = Swipe(decoder: SwipeDecoder(words: words, layout: layout), shift: startsSentence ? .once : shift,
+        swipe = Swipe(decoder: SwipeDecoder(words: words, layout: layout),
+                      shift: startsSentence ? .once : TypingRules.shiftBeforeCharacter(shift, shiftHeld: shiftHeld),
                       before: before, previous: TypingContext(before: before).previous,
                       wasTyping: isTyping)
         if !isTyping { isTyping = true } // the strip makes room for the words
@@ -1266,9 +1270,12 @@ final class KeyboardModel {
     private func noteTyped(_ inserted: String, deleting: Int = 0) {
         if proofread != nil { cancelProofread() }
         swiped = nil
-        if typedRun.text.isEmpty, !inserted.isEmpty { typedRunDocument = proxy?.documentIdentifier }
+        if typedRun.text.isEmpty, !inserted.isEmpty { typedRunDocument = proxy?.fieldID }
         if deleting > 0 { typedRun.deleteBackward(deleting) }
-        if !inserted.isEmpty { typedRun.insert(inserted) }
+        if !inserted.isEmpty {
+            let before = typedRun.text.isEmpty ? proxy?.documentContextBeforeInput?.dropLast(inserted.count).last : nil
+            typedRun.insert(inserted, after: before)
+        }
         updateCanProofread()
         endsWithAutoSpace = false
         if !isTyping { isTyping = true }
@@ -1278,7 +1285,7 @@ final class KeyboardModel {
     /// Forgets the typed run, after learning its words. `stillTyping`: the cursor only moved.
     private func resetTypedRun(stillTyping: Bool = false) {
         if fieldTakesWords, !typedRun.text.isEmpty {
-            let text = typedRun.text
+            let text = typedRun.wholeWords
             // An empty field means the message was sent, so its last word was finished.
             let isComplete = proxy?.documentContextBeforeInput?.isEmpty ?? true
             Task { await WordSuggester.shared.learn(text, isComplete: isComplete) }
@@ -1304,13 +1311,13 @@ final class KeyboardModel {
 
     /// True while the text before the cursor in the same field still ends with the typed run.
     private func typedRunStillMatches() -> Bool {
-        guard let proxy, proxy.documentIdentifier == typedRunDocument else { return false }
+        guard let proxy, proxy.fieldID == typedRunDocument else { return false }
         return TypingRules.restyleReplacement(before: proxy.documentContextBeforeInput, inserted: typedRun.text,
                                               selected: proxy.selectedText) != nil
     }
 
     private var fieldPlace: FieldPlace {
-        FieldPlace(documentID: proxy?.documentIdentifier, before: proxy?.documentContextBeforeInput ?? "",
+        FieldPlace(documentID: proxy?.fieldID, before: proxy?.documentContextBeforeInput ?? "",
                    after: proxy?.documentContextAfterInput ?? "")
     }
 
@@ -1395,7 +1402,7 @@ final class KeyboardModel {
 
     private func setTypedRun(_ text: String) {
         typedRun = TypedRun(text)
-        typedRunDocument = text.isEmpty ? nil : proxy?.documentIdentifier
+        typedRunDocument = text.isEmpty ? nil : proxy?.fieldID
         endsWithAutoSpace = false
     }
 
@@ -1465,6 +1472,9 @@ final class KeyboardModel {
         case .network: "No connection — try again"
         case .timeout: "OpenAI is slow — try again"
         case .server: "OpenAI error — try again"
+        case .noCredit: "No OpenAI credit left"
+        case .spendLimit: "OpenAI spending limit reached"
+        case .busy: "OpenAI is busy — try again"
         default: error.chipText
         }
     }
@@ -1539,5 +1549,13 @@ final class KeyboardModel {
             guard let self, self.mic == .error(text) else { return }
             self.mic = .idle
         }
+    }
+}
+
+private extension UITextDocumentProxy {
+    /// `documentIdentifier`, which UIKit declares as never nil but leaves nil for a moment while the field changes.
+    /// Reading it then would crash the keyboard.
+    var fieldID: UUID? {
+        perform(#selector(getter: UITextDocumentProxy.documentIdentifier))?.takeUnretainedValue() as? UUID
     }
 }

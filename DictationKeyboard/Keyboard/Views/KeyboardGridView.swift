@@ -382,7 +382,10 @@ final class KeyboardGridView: UIView {
     private func endHold(_ key: Key) {
         switch key {
         case .backspace: model.backspacePressEnded()
-        case .shift: model.shiftHoldEnded()
+        case .shift:
+            var letterPressed = false
+            if case .character(let c) = tracker.pendingKey { letterPressed = Self.isLetter(c) }
+            model.shiftHoldEnded(letterPressed: letterPressed)
         default: break
         }
     }

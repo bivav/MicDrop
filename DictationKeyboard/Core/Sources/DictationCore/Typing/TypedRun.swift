@@ -7,15 +7,18 @@ public struct TypedRun: Equatable, Sendable {
     public static let maxLength = 1000
 
     public private(set) var text = ""
+    /// The run began right after a letter: its first letters are only a piece of a word.
+    private var startsInsideWord = false
 
     public init(_ text: String = "") { self.text = text }
 
-    /// The keyboard inserted `s` (a key, a space, a return).
-    public mutating func insert(_ s: String) {
+    /// The keyboard inserted `s` (a key, a space, a return). `before`: the character it went after, if any.
+    public mutating func insert(_ s: String, after before: Character? = nil) {
+        if text.isEmpty { startsInsideWord = before.map { $0.isLetter || $0.isNumber || "'’".contains($0) } ?? false }
         text += s
         if text.count > Self.maxLength {
             var tail = text.suffix(Self.maxLength)
-            if let space = tail.firstIndex(where: \.isWhitespace) { tail = tail[space...] }
+            if let space = tail.firstIndex(where: \.isWhitespace) { tail = tail[space...]; startsInsideWord = false }
             text = String(tail)
         }
     }
@@ -26,7 +29,12 @@ public struct TypedRun: Equatable, Sendable {
         text = String(text.dropLast(count))
     }
 
-    public mutating func reset() { text = "" }
+    public mutating func reset() { self = TypedRun() }
+
+    /// The run without a piece of a word at its start: what words are learned from.
+    public var wholeWords: String {
+        startsInsideWord ? String(text.drop { !$0.isWhitespace }) : text
+    }
 
     /// The run without its leading and trailing whitespace: what gets sent to proofreading.
     public var core: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }

@@ -162,6 +162,29 @@ struct LearnedWordsTests {
         #expect(learned.uses(of: "you", after: "see") == 2)
     }
 
+    /// "tomorow" corrected in the middle taught it "rrow".
+    @Test func thePieceTypedInsideAWordIsNotLearned() {
+        var run = TypedRun()
+        run.insert("r", after: "o")
+        run.insert("row", after: "r")
+        run.insert(" is fine", after: "w")
+        #expect(run.wholeWords == " is fine")
+        run.reset()
+        run.insert("rrow", after: " ")
+        #expect(run.wholeWords == "rrow")
+        run.reset()
+        run.insert("rrow", after: nil)
+        #expect(run.wholeWords == "rrow")
+    }
+
+    @Test func deletingPastTheStartLeavesAPiece() {
+        var run = TypedRun()
+        run.insert("ab", after: " ")
+        run.deleteBackward(4)
+        run.insert("cd", after: "x")
+        #expect(run.wholeWords == "")
+    }
+
     @Test func pairsStopAtSentences() {
         var learned = LearnedWords()
         learned.learn("ok. see\nyou", isComplete: true)

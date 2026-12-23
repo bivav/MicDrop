@@ -19,32 +19,64 @@ public enum LanguageCommand {
         public let script: OutputScript?
     }
 
-    private static let regex: NSRegularExpression = {
+    private static func regex(_ pattern: String) -> NSRegularExpression {
+        try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+    }
+
+    private static let command: NSRegularExpression = {
         // Latin and Devanagari spellings the transcriber produces for the language names.
         let lang = "nepali|nepaali|napali|nepalese|hindi|hindee|english|नेपाली|हिंदी|हिन्दी|अंग्रेजी|अङ्ग्रेजी|इंग्लिश"
         let pattern = """
         (?:^|(?<=[\\s,.;:!?।…—-]))\
         (?:\
-        (?:(?:and|now)\\s+)?(?:(?:write|type|say|send)\\s+(?:it\\s+|this\\s+|that\\s+)?)?(?:in|इन)\\s+(\(lang))(?:\\s+(?:language|script|भाषा))?\
+        (?:(?:and|now)\\s+)?(?:in|इन)\\s+(\(lang))(?:\\s+(?:language|script|भाषा))?\
         |(\(lang))\\s*(?:भाषामा|मा|में|मे|ma|maa|mein|mai|me)\
         )\
         (?:\\s+(?:please|pls|plz))?[\\s.,!?।…]*$
         """
-        return try! NSRegularExpression(pattern: pattern, options: [.caseInsensitive])
+        return regex(pattern)
     }()
+
+    /// "… write it" right before "in Nepali" belongs to the command, unless someone does it: "I can write it in Nepali".
+    private static let request = regex("""
+        (?:^|(?<!\\b(?:i|you|we|they|he|she|people|to|or|how|can|can't|cannot|could|would|will|should|must|not|don't|\
+        didn't|never|always|only|just|let's|me|him|her|them|did|do|does|and|now|then|please|\
+        i'll|you'll|we'll|they'll|he'll|she'll)\\s))\
+        \\b(?:(?:and|now|then|please)\\s+)*(?:write|type|say|send)(?:\\s+(?:it|this|that))?$
+        """)
+
+    /// The sentence itself is about a language: "How do you say that in Nepali?", "The movie is in Hindi."
+    private static let aboutLanguage = regex("""
+        \\b(?:say|says|said|saying|speak|speaks|spoke|spoken|speaking|talk|talks|talked|talking|write|writes|wrote|written|\
+        writing|read|reads|reading|spell|pronounce|translate|translated|called)(?:\\s+\\S+){0,2}$\
+        |\\bhow\\b.*\\b(?:say|spell|write|pronounce|translate)\\b\
+        |\\bwhat\\b.*\\b(?:does\\b.*\\bmean|do\\s+(?:you|they|we)\\s+call)\\b\
+        |(?:\\b(?:is|are|was|were|be|been|isn't|wasn't)|\\b(?:it|that|he|she|what)['’]s)$
+        """)
 
     /// Splits a trailing language command off `transcript`. A transcript that is only a command is left as-is.
     public static func parse(_ transcript: String) -> Parsed {
         let ns = transcript as NSString
-        guard let match = regex.firstMatch(in: transcript, range: NSRange(location: 0, length: ns.length)) else {
+        guard let match = command.firstMatch(in: transcript, range: NSRange(location: 0, length: ns.length)) else {
             return Parsed(text: transcript, script: nil)
         }
         let name = (1...2).compactMap { i -> String? in
             let r = match.range(at: i)
             return r.location == NSNotFound ? nil : ns.substring(with: r).lowercased()
         }.first ?? ""
+        var before = ns.substring(to: match.range.location)
+        if match.range(at: 1).location != NSNotFound {
+            let start = before.lastIndex { ".,;:!?।…—\n".contains($0) }.map(before.index(after:)) ?? before.startIndex
+            let clause = before[start...].trimmingCharacters(in: .whitespaces).replacingOccurrences(of: "’", with: "'")
+            let all = NSRange(location: 0, length: (clause as NSString).length)
+            if let asked = request.firstMatch(in: clause, range: all) {
+                before = before[..<start] + " " + (clause as NSString).substring(to: asked.range.location)
+            } else if aboutLanguage.firstMatch(in: clause, range: all) != nil {
+                return Parsed(text: transcript, script: nil)
+            }
+        }
         // Keep sentence-ending punctuation before the command; drop a dangling comma or dash.
-        let text = ns.substring(to: match.range.location)
+        let text = before
             .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines.union(CharacterSet(charactersIn: ",;:—-")))
         guard !text.isEmpty else { return Parsed(text: transcript, script: nil) }
         let script: OutputScript

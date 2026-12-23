@@ -94,7 +94,15 @@ struct SwipeTests {
     }
 
     @Test func swearWordsAreNeverGuessed() {
-        #expect(!Self.words.all().contains { ["fuck", "shit"].contains($0.lowercased()) })
+        #expect(!Self.words.all().contains { ["fuck", "shit", "retard"].contains($0.lowercased()) })
+    }
+
+    @Test func theLeftOutWordsAreLeftOut() throws {
+        let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appending(path: "../../../Tools/swipe/left-out-words.txt")
+        let leftOut = try String(contentsOf: file, encoding: .utf8).split(separator: "\n").filter { !$0.hasPrefix("#") }
+        #expect(leftOut.count > 5)
+        #expect(Set(leftOut.map(String.init)).isDisjoint(with: Self.words.all().map { $0.lowercased() }))
     }
 
     @Test func oddPathsAreHarmless() {

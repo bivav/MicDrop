@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct HistoryView: View {
     @Environment(AppModel.self) private var model
     @State private var records: [DictationRecord] = []
+    @State private var askToClear = false
 
     var body: some View {
         NavigationStack {
@@ -12,9 +13,16 @@ struct HistoryView: View {
                 if records.isEmpty {
                     ContentUnavailableView("No dictations yet", systemImage: "clock")
                 } else {
-                    List(records) { record in
-                        NavigationLink(value: record.id) { row(record) }
-                            .themedCard()
+                    List {
+                        Section {
+                            ForEach(records) { record in
+                                NavigationLink(value: record.id) { row(record) }
+                            }
+                            .onDelete(perform: delete)
+                        } footer: {
+                            Text("Kept for 30 days, up to the last \(HistoryStore.maxEntries). Swipe left on one to delete it.")
+                        }
+                        .themedCard()
                     }
                     .themedBackground()
                 }
@@ -22,12 +30,28 @@ struct HistoryView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(AppTheme.background)
             .navigationTitle("History")
+            .toolbar {
+                if !records.isEmpty { Button("Clear") { askToClear = true } }
+            }
+            .confirmationDialog("Delete every dictation in History?", isPresented: $askToClear, titleVisibility: .visible) {
+                Button("Delete all", role: .destructive) {
+                    try? HistoryStore.shared()?.clear()
+                    reload()
+                }
+            } message: {
+                Text("This can't be undone. Messages you already sent stay where they are.")
+            }
             .navigationDestination(for: UUID.self) { id in
                 HistoryDetailView(id: id, onChange: reload)
             }
         }
         .onAppear(perform: reload)
         .onChange(of: model.historyRevision) { reload() }
+    }
+
+    private func delete(_ offsets: IndexSet) {
+        for i in offsets { try? HistoryStore.shared()?.delete(id: records[i].id) }
+        reload()
     }
 
     private func reload() { records = HistoryStore.shared()?.all() ?? [] }

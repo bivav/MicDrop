@@ -170,6 +170,30 @@ extension StubbedNetwork {
         }
     }
 
+    @Test(arguments: [
+        (429, #"{"error":{"message":"You exceeded your current quota","type":"insufficient_quota","code":"insufficient_quota"}}"#, DictationError.noCredit),
+        (429, #"{"error":{"message":"No credits","type":"insufficient_quota","code":"credit_balance_exhausted"}}"#, .noCredit),
+        (429, #"{"error":{"message":"Limit","type":"insufficient_quota","code":"project_spend_limit_exceeded"}}"#, .spendLimit),
+        (429, #"{"error":{"message":"Your account is not active","type":"billing_not_active","code":"billing_not_active"}}"#, .noCredit),
+        (429, #"{"error":{"message":"Rate limit reached","type":"requests","code":"rate_limit_exceeded"}}"#, .busy),
+        (429, "", .busy),
+        (503, "", .busy),
+        (403, #"{"error":{"message":"Project does not have access to model","code":"model_not_found"}}"#, .notAllowed),
+        (404, #"{"error":{"message":"The model does not exist","code":"model_not_found"}}"#, .notAllowed),
+        (403, #"{"error":{"message":"Country not supported","code":"unsupported_country_region_territory"}}"#, .unsupportedPlace),
+    ])
+    func refusalsSayWhatIsWrong(status: Int, body: String, error: DictationError) async {
+        StubURLProtocol.reset(.response(status: status, body: Data(body.utf8)))
+        await #expect(throws: error) { try await client().cleanup(transcript: "x", systemPrompt: "p") }
+    }
+
+    /// The list of models can be read without credit, so it alone can't tell that a key works.
+    @Test func aKeyWithoutCreditIsNoticedWhenItIsSaved() async {
+        let broke = #"{"error":{"code":"insufficient_quota"}}"#
+        StubURLProtocol.reset(ok("{}"), routes: ["/v1/chat/completions": .response(status: 429, body: Data(broke.utf8))])
+        await #expect(throws: DictationError.noCredit) { try await client().validateKey() }
+    }
+
     @Test func status500MapsToServer500() async {
         StubURLProtocol.reset(.response(status: 500, body: Data()))
         await #expect(throws: DictationError.server(500)) {

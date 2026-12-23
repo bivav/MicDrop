@@ -1,0 +1,14 @@
+# Slurs that the source list doesn't mark as offensive. A swipe never guesses these; they can still be typed.
+coolies
+coon
+cripple
+cripples
+dyke
+midget
+midgets
+redskin
+retard
+retarded
+spastic
+squaw
+squaws

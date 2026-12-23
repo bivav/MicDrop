@@ -182,6 +182,16 @@ import Testing
         #expect(TypingRules.shiftAfterHoldRelease(shift, typedDuringHold: true) == .off)
     }
 
+    /// Typing fast, shift often lifts just before the letter pressed with it.
+    @Test func aLetterPressedWithShiftIsACapitalEvenIfShiftLiftsFirst() {
+        func release(_ s: ShiftState, typed: Bool) -> ShiftState {
+            TypingRules.shiftAfterHoldRelease(s, typedDuringHold: typed, letterPressed: true)
+        }
+        #expect(release(.off, typed: false) == .once)  // at a sentence's start
+        #expect(release(.once, typed: true) == .once)  // the last letter of "HEY"
+        #expect(release(.locked, typed: true) == .locked)
+    }
+
     @Test func shiftTapUnchanged() {
         #expect(TypingRules.shiftAfterHoldRelease(.once, typedDuringHold: false) == .once)
         #expect(TypingRules.shiftAfterCharacter(.once) == .off)

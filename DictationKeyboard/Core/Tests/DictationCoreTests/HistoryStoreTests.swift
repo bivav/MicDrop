@@ -10,7 +10,7 @@ struct HistoryStoreTests {
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
     private func makeRecord(_ store: HistoryStore, age: TimeInterval, status: DictationRecord.Status = .done) throws -> DictationRecord {
-        var r = try store.begin(mimeType: "audio/mp4", rawMode: false)
+        var r = try store.begin(mimeType: "audio/mp4", rawMode: false, now: now)
         r = DictationRecord(id: r.id, createdAt: now.addingTimeInterval(-age), duration: 1, raw: nil, cleaned: nil,
                             status: status, rawMode: false, mimeType: "audio/mp4", lastError: nil)
         try store.update(r)
@@ -27,6 +27,29 @@ struct HistoryStoreTests {
         #expect(r.mimeType == "audio/webm")
         #expect(FileManager.default.fileExists(atPath: s.audioURL(for: r.id).path))
         #expect(s.all().map(\.id) == [r.id])
+    }
+
+    /// The keyboard can be used for months without the app being opened.
+    @Test func aNewDictationClearsOldOnes() throws {
+        let s = store()
+        let old = try makeRecord(s, age: 31 * 86_400), recent = try makeRecord(s, age: 86_400)
+        let new = try s.begin(mimeType: "audio/mp4", rawMode: false, now: now)
+        #expect(Set(s.all().map(\.id)) == [recent.id, new.id])
+        #expect(!FileManager.default.fileExists(atPath: s.audioURL(for: old.id).path))
+    }
+
+    @Test func clearLeavesNothingBehind() throws {
+        let dir = tempDir(), s = store(dir)
+        let r = try makeRecord(s, age: 5)
+        try s.appendAudio(Data([1]), to: r.id)
+        try Data("old".utf8).write(to: dir.appendingPathComponent("records.corrupt-1.json"))
+        try s.clear()
+        #expect(s.all().isEmpty)
+        let files = FileManager.default.enumerator(at: dir, includingPropertiesForKeys: nil)!.allObjects as! [URL]
+        #expect(files.map(\.lastPathComponent) == ["audio"])
+        try s.update(r) // still being processed: stays deleted
+        #expect(s.all().isEmpty)
+        #expect(try s.begin(mimeType: "audio/mp4", rawMode: false).status == .recording)
     }
 
     @Test func appendAudioConcatenates() throws {

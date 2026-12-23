@@ -21,6 +21,12 @@ import Testing
         ("thik cha. In Nepali language.", "thik cha.", .nepali),
         ("ठीक छ। नेपाली भाषामा", "ठीक छ।", .nepali),
         ("kya haal hai इन हिंदी", "kya haal hai", .hindi),
+        ("timi k gardai, aaja dinner jane ho in Nepali?", "timi k gardai, aaja dinner jane ho", .nepali),
+        ("I'll be there at five in Nepali", "I'll be there at five", .nepali),
+        ("I'll call you later write it in Nepali", "I'll call you later", .nepali),
+        ("See you at six. Please write it in Nepali.", "See you at six.", .nepali),
+        ("What did he say? In Nepali.", "What did he say?", .nepali),
+        ("How do you say that, in Nepali", "How do you say that", .nepali),
     ])
     func trailingCommandIsRemovedAndPicksScript(input: String, text: String, script: OutputScript) {
         let parsed = LanguageCommand.parse(input)
@@ -33,6 +39,17 @@ import Testing
         "my mom only speaks Nepali",
         "in nepali we say k cha",
         "I'm in Nepal",
+        "How do you say that in Nepali?",
+        "How do you say thank you very much in Nepali?",
+        "What does that mean in Nepali?",
+        "He only speaks in English.",
+        "Hey, can you say it in Hindi?",
+        "I want to write it in Nepali",
+        "Can you please say it in Hindi",
+        "I’ll write it in Nepali",
+        "What is it called in Nepali?",
+        "The whole movie is in Hindi.",
+        "Mom said it in Nepali",
         "in Nepali",          // only the command: nothing else to write
         "",
     ])
