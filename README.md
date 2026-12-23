@@ -3,7 +3,7 @@
 *Say it, drop the mic, and it's typed.*
 
 An iPhone keyboard with a mic. Ramble into it, and it types a clean message in whatever app you're in, without
-leaving that app.
+leaving that app. Made for people who text in **English, Nepali**, or both in the same sentence.
 
 - **Dictation:** drops the "um"s, false starts and corrections ("Tuesday, no, Wednesday"), and keeps your tone. Three
   cleanup levels. Say "in Nepali" or "in Hindi" at the end to get that script.
@@ -20,6 +20,27 @@ There is no server. The app talks straight to OpenAI with your own API key.
     <td align="center"><img src="docs/images/done.png" width="230" alt="The finished message in the chat, with buttons for other styles"><br>It's typed</td>
   </tr>
 </table>
+
+## Made for Nepali too
+
+Speak Nepali the way you talk to friends, English words and all. It types it the way you'd text it.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/nepali-listening.png" width="230" alt="The voice screen listening, over a chat in Nepali"><br>You say: <i>"timi k gardai, aaja<br>dinner jaane ho"</i></td>
+    <td align="center"><img src="docs/images/nepali-english-letters.png" width="230" alt="The message typed in Nepali with English letters"><br>In English letters, as usual</td>
+    <td align="center"><img src="docs/images/nepali-devanagari.png" width="230" alt="The same message typed in Devanagari, with dinner left in English"><br>End with <i>"in Nepali"</i><br>for Devanagari</td>
+  </tr>
+</table>
+
+- **It stays Nepali.** Nothing is translated to English, and English words you mix in stay in English.
+- **Ta, timi and tapai stay as you said them.** It never makes you more or less polite.
+- **Fix leaves Nepali alone.** "K cha" and "kata" aren't treated as typos.
+- **Swiping learns your Nepali.** Once you've typed or dictated a word twice, you can swipe it, in your own spelling.
+  It looks at the words before it to tell Nepali from English ("kina" or "kinda").
+- **Only spoke English?** End with "in Nepali" and it's translated into casual Nepali.
+
+Hindi works the same way: end with "in Hindi" for Devanagari.
 
 ## Before you start
 
@@ -112,7 +133,7 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
   </tr>
 </table>
 
-<sub>Taken in the iPhone simulator with example messages. It can look slightly different on your iPhone.</sub>
+<sub>All pictures were taken in the iPhone simulator with example messages and results. It can look slightly different on your iPhone.</sub>
 
 ## Privacy
 
