@@ -18,10 +18,12 @@ actor WordSuggester {
 
     private lazy var checker = SpellChecker()
     private var shortcuts: [Shortcut] = []
-    private var learned = LearnedWords() { didSet { swipeWords = nil; own = nil } }
+    private var learned = LearnedWords() { didSet { swipeWords = nil; own = nil; spelled = nil } }
     /// Tells the user's other language from English.
     private var own: OwnWords?
     private var swipeWords: [SwipeDecoder.ExtraWord]?
+    /// `learned`, with everyday words spelled as usual.
+    private var spelled: LearnedWords?
 
     /// Loads everything before the first key needs it. Reads the learned words again each time, since the app
     /// can clear them.
@@ -44,6 +46,7 @@ actor WordSuggester {
     }
 
     func swipeHabits(_ list: SwipeWords) -> SwipeHabits {
+        let learned = spelledWords(list)
         let words = swipeWords ?? learned.swipeWords + shortcuts.compactMap {
             $0.text.lowercased() == $0.input ? SwipeDecoder.ExtraWord($0.text) : nil
         }
@@ -51,8 +54,14 @@ actor WordSuggester {
         return SwipeHabits(learned: learned, words: words, own: ownWords(list))
     }
 
+    private func spelledWords(_ list: SwipeWords) -> LearnedWords {
+        let words = spelled ?? learned.knowing(list)
+        spelled = words
+        return words
+    }
+
     private func ownWords(_ list: SwipeWords) -> OwnWords {
-        let words = own ?? OwnWords(learned, notIn: list)
+        let words = own ?? OwnWords(spelledWords(list), notIn: list)
         own = words
         return words
     }
@@ -71,7 +80,7 @@ actor WordSuggester {
             }
         }
         let own = list.map(ownWords)
-        let words = SuggestionRanker.suggestions(for: context, hints: hints, learned: learned,
+        let words = SuggestionRanker.suggestions(for: context, hints: hints, learned: list.map(spelledWords) ?? learned,
                                                  own: own, lean: own?.lean(before: String(text.dropLast(context.partial.count))) ?? 0)
         return Array((replacement + words.filter { !replacement.contains($0) }).prefix(SuggestionRanker.limit))
     }

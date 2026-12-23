@@ -8,15 +8,29 @@ public struct LearnedWords: Codable, Equatable, Sendable {
     public static let minUsesWhenUnknown = 2
 
     struct Entry: Codable, Equatable, Sendable {
-        /// As the user writes it (Asha, iPhone, thik).
+        /// As the user mostly writes it (Asha, iPhone, thik).
         var text: String
         var uses: Int
         /// How many of those were dictated: someone else's spelling, and maybe misheard.
         var heard: Int?
         /// The message it was last used in: the oldest go first when the list is full.
         var last: Int
+        /// How often it was written without capitals, and with which ones. Not counted: a sentence's first capital.
+        /// Nil for words learned before these were counted, when `text` was just the latest one.
+        var plain: Int?
+        var capitals: [String: Int]?
 
         var typed: Int { uses - (heard ?? 0) }
+        var capitalUses: Int { capitals?.values.reduce(0, +) ?? 0 }
+
+        func knowing(_ list: SwipeWords, key: String) -> Entry {
+            let isClear = (text == key ? plain ?? 0 : capitalUses) >= 2
+            if isClear, !text.isShouted { return self }
+            guard let usual = list.written(key), !isClear || !usual.isShouted else { return self }
+            var entry = self
+            entry.text = usual
+            return entry
+        }
     }
 
     /// Lowercased word → entry.
@@ -44,10 +58,11 @@ public struct LearnedWords: Codable, Equatable, Sendable {
                 // Dictation can also write Devanagari, which these keys can't.
                 if isDictated, !key.utf8.allSatisfy({ 97...122 ~= $0 || $0 == 0x27 }) { previous = nil; continue }
                 if !isDictated || seen.insert(key).inserted {
-                    note(key, text: display(text, key: key, startsSentence: previous == nil), in: \.words, isDictated)
+                    noteSpelling(text, of: key, startsSentence: previous == nil, isDictated)
                 }
                 if let previous, !isDictated || seen.insert("\(previous) \(key)").inserted {
-                    note("\(previous) \(key)", text: key, in: \.pairs, isDictated)
+                    let pair = "\(previous) \(key)"
+                    pairs[pair] = used(pairs[pair], text: key, isDictated)
                 }
                 previous = Words.endsSentence(token) ? nil : key
             }
@@ -56,18 +71,39 @@ public struct LearnedWords: Codable, Equatable, Sendable {
         Self.trim(&pairs, to: Self.maxPairs)
     }
 
-    /// A sentence's first word is capitalized for the sentence, not for itself.
-    private func display(_ text: String, key: String, startsSentence: Bool) -> String {
-        guard startsSentence, text.dropFirst() == key.dropFirst() else { return text }
-        return words[key]?.text ?? key
+    private func used(_ old: Entry?, text: String, _ isDictated: Bool) -> Entry {
+        Entry(text: old?.text ?? text, uses: (old?.uses ?? 0) + 1,
+              heard: isDictated ? (old?.heard ?? 0) + 1 : old?.heard, last: messages,
+              plain: old?.plain, capitals: old?.capitals)
     }
 
-    private mutating func note(_ key: String, text: String, in entries: WritableKeyPath<Self, [String: Entry]>, _ isDictated: Bool) {
-        let old = self[keyPath: entries][key]
+    /// Counts how the word was written: one "Birthday" must not outweigh many a "birthday".
+    private mutating func noteSpelling(_ text: String, of key: String, startsSentence: Bool, _ isDictated: Bool) {
+        let old = words[key]
+        var entry = used(old, text: key, isDictated)
+        defer { words[key] = entry }
+        if let old, old.plain == nil {
+            entry.plain = old.text == key ? 1 : 0
+            entry.capitals = old.text == key ? nil : [old.text: 1]
+        }
+        entry.plain = entry.plain ?? 0
         // Typed capitals win over dictated ones.
-        self[keyPath: entries][key] = Entry(text: isDictated && old.map { $0.typed > 0 } ?? false ? old!.text : text,
-                                            uses: (old?.uses ?? 0) + 1,
-                                            heard: isDictated ? (old?.heard ?? 0) + 1 : old?.heard, last: messages)
+        if isDictated, let old, old.typed > 0 { return }
+        // A sentence's first word is capitalized for the sentence, not for itself.
+        if startsSentence, text != key, text.dropFirst() == key.dropFirst() { return }
+        if !isDictated, let old, old.typed == 0 { (entry.plain, entry.capitals) = (0, nil) }
+        if text == key { entry.plain! += 1 } else { entry.capitals = (entry.capitals ?? [:]).merging([text: 1], uniquingKeysWith: +) }
+        // As often with a capital as without: it can do without. KTM and Ktm as often: the quieter one.
+        let capitals = entry.capitals?.max { ($0.value, $1.key.isShouted ? 1 : 0, $0.key) < ($1.value, $0.key.isShouted ? 1 : 0, $1.key) }
+        entry.text = capitals.map { entry.capitalUses > entry.plain! ? $0.key : key } ?? key
+    }
+
+    /// These words with the usual spelling of those in `list`, unless the user clearly has their own: written that way
+    /// twice, and not just shouted.
+    public func knowing(_ list: SwipeWords) -> LearnedWords {
+        var result = self
+        result.words = Dictionary(uniqueKeysWithValues: words.map { ($0.key, $0.value.knowing(list, key: $0.key)) })
+        return result
     }
 
     /// Without words only dictation writes that way: once the user types "cha", dictation's "chha" is gone. The two
@@ -113,6 +149,11 @@ public struct LearnedWords: Codable, Equatable, Sendable {
             .sorted { ($0.value.uses, $0.value.last) > ($1.value.uses, $1.value.last) }
             .map(\.value.text)
     }
+}
+
+private extension String {
+    /// All capitals.
+    var isShouted: Bool { count > 1 && self == uppercased() }
 }
 
 /// `LearnedWords` in the App Group, readable only while the phone is unlocked.

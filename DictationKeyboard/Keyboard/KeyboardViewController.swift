@@ -29,9 +29,13 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         DispatchQueue.main.async { root.subviews.forEach { $0.removeFromSuperview() } }
     }
 
+    /// Once per process.
+    private static let turnOffWebCache: Void = WebCache.turnOff()
+
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = KeyboardTheme.background
+        Self.turnOffWebCache
 
         let recorder = WebAudioRecorder(hostView: view)
         let model = KeyboardModel(recorder: recorder, history: HistoryStore.shared())

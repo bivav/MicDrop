@@ -15,6 +15,8 @@ enum RecorderError: Error {
 final class WebAudioRecorder: NSObject {
     var onLevel: ((Float) -> Void)?
     var onChunk: ((Data) -> Void)?
+    /// The recording ended by itself: nothing more will be recorded until the next `start()`.
+    var onFailure: (() -> Void)?
     private(set) var mimeType: String?
     /// Bumped by every `start()`; level/chunk messages tagged with an older generation (a previous recording
     /// whose stop was abandoned) are dropped, so they can never reach the new recording's callbacks.
@@ -111,6 +113,8 @@ final class WebAudioRecorder: NSObject {
             if let b64 = body["b64"] as? String, let data = Data(base64Encoded: b64) { onChunk?(data) }
         case "started":
             mimeType = body["mime"] as? String
+        case "failed":
+            onFailure?()
         case "stopped", "error":
             // Results are returned to start()/stop() directly; nothing else to do here.
             break
@@ -137,6 +141,7 @@ extension WebAudioRecorder: WKNavigationDelegate {
         // The page (and its JS state) is gone. WebKit may not send didFail* after a crash,
         // so end any in-flight load here; the next prepare() reloads the page.
         finishLoading(success: false)
+        onFailure?()
     }
 
     /// Only the bundled file may load; block any other navigation.

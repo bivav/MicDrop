@@ -64,6 +64,8 @@ public struct SwipeDecoder: Sendable {
         public var away: Float = 2
         /// What lingering on a double letter earns at most. Not lingering costs nothing: most people don't.
         public var double: Float = 2.5
+        /// How much of that counts when the double letter ends the word: people rest there before they lift.
+        public var doubleAtEnd: Float = 0.75
         /// Lingering starts at this many times the time spent on the average other letter.
         public var linger: Float = 1
         /// A clear hold asks for the double letter: "too", not "to". It lasts that many seconds, and that many times
@@ -72,6 +74,8 @@ public struct SwipeDecoder: Sendable {
         public var holdRatio: Float = 1.5
         /// The most a held word may cost over the one on the same path it replaces.
         public var hold: Float = 3
+        /// How much rarer it may be. People also rest on a word's last letter before they lift: "in" is not "inn".
+        public var holdRarer: Float = 60
 
         public init() {}
     }
@@ -155,7 +159,8 @@ public struct SwipeDecoder: Sendable {
             guesses.sort { $0.cost < $1.cost }
             if let pace, let first = guesses.first, !pace.holds(first.word),
                let held = guesses.firstIndex(where: {
-                   $0.cost < first.cost + tuning.hold && Self.isOnSamePath($0.word, first.word) && pace.holds($0.word)
+                   $0.cost < first.cost + tuning.hold && pace.holds($0.word) && Self.isOnSamePath($0.word, first.word)
+                       && !isMuchRarer($0.word, than: first.word)
                }) {
                 guesses.insert(guesses.remove(at: held), at: 0)
             }
@@ -198,13 +203,13 @@ public struct SwipeDecoder: Sendable {
             var cost = tuning.away * (1 - on / total)
             if letters.doubled != 0 {
                 let (there, elsewhere) = lingering(on: letters)
-                cost -= tuning.double * min(1.5, max(0, log(max(there, 0.001) / max(elsewhere, 0.001) / tuning.linger)))
+                cost -= tuning.double * (letters.endsDoubled ? tuning.doubleAtEnd : 1) * min(1.5, max(0, log(max(there, 0.001) / max(elsewhere, 0.001) / tuning.linger)))
             }
             return cost
         }
 
         /// Seconds on the average double letter, and on the average other one.
-        private func lingering(on letters: (all: UInt32, doubled: UInt32, count: Float)) -> (there: Float, elsewhere: Float) {
+        private func lingering(on letters: Letters) -> (there: Float, elsewhere: Float) {
             let doubles = Float(letters.doubled.nonzeroBitCount)
             guard doubles > 0 else { return (0, 0) }
             let time = pieces.reduce(0) { $1.near & letters.doubled != 0 ? $0 + $1.time : $0 }
@@ -212,18 +217,21 @@ public struct SwipeDecoder: Sendable {
         }
 
         /// A bit for each letter; a double one counts once.
-        private func letters(of word: String) -> (all: UInt32, doubled: UInt32, count: Float) {
-            var all: UInt32 = 0, doubled: UInt32 = 0, last: UInt32 = 0
+        private typealias Letters = (all: UInt32, doubled: UInt32, count: Float, endsDoubled: Bool)
+
+        private func letters(of word: String) -> Letters {
+            var all: UInt32 = 0, doubled: UInt32 = 0, last: UInt32 = 0, endsDoubled = false
             var count: Float = 0
             for byte in word.utf8 {
                 let letter = Int(byte | 0x20) - 97
                 guard 0..<26 ~= letter else { continue }
                 let bit = UInt32(1) << UInt32(letter)
-                if bit == last { doubled |= bit } else { count += 1 }
+                endsDoubled = bit == last
+                if endsDoubled { doubled |= bit } else { count += 1 }
                 all |= bit
                 last = bit
             }
-            return (all, doubled, count)
+            return (all, doubled, count, endsDoubled)
         }
     }
 
@@ -277,6 +285,13 @@ public struct SwipeDecoder: Sendable {
             if best.count > kept { best.removeLast() }
             if best.count == kept { worst = best[kept - 1].cost }
         }
+    }
+
+    /// Never for the user's own words, which the list lacks.
+    private func isMuchRarer(_ word: String, than other: String) -> Bool {
+        guard let commonness = words.commonness(of: word.lowercased()),
+              let others = words.commonness(of: other.lowercased()) else { return false }
+        return commonness < others - tuning.holdRarer
     }
 
     private func nearest(to point: SIMD2<Float>) -> [(letter: Int, cost: Float)] {

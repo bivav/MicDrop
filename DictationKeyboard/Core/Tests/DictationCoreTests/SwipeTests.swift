@@ -57,6 +57,21 @@ struct SwipeTests {
         #expect(Self.decoder.guesses(for: bel, times: times(bel)).map(\.word).contains("bell"))
     }
 
+    /// "in" came out as "inn", "it" as "ITT" and "we" as "wee" when the finger rested before lifting.
+    @Test(arguments: ["in", "it", "we", "the", "her"])
+    func restingBeforeLiftingDoesNotPickARareWord(word: String) {
+        let swipe = path(word)
+        for rest in [0, 0.3, 0.45, 0.7, 1.2] {
+            #expect(Self.decoder.guesses(for: swipe, times: times(swipe, rest: rest)).first?.word == word, "rest \(rest)")
+        }
+    }
+
+    @Test(arguments: [("of", "off"), ("to", "too"), ("se", "see")])
+    func restingStillPicksAnEverydayDoubleLetter(letters: String, word: String) {
+        let swipe = path(letters)
+        #expect(Self.decoder.guesses(for: swipe, times: times(swipe, rest: 0.7)).first?.word == word)
+    }
+
     /// "What the hell" came out as "What the help".
     @Test func whatTheUserOftenTypesDoesNotOverruleAClearSwipe() {
         var learned = LearnedWords()
@@ -139,6 +154,54 @@ struct SwipeTests {
         #expect(own.uses(of: "chha", after: "thik") == 0 && own.uses(of: "ma", after: "chha") == 0)
         #expect(own.uses(of: "cha") == 2 && own.uses(of: "pani") == 9)
         #expect(own.uses(of: "too") == 9) // English: not another spelling of "to"
+    }
+
+    @Test func aPauseStillPicksTheUsersOwnDoubleLetter() {
+        var learned = LearnedWords()
+        for _ in 0..<2 { learned.learn("tyo kinna", isComplete: true) }
+        let swipe = path("kina")
+        let onTheN = swipe.indices.map { Double($0) * 0.01 + ($0 >= 22 ? 0.6 : 0) }
+        #expect(Self.decoder.guesses(for: swipe, times: onTheN, extras: learned.swipeWords).first?.word == "kinna")
+    }
+
+    private func written(_ word: String, after messages: [String]) -> String {
+        var learned = LearnedWords()
+        for message in messages { learned.learn(message, isComplete: true) }
+        return learned.knowing(Self.words).written(word)
+    }
+
+    /// "Happy Birthday" once, and every swiped "birthday" had a capital.
+    @Test func oneCapitalDoesNotChangeAnEverydayWord() {
+        #expect(written("birthday", after: ["Happy Birthday"]) == "birthday")
+        #expect(written("birthday", after: ["my birthday", "Happy Birthday", "Happy Birthday"]) == "Birthday")
+        #expect(written("birthday", after: ["Happy Birthday", "Happy Birthday", "my birthday", "her birthday"]) == "birthday")
+        #expect(written("what", after: ["say WHAT", "say WHAT", "say WHAT"]) == "what")
+    }
+
+    @Test func namesKeepTheirCapitals() {
+        #expect(written("asha", after: ["ask Asha"]) == "Asha")
+        #expect(written("asha", after: ["ask Asha", "Asha is here", "ask ASHA"]) == "Asha")
+        #expect(written("asha", after: ["ask asha", "ask asha", "ask Asha"]) == "asha")
+        #expect(written("ktm", after: ["in KTM"]) == "KTM")
+        #expect(written("ktm", after: ["in KTM", "in KTM", "in Ktm"]) == "KTM")
+        #expect(written("Nepal", after: ["in nepal"]) == "Nepal")
+        #expect(written("Nepal", after: ["in nepal", "from nepal"]) == "nepal")
+        #expect(written("will", after: ["ask Will", "ask Will"]) == "Will")
+    }
+
+    @Test func anEverydayWordIsNotSwipedWithACapital() {
+        var learned = LearnedWords()
+        learned.learn("Happy Birthday", isComplete: true)
+        learned.learn("Birthday is soon", isComplete: true)
+        #expect(learned.knowing(Self.words).swipeWords.map(\.text) == ["birthday"])
+    }
+
+    /// Before capitals were counted, the last one used stuck.
+    @Test func capitalsLearnedBeforeTheyWereCountedAreCorrected() throws {
+        let old = #"{"words":{"birthday":{"text":"Birthday","uses":30,"last":1},"asha":{"text":"Asha","uses":3,"last":1}},"pairs":{},"messages":1}"#
+        let learned = try JSONDecoder().decode(LearnedWords.self, from: Data(old.utf8)).knowing(Self.words)
+        #expect(learned.written("birthday") == "birthday")
+        #expect(learned.written("asha") == "Asha")
     }
 
     @Test func dictationKeepsTypedCapitals() {

@@ -131,8 +131,12 @@ final class KeyboardModel {
     private static let levelCount = 12
     private static let doubleTapShiftWindow: TimeInterval = 0.3
     private static let doubleSpaceWindow: TimeInterval = 0.5
+    /// Resting longer than this on a letter changes nothing more.
+    private static let longestRest: TimeInterval = 1
     /// How long a new recording waits for the previous recorder stop before starting anyway.
     private static let pendingStopTimeout: Duration = .seconds(3)
+    /// How long to wait for the end of a recording before going on with what has arrived.
+    private static let stopTimeout: Duration = .seconds(5)
     /// Recordings shorter than this, or with less audio than `minAudioBytes`, are dropped without any API call.
     private static let minRecordingDuration: TimeInterval = 0.3
     /// How long each number of the "2 · 1" count shows.
@@ -147,6 +151,10 @@ final class KeyboardModel {
     @ObservationIgnored private lazy var haptic = UIImpactFeedbackGenerator(style: .light)
 
     @ObservationIgnored private var recordingID: UUID?
+    /// The field the user began dictating into; the result is only typed into that same field.
+    @ObservationIgnored private var dictationDocument: UUID?
+    /// The recorder stopped by itself.
+    @ObservationIgnored private var recorderFailed = false
     /// The latest recorder stop; a new recording waits for it so it can't be stopped by a stale cancel.
     @ObservationIgnored private var pendingStop: Task<TimeInterval?, Never>?
     /// The record being transcribed/cleaned (set between stop and outcome).
@@ -242,7 +250,7 @@ final class KeyboardModel {
         var request = URLRequest(url: URL(string: "https://api.openai.com/v1/models")!)
         request.httpMethod = "HEAD"
         request.timeoutInterval = 5
-        Task { _ = try? await URLSession.shared.data(for: request) }
+        Task { _ = try? await URLSession.openAI.data(for: request) }
     }
 
     func willDisappear() {
@@ -655,8 +663,7 @@ final class KeyboardModel {
         startToken = UUID()
         isStarting = false
         endCountdown()
-        recorder.onChunk = nil
-        recorder.onLevel = nil
+        detachRecorder()
         let starting = startTask
         startTask = nil
         pendingStop = Task {
@@ -683,6 +690,8 @@ final class KeyboardModel {
         let token = UUID()
         startToken = token
         let startSession = session
+        dictationDocument = proxy?.documentIdentifier
+        recorderFailed = false
         startCountdown()
 
         startTask = Task {
@@ -697,6 +706,7 @@ final class KeyboardModel {
             // Set only after any earlier stop finished (or was abandoned), so its final chunk can't land in this record.
             recorder.onChunk = { data in try? history.appendAudio(data, to: id) }
             recorder.onLevel = { level in self.levelChanged(level) }
+            recorder.onFailure = { self.recorderStoppedByItself() }
             await recorder.prepare()
             guard token == startToken else { return discard(record) }
             do {
@@ -704,8 +714,7 @@ final class KeyboardModel {
             } catch {
                 guard token == startToken else { return discard(record) }
                 endCountdown()
-                recorder.onChunk = nil
-                recorder.onLevel = nil
+                detachRecorder()
                 discard(record)
                 showChip("Mic unavailable — check Full Access & mic permission", for: 3)
                 return
@@ -721,9 +730,21 @@ final class KeyboardModel {
             levels = Array(repeating: 0, count: Self.levelCount)
             mic = .recording(seconds: 0, level: 0, raw: raw)
             startTimer()
-            // The keyboard went away while the recorder was starting: stop right away.
-            if !isActive(startSession) { stopAndProcess() }
+            // The keyboard or the recorder went away while it was starting: stop right away.
+            if !isActive(startSession) || recorderFailed { stopAndProcess() }
         }
+    }
+
+    private func detachRecorder() {
+        recorder.onChunk = nil
+        recorder.onLevel = nil
+        recorder.onFailure = nil
+    }
+
+    /// Nothing more is being recorded: use what was said until now, and say so.
+    private func recorderStoppedByItself() {
+        recorderFailed = true
+        if case .recording = mic { stopAndProcess() }
     }
 
     private func startTimer() {
@@ -759,8 +780,8 @@ final class KeyboardModel {
         timerTask?.cancel()
         timerTask = nil
         let stopSession = session
-        // The field the user was dictating into; the result is only typed into that same field.
-        let documentID = proxy?.documentIdentifier
+        let documentID = dictationDocument
+        let cutShort = recorderFailed
         let elapsed = Date().timeIntervalSince(recordingStartedAt)
         mic = .processing
         let token = UUID()
@@ -771,18 +792,19 @@ final class KeyboardModel {
         let stopTask = Task { try? await recorder.stop() }
         pendingStop = stopTask
         processingTask = Task {
-            let duration = await stopTask.value ?? elapsed
+            // A stop that never ends must not hold back what was already recorded.
+            let stopped = await Self.wait(for: stopTask, timeout: Self.stopTimeout)
+            let duration = (stopped ? await stopTask.value : nil) ?? elapsed
             // After a cancel the model may already be recording again; leave the recorder's callbacks alone.
             guard token == dictationToken else { return }
-            recorder.onChunk = nil
-            recorder.onLevel = nil
+            detachRecorder()
             if duration < Self.minRecordingDuration || Self.audioSize(history.audioURL(for: id)) < Self.minAudioBytes {
                 // Too short to contain speech: don't spend an API call (or a History entry) on it.
                 try? history.delete(id: id)
                 Self.claimed.remove(id)
                 processingTask = nil
                 currentRecordID = nil
-                showChip("Didn't catch that", for: 2)
+                showChip(cutShort ? "The microphone stopped — try again" : "Didn't catch that", for: cutShort ? 3 : 2)
                 return
             }
             if var record = history.all().first(where: { $0.id == id }) {
@@ -816,6 +838,7 @@ final class KeyboardModel {
                 offerRestyle(inserted: inserted, recordID: id, history: history, settings: settings,
                              documentID: documentID)
                 mic = .idle
+                if cutShort { showChip("The microphone stopped — check the end", for: 4) }
                 updateAutoCapitalization()
             case .nothing:
                 showChip("Didn't catch that", for: 2)
@@ -852,8 +875,7 @@ final class KeyboardModel {
         let id = recordingID ?? currentRecordID
         recordingID = nil
         currentRecordID = nil
-        recorder.onChunk = nil
-        recorder.onLevel = nil
+        detachRecorder()
         if case .recording = mic {
             pendingStop = Task { try? await recorder.stop() }
         }
@@ -1114,15 +1136,25 @@ final class KeyboardModel {
     func swipeMoved(_ path: [SIMD2<Float>], _ times: [TimeInterval]) {
         swipe?.path = path
         swipe?.times = times
-        guard let swipe, swipe.preview == nil else { return }
-        let habits = swipeHabits
-        self.swipe?.preview = Task { [weak self] in
+        previewSwipe()
+    }
+
+    /// Shows the words so far, again and again while the finger moves or rests: a pause can change the word too.
+    private func previewSwipe() {
+        guard var swipe, swipe.preview == nil, let last = swipe.path.last, let time = swipe.times.last else { return }
+        let habits = swipeHabits, count = swipe.path.count
+        let rest = ProcessInfo.processInfo.systemUptime - time // the clock of touches
+        if rest > 0 {
+            swipe.path.append(last)
+            swipe.times.append(time + rest)
+        }
+        self.swipe?.preview = Task { [weak self, swipe] in
             let words = await Task.detached(priority: .userInitiated) { Self.words(for: swipe, habits) }.value
             guard let self, !Task.isCancelled else { return }
             self.suggestions = Array(words.prefix(SuggestionRanker.limit))
             do { try await Task.sleep(for: .milliseconds(60)) } catch { return }
             self.swipe?.preview = nil
-            if let newest = self.swipe, newest.path.count != path.count { self.swipeMoved(newest.path, newest.times) }
+            if let newest = self.swipe, newest.path.count != count || rest < Self.longestRest { self.previewSwipe() }
         }
     }
 

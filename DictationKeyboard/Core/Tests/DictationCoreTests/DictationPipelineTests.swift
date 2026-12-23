@@ -154,6 +154,24 @@ extension StubbedNetwork {
         #expect(try current(store, rec.id).processingUntil == nil)
     }
 
+    /// Otherwise the app would take a long recording over, and pay for it twice.
+    @Test func leaseOutlastsALongTranscription() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hey"}"#), cleanupPath: chat("Hey.")])
+        let gate = StubURLProtocol.Gate(path: transcribePath)
+        StubURLProtocol.setGate(gate)
+        defer { StubURLProtocol.setGate(nil) }
+        let (p, store, rec) = try setup()
+        try store.appendAudio(Data(count: 300 * 8000), to: rec.id) // five minutes
+        let task = Task { await p.process(rec.id) }
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global().async { gate.started.wait(); c.resume() }
+        }
+        let during = try current(store, rec.id)
+        gate.release.signal()
+        #expect(during.isLeased(at: Date().addingTimeInterval(75)))
+        _ = await task.value
+    }
+
     @Test func transcribeFailureClearsLease() async throws {
         StubURLProtocol.reset(.failure(.notConnectedToInternet))
         let (p, store, rec) = try setup()

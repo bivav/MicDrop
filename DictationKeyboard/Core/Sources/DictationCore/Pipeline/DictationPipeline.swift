@@ -13,20 +13,22 @@ public struct DictationPipeline: Sendable {
         self.settings = settings
     }
 
-    /// How long a process owns a record it is processing; renewed after transcription.
-    public static let leaseDuration: TimeInterval = 30
+    /// How long a process owns a record beyond the wait for its answer, for the upload; renewed after transcription.
+    static let leaseMargin: TimeInterval = 30
 
     /// Transcribe -> (cleanup) for a stored record. Safe to call again on `.transcribeFailed`, `.rawOnly` or `.pending`
     /// records; returns `.nothing` without any request for `.done`/`.empty` records and for records another process
     /// (keyboard or app) holds an unexpired lease on. A `.rawOnly` record that has its raw transcript only re-runs
     /// cleanup.
     public func process(_ id: UUID) async -> PipelineOutcome {
+        let audio = history.audioURL(for: id)
+        let audioBytes = (try? audio.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
+        let lease = OpenAIClient.transcriptionTimeout(audioBytes: audioBytes) + Self.leaseMargin
         guard let stored = history.all().first(where: { $0.id == id }),
               stored.status != .done, stored.status != .empty,
-              let leased = try? history.lease(id, until: Date().addingTimeInterval(Self.leaseDuration), now: Date())
+              let leased = try? history.lease(id, until: Date().addingTimeInterval(lease), now: Date())
         else { return .nothing }
         var record = leased
-        let audio = history.audioURL(for: id)
         let storedRaw = record.status == .rawOnly && !record.rawMode ? record.raw.flatMap { $0.isEmpty ? nil : $0 } : nil
 
         record.status = .pending
@@ -70,7 +72,8 @@ public struct DictationPipeline: Sendable {
         }
 
         // Transcription can take most of the lease; renew it for the cleanup call.
-        record.processingUntil = Date().addingTimeInterval(Self.leaseDuration)
+        record.processingUntil = Date().addingTimeInterval(OpenAIClient.chatTimeout(length: command.text.count)
+                                                                 + Self.leaseMargin)
         try? history.update(record)
 
         let cleanupError: DictationError

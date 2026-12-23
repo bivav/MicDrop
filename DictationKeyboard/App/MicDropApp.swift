@@ -7,7 +7,10 @@ struct MicDropApp: App {
     @State private var model = AppModel()
     @Environment(\.scenePhase) private var scenePhase
 
-    init() { AppTheme.configureAppearance() }
+    init() {
+        WebCache.turnOff()
+        AppTheme.configureAppearance()
+    }
 
     var body: some Scene {
         WindowGroup {

@@ -11,7 +11,7 @@
 "use strict";
 (function () {
   // Hidden recorder for the keyboard extension. Local file only, no network (see CSP above).
-  // Messages to Swift (handler "rec"): level, chunk, started, stopped, error.
+  // Messages to Swift (handler "rec"): level, chunk, started, stopped, failed, error.
   const MIME_CANDIDATES = ["audio/mp4", "audio/webm;codecs=opus"];
   const LEVEL_INTERVAL_MS = 100;
   const TIMESLICE_MS = 1000;
@@ -96,6 +96,8 @@
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       }
       chunkChain = Promise.resolve();
+      // After the last chunk, so what was said until then is kept.
+      const failed = function () { chunkChain.then(function () { post({ type: "failed", gen: myGen }); }); };
       recorder = new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: AUDIO_BITS_PER_SECOND });
       recorder.ondataavailable = function (e) {
         if (!e.data || e.data.size === 0) return;
@@ -110,7 +112,10 @@
         post({ type: "error", msg: "recorder: " + (err && err.name ? err.name + ": " : "") + (err && err.message ? err.message : String(err)) });
         // Unblock recStop if it is waiting for an onstop that may never come.
         if (pendingStopResolve) { const done = pendingStopResolve; pendingStopResolve = null; done(); }
+        else failed();
       };
+      // recStop replaces this: stopping without it means the microphone was taken away.
+      recorder.onstop = failed;
       startLevels(stream);
       recorder.start(TIMESLICE_MS);
       startedAt = performance.now();

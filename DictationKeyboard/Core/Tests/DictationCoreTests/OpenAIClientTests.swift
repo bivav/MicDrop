@@ -43,6 +43,27 @@ extension StubbedNetwork {
         #expect(webm.contains("filename=\"audio.webm\""))
     }
 
+    /// `URLSession.shared` writes requests, key included, to a cache file outside the Keychain.
+    @Test func requestsAreNeverKeptOnDisk() {
+        let config = URLSession.openAI.configuration
+        #expect(config.urlCache == nil)
+        #expect(config.requestCachePolicy == .reloadIgnoringLocalCacheData)
+        #expect(URLSession.openAI !== URLSession.shared)
+    }
+
+    @Test func aLongRecordingGetsMoreTime() async throws {
+        StubURLProtocol.reset(ok(#"{"text":"hi"}"#))
+        func timeout(seconds: Int) async throws -> TimeInterval {
+            let file = try tempAudio()
+            try Data(count: seconds * 8000).write(to: file) // 64 kbps
+            _ = try await client().transcribe(audioFile: file, mimeType: "audio/mp4")
+            return try #require(StubURLProtocol.requests.last).request.timeoutInterval
+        }
+        #expect(try await timeout(seconds: 5) == 16)
+        #expect(try await timeout(seconds: 60) == 27)
+        #expect(try await timeout(seconds: 300) == 75)
+    }
+
     @Test func cleanupSendsWrappedTranscriptAndStoreFalse() async throws {
         StubURLProtocol.reset(ok(#"{"choices":[{"message":{"content":"  What time is it?\n"}}]}"#))
         let out = try await client().cleanup(transcript: "what time is it", systemPrompt: CleanupPrompt.default)

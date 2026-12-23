@@ -22,7 +22,7 @@ public struct OpenAIClient: Sendable {
     private let cleanupModel: String
     private let baseURL: URL
 
-    public init(secrets: SecretStore, session: URLSession = .shared,
+    public init(secrets: SecretStore, session: URLSession = .openAI,
                 transcriptionModel: String = "gpt-transcribe", cleanupModel: String = "gpt-6-luna",
                 baseURL: URL = URL(string: "https://api.openai.com/v1")!) {
         self.secrets = secrets
@@ -32,10 +32,17 @@ public struct OpenAIClient: Sendable {
         self.baseURL = baseURL
     }
 
-    public func transcribe(audioFile: URL, mimeType: String, timeout: TimeInterval = 15) async throws(DictationError) -> String {
-        var request = try makeRequest(path: "audio/transcriptions", method: "POST", timeout: timeout)
+    /// How long to wait for a transcript: 15 s, and 1 s more for every 5 s of speech (about 8 KB a second).
+    static func transcriptionTimeout(audioBytes: Int) -> TimeInterval { 15 + TimeInterval(audioBytes / 40_000) }
+
+    /// How long to wait for a message of `length` characters; the reply is about as long.
+    static func chatTimeout(length: Int) -> TimeInterval { 8 + TimeInterval(length / 250) }
+
+    public func transcribe(audioFile: URL, mimeType: String) async throws(DictationError) -> String {
         let audio: Data
         do { audio = try Data(contentsOf: audioFile) } catch { throw .network(error.localizedDescription) }
+        var request = try makeRequest(path: "audio/transcriptions", method: "POST",
+                                      timeout: Self.transcriptionTimeout(audioBytes: audio.count))
         let boundary = "Boundary-\(UUID().uuidString)"
         let ext = mimeType.contains("webm") ? "webm" : "m4a"
         var body = Data()
@@ -69,7 +76,7 @@ public struct OpenAIClient: Sendable {
     private func chat(system: String, user: String, length: Int,
                       timeout: TimeInterval?) async throws(DictationError) -> String {
         var request = try makeRequest(path: "chat/completions", method: "POST",
-                                      timeout: timeout ?? 8 + TimeInterval(length / 250))
+                                      timeout: timeout ?? Self.chatTimeout(length: length))
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let payload = ChatRequest(
             model: cleanupModel,

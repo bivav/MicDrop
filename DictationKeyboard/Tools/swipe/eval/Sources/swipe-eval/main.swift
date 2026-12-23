@@ -151,7 +151,8 @@ if let i = args.firstIndex(of: "--learn") { learnCount = Int(args[i + 1])!; args
 let knobs: [(String, WritableKeyPath<SwipeDecoder.Tuning, Float>)] = [
     ("slack", \.slack), ("path", \.path), ("miss", \.miss), ("start", \.start), ("end", \.end),
     ("length", \.length), ("commonness", \.commonness), ("away", \.away), ("double", \.double), ("linger", \.linger),
-    ("hold", \.hold), ("holdTime", \.holdTime), ("holdRatio", \.holdRatio),
+    ("hold", \.hold), ("holdTime", \.holdTime), ("holdRatio", \.holdRatio), ("holdRarer", \.holdRarer),
+    ("doubleAtEnd", \.doubleAtEnd),
 ]
 /// --set away=2,double=3: try other settings.
 if let i = args.firstIndex(of: "--set") {

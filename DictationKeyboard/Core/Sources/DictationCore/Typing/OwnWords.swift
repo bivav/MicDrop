@@ -38,14 +38,19 @@ public struct OwnWords: Sendable {
 
 extension SwipeWords {
     /// How common a word is (1...255); nil when the list doesn't have it. `word` is lowercased.
-    func commonness(of word: String) -> Float? {
+    func commonness(of word: String) -> Float? { find(word) { $0.commonness($1) } }
+
+    /// The word with its usual capitals; nil when the list doesn't have it. `word` is lowercased.
+    func written(_ word: String) -> String? { find(word) { String(decoding: $0.text($1), as: UTF8.self) } }
+
+    private func find<T>(_ word: String, _ body: (Reader, Int) -> T) -> T? {
         let bytes = Array(word.utf8)
         guard let first = bytes.first, let last = bytes.last, 97...122 ~= first, 97...122 ~= last else { return nil }
         return read { reader in
             reader.group(first: Int(first) - 97, last: Int(last) - 97).first { i in
                 let text = reader.text(i)
                 return text.count == bytes.count && zip(text, bytes).allSatisfy { $0 | 0x20 == $1 | 0x20 }
-            }.map(reader.commonness)
+            }.map { body(reader, $0) }
         }
     }
 }
