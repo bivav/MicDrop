@@ -13,6 +13,14 @@ leaving that app.
 
 There is no server. The app talks straight to OpenAI with your own API key.
 
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/keyboard-dark.png" width="230" alt="MicDrop's keyboard in dark mode, with Fix and the mic above the keys"><br>The keyboard</td>
+    <td align="center"><img src="docs/images/listening.png" width="230" alt="The voice screen while listening: a moving wave, a cross and a tick"><br>Say it</td>
+    <td align="center"><img src="docs/images/done.png" width="230" alt="The finished message in the chat, with buttons for other styles"><br>It's typed</td>
+  </tr>
+</table>
+
 ## Before you start
 
 - You need a Mac with Xcode 26 or later, an iPhone on iOS 26 or later, and an
@@ -44,6 +52,8 @@ There is no server. The app talks straight to OpenAI with your own API key.
 4. Open MicDrop on the phone and follow its Setup list: add the keyboard, allow Full Access and the microphone, and
    enter your OpenAI key.
 
+   <img src="docs/images/setup.png" width="230" alt="The Setup list: add keyboard, allow Full Access, allow microphone, add OpenAI key">
+
 ### Keep it running on a free account
 
 `Tools/renew` is an optional Mac job that rebuilds and reinstalls the app over Wi-Fi before the 7 days are up. From
@@ -54,6 +64,55 @@ Tools/renew/install.sh <device UDID>
 ```
 
 `Tools/renew/install.sh --off` removes it. It builds the last commit on `master`.
+
+## How to use it
+
+Hold the 🌐 key in any app and choose MicDrop.
+
+### Talk instead of typing
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/listening.png" width="230" alt="Listening"><br>1. Tap the mic, wait for 2 · 1, and talk</td>
+    <td align="center"><img src="docs/images/writing.png" width="230" alt="Writing"><br>2. Tap ✓ and it writes</td>
+    <td align="center"><img src="docs/images/done.png" width="230" alt="Done"><br>3. Send it, or tap another style</td>
+  </tr>
+</table>
+
+For example, you say: *"um yeah so lets do tuesday no wait wednesday at like six cause im stuck at work till five"*<br>
+It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
+
+- **✕** drops the recording. Nothing is typed.
+- **Light, Balanced, Polished** set how much it tidies up. Tap the ✦ button to switch, or tap a style afterwards to
+  rewrite what you just said. **Raw** is your words as they were heard.
+- **Hold the mic** to skip the cleanup altogether.
+- **Finish with "in Nepali" or "in Hindi"** to get the message in that script. Without it, both are written in English
+  letters.
+- **Lost something?** Every dictation is in the app under History, where you can copy it or retry one that failed.
+
+### Swipe, fix and emoji
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/swipe.png" width="230" alt="A finger's trail from S to O to N, with soon as the first guess"><br>Swipe a word</td>
+    <td align="center"><img src="docs/images/fix-before.png" width="230" alt="A message with two typos and the Fix button"><br>Tap Fix…</td>
+    <td align="center"><img src="docs/images/fix-after.png" width="230" alt="The same message corrected, with Undo in place of Fix"><br>…and Undo if you don't like it</td>
+  </tr>
+</table>
+
+- **Swipe:** slide across the letters of a word and lift. If it guessed wrong, tap another word above the keys, or
+  press ⌫ once to take the whole word back. For a double letter, as in "too", pause on it briefly.
+- **Fix** corrects the whole message, however you wrote it.
+- **Emoji:** tap ☺ beside 123, then 🔍 to search. Hold an emoji to change its skin tone.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/emoji.png" width="230" alt="The emoji panel in dark mode, with recents and categories"><br>Emoji</td>
+    <td align="center"><img src="docs/images/settings.png" width="230" alt="Settings: cleanup level, recording length, swipe typing and learned words"><br>Settings</td>
+  </tr>
+</table>
+
+<sub>Taken in the iPhone simulator with example messages. It can look slightly different on your iPhone.</sub>
 
 ## Privacy
 
