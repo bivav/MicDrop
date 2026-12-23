@@ -28,7 +28,7 @@ Speak Nepali the way you talk to friends, English words and all. It types it the
 <table>
   <tr>
     <td align="center"><img src="docs/images/nepali-listening.png" width="230" alt="The voice screen listening, over a chat in Nepali"><br>You say: <i>"timi k gardai, aaja<br>dinner jaane ho"</i></td>
-    <td align="center"><img src="docs/images/nepali-english-letters.png" width="230" alt="The message typed in Nepali with English letters"><br>In English letters, as usual</td>
+    <td align="center"><img src="docs/images/nepali-english-letters.png" width="230" alt="The message typed in Nepali with English letters"><br>It types English letters,<br>the way you text</td>
     <td align="center"><img src="docs/images/nepali-devanagari.png" width="230" alt="The same message typed in Devanagari, with dinner left in English"><br>End with <i>"in Nepali"</i><br>for Devanagari</td>
   </tr>
 </table>
