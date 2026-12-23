@@ -20,7 +20,7 @@ The app and keyboard share data through an App Group and a Keychain access group
 - **Never a jump to the app during dictation.** No URL-scheme recording path, ever. If in-keyboard recording fails, look for another in-keyboard technique and report to the user.
 - **No git commits.** The user's global rule says to leave all changes uncommitted (this folder isn't a git repo anyway). Tasks end with "leave uncommitted", not a commit.
 - Deployment target iOS 26.0, Swift 6 language mode, strict concurrency on.
-- Bundle IDs: app `com.bivav.dictation`, keyboard `com.bivav.dictation.keyboard`.
+- Bundle IDs: app `com.bivav.dictation`, keyboard `com.bivav.dictation.keyboard`. (Now set by `MICDROP_ID` in `Local.xcconfig`, as are the groups below.)
 - App Group: `group.com.bivav.dictation`. Keychain access group: `$(AppIdentifierPrefix)com.bivav.dictation.shared`.
 - The API key lives **only** in the Keychain:
   - `kSecClassGenericPassword`, service `com.bivav.dictation`, account `openai-api-key`

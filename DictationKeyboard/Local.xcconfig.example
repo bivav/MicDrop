@@ -1,1 +1,5 @@
+// Copy this file to Local.xcconfig and fill in both lines. Local.xcconfig is never committed.
+// Team ID: in Xcode, open Settings > Accounts, or see the README.
 DEVELOPMENT_TEAM = YOUR_TEAM_ID
+// Any ID nobody else uses, such as com.yourname.micdrop
+MICDROP_ID = com.yourname.micdrop

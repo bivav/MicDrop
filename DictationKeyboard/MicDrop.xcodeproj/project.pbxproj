@@ -456,7 +456,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.bivav.dictation;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MICDROP_ID)";
 				PRODUCT_NAME = MicDrop;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -475,7 +475,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.bivav.dictation.keyboard;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MICDROP_ID).keyboard";
 				PRODUCT_NAME = MicDropKeyboard;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -563,7 +563,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.bivav.dictation;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MICDROP_ID)";
 				PRODUCT_NAME = MicDrop;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -582,7 +582,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.bivav.dictation.keyboard;
+				PRODUCT_BUNDLE_IDENTIFIER = "$(MICDROP_ID).keyboard";
 				PRODUCT_NAME = MicDropKeyboard;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";

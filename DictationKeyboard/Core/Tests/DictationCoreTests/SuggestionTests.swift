@@ -127,9 +127,9 @@ struct SuggestionRankerTests {
 
     @Test func namesKeepTheirCapital() {
         var learned = LearnedWords()
-        learned.learn("call Bivav now", isComplete: true)
-        learned.learn("Bivav is here", isComplete: true)
-        #expect(suggest("with biv", unknown(), learned).first == "Bivav")
+        learned.learn("call Asha now", isComplete: true)
+        learned.learn("Asha is here", isComplete: true)
+        #expect(suggest("with ash", unknown(), learned).first == "Asha")
         #expect(suggest("with sar", SpellingHints(isKnown: false, names: ["Sarita"])).first == "Sarita")
     }
 

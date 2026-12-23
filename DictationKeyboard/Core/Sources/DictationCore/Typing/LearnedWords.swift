@@ -8,7 +8,7 @@ public struct LearnedWords: Codable, Equatable, Sendable {
     public static let minUsesWhenUnknown = 2
 
     struct Entry: Codable, Equatable, Sendable {
-        /// As the user writes it (Bivav, iPhone, thik).
+        /// As the user writes it (Asha, iPhone, thik).
         var text: String
         var uses: Int
         /// How many of those were dictated: someone else's spelling, and maybe misheard.

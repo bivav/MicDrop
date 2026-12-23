@@ -6,7 +6,8 @@
 set -uo pipefail
 device=${1:?usage: renew.sh <device UDID> [--force]}
 repo=${0:A:h:h:h:h}
-bundle=com.bivav.dictation
+bundle=$(sed -nE 's/^ *MICDROP_ID *= *([^ ]+).*/\1/p' "$repo/DictationKeyboard/Local.xcconfig" 2>/dev/null | tail -1)
+bundle=${bundle:-com.bivav.dictation}
 keep_days=4
 work=~/Library/Caches/com.bivav.micdrop.renew
 profiles=~/Library/Developer/Xcode/UserData/Provisioning\ Profiles

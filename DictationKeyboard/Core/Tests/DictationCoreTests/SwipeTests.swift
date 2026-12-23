@@ -143,9 +143,9 @@ struct SwipeTests {
 
     @Test func dictationKeepsTypedCapitals() {
         var learned = LearnedWords()
-        learned.learn("ask bivav", isComplete: true)
-        learned.learn("ask Bivav", isComplete: true, isDictated: true)
-        #expect(learned.written("bivav") == "bivav")
+        learned.learn("ask asha", isComplete: true)
+        learned.learn("ask Asha", isComplete: true, isDictated: true)
+        #expect(learned.written("asha") == "asha")
     }
 
     @Test func wordsLearnedBeforeDictationCountedStillLoad() throws {

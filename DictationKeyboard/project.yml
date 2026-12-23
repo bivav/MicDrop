@@ -1,6 +1,6 @@
 # XcodeGen spec — the source of truth for MicDrop.xcodeproj. The project is checked in because Xcode Cloud needs
 # it: after changing this file, or adding, moving or removing a source file, run `xcodegen generate` and commit both.
-# Setup: cp Local.xcconfig.example Local.xcconfig and put your Team ID in it.
+# Setup: cp Local.xcconfig.example Local.xcconfig and put your Team ID and your own app ID in it.
 name: MicDrop
 
 options:
@@ -34,7 +34,7 @@ targets:
       - path: App
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.bivav.dictation
+        PRODUCT_BUNDLE_IDENTIFIER: $(MICDROP_ID)
         PRODUCT_NAME: MicDrop
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         INFOPLIST_FILE: App/Info.plist
@@ -55,7 +55,7 @@ targets:
         buildPhase: resources
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.bivav.dictation.keyboard
+        PRODUCT_BUNDLE_IDENTIFIER: $(MICDROP_ID).keyboard
         PRODUCT_NAME: MicDropKeyboard
         INFOPLIST_FILE: Keyboard/Info.plist
         CODE_SIGN_ENTITLEMENTS: Keyboard/Keyboard.entitlements

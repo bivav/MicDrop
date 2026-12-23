@@ -1,3 +1,6 @@
+// MICDROP_ID names the app, its keyboard, App Group and Keychain group. Apple lets only one team use an ID, so
+// everyone building MicDrop sets their own in Local.xcconfig, which overrides the one below.
 // The Team ID stays out of the repository. On a Mac it comes from Local.xcconfig (copy Local.xcconfig.example);
 // on Xcode Cloud, ci_scripts/ci_post_clone.sh writes that file. Optional, so the project also opens without it.
+MICDROP_ID = com.bivav.dictation
 #include? "../Local.xcconfig"

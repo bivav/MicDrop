@@ -6,7 +6,9 @@ extension UserDefaults {
 }
 
 public struct AppSettings: Sendable, Equatable {
-    public static let appGroupID = "group.com.bivav.dictation"
+    /// From Info.plist key "AppGroup", which each builder's MICDROP_ID fills in; the fallback is for unit tests.
+    public static let appGroupID = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as? String
+        ?? "group.com.bivav.dictation"
     private static let levelKey = "cleanupLevel"
     private static let customPromptKey = "customCleanupPrompt"
     private static let maxSecondsKey = "maxRecordingSeconds"

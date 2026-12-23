@@ -45,7 +45,7 @@ extension View {
 /// Shared app state: setup checklist, status.json sync, and History recovery.
 @Observable @MainActor
 final class AppModel {
-    static let keyboardBundleID = "com.bivav.dictation.keyboard"
+    static let keyboardBundleID = (Bundle.main.bundleIdentifier ?? "com.bivav.dictation") + ".keyboard"
 
     var keyboardEnabled = false
     var fullAccess = false

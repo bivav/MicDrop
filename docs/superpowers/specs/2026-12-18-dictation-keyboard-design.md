@@ -7,7 +7,7 @@ Status: approved direction, pending doc review
 
 A personal iPhone keyboard. It works like a normal keyboard and also has a mic button. The user speaks loosely, with rambling, half-formed and ungrammatical sentences, and the keyboard types a clean, natural version into whatever app is open. It's used mostly in chat apps (iMessage, WhatsApp, Slack and so on), so the output should read like one person texting another, not like a polished email. The model is the dictation part of Wispr Flow (wisprflow.ai).
 
-The app is for one user, on their own iPhone. It is never distributed.
+The app was designed for one user, on their own iPhone. (Later the code was made public, for people to build with their own IDs and key.)
 
 ## Goals
 
