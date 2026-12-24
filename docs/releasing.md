@@ -2,9 +2,10 @@
 
 ## Every release
 
-1. Change `VERSION`, run `shared/generate`, and merge that to `master`.
+1. Change `VERSION`, run `shared/generate` and, on a Mac with Android 10 and 16 emulators running, `./build.sh`. GitHub
+   doesn't check the iPhone app or Android 16. Merge that to `master`.
 2. Tag that commit and push the tag: `git tag v0.2.0 && git push origin v0.2.0`.
-3. GitHub runs every check, then waits for the owner to approve the `release` environment. It then signs the APK and
+3. GitHub runs its checks, then waits for the owner to approve the `release` environment. It then signs the APK and
    publishes it as a pre-release, with its SHA-256 and a proof of which commit it was built from.
 
 Anyone can check a download: `gh attestation verify MicDrop-0.2.0.apk --repo bivav/MicDrop`.

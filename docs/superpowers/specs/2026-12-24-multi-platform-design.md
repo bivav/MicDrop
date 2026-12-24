@@ -22,7 +22,7 @@ is planned for later, so the structure has to fit a third app without being rebu
   prompt for the same speech.
 - A change to look, texts or logic in only one app fails the checks, unless it is written down with a reason.
 - A desktop app can be added later by reusing what is shared, without moving anything again.
-- One command builds and tests both on a Mac. GitHub does the same for every push and pull request.
+- One command builds and tests both on a Mac. GitHub checks what it can for every push and pull request.
 - A version tag publishes a signed APK, but only if every check passes.
 - The iPhone app keeps working, with its key, history and learned words untouched.
 
@@ -152,9 +152,11 @@ Every push and pull request:
 | Check | Runs on |
 |---|---|
 | Parity: generated code, feature table, colours and texts | Linux |
-| Swift core and shared examples, unsigned iPhone build, iPhone pictures | Mac |
 | Kotlin core and shared examples, Android Lint with no warnings allowed, APK build, Android pictures | Linux |
-| Keyboard tests on Android emulators: the oldest supported version and a recent one | Linux |
+| Keyboard tests on an emulator with Android 10, the oldest supported version | Linux |
+
+Only `./build.sh` on a Mac checks the iPhone app and the keyboard on Android 16. GitHub rarely had a free Mac, and its
+Android 16 emulator was too slow for tests that touch the screen.
 
 The emulator tests type, swipe, dictate against a fake OpenAI server, use Fix and Undo, rotate, switch boxes
 mid-dictation, and open a password field. No check uses a real OpenAI key or costs money.

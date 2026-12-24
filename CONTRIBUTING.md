@@ -7,7 +7,7 @@ Thank you for helping. MicDrop has an app for each phone, and they stay the same
 
 - **Both apps:** a Mac with Xcode 26 or later, a JDK 17, and the Android SDK (Android Studio installs it). The
   scripts find both in their usual places on a Mac. Elsewhere, set `JAVA_HOME` and `ANDROID_HOME`.
-- **Android only:** Linux works too. The checks on GitHub cover the iPhone.
+- **Android only:** Linux works too. GitHub doesn't check the iPhone app, so say in the pull request that you couldn't.
 - Python 3.11 or later and zsh, which a Mac has. No Python packages are needed.
 
 ## Check your change
@@ -17,7 +17,8 @@ Thank you for helping. MicDrop has an app for each phone, and they stay the same
 ```
 
 It checks that the apps are the same, runs every test, and builds both. `--ios` or `--android` does one. With an Android
-emulator running it also tries the real keyboard there. No test needs an OpenAI key or costs money.
+emulator running it also tries the real keyboard there. GitHub checks only Android, and the keyboard only on Android 10,
+so run this on a Mac with an Android 16 emulator before pushing. No test needs an OpenAI key or costs money.
 
 If a screen changed on purpose, look at the new pictures with `tools/pictures/side-by-side.py`, then approve them with
 `tools/pictures/check.sh ios --approve` and `android --approve`.

@@ -1,4 +1,5 @@
-# Every push to master and every pull request. The same as ./build.sh on a Mac, plus Android on two versions.
+# Every push to master and every pull request. What GitHub can check reliably. The iPhone app and
+# Android 16 are checked with ./build.sh on a Mac, before pushing.
 # Nothing here needs a secret, and no check talks to OpenAI.
 name: Checks
 
@@ -27,26 +28,6 @@ jobs:
           persist-credentials: false
       - run: python3 -I tools/parity/check.py
       - run: python3 -I -m unittest discover -s tools/tests
-
-  iphone:
-    name: iPhone
-    runs-on: macos-26
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: ./build.sh --ios
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: iphone-pictures
-          path: |
-            .build/pictures/*.png
-            .build/pictures/ios*/*.png
-            .build/logs
-          if-no-files-found: ignore
-          include-hidden-files: true
 
   android:
     name: Android
@@ -80,16 +61,10 @@ jobs:
           path: apps/android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
 
-  android-phones:
-    name: Keyboard on Android ${{ matrix.android }}
+  android-phone:
+    name: Keyboard on Android 10
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { android: 10, api: 29, image: default }
-          - { android: 16, api: 36, image: google_apis }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -108,8 +83,8 @@ jobs:
       - run: cd apps/android && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: ${{ matrix.api }}
-          target: ${{ matrix.image }}
+          api-level: 29
+          target: default
           arch: x86_64
           profile: pixel_4
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
@@ -118,7 +93,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: android-${{ matrix.android }}-pictures
+          name: android-10-pictures
           path: |
             .build/pictures
             .build/logs
