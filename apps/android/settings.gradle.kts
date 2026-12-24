@@ -13,6 +13,6 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "MicDrop"
-include(":core")
+include(":app", ":core")
 // Plain Kotlin, shared with a later desktop app.
 project(":core").projectDir = file("../../core/kotlin")

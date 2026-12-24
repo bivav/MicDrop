@@ -1,0 +1,17 @@
+<!-- shared/design/icon.svg as an Android drawing: behind the microphone -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+        <path android:pathData="M0,0h1536v1536h-1536z">
+            <aapt:attr name="android:fillColor">
+                <gradient android:type="radial" android:centerX="645" android:centerY="563" android:gradientRadius="870">
+                    <item android:color="#FF2A2A2E" android:offset="0" />
+                    <item android:color="#FF141416" android:offset="0.55" />
+                    <item android:color="#FF050506" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+</vector>

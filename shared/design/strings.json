@@ -1,7 +1,8 @@
 {
   "app": {
     "name": "MicDrop",
-    "motto": "Say it, drop the mic, and it's typed."
+    "motto": "Say it, drop the mic, and it's typed.",
+    "back": {"android": "Back", "why": "iPhone names its own back button"}
   },
   "level": {
     "raw": "Raw",
@@ -84,6 +85,7 @@
     "fullAccessOff": {"ios": "Turn on Full Access in Settings", "why": "Android has no Full Access"},
     "addKey": "Add your OpenAI key in the app",
     "allowMicrophone": "Allow microphone in the app",
+    "privateBox": {"android": "Off in password boxes", "why": "iPhone shows its own keyboard there"},
     "storageUnavailable": "Storage unavailable",
     "microphoneUnavailable": {
       "ios": "Mic unavailable — check Full Access & mic permission",
@@ -132,6 +134,8 @@
     "microphone": "Allow microphone",
     "microphoneOff": "Microphone is off — tap to open Settings",
     "key": "Add OpenAI key",
+    "stepDone": {"android": "Done", "why": "read out by TalkBack; iPhone reads its own symbol"},
+    "stepToDo": {"android": "Not done yet", "why": "read out by TalkBack; iPhone reads its own symbol"},
     "privacy": "Your audio and text are sent to OpenAI to process.",
     "tip": "Tip: create a dedicated OpenAI project key and set a monthly spend limit on it."
   },
@@ -174,6 +178,7 @@
     "clearQuestion": "Delete every dictation in History?",
     "clearExplanation": "This can't be undone. Messages you already sent stay where they are.",
     "deleteAll": "Delete all",
+    "deleteOne": {"android": "Delete", "why": "iPhone's lists have their own button"},
     "row": "{date} · {seconds:int} s",
     "recording": "Recording…",
     "pending": "Pending",

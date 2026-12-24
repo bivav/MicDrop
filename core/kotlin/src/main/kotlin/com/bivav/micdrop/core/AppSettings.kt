@@ -21,7 +21,7 @@ public data class AppSettings(
 
     public companion object {
         /** What can be picked for [maxRecordingSeconds]. */
-        public val recordingLengths: List<Int> = listOf(60, 120, 300)
+        public val recordingLengths: List<Int> = listOf(30, 60, 120, 300)
     }
 }
 

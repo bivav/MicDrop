@@ -102,6 +102,15 @@ public class OpenAIClient(
         }
     }
 
+    /** Opens the connection, so that the first dictation is sent sooner. Sends no key, and doesn't care about the answer. */
+    public suspend fun warmUp() {
+        try {
+            send(Request.Builder().url(baseUrl.resolve("models")!!).head(), KEY_CHECK_TIMEOUT)
+        } catch (_: DictationError) {
+            // The dictation will say what is wrong.
+        }
+    }
+
     /** [length]: characters in the message itself. The reply is about as long, so its limit and the wait grow with it. */
     private suspend fun chat(system: String, user: String, length: Int, timeout: Long = chatTimeout(length)): String {
         val body = chatBody(cleanupModel, system, user, length).toRequestBody("application/json".toMediaType())

@@ -6,6 +6,7 @@ public object Strings {
     public object App {
         public const val name: String = "MicDrop"
         public const val motto: String = "Say it, drop the mic, and it's typed."
+        public const val back: String = "Back"
     }
 
     public object Level {
@@ -89,6 +90,7 @@ public object Strings {
     public object Message {
         public const val addKey: String = "Add your OpenAI key in the app"
         public const val allowMicrophone: String = "Allow microphone in the app"
+        public const val privateBox: String = "Off in password boxes"
         public const val storageUnavailable: String = "Storage unavailable"
         public const val microphoneUnavailable: String = "Mic unavailable — check the mic permission"
         public const val microphoneStopped: String = "The microphone stopped — try again"
@@ -128,6 +130,8 @@ public object Strings {
         public const val microphone: String = "Allow microphone"
         public const val microphoneOff: String = "Microphone is off — tap to open Settings"
         public const val key: String = "Add OpenAI key"
+        public const val stepDone: String = "Done"
+        public const val stepToDo: String = "Not done yet"
         public const val privacy: String = "Your audio and text are sent to OpenAI to process."
         public const val tip: String = "Tip: create a dedicated OpenAI project key and set a monthly spend limit on it."
     }
@@ -164,6 +168,7 @@ public object Strings {
         public const val clearQuestion: String = "Delete every dictation in History?"
         public const val clearExplanation: String = "This can't be undone. Messages you already sent stay where they are."
         public const val deleteAll: String = "Delete all"
+        public const val deleteOne: String = "Delete"
         public fun row(date: String, seconds: Int): String = "${date} · ${seconds} s"
         public const val recording: String = "Recording…"
         public const val pending: String = "Pending"

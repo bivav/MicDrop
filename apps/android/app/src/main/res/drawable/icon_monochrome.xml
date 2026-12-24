@@ -1,0 +1,15 @@
+<!-- shared/design/icon.svg as an Android drawing, in one colour for themed icons -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="1536"
+    android:viewportHeight="1536">
+        <group android:translateX="256" android:translateY="256">
+        <group android:translateX="470" android:translateY="575" android:rotation="-28" android:scaleX="0.86" android:scaleY="0.86">
+        <path android:pathData="M-72,60L72,60L44,420Q0,452 -44,420z" android:fillColor="#FFFFFF" />
+        <path android:pathData="M-150,-175a150,150 0 1 0 300,0a150,150 0 1 0 -300,0z" android:fillColor="#FFFFFF" />
+        <path android:pathData="M-76,-30h152a20,20 0 0 1 20,20v24a20,20 0 0 1 -20,20h-152a20,20 0 0 1 -20,-20v-24a20,20 0 0 1 20,-20z" android:fillColor="#FFFFFF" />
+        </group>
+        </group>
+</vector>

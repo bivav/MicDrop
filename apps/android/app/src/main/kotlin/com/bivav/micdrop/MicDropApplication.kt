@@ -1,0 +1,49 @@
+package com.bivav.micdrop
+
+import android.app.Application
+import android.graphics.Paint
+import com.bivav.micdrop.app.AppModel
+import com.bivav.micdrop.core.EmojiCategory
+import com.bivav.micdrop.core.HistoryStore
+import com.bivav.micdrop.core.LearnedWordsStore
+import com.bivav.micdrop.core.OpenAIClient
+import com.bivav.micdrop.core.SettingsStore
+import com.bivav.micdrop.core.SwipeWords
+import com.bivav.micdrop.keyboard.KeyboardController
+import java.io.File
+import java.io.FileInputStream
+import java.nio.channels.FileChannel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.MainScope
+import okhttp3.OkHttpClient
+
+/** What the keyboard and the app share. They run in one process. */
+open class MicDropApplication : Application() {
+    /** For work that must not stop when a screen or the keyboard closes. */
+    val scope: CoroutineScope = MainScope()
+    open val vault by lazy { KeyVault(directory) }
+    open val client by lazy { OpenAIClient(OkHttpClient()) { vault.read() } }
+
+    /** Never backed up: what was said and learned stays on this phone. */
+    open val directory: File get() = noBackupFilesDir
+    val history by lazy { HistoryStore(File(directory, KeyboardController.HISTORY_FOLDER)) }
+    val settings by lazy { SettingsStore(directory) }
+    val learnedWords by lazy { LearnedWordsStore(directory) }
+
+    val model by lazy { AppModel(this) }
+
+    /** Mapped into memory, not read: it costs no memory of its own. */
+    val words: SwipeWords by lazy {
+        assets.openFd("swipe-words.bin").use { file ->
+            FileInputStream(file.fileDescriptor).use {
+                checkNotNull(SwipeWords.read(it.channel.map(FileChannel.MapMode.READ_ONLY, file.startOffset, file.length)))
+            }
+        }
+    }
+
+    /** The emoji this phone can draw. An older Android doesn't know the newest ones. Takes a moment the first time. */
+    val emoji: Set<String> by lazy {
+        val paint = Paint()
+        EmojiCategory.entries.flatMap { it.emoji }.filterTo(HashSet()) { paint.hasGlyph(it) }
+    }
+}
