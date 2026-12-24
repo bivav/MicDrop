@@ -1559,3 +1559,50 @@ private extension UITextDocumentProxy {
         perform(#selector(getter: UITextDocumentProxy.documentIdentifier))?.takeUnretainedValue() as? UUID
     }
 }
+
+#if PICTURES
+extension KeyboardModel {
+    /// Puts the keyboard into a scene of `shared/pictures/scenes.json`, without a text field, recorder or network.
+    func stage(_ scene: String, suggestions words: [String], error: String, search: String, seconds: Int) {
+        chipTask?.cancel()
+        mic = .idle
+        cleanupLevel = .balanced
+        hasCustomPrompt = false
+        shift = .off
+        emojiHistory = EmojiHistory()
+        switch scene {
+        case "keys-light", "keys-dark": break
+        case "keys-shift": shift = .once
+        case "symbols": page = 1
+        case "symbols-more": page = 2
+        case "suggestions":
+            isTyping = true
+            suggestions = words
+        case "fix-offered": canProofread = true
+        case "fix-undo": proofread = .undo(original: "", fixed: "", at: FieldPlace(documentID: nil, before: "", after: ""))
+        case "restyle": restyle = RestyleState(raw: "", inserted: "", selected: .level(.balanced), documentID: nil)
+        case "error": mic = .error(error)
+        case "voice-countdown":
+            isStarting = true
+            countdown = 2
+            voiceMode = true
+        case "voice-listening", "voice-listening-dark":
+            levels = Array(repeating: 0.08, count: Self.levelCount)
+            mic = .recording(seconds: seconds, level: 0.08, raw: false)
+            voiceMode = true
+        case "voice-writing":
+            mic = .processing
+            voiceMode = true
+        case "voice-done":
+            restyle = RestyleState(raw: "", inserted: "", selected: .level(.balanced), documentID: nil)
+            voiceMode = true
+        case "emoji-panel": emojiMode = .panel
+        case "emoji-search", "emoji-search-empty":
+            emojiMode = .search
+            emojiQuery = search
+        default: preconditionFailure("no such scene: \(scene)")
+        }
+        onKeyStateChange?()
+    }
+}
+#endif

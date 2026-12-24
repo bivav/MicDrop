@@ -65,12 +65,38 @@ targets:
       - package: Core
         product: DictationCore
 
+  # Pictures of every screen, for comparing before and after a change and with the Android app.
+  MicDropPictures:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: Pictures
+      - path: Keyboard
+        excludes: [Info.plist, Keyboard.entitlements]
+      - path: ../../shared/data/swipe-words.bin
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(MICDROP_ID).pictures
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: DEBUG PICTURES
+    dependencies:
+      - target: MicDrop
+      - package: Core
+        product: DictationCore
+
 schemes:
   MicDrop:
     build:
       targets:
         MicDrop: all
         MicDropKeyboard: all
+    test:
+      targets: [MicDropPictures]
+      language: en
+      region: GB
+      environmentVariables:
+        TZ: UTC
     run:
       config: Debug
     archive:

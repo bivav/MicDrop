@@ -232,6 +232,14 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     }
 }
 
+#if PICTURES
+extension KeyboardViewController {
+    func stage(_ scene: String, suggestions: [String], error: String, search: String, seconds: Int) {
+        model?.stage(scene, suggestions: suggestions, error: error, search: search, seconds: seconds)
+    }
+}
+#endif
+
 /// Root input view: enables the system key click for `playInputClick()`.
 final class KeyboardInputView: UIInputView, UIInputViewAudioFeedback {
     var enableInputClicksWhenVisible: Bool { true }

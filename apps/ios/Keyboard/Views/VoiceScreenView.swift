@@ -377,11 +377,32 @@ struct StrandsWave: View {
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 60, paused: paused)) { context in
             Canvas { ctx, size in
+                #if PICTURES
+                hold(at: 2)
+                draw(in: &ctx, size: size, t: 2)
+                #else
                 draw(in: &ctx, size: size, t: context.date.timeIntervalSinceReferenceDate)
+                #endif
             }
         }
         .accessibilityHidden(true)
     }
+
+    #if PICTURES
+    /// The wave as it looks `t` seconds in, with every easing finished, however often it is drawn.
+    private func hold(at t: TimeInterval) {
+        motion.last = t
+        motion.voice = phase == .listening ? voice : 0
+        motion.writing = phase == .writing ? 1 : 0
+        motion.phases = Self.strands.map { $0.speed * t }
+        let height: CGFloat = switch phase {
+        case .resting: 0.14
+        case .listening: 0.16 + 0.84 * voice
+        case .writing: 0.1
+        }
+        motion.amps = Self.strands.map { _ in height }
+    }
+    #endif
 
     private var palette: [Color] {
         colorScheme == .dark

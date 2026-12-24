@@ -32,7 +32,7 @@ public final class HistoryStore: @unchecked Sendable {
     /// Also prunes, so History stays small even if the app is never opened.
     public func begin(mimeType: String, rawMode: Bool, now: Date = Date()) throws -> DictationRecord {
         try locked {
-            let record = DictationRecord(rawMode: rawMode, mimeType: mimeType)
+            let record = DictationRecord(createdAt: now, rawMode: rawMode, mimeType: mimeType)
             guard FileManager.default.createFile(atPath: audioURL(for: record.id).path, contents: Data()) else {
                 throw CocoaError(.fileWriteUnknown)
             }

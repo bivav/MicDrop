@@ -1,0 +1,21 @@
+{
+  "about": "The screens both apps draw with the same content, so their pictures can be compared. Each app's picture test must draw every one.",
+  "keyboard": [
+    "keys-light", "keys-dark", "keys-shift", "symbols", "symbols-more", "suggestions", "fix-offered", "fix-undo",
+    "restyle", "error", "voice-countdown", "voice-listening", "voice-listening-dark", "voice-writing", "voice-done",
+    "emoji-panel", "emoji-search", "emoji-search-empty"
+  ],
+  "app": ["setup", "setup-dark", "history", "history-empty", "settings", "key-entry"],
+  "content": {
+    "suggestions": ["meeting", "meet", "meetings"],
+    "error": "No connection — try again",
+    "emojiSearch": "party",
+    "emojiSearchEmpty": "zzzz",
+    "voiceSeconds": 7,
+    "history": [
+      {"text": "Running late, be there in 10 minutes 🙏", "seconds": 4},
+      {"text": "Timi k gardai? Bholi bhetne?", "seconds": 3},
+      {"text": "Can you send me the address when you get a chance?", "seconds": 5}
+    ]
+  }
+}
