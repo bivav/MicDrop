@@ -112,6 +112,7 @@ class StripView(private val look: Look, private val controller: KeyboardControll
         side.contentDescription = if (undoes) Strings.Strip.undo else Strings.Strip.fixSpoken
         side.setSpokenHint(if (undoes) Strings.Strip.undoHint else Strings.Strip.fixHint)
         side.isEnabled = isOn
+        side.alpha = if (isOn) 1f else 0.5f // the iPhone dims a button that is off, too
         side.setTextColor(if (isOn) look.color(Design.Color.accent) else look.color(Design.Color.secondaryText, Design.Opacity.sideButtonOffText))
         side.background = look.pill(look.color(Design.Color.accent, if (isOn) Design.Opacity.sideButton else Design.Opacity.sideButtonOff),
             margin = (Design.Size.strip - Design.Size.stripMic) / 2)

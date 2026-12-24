@@ -423,7 +423,7 @@ fun SettingsScreen(settings: AppSettings, change: ((AppSettings) -> AppSettings)
                 ButtonRow(Strings.Settings.clearLearned, learnedCount > 0, isDestructive = true) { asksToClear = true }
             }
         }
-        item { Card(Strings.Settings.key) { ButtonRow(Strings.Settings.manageKey, tap = manageKey) } }
+        item { Card(Strings.Settings.key) { OpenRow(Strings.Settings.manageKey, tap = manageKey) } }
     }
     if (asksToClear) Question(Strings.Settings.clearLearnedQuestion, null, Strings.Settings.clearLearned, clearLearned) { asksToClear = false }
 }
@@ -454,7 +454,7 @@ private fun CleanupCard(settings: AppSettings, change: ((AppSettings) -> AppSett
     }
     Line()
     var isOpen by rememberSaveable { mutableStateOf(false) }
-    ButtonRow(Strings.Settings.customPrompt) { isOpen = !isOpen }
+    OpenRow(Strings.Settings.customPrompt, isOpen) { isOpen = !isOpen }
     if (isOpen) {
         // Its own copy: what is typed must not wait for the file.
         var prompt by rememberSaveable { mutableStateOf(settings.customPrompt) }

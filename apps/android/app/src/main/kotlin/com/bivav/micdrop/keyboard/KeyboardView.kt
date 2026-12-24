@@ -70,6 +70,7 @@ class KeyboardView(
         state.levels.onChange = voice::showLevels
         state.screen.onChange = { show(it, moves = isAttachedToWindow && Look.moves) }
         strip.showSuggestions(state.suggestions.value)
+        voice.showLevels(state.levels.value)
     }
 
     fun cancelTouches() = grid.cancelTouches()

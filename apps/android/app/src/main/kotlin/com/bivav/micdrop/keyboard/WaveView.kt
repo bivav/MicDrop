@@ -10,6 +10,7 @@ import android.graphics.Shader
 import android.os.SystemClock
 import android.view.View
 import androidx.core.graphics.withTranslation
+import com.bivav.micdrop.core.generated.Design
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.floor
@@ -77,6 +78,9 @@ class WaveView(private val look: Look) : View(look.context) {
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
 
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) =
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), minOf(MeasureSpec.getSize(heightMeasureSpec), look.round(Design.Size.voiceWave)))
+
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         fun fade(color: Int, opacity: Float) = LinearGradient(
             0f, 0f, w.toFloat(), 0f,
@@ -141,7 +145,7 @@ class WaveView(private val look: Look) : View(look.context) {
         easedVoice = if (phase == Phase.LISTENING) voice else 0f
         writing = if (phase == Phase.WRITING) 1f else 0f
         for ((i, strand) in strands.withIndex()) {
-            phases[i] = strand.speed * time
+            phases[i] = strand.speed * (time + 1 + easedVoice) // where the iPhone's pictures have them
             heights[i] = target()
         }
     }
@@ -195,8 +199,8 @@ class WaveView(private val look: Look) : View(look.context) {
             val y = strandY(0, x, time) - look.px((6 + 10 * random(n * 3 + k + 0.5)).toFloat())
             val radius = look.px((2.5f + 4.5f * twinkle) * if (k == 0) 1.25f else 1f)
             val opacity = twinkle * writing
-            spot.color = Look.faded(colors[0], opacity * 0.2f)
-            canvas.drawPath(starAt(x, y, radius * 2f), spot)
+            spot.color = Look.faded(colors[0], opacity * 0.09f)
+            for (reach in STAR_GLOW) canvas.drawCircle(x, y, radius * reach, spot)
             spot.color = Look.faded(colors[0], opacity)
             canvas.drawPath(starAt(x, y, radius), spot)
         }
@@ -229,8 +233,9 @@ class WaveView(private val look: Look) : View(look.context) {
         )
 
         /** A blur has to be worked out again for every frame. Wider and wider faint strokes look the same and cost little. */
-        private val GLOW = floatArrayOf(1f, 5f, 10f)
-        private const val GLOW_SHARE = 0.22f
+        private val GLOW = floatArrayOf(0.5f, 3f, 6f, 9f, 12f)
+        private const val GLOW_SHARE = 0.13f
+        private val STAR_GLOW = floatArrayOf(0.7f, 1f, 1.3f)
 
         /** In decibels. Room noise is silence, so only speech raises the wave. */
         private const val QUIET = -40f

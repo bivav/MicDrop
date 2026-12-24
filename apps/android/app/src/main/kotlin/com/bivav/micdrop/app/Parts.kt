@@ -33,6 +33,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
@@ -125,6 +126,16 @@ fun CardRow(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
     modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = side, vertical = 12.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     content = content,
 )
+
+/** A row that opens something: another screen, or more rows below it ([isOpen]). */
+@Composable
+fun OpenRow(text: String, isOpen: Boolean = false, tap: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = tap).heightIn(min = 50.dp).padding(start = side, end = 12.dp, top = 12.dp, bottom = 12.dp),
+    verticalAlignment = Alignment.CenterVertically,
+) {
+    Text(text, Modifier.weight(1f))
+    Box(Modifier.rotate(if (isOpen) 90f else 0f)) { Symbol(R.drawable.ic_next, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f), 15.dp) }
+}
 
 /** A row that does something. */
 @Composable
