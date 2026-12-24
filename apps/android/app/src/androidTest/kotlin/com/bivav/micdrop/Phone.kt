@@ -23,6 +23,7 @@ class Phone : ExternalResource() {
     private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
     private lateinit var activity: TryActivity
     private var previousKeyboard = ""
+    private var hasOpened = false
 
     override fun before() {
         PretendOpenAI.reset()
@@ -61,13 +62,20 @@ class Phone : ExternalResource() {
 
     /** Taps a box, and waits for the keyboard. */
     fun open(box: Box) {
-        onScreen {
-            val view = boxes.getValue(box)
-            view.requestFocus()
-            getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(view, 0)
+        ask(box)
+        // Every run starts the app again, and Android makes a keyboard that stopped wait before it starts it again.
+        if (!hasOpened) eventually({ "the keyboard doesn't start" }, within = 30_000) {
+            shows("space") || run { SystemClock.sleep(500); ask(box); false }
         }
+        hasOpened = true
         find("space")
         SystemClock.sleep(400) // slides in
+    }
+
+    private fun ask(box: Box) = onScreen {
+        val view = boxes.getValue(box)
+        view.requestFocus()
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(view, 0)
     }
 
     fun text(box: Box): String {
@@ -97,10 +105,15 @@ class Phone : ExternalResource() {
     fun shows(name: String) = node(name) != null
 
     /** Where the key or button with this name is, as TalkBack says it. */
-    fun find(name: String): PointF {
+    fun find(name: String): PointF = find(name, name)
+
+    /** A letter can turn into its capital, or back, while it is looked for. */
+    private fun findLetter(letter: Char) = if (letter == ' ') find("space") else find("$letter", letter.uppercase())
+
+    private fun find(name: String, otherName: String): PointF {
         var found: AccessibilityNodeInfo? = null
         eventually({ "no “$name” on the keyboard, only ${nodes().mapNotNull { it.contentDescription ?: it.text }}" }) {
-            found = node(name)
+            found = node(name) ?: node(otherName)
             found != null
         }
         return Rect().also(found!!::getBoundsInScreen).run { PointF(exactCenterX(), exactCenterY()) }
@@ -110,7 +123,7 @@ class Phone : ExternalResource() {
 
     fun tap(name: String, hold: Long = 40) = tap(find(name), hold)
 
-    private fun tap(at: PointF, hold: Long) {
+    fun tap(at: PointF, hold: Long = 40) {
         val down = SystemClock.uptimeMillis()
         touch(down, MotionEvent.ACTION_DOWN, at)
         SystemClock.sleep(hold)
@@ -121,14 +134,14 @@ class Phone : ExternalResource() {
     fun type(word: String) {
         val keys = HashMap<Char, PointF>()
         for (letter in word) {
-            tap(keys.getOrPut(letter) { find(if (letter == ' ') "space" else if (shows("$letter")) "$letter" else letter.uppercase()) }, 30)
+            tap(keys.getOrPut(letter) { findLetter(letter) }, 30)
             SystemClock.sleep(60)
         }
     }
 
     /** Slides over the letters of [word] at a normal speed. */
     fun swipe(word: String) {
-        val points = word.map { find(if (shows("$it")) "$it" else it.uppercase()) }
+        val points = word.map(::findLetter)
         val down = SystemClock.uptimeMillis()
         touch(down, MotionEvent.ACTION_DOWN, points.first())
         for ((from, to) in points.zipWithNext()) for (step in 1..12) {

@@ -205,7 +205,9 @@ struct LearnedWordsTests {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let store = LearnedWordsStore(directory: dir)
+        var store = LearnedWordsStore(directory: dir)
+        #expect(store.writing.contains(.completeFileProtection), "nobody can read them while the phone is locked")
+        store.writing = .atomic
         #expect(try store.load() == LearnedWords())
         _ = try store.learn("kasto cha", isComplete: true)
         #expect(try LearnedWordsStore(directory: dir).load().uses(of: "kasto") == 1)

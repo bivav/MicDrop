@@ -1,0 +1,29 @@
+name: Something is wrong
+description: MicDrop does something it shouldn't
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Never paste your OpenAI key, and leave out anything private from your messages.
+  - type: dropdown
+    id: phone
+    attributes:
+      label: Which app?
+      options: [iPhone, Android, Both]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Phone, its system version, and MicDrop's version
+      placeholder: Pixel 8, Android 16, MicDrop 0.1.0
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, and in which app were you typing?
+    validations: { required: true }
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }

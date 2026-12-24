@@ -43,8 +43,8 @@ best.update({k: max(v, best.get(k, (0, ""))) if best.get(k, (0, ""))[1] == v[1] 
 
 # The list is from formal text: there "poetry" beats "pretty", and "bored" is rare. The app's own list of everyday
 # chat words, most common first, sets how common those are at least.
-chat = (pathlib.Path(__file__).parents[2] / "Core/Sources/DictationCore/Typing/CommonWords.swift").read_text()
-for rank, word in enumerate(dict.fromkeys(chat.split('"""')[1].replace("\\\n", " ").split())):
+chat = (pathlib.Path(__file__).parents[2] / "shared/data/common-words.txt").read_text()
+for rank, word in enumerate(dict.fromkeys(chat.split())):
     if word.lower() in swears:
         continue
     common, written = best.get(word.lower(), (0, word))

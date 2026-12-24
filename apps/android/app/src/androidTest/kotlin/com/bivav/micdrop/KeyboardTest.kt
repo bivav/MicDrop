@@ -55,6 +55,17 @@ class KeyboardTest {
         phone.eventually({ "typed “${phone.text(Box.MESSAGE)}”" }) { phone.text(Box.MESSAGE).startsWith("so um hello there") && phone.text(Box.MESSAGE).endsWith("a") }
     }
 
+    @Test fun typesAtOnceAfterTheVoiceScreen() {
+        phone.open(Box.MESSAGE)
+        val letter = phone.find("H")
+        phone.tap(Strings.Voice.dictate)
+        SystemClock.sleep(1500)
+        val close = phone.find(Strings.Voice.cancel)
+        phone.tap(close)
+        phone.tap(letter) // while the voice screen still fades away
+        phone.assertText("H")
+    }
+
     @Test fun keepsADictationWhenTheBoxChanges() {
         phone.open(Box.MESSAGE)
         PretendOpenAI.takes = 1500

@@ -302,6 +302,7 @@ class KeyGridView(
             melted = target
             return invalidate()
         }
+        if (!isMelted) melted = 0f // the keys type as soon as they start coming back
         val time = if (isMelted) Design.Time.melt + Design.Time.meltSpread else Design.Time.unmelt + Design.Time.unmeltSpread
         val total = time.toFloat()
         isUnmelting = !isMelted
@@ -310,7 +311,6 @@ class KeyGridView(
             interpolator = null
             addUpdateListener {
                 meltTime = it.animatedValue as Float
-                // The keys type as soon as they start coming back.
                 melted = if (isMelted) maxOf(0.001f, meltTime / total) else 0f
                 if (meltTime >= total) {
                     melted = target

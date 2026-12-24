@@ -278,7 +278,15 @@ def data_files():
 
 
 def outputs():
-    return {**design_files(), **data_files()}
+    return {**design_files(), **data_files(), **version_files()}
+
+
+def version_files():
+    """Android reads VERSION itself; Xcode can't."""
+    version = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"\d+\.\d{1,2}\.\d{1,2}", version):
+        raise Problem(f"VERSION must look like 1.2.3, not “{version}”")
+    return {ROOT / "apps/ios/Config/Version.xcconfig": f"// Made by shared/generate from VERSION.\nMARKETING_VERSION = {version}\n"}
 
 
 def out_of_date():

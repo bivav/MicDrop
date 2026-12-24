@@ -159,6 +159,8 @@ private extension String {
 /// `LearnedWords` in the App Group, readable only while the phone is unlocked.
 public struct LearnedWordsStore: Sendable {
     private let url: URL
+    /// Only tests change this: a Mac with a locked screen can't write protected files either.
+    var writing: Data.WritingOptions = [.atomic, .completeFileProtection]
 
     public init(directory: URL) { url = directory.appendingPathComponent("learned-words.json") }
 
@@ -179,7 +181,7 @@ public struct LearnedWordsStore: Sendable {
     public func learn(_ message: String, isComplete: Bool, isDictated: Bool = false) throws -> LearnedWords {
         var learned = try load()
         learned.learn(message, isComplete: isComplete, isDictated: isDictated)
-        try JSONEncoder().encode(learned).write(to: url, options: [.atomic, .completeFileProtection])
+        try JSONEncoder().encode(learned).write(to: url, options: writing)
         return learned
     }
 

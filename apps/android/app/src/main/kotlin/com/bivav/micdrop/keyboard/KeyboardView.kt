@@ -2,6 +2,7 @@ package com.bivav.micdrop.keyboard
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.animation.DecelerateInterpolator
@@ -74,6 +75,12 @@ class KeyboardView(
     }
 
     fun cancelTouches() = grid.cancelTouches()
+
+    /** While the voice screen fades away, touches already go to the keys below it. */
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) voice.takesTouches = screen == Screen.VOICE
+        return super.dispatchTouchEvent(event)
+    }
 
     /** For pictures. */
     fun holdWave(seconds: Double) = voice.holdWave(seconds)

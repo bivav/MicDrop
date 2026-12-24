@@ -1,0 +1,62 @@
+# A tag such as v0.2.0 publishes the Android app, if every check passes. How to release: docs/releasing.md.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: The tag is the version, and is on master
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/master
+
+  checks:
+    needs: version
+    uses: ./.github/workflows/checks.yml
+
+  publish:
+    name: Sign and publish
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: release # holds the signing key, and waits for the owner's approval
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-apk
+          path: unsigned
+      - name: Sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: tools/release/sign.sh unsigned/app-release-unsigned.apk "MicDrop-$(cat VERSION).apk"
+      - run: sha256sum MicDrop-*.apk | tee SHA256SUMS.txt
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: MicDrop-*.apk
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" MicDrop-*.apk SHA256SUMS.txt \
+            --verify-tag --prerelease --generate-notes --title "MicDrop $(cat VERSION)"

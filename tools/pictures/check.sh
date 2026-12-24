@@ -6,7 +6,7 @@ set -euo pipefail
 app=${1:?usage: check.sh ios|android [--approve] [serial]}; shift
 approve=0; [[ ${1:-} == --approve ]] && { approve=1; shift; }
 root=${0:A:h:h:h}
-new=$root/.build/pictures/$app; mkdir -p "$new"
+new=$root/.build/pictures/$app${1:+-$1}; mkdir -p "$new"
 said=$("$root/tools/pictures/$app.sh" "$new" "$@") || { print -r -- "$said"; exit 1; }
 print -r -- "$said"
 [[ $said =~ 'from (iOS|Android) ([0-9]+)' ]] || { echo "Which version drew them?"; exit 1; }
@@ -16,7 +16,11 @@ if (( approve )); then
     mkdir -p "$approved"; rm -f "$approved"/*.png(N); cp "$new"/*.png "$approved"/
     echo "Approved: $approved"
 elif [[ -d $approved ]]; then
-    python3 -I "$root/tools/pictures/compare.py" "$approved" "$new" --differences "$root/.build/pictures/$app-differences"
+    python3 -I "$root/tools/pictures/compare.py" "$approved" "$new" --differences "$new-differences"
 else
     echo "There are no approved pictures for this version. Look at the new ones, then run it again with --approve."
+fi
+# Where side-by-side.py looks for the ones just drawn.
+if [[ $new != $root/.build/pictures/$app && -d $approved ]]; then
+    mkdir -p "$root/.build/pictures/$app"; cp "$new"/*.png "$root/.build/pictures/$app/"
 fi

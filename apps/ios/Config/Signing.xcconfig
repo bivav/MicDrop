@@ -3,4 +3,5 @@
 // The Team ID stays out of the repository. On a Mac it comes from Local.xcconfig (copy Local.xcconfig.example);
 // on Xcode Cloud, ci_scripts/ci_post_clone.sh writes that file. Optional, so the project also opens without it.
 MICDROP_ID = com.bivav.dictation
+#include "Version.xcconfig"
 #include? "../Local.xcconfig"

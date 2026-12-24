@@ -72,11 +72,23 @@ abstract class CopyAsset : DefaultTask() {
 }
 
 val copyWords = tasks.register<CopyAsset>("copyWords") { file = rootDir.resolve("../../shared/data/swipe-words.bin") }
+/** The licences travel with the app, as they ask for. */
+abstract class CopyLicences : DefaultTask() {
+    @get:InputFiles abstract val files: ConfigurableFileCollection
+    @get:OutputDirectory abstract val folder: DirectoryProperty
+
+    @TaskAction fun copy() = files.forEach { it.copyTo(folder.get().file("licenses/${it.name}").asFile, overwrite = true) }
+}
+
+val copyLicences = tasks.register<CopyLicences>("copyLicences") {
+    files.from(listOf("LICENSE", "THIRD-PARTY.md", "licenses/Apache-2.0.txt").map { rootDir.resolve("../../$it") })
+}
 val copyScenes = tasks.register<CopyAsset>("copyScenes") { file = rootDir.resolve("../../shared/pictures/scenes.json") }
 
 androidComponents {
     onVariants {
         it.sources.assets?.addGeneratedSourceDirectory(copyWords, CopyAsset::folder)
+        it.sources.assets?.addGeneratedSourceDirectory(copyLicences, CopyLicences::folder)
         it.androidTest?.sources?.assets?.addGeneratedSourceDirectory(copyScenes, CopyAsset::folder)
     }
 }

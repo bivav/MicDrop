@@ -30,6 +30,10 @@ private const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
  */
 @SuppressLint("ViewConstructor")
 class VoiceView(private val look: Look, private val controller: KeyboardController, private val feedback: Feedback) : LinearLayout(look.context) {
+    var takesTouches = true
+
+    override fun dispatchTouchEvent(event: MotionEvent) = (takesTouches || event.actionMasked != MotionEvent.ACTION_DOWN) && super.dispatchTouchEvent(event)
+
     private val dictation get() = controller.dictation
     private val close = PressButton(context, press = feedback::button, tap = dictation::closeVoice).apply {
         background = look.pill(look.color(Design.Color.key))

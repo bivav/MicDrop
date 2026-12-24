@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.text.TextUtils
 import android.view.Gravity
+import android.view.accessibility.AccessibilityEvent
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
@@ -165,6 +166,8 @@ class SuggestionBar(private val look: Look, private val pick: (String) -> Unit) 
                 if (needed > room) view.setTextDp(Design.Size.suggestionText * maxOf(0.65f, room / needed * 0.98f))
             }
         }
+        // Android 10 puts the three changes together and leaves out that the words changed. TalkBack then read old ones.
+        notifySubtreeAccessibilityStateChanged(this, this, AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE)
         invalidate()
     }
 
