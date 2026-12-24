@@ -62,6 +62,7 @@ shared/design/    colours, sizes, spacing, animation timings, key layouts, all t
 shared/data/      word list, prompts, emoji, common words, letter counts
 shared/examples/  inputs and expected results that both cores must pass
 shared/generate   turns design/ and data/ into Swift and Kotlin
+tools/            scripts for word lists, swipe tests, prompts and pictures
 build.sh          builds and tests everything; --ios or --android for one
 VERSION           the version number all apps use
 .github/          checks and releases
