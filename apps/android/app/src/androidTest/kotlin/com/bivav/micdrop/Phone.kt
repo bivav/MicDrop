@@ -2,12 +2,15 @@ package com.bivav.micdrop
 
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.Intent
+import android.graphics.Point
 import android.graphics.PointF
 import android.graphics.Rect
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.WindowManager
+import android.view.inspector.WindowInspector
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
 import androidx.test.platform.app.InstrumentationRegistry
@@ -71,7 +74,7 @@ class Phone : ExternalResource() {
         }
         hasOpened = true
         find("space")
-        SystemClock.sleep(400) // slides in
+        waitForItsPlace()
     }
 
     /** Another app, with one box. What is in it is read from the screen. */
@@ -80,7 +83,29 @@ class Phone : ExternalResource() {
         shell("am start -W -f 0x10008000 -n $test/com.bivav.micdrop.test.OtherAppActivity")
         isInOtherApp = true
         eventually({ "the keyboard doesn't start in another app" }, within = 30_000) { shows("space") }
-        SystemClock.sleep(800)
+        waitForItsPlace()
+    }
+
+    /**
+     * The keyboard slides in from below, or from the side together with an app that opens, and Android says where the keys
+     * are meanwhile. On a busy computer that takes seconds. It has to stay in its place for a moment, in case the slide has
+     * yet to begin.
+     */
+    private fun waitForItsPlace() {
+        var isAt: Point? = null
+        var willBe: Point? = null
+        var since = 0L
+        eventually({ "the keyboard is at $isAt and not at $willBe" }, within = 15_000) {
+            isAt = automation.windows.find { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }?.root
+                ?.let { shown -> Rect().also(shown::getBoundsInScreen).run { Point(left, top) } }
+            instrumentation.runOnMainSync {
+                val keyboard = WindowInspector.getGlobalWindowViews()
+                    .find { (it.layoutParams as? WindowManager.LayoutParams)?.type == WindowManager.LayoutParams.TYPE_INPUT_METHOD }
+                willBe = keyboard?.let { IntArray(2).also(it::getLocationOnScreen) }?.let { (x, y) -> Point(x, y) }
+            }
+            if (isAt == null || isAt != willBe) since = 0 else if (since == 0L) since = SystemClock.uptimeMillis()
+            since > 0 && SystemClock.uptimeMillis() - since > 400
+        }
     }
 
     fun otherAppText(): String {
