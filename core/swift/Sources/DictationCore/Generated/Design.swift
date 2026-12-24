@@ -29,6 +29,12 @@ public enum Design {
         /// A fine line along the top of dark keys.
         public static let keyHighlight = ThemeColor(dark: 0xFFFFFF, light: 0xFFFFFF, darkOpacity: 0.059, lightOpacity: 0.0)
         public static let keyShadow = ThemeColor(dark: 0x000000, light: 0x000000, darkOpacity: 0.251, lightOpacity: 0.2)
+        public static let popupShadow = ThemeColor(dark: 0x000000, light: 0x000000, darkOpacity: 0.349, lightOpacity: 0.18)
+        /// The voice wave's strands, the brightest first.
+        public static let wave1 = ThemeColor(dark: 0xFFFFFF, light: 0x121212)
+        public static let wave2 = ThemeColor(dark: 0xD6D6D6, light: 0x3D3D3D)
+        public static let wave3 = ThemeColor(dark: 0xADADAD, light: 0x616161)
+        public static let wave4 = ThemeColor(dark: 0x8C8C8C, light: 0x808080)
         /// Behind the keys. iPhone draws its own; Android uses this.
         public static let panel = ThemeColor(dark: 0x2B2B2B, light: 0xD1D4D9)
     }

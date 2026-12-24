@@ -2,6 +2,7 @@ package com.bivav.micdrop.keyboard
 
 import android.annotation.SuppressLint
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.LinearGradient
 import android.graphics.Paint
 import android.graphics.Path
@@ -58,8 +59,7 @@ class WaveView(private val look: Look) : View(look.context) {
     private var writing = 0f
     private var last = 0.0
 
-    private val colors = if (look.isDark) intArrayOf(gray(1f), gray(0.84f), gray(0.68f), gray(0.55f))
-    else intArrayOf(gray(0.07f), gray(0.24f), gray(0.38f), gray(0.5f))
+    private val colors = listOf(Design.Color.wave1, Design.Color.wave2, Design.Color.wave3, Design.Color.wave4).map { look.color(it) }
     private val paths = strands.map { Path() }
     private val star = Path()
     private val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -218,9 +218,10 @@ class WaveView(private val look: Look) : View(look.context) {
 
     private fun drawGlint(canvas: Canvas, time: Double) {
         val place = ((time * 0.35) % 1 * 1.3 - 0.15).toFloat()
-        val bright = Look.faded(gray(1f), 0.9f * writing * if (look.isDark) 1f else 0.6f)
+        val bright = Look.faded(Color.WHITE, 0.9f * writing * if (look.isDark) 1f else 0.6f)
+        val clear = Look.faded(Color.WHITE, 0f)
         line.strokeWidth = look.px(2f)
-        line.shader = LinearGradient(width * (place - 0.1f), 0f, width * (place + 0.1f), 0f, intArrayOf(0xFFFFFF, bright, 0xFFFFFF), null, Shader.TileMode.CLAMP)
+        line.shader = LinearGradient(width * (place - 0.1f), 0f, width * (place + 0.1f), 0f, intArrayOf(clear, bright, clear), null, Shader.TileMode.CLAMP)
         canvas.drawPath(paths[0], line)
     }
 
@@ -240,8 +241,6 @@ class WaveView(private val look: Look) : View(look.context) {
         /** In decibels. Room noise is silence, so only speech raises the wave. */
         private const val QUIET = -40f
         private const val LOUD = -16f
-
-        private fun gray(white: Float) = (white * 255).toInt().let { 0xFF000000.toInt() or (it shl 16) or (it shl 8) or it }
 
         /** 0 to 1, from the last few loudness values. */
         fun strength(levels: List<Float>): Float {

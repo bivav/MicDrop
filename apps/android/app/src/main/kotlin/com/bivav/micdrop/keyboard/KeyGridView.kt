@@ -466,7 +466,7 @@ class KeyGridView(
         val top = frame.top - height - look.px(2f)
         val round = look.px(Design.Size.popupCorner)
         fill.color = look.color(Design.Color.popup)
-        fill.setShadowLayer(look.px(if (look.isDark) 4f else 6f), 0f, look.px(1f), if (look.isDark) 0x59000000 else 0x2E000000)
+        fill.setShadowLayer(look.px(if (look.isDark) 4f else 6f), 0f, look.px(1f), look.color(Design.Color.popupShadow))
         canvas.drawRoundRect(left, top, left + popupWidth, top + height, round, round, fill)
         fill.clearShadowLayer()
         text.color = look.color(Design.Color.text)

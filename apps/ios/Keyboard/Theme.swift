@@ -11,7 +11,7 @@ enum KeyboardTheme {
     /// adds above the keyboard (after switching keyboards) and its globe/mic bar below blend with it.
     /// Not fully clear: iOS doesn't deliver touches on a custom keyboard's fully transparent pixels, which made
     /// taps in the gaps between keys vanish. 1% black is invisible but keeps every point of the keyboard live.
-    static let background = UIColor(white: 0, alpha: 0.01)
+    static let background = UIColor(white: 0, alpha: 0.01) // not in shared/design: only this iOS quirk needs it
     /// Key fills tuned to sit on iOS's panel (like the system keys: lifted in dark, white in light).
     static let characterKey = Design.Color.key.uiColor
     static let specialKey = Design.Color.specialKey.uiColor

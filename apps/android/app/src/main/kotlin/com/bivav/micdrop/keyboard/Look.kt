@@ -20,6 +20,7 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.DrawableRes
+import androidx.core.graphics.ColorUtils
 import com.bivav.micdrop.core.ThemeColor
 import kotlin.math.roundToInt
 
@@ -52,7 +53,7 @@ class Look(val context: Context) {
         val semibold: Typeface = Typeface.create(Typeface.SANS_SERIF, 600, false)
 
         fun faded(color: Int, opacity: Float) =
-            if (opacity == 1f) color else color and 0xFFFFFF or ((Color.alpha(color) * opacity).roundToInt() shl 24)
+            if (opacity == 1f) color else ColorUtils.setAlphaComponent(color, (Color.alpha(color) * opacity).roundToInt())
 
         /** False when the user turned animations off. */
         val moves: Boolean get() = ValueAnimator.areAnimatorsEnabled()

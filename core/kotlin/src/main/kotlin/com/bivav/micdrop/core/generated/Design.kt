@@ -30,6 +30,12 @@ public object Design {
         /** A fine line along the top of dark keys. */
         public val keyHighlight: ThemeColor = ThemeColor(dark = 0x0FFFFFFF.toInt(), light = 0x00FFFFFF.toInt())
         public val keyShadow: ThemeColor = ThemeColor(dark = 0x40000000.toInt(), light = 0x33000000.toInt())
+        public val popupShadow: ThemeColor = ThemeColor(dark = 0x59000000.toInt(), light = 0x2E000000.toInt())
+        /** The voice wave's strands, the brightest first. */
+        public val wave1: ThemeColor = ThemeColor(dark = 0xFFFFFFFF.toInt(), light = 0xFF121212.toInt())
+        public val wave2: ThemeColor = ThemeColor(dark = 0xFFD6D6D6.toInt(), light = 0xFF3D3D3D.toInt())
+        public val wave3: ThemeColor = ThemeColor(dark = 0xFFADADAD.toInt(), light = 0xFF616161.toInt())
+        public val wave4: ThemeColor = ThemeColor(dark = 0xFF8C8C8C.toInt(), light = 0xFF808080.toInt())
         /** Behind the keys. iPhone draws its own; Android uses this. */
         public val panel: ThemeColor = ThemeColor(dark = 0xFF2B2B2B.toInt(), light = 0xFFD1D4D9.toInt())
     }

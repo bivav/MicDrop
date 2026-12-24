@@ -408,9 +408,7 @@ struct StrandsWave: View {
     #endif
 
     private var palette: [Color] {
-        colorScheme == .dark
-            ? [.white, Color(white: 0.84), Color(white: 0.68), Color(white: 0.55)]
-            : [Color(white: 0.07), Color(white: 0.24), Color(white: 0.38), Color(white: 0.5)]
+        [Design.Color.wave1, Design.Color.wave2, Design.Color.wave3, Design.Color.wave4].map(\.color)
     }
 
     private func draw(in ctx: inout GraphicsContext, size: CGSize, t: TimeInterval) {

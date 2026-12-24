@@ -1,0 +1,130 @@
+import importlib.util
+import json
+import pathlib
+import tempfile
+import unittest
+
+PATH = pathlib.Path(__file__).resolve().parents[1] / "parity" / "check.py"
+spec = importlib.util.spec_from_file_location("parity", PATH)
+parity = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(parity)
+
+
+class FeatureTests(unittest.TestCase):
+    """Each starts from a small repository where everything is right, and breaks one thing."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = pathlib.Path(folder.name)
+        self.write("shared/pictures/scenes.json", json.dumps({"keyboard": ["keys"], "app": ["setup"]}))
+        self.write("shared/features/fix.md", "# Fix\n\n## Button\n\nText\n")
+        self.write("core/swift/Tests/DictationCoreTests/FixTests.swift", "@Test func fixes() {}\n@Test(arguments: [1]) func many(n: Int) {}\n")
+        self.write("apps/android/app/src/test/kotlin/FixTest.kt", "@Test fun `it fixes, really`() = bench {}\n@Test fun plain() {}\n")
+        self.write("README.md", "Hello\n<!-- features -->\n<!-- /features -->\n")
+        self.entry = {"page": "fix.md", "title": "Button", "ios": {"done": ["FixTests: fixes", "picture: keys"]},
+                      "android": {"done": ["FixTest: it fixes, really"]}}
+        self.save()
+        parity.write_table(self.root)
+
+    def write(self, name, text):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    def save(self):
+        self.write("shared/features/features.json", json.dumps(
+            {"about": "", "apps": {"ios": "iPhone", "android": "Android"}, "features": {"fix.button": self.entry}}))
+
+    def problems(self):
+        self.save()
+        return "\n".join(parity.feature_problems(self.root) + parity.table_problems(self.root) + parity.source_problems(self.root))
+
+    def test_nothing_wrong(self):
+        self.assertEqual(self.problems(), "")
+
+    def test_an_app_without_an_entry(self):
+        del self.entry["android"]
+        self.assertIn("fix.button says nothing about Android", self.problems())
+
+    def test_a_test_that_does_not_exist(self):
+        self.entry["ios"] = {"done": ["FixTests: fixesMore"]}
+        self.assertIn("no test “fixesMore” in FixTests", self.problems())
+        self.entry["ios"] = {"done": ["Nowhere: fixes"]}
+        self.assertIn("no test file Nowhere", self.problems())
+
+    def test_the_test_of_another_app_proves_nothing(self):
+        self.entry["android"] = {"done": ["FixTests: fixes"]}
+        self.assertIn("no test file FixTests", self.problems())
+
+    def test_a_test_with_arguments_and_a_plain_one(self):
+        self.entry["ios"] = {"done": ["FixTests: many"]}
+        self.entry["android"] = {"done": ["FixTest: plain"]}
+        self.assertEqual(self.problems(), "")
+
+    def test_a_picture_that_is_not_drawn(self):
+        self.entry["ios"] = {"done": ["picture: nothing"]}
+        self.assertIn("no scene “nothing”", self.problems())
+
+    def test_done_without_proof(self):
+        self.entry["ios"] = {"done": []}
+        self.assertIn("name the test", self.problems())
+
+    def test_reasons_are_needed(self):
+        for kind in ("missing", "different", "byHand"):
+            self.entry["ios"] = {kind: ""}
+            self.assertIn("say why", self.problems())
+        self.entry["ios"] = {"later": "x"}
+        self.assertIn("fix.button for iPhone must be one of", self.problems())
+
+    def test_a_page_or_heading_that_does_not_exist(self):
+        self.entry["title"] = "Knob"
+        self.assertIn("fix.md has no heading “## Knob”", self.problems())
+        self.entry["page"] = "other.md"
+        self.assertIn("there is no page other.md", self.problems())
+
+    def test_a_heading_without_an_entry(self):
+        self.write("shared/features/fix.md", "# Fix\n\n## Button\n\n## New thing\n")
+        self.assertIn("“New thing” in fix.md has no entry", self.problems())
+
+    def test_an_old_table_in_the_readme(self):
+        self.entry["android"] = {"missing": "issue 12"}
+        self.assertIn("README.md", self.problems())
+        parity.write_table(self.root)
+        self.assertEqual(self.problems(), "")
+        self.assertIn("issue 12", (self.root / "README.md").read_text())
+
+    def test_colours_written_by_hand(self):
+        for app, line in (("ios/App/A.swift", "let c = Color(red: 1, green: 0, blue: 0)"), ("ios/Keyboard/A.swift", "UIColor(white: 0.5, alpha: 1)"),
+                          ("android/app/src/main/kotlin/A.kt", "val c = 0xFF112233"), ("android/app/src/main/kotlin/A.kt", 'Color.parseColor("#112233")')):
+            self.write(f"apps/{app}", f"// one\n{line}\n")
+            found = self.problems()
+            self.assertIn(f"apps/{app}:2", found)
+            self.assertIn("shared/design/tokens.json", found)
+            self.write(f"apps/{app}", f"{line} // not in shared/design: a mask\n")
+            self.assertEqual(self.problems(), "")
+
+    def test_texts_written_by_hand(self):
+        for app, line in (("ios/App/A.swift", 'Text("Hello there")'), ("ios/App/A.swift", 'Button("Save", action: save)'),
+                          ("android/app/src/main/kotlin/A.kt", 'Text("Hello")'), ("android/app/src/main/kotlin/A.kt", 'text = "Hello"'),
+                          ("android/app/src/main/kotlin/A.kt", 'contentDescription = "Close"'),
+                          ("android/app/src/main/res/values/a.xml", '<string name="hello">Hello</string>')):
+            self.write(f"apps/{app}", line + "\n")
+            found = self.problems()
+            self.assertIn(f"apps/{app}:1", found)
+            self.assertIn("shared/design/strings.json", found)
+            (self.root / "apps" / app).unlink()
+
+    def test_what_is_no_text(self):
+        self.write("apps/ios/App/A.swift", 'Text("\\(count)")\n// Text("in a comment")\nImage("Logo")\n')
+        self.write("apps/android/app/src/main/kotlin/A.kt", 'text = "$count"\nval name = "swipe-words.bin"\n')
+        self.assertEqual(self.problems(), "")
+
+
+class RepositoryTests(unittest.TestCase):
+    def test_this_repository(self):
+        self.assertEqual(parity.all_problems(parity.ROOT), [])
+
+
+if __name__ == "__main__":
+    unittest.main()

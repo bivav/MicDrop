@@ -1,0 +1,34 @@
+# Typing
+
+## Keys
+
+- Five rows, 335 high: numbers, three rows of letters, and 123 · emoji · space · full stop · return. The layouts are in
+  `shared/design/layouts.json`.
+- A letter is typed when the finger lifts, on the key it is over then. A bubble shows it above the finger.
+- When a second finger lands, the first one's letter is typed first, so fast typing keeps its order.
+- A tap in a gap or near an edge goes to the likelier letter, going by the one before. A tap well inside a key always types
+  that key.
+- Shift and delete act on press, after `holdArming`, so that a swipe in from the edge of the screen does nothing.
+
+## Shift and capitals
+
+- A sentence starts with a capital, where the app wants that.
+- Shift capitalises one letter, two quick taps (`doubleTapShift`) lock it, and holding it keeps capitals until it is let go.
+
+## Space
+
+Two quick spaces (`doubleSpace`) after a word make a full stop. After a picked suggestion or a swiped word, the space is
+already there: a space or punctuation doesn't add another.
+
+## Delete
+
+Takes away a whole character, also an emoji made of many parts. Held, it repeats, then takes whole words.
+
+## Return
+
+Sends, searches or goes on where the app asks for that, and is then filled with the accent colour. Otherwise it starts a
+new line.
+
+## Boxes for passwords
+
+Plain typing only.

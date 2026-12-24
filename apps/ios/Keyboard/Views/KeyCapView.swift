@@ -140,7 +140,7 @@ final class KeyCapView: UIView {
         var (br, bg, bb, ba): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
         top.getRed(&tr, green: &tg, blue: &tb, alpha: &ta)
         bottom.getRed(&br, green: &bg, blue: &bb, alpha: &ba)
-        return UIColor(red: tr * ta + br * (1 - ta), green: tg * ta + bg * (1 - ta),
+        return UIColor(red: tr * ta + br * (1 - ta), green: tg * ta + bg * (1 - ta), // not in shared/design: mixed from two that are
                        blue: tb * ta + bb * (1 - ta), alpha: ba)
     }
 

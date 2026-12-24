@@ -12,3 +12,4 @@ apps/android/.kotlin/
 apps/android/local.properties
 *.jks
 *.keystore
+__pycache__/

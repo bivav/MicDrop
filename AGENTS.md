@@ -1,0 +1,42 @@
+# Working on MicDrop
+
+MicDrop is one product with an app for each phone (`apps/ios`, `apps/android`). They look, read and behave the same. What
+they share is decided once, in `shared/`, and every app follows it.
+
+## Changing a feature
+
+1. Read the feature's page in `shared/features/`. Change the page first.
+2. Change what is shared, then run `shared/generate`:
+   - colours, sizes, timings, key layouts and every text: `shared/design/`
+   - prompts, words and emoji: `shared/data/`
+   - what the logic should answer: `shared/examples/`
+3. Change **every** app. If one has to wait, say so in `shared/features/features.json` as `missing`, with an issue. If one
+   has to differ, use `different`, with the reason.
+4. Run `./build.sh`, then `tools/pictures/side-by-side.py`, and compare the two apps.
+5. It is finished when the checks pass for every app.
+
+## Where things are
+
+| What | iPhone | Android |
+|---|---|---|
+| Logic without UI | `core/swift/` | `core/kotlin/` (nothing from Android in it) |
+| Keyboard | `apps/ios/Keyboard/` | `apps/android/app/src/main/kotlin/com/bivav/micdrop/keyboard/` |
+| Setup, History, Settings | `apps/ios/App/` | `apps/android/app/src/main/kotlin/com/bivav/micdrop/app/` |
+| Pictures of its screens | `apps/ios/Pictures/` | `apps/android/app/src/androidTest/` (`PicturesTest`) |
+
+After adding or moving Swift files, run `xcodegen generate` in `apps/ios`, and commit both.
+
+## Always
+
+- No colour, size or text is written in an app. The few exceptions end with `// not in shared/design: <why>`.
+- Write a test that fails first, then the change.
+- The OpenAI key is never logged, shown, stored unencrypted or sent anywhere but OpenAI. Tests use a made-up key and a
+  pretend server, and never cost money.
+- Never log, collect or send what the user types or says, except to OpenAI for what they asked.
+- A dictation is never lost, and never typed into another box than the one it started in.
+- New dependencies, permissions and hosts need the owner's yes.
+
+## Adding an app
+
+Add it to `apps` in `features.json`, and to the lists at the top of `tools/parity/check.py`. The checks then name every
+feature it still needs. A desktop app can use `core/kotlin`, or `core/swift` on a Mac.

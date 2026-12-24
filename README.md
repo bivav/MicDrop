@@ -135,6 +135,30 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
 
 <sub>All pictures were taken in the iPhone simulator with example messages and results. It can look slightly different on your iPhone.</sub>
 
+## What each phone does
+
+<!-- features -->
+| Feature | iPhone | Android |
+|---|---|---|
+| [Dictation](shared/features/dictation.md) | ✓ | ✓ |
+| [Other styles](shared/features/restyle.md) | ✓ | ✓ |
+| [Fix](shared/features/fix.md) | ✓ | ✓ |
+| [Typing](shared/features/typing.md) | ✓<sup>1</sup> | ✓ |
+| [Swipe typing](shared/features/swipe.md) | ✓ | ✓ |
+| [Suggestions](shared/features/suggestions.md) | ✓ | ✓<sup>2</sup> |
+| [Learned words](shared/features/learned-words.md) | ✓ | ✓ |
+| [Emoji](shared/features/emoji.md) | ✓ | ✓ |
+| [History](shared/features/history.md) | ✓<sup>3</sup> | ✓ |
+| [Setup](shared/features/setup.md) | ✓ | ✓<sup>4</sup> |
+| [Settings](shared/features/settings.md) | ✓ | ✓ |
+| [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ |
+
+1. **iPhone, Typing: boxes for passwords.** iPhone shows its own keyboard for passwords.
+2. **Android, Suggestions: where they come from.** Android has no spell checker like the iPhone's: the 50,000 words for swiping finish and correct words instead.
+3. **iPhone, History: backups.** History and learned words are part of the iPhone's own backups.
+4. **Android, Setup: checklist.** Android asks to turn the keyboard on and to choose it, and has no Full Access.
+<!-- /features -->
+
 ## Privacy
 
 - **Sent to OpenAI:** the audio you dictate and its text, and the message when you tap Fix. What you
