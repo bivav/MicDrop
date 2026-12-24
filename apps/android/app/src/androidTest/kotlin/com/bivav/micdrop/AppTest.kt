@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
+import com.bivav.micdrop.app.AppModel
 import com.bivav.micdrop.app.MainActivity
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.LearnedWordsStore
@@ -88,7 +89,17 @@ class AppTest {
         waitWhile { app.settings.load().customPrompt != "Write like a pirate" }
         waitForButton(Strings.Settings.clear)
         screen.onNodeWithText(Strings.Settings.clear).performScrollTo().performClick()
+        waitWhile { screen.onAllNodesWithText("Write like a pirate").fetchSemanticsNodes().isNotEmpty() } // the tap arrived
         waitWhile { app.settings.load().hasCustomPrompt }
+    }
+
+    /** Letters typed fast, or a slider that follows the finger. */
+    @Test fun savesTheLastOfManyChanges() {
+        val model = AppModel(app)
+        screen.runOnUiThread { for (i in 1..200) model.change { it.copy(customPrompt = "$i") } }
+        waitWhile { app.settings.load().customPrompt != "200" }
+        Thread.sleep(500) // nothing older comes after it
+        assertEquals("200", app.settings.load().customPrompt)
     }
 
     @Test fun clearsLearnedWords() {

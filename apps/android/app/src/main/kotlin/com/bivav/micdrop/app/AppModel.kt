@@ -47,6 +47,9 @@ class AppModel(private val app: MicDropApplication) {
         private set
     private var askedForMicrophone = false
 
+    /** Saves in the order of the changes, so that an older one never wins. */
+    private val oneByOne = Dispatchers.IO.limitedParallelism(1)
+
     /** The app came up, or something that covered it went away. */
     fun refresh(activity: Activity) {
         val keyboards = app.getSystemService(InputMethodManager::class.java)
@@ -77,7 +80,7 @@ class AppModel(private val app: MicDropApplication) {
 
     fun change(change: (AppSettings) -> AppSettings) {
         settings = change(settings) // at once, so that a slider follows the finger
-        app.scope.launch(Dispatchers.IO) { ignoringFullStorage { app.settings.update(change) } }
+        app.scope.launch(oneByOne) { ignoringFullStorage { app.settings.update(change) } }
     }
 
     fun clearLearnedWords() {
