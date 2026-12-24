@@ -58,7 +58,7 @@ Hindi works the same way: end with "in Hindi" for Devanagari.
 
    ```bash
    git clone https://github.com/bivav/MicDrop.git
-   cd MicDrop/DictationKeyboard
+   cd MicDrop/apps/ios
    cp Local.xcconfig.example Local.xcconfig
    ```
 
@@ -77,14 +77,14 @@ Hindi works the same way: end with "in Hindi" for Devanagari.
 
 ### Keep it running on a free account
 
-`Tools/renew` is an optional Mac job that rebuilds and reinstalls the app over Wi-Fi before the 7 days are up. From
-`DictationKeyboard`, with your phone's identifier from `xcrun devicectl list devices`:
+`tools/renew` is an optional Mac job that rebuilds and reinstalls the app over Wi-Fi before the 7 days are up. From
+`apps/ios`, with your phone's identifier from `xcrun devicectl list devices`:
 
 ```bash
-Tools/renew/install.sh <device UDID>
+tools/renew/install.sh <device UDID>
 ```
 
-`Tools/renew/install.sh --off` removes it. It builds the last commit on `master`.
+`tools/renew/install.sh --off` removes it. It builds the last commit on `master`.
 
 ## How to use it
 
@@ -148,8 +148,8 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
 
 ## For developers
 
-- `Core/`: logic without UI. Run its tests from `DictationKeyboard` with `swift test --package-path Core`.
-- `Keyboard/` is the keyboard, and `App/` is the app with setup, history and settings.
+- `core/swift/`: logic without UI. Run its tests with `swift test --package-path core/swift`.
+- `apps/ios/Keyboard/` is the keyboard, and `apps/ios/App/` is the app with setup, history and settings.
 - `project.yml` is the source of `MicDrop.xcodeproj`. After adding or moving files, run `xcodegen generate` and commit
   both.
 - Design notes are in `docs/`.

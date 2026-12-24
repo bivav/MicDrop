@@ -42,7 +42,7 @@ public struct SwipeLayout: Sendable {
 /// Turns the path of a finger into words: compares it with the ideal path through each word's letters, then weighs
 /// how common the word is. (The idea of SHARK², Kristensson & Zhai 2004, with an elastic match between the paths.)
 public struct SwipeDecoder: Sendable {
-    /// Tuned with `Tools/swipe/eval` on recorded swipes.
+    /// Tuned with `tools/swipe/eval` on recorded swipes.
     public struct Tuning: Sendable {
         /// Letters nearest the start (and the end) that a word may start (end) with.
         public var endKeys = 8

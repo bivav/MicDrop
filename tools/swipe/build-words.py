@@ -4,7 +4,7 @@
 The source is en_US_wordlist.combined.gz (Apache 2.0) from android.googlesource.com,
 platform/packages/inputmethods/LatinIME, dictionaries/. Swear words, and the slurs in left-out-words.txt, are left out: a swipe never guesses them.
 
-Usage: python3 -I build-words.py en_US_wordlist.combined.gz SwipeWords.bin [--count 50000]
+Usage: python3 -I build-words.py en_US_wordlist.combined.gz swipe-words.bin [--count 50000]
 """
 import argparse, gzip, pathlib, re, struct
 

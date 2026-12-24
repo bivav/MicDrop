@@ -5,8 +5,8 @@
 # Usage: renew.sh <device UDID> [--force]
 set -uo pipefail
 device=${1:?usage: renew.sh <device UDID> [--force]}
-repo=${0:A:h:h:h:h}
-bundle=$(sed -nE 's/^ *MICDROP_ID *= *([^ ]+).*/\1/p' "$repo/DictationKeyboard/Local.xcconfig" 2>/dev/null | tail -1)
+repo=${0:A:h:h:h:h:h}
+bundle=$(sed -nE 's/^ *MICDROP_ID *= *([^ ]+).*/\1/p' "$repo/apps/ios/Local.xcconfig" 2>/dev/null | tail -1)
 bundle=${bundle:-com.bivav.dictation}
 keep_days=4
 work=~/Library/Caches/com.bivav.micdrop.renew
@@ -41,8 +41,8 @@ limit 60 xcrun devicectl device info apps --device "$device" > "$work/phone.txt"
 
 # The last commit, not the working copy, so half-finished edits never reach the phone.
 rm -rf "$work/src" && mkdir "$work/src"
-git -C "$repo" archive master DictationKeyboard | tar -x -C "$work/src" || fail "could not read the repository"
-cp "$repo/DictationKeyboard/Local.xcconfig" "$work/src/DictationKeyboard/" || fail "Local.xcconfig is missing"
+git -C "$repo" archive master | tar -x -C "$work/src" || fail "could not read the repository"
+cp "$repo/apps/ios/Local.xcconfig" "$work/src/apps/ios/" || fail "Local.xcconfig is missing"
 
 # Xcode reuses a profile until it runs out, so set MicDrop's aside to get new ones. They come back if this fails.
 aside="$work/profiles"
@@ -54,7 +54,7 @@ for p in "$profiles"/*.mobileprovision(N); do
     [[ ${id#*.} == $bundle || ${id#*.} == $bundle.keyboard ]] && mv "$p" "$aside/"
 done
 
-limit 900 xcodebuild -project "$work/src/DictationKeyboard/MicDrop.xcodeproj" -scheme MicDrop \
+limit 900 xcodebuild -project "$work/src/apps/ios/MicDrop.xcodeproj" -scheme MicDrop \
     -destination "id=$device" -derivedDataPath "$work/build" -allowProvisioningUpdates build > "$work/build.txt" 2>&1 \
     || fail "build failed, see $work/build.txt"
 app="$work/build/Build/Products/Debug-iphoneos/MicDrop.app"

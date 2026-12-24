@@ -5,6 +5,6 @@ import PackageDescription
 let package = Package(
     name: "swipe-eval",
     platforms: [.macOS(.v15)],
-    dependencies: [.package(path: "../../../Core")],
-    targets: [.executableTarget(name: "swipe-eval", dependencies: [.product(name: "DictationCore", package: "Core")])]
+    dependencies: [.package(path: "../../../core/swift")],
+    targets: [.executableTarget(name: "swipe-eval", dependencies: [.product(name: "DictationCore", package: "swift")])]
 )

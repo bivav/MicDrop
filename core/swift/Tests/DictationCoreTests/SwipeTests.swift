@@ -4,7 +4,7 @@ import Testing
 
 struct SwipeTests {
     private static let words = SwipeWords(contentsOf: URL(fileURLWithPath: #filePath)
-        .deletingLastPathComponent().appending(path: "../../../Tools/swipe/SwipeWords.bin"))!
+        .deletingLastPathComponent().appending(path: "../../../../shared/data/swipe-words.bin"))!
     private static let decoder = SwipeDecoder(words: words, layout: .qwerty(rowHeight: 1.44))
 
     /// A finger going through the middle of each letter, `off` key widths too far right and down.
@@ -99,7 +99,7 @@ struct SwipeTests {
 
     @Test func theLeftOutWordsAreLeftOut() throws {
         let file = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
-            .appending(path: "../../../Tools/swipe/left-out-words.txt")
+            .appending(path: "../../../../tools/swipe/left-out-words.txt")
         let leftOut = try String(contentsOf: file, encoding: .utf8).split(separator: "\n").filter { !$0.hasPrefix("#") }
         #expect(leftOut.count > 5)
         #expect(Set(leftOut.map(String.init)).isDisjoint(with: Self.words.all().map { $0.lowercased() }))

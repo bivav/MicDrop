@@ -1109,7 +1109,7 @@ final class KeyboardModel {
     }
 
     /// Mapped, not read: its pages don't count toward the keyboard's memory limit.
-    private static let swipeWords = Bundle.main.url(forResource: "SwipeWords", withExtension: "bin")
+    private static let swipeWords = Bundle.main.url(forResource: "swipe-words", withExtension: "bin")
         .flatMap(SwipeWords.init(contentsOf:))
 
     /// A finger that starts on a letter now may swipe.

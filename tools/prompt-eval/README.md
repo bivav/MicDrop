@@ -8,7 +8,7 @@ What's covered (25 samples):
 - **Fix typos** (7, ids `fix-*`): typos, grammar, lowercase style kept, slang/emoji kept, romanized Nepali untouched, already-correct text unchanged, questions not answered.
 
 1. In your own terminal: `export OPENAI_API_KEY=...` (never paste the key into chat).
-2. Run everything: `bash DictationKeyboard/Tools/prompt-eval/run.sh`
+2. Run everything: `bash tools/prompt-eval/run.sh`
 3. Flags:
    - `--level light|balanced|polished` cleanup level (default `balanced`).
    - `--only cleanup|proofread|lang` runs just that group.

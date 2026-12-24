@@ -5,8 +5,8 @@ set -u
 set -o pipefail
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SWIFT="$DIR/../../Core/Sources/DictationCore/OpenAI/CleanupPrompt.swift"
-PROOF_SWIFT="$DIR/../../Core/Sources/DictationCore/OpenAI/ProofreadPrompt.swift"
+SWIFT="$DIR/../../core/swift/Sources/DictationCore/OpenAI/CleanupPrompt.swift"
+PROOF_SWIFT="$DIR/../../core/swift/Sources/DictationCore/OpenAI/ProofreadPrompt.swift"
 SAMPLES="$DIR/samples.json"
 MODEL="gpt-6-luna"
 REASONING="none"

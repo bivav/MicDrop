@@ -24,7 +24,7 @@ settings:
 
 packages:
   Core:
-    path: Core
+    path: ../../core/swift
 
 targets:
   MicDrop:
@@ -51,7 +51,7 @@ targets:
     platform: iOS
     sources:
       - path: Keyboard
-      - path: Tools/swipe/SwipeWords.bin
+      - path: ../../shared/data/swipe-words.bin
         buildPhase: resources
     settings:
       base:

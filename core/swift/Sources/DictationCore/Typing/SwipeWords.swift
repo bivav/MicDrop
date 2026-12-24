@@ -1,6 +1,6 @@
 import Foundation
 
-/// The words a swipe can become, with how common each is. One read-only file, made by `Tools/swipe/build-words.py`
+/// The words a swipe can become, with how common each is. One read-only file, made by `tools/swipe/build-words.py`
 /// and memory-mapped, so its pages don't count toward the keyboard's memory limit.
 ///
 /// Little-endian: "SWL1" · word count · where each (first letter, last letter) group starts · where each word's text

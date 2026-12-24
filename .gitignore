@@ -1,7 +1,7 @@
 .DS_Store
 .build/
-DictationKeyboard/Local.xcconfig
+apps/ios/Local.xcconfig
 xcuserdata/
 DerivedData/
-DictationKeyboard/Tools/prompt-eval/results-*.md
+tools/prompt-eval/results-*.md
 .swiftpm/
