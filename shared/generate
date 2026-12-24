@@ -223,7 +223,7 @@ def data_files():
         texts[words[0] + "".join(map(capitalized, words[1:]))] = path.read_text(encoding="utf-8").removesuffix("\n")
     prompts = texts
     emoji = {k: "\n".join(v) for k, v in read_json(DATA / "emoji.json").items()}
-    plain = {"keywords": "emoji-keywords.txt", "words": "common-words.txt", "pairs": "common-pairs.txt"}
+    plain = {"names": "emoji-names.txt", "keywords": "emoji-keywords.txt", "words": "common-words.txt", "pairs": "common-pairs.txt"}
     lists = {k: (DATA / v).read_text(encoding="utf-8").removesuffix("\n") for k, v in plain.items()}
     spelling = read_json(DATA / "common-spelling.json")
     letters = read_json(DATA / "letter-pairs.json")["counts"]
@@ -254,8 +254,8 @@ def data_files():
     return {
         SWIFT / "Prompts.swift": swift_file("shared/data/prompts", swift_texts("Prompts", prompts)),
         KOTLIN / "Prompts.kt": kotlin_file("shared/data/prompts", kotlin_texts("Prompts", prompts)),
-        SWIFT / "EmojiData.swift": swift_file("shared/data", swift_texts("EmojiData", {**emoji, "keywords": lists["keywords"]})),
-        KOTLIN / "EmojiData.kt": kotlin_file("shared/data", kotlin_texts("EmojiData", {**emoji, "keywords": lists["keywords"]})),
+        SWIFT / "EmojiData.swift": swift_file("shared/data", swift_texts("EmojiData", {**emoji, "names": lists["names"], "keywords": lists["keywords"]})),
+        KOTLIN / "EmojiData.kt": kotlin_file("shared/data", kotlin_texts("EmojiData", {**emoji, "names": lists["names"], "keywords": lists["keywords"]})),
         SWIFT / "CommonWordsData.swift": swift_file("shared/data", swift_words),
         KOTLIN / "CommonWordsData.kt": kotlin_file("shared/data", kotlin_words),
         SWIFT / "LetterPairs.swift": swift_file("shared/data/letter-pairs.json", [

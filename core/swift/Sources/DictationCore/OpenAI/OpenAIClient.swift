@@ -90,16 +90,23 @@ public struct OpenAIClient: Sendable {
         var request = try makeRequest(path: "chat/completions", method: "POST",
                                       timeout: timeout ?? Self.chatTimeout(length: length))
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        let payload = ChatRequest(
-            model: cleanupModel,
-            messages: [.init(role: "system", content: system), .init(role: "user", content: user)],
-            maxCompletionTokens: max(400, length))
         let body: Data
-        do { body = try JSONEncoder().encode(payload) } catch { throw .network(error.localizedDescription) }
-        let data = try await send(request, body: body)
-        guard let response = try? JSONDecoder().decode(ChatResponse.self, from: data),
-              let choice = response.choices.first, let content = choice.message.content,
-              choice.finishReason != "length" else { throw .emptyResponse } // cut off: never replace a whole text with it
+        do { body = try Self.chatBody(model: cleanupModel, system: system, user: user, length: length) }
+        catch { throw .network(error.localizedDescription) }
+        guard let reply = Self.reply(in: try await send(request, body: body)) else { throw .emptyResponse }
+        return reply
+    }
+
+    static func chatBody(model: String, system: String, user: String, length: Int) throws -> Data {
+        try JSONEncoder().encode(ChatRequest(
+            model: model, messages: [.init(role: "system", content: system), .init(role: "user", content: user)],
+            maxCompletionTokens: max(400, length)))
+    }
+
+    /// Nil when there is none, or when it was cut off: a whole text is never replaced with part of one.
+    static func reply(in data: Data) -> String? {
+        guard let choice = (try? JSONDecoder().decode(ChatResponse.self, from: data))?.choices.first,
+              let content = choice.message.content, choice.finishReason != "length" else { return nil }
         return content.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
@@ -147,7 +154,7 @@ public struct OpenAIClient: Sendable {
     }
 
     /// See developers.openai.com/api/docs/guides/error-codes.
-    private static func refusal(status: Int, body: Data) -> DictationError {
+    static func refusal(status: Int, body: Data) -> DictationError {
         let error = (try? JSONDecoder().decode(ErrorResponse.self, from: body))?.error
         let code = error?.code ?? error?.type ?? ""
         switch status {

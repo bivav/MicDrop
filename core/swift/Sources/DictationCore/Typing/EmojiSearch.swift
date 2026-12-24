@@ -1,6 +1,6 @@
 import Foundation
 
-/// Finds emoji by what people call them, from their Unicode names, English country names and
+/// Finds emoji by what people call them, from their names (`shared/data/emoji-names.txt`) and
 /// `shared/data/emoji-keywords.txt`.
 ///
 /// The index is a sorted word list, so a query costs a binary search per word. It takes a moment to build and is
@@ -45,7 +45,10 @@ public struct EmojiSearch: Sendable {
         for (i, e) in emoji.enumerated() {
             positions[Self.plain(e)] = i
             families[Self.family(e), default: []].append(i)
-            add(Self.name(of: e), for: i, place: 1)
+        }
+        for row in EmojiData.names.split(separator: "\n") {
+            let parts = row.split(separator: " ").map(String.init)
+            if let position = positions[Self.plain(parts[0])] { add(Array(parts.dropFirst()), for: position, place: 1) }
         }
         for row in EmojiData.keywords.split(separator: "\n") {
             let parts = row.split(separator: ":", maxSplits: 1)
@@ -162,42 +165,6 @@ public struct EmojiSearch: Sendable {
     private static let fillers: Set<String> = ["a", "an", "and", "for", "i", "in", "is", "my", "of", "on", "so", "the", "to", "with", "you"]
     /// Can be searched for, but don't make a name any longer: "cat face" is still the main cat.
     private static let generic: Set<String> = ["face", "flag", "sign", "squared", "symbol"]
-
-    /// What to call the parts whose Unicode name isn't what people say.
-    private static let partNames: [UInt32: [String]] = [
-        0x1F9D1: ["person"], 0x1F468: ["man"], 0x1F469: ["woman"],
-        0x2640: ["woman", "female"], 0x2642: ["man", "male"],
-        0x1F9B0: ["red", "hair", "ginger"], 0x1F9B1: ["curly", "hair"], 0x1F9B2: ["bald"], 0x1F9B3: ["white", "hair"],
-        0x200D: [], 0xFE0F: [], 0x20E3: [],
-    ]
-    private static let britishFlags = ["gbeng": "England", "gbsct": "Scotland", "gbwls": "Wales"]
-    private static let english = Locale(identifier: "en_US")
-
-    /// The words of an emoji's name; for one joined from several (🧑‍🍳), of all its parts.
-    private static func name(of emoji: String) -> [String] {
-        let scalars = emoji.unicodeScalars
-        // Flags: two regional indicators spell a country code; Britain's nations are spelled in tag characters.
-        let letters = scalars.compactMap { 0x1F1E6...0x1F1FF ~= $0.value ? Unicode.Scalar($0.value - 0x1F1E6 + 65) : nil }
-        if letters.count == 2 {
-            let code = String(String.UnicodeScalarView(letters))
-            return words(in: english.localizedString(forRegionCode: code) ?? code) + ["flag"]
-        }
-        let tags = scalars.compactMap { 0xE0061...0xE007A ~= $0.value ? Unicode.Scalar($0.value - 0xE0000) : nil }
-        if !tags.isEmpty {
-            return words(in: britishFlags[String(String.UnicodeScalarView(tags))] ?? "") + ["flag"]
-        }
-        let isGendered = scalars.contains { $0.value == 0x2640 || $0.value == 0x2642 }
-        var name: [String] = []
-        for scalar in scalars {
-            var part = partNames[scalar.value] ?? words(in: scalar.properties.name ?? "")
-            // Old symbols are "black" or "white" for filled or outlined: ❤️ is "heavy black heart".
-            if scalar.value < 0x10000 || part.last == "index" { part.removeAll { ["black", "white", "heavy"].contains($0) } }
-            // 👳‍♀️ is "man with turban" and a female sign.
-            if isGendered, scalar.value > 0x10000 { part.removeAll { $0 == "man" || $0 == "woman" } }
-            for word in part where !name.contains(word) { name.append(word) }
-        }
-        return name
-    }
 
     /// Without skin tones and emoji-style selectors, which vary between ways of writing the same emoji.
     private static func plain(_ emoji: String) -> String {

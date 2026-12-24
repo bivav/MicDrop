@@ -47,11 +47,13 @@ public enum EmojiTone: Int, CaseIterable, Sendable {
     private var scalar: Unicode.Scalar { Unicode.Scalar(UInt32(0x1F3FB + rawValue))! }
 
     private static let withoutTones = Set(EmojiData.withoutTones.split(whereSeparator: \.isWhitespace).map(String.init))
+    /// What takes a tone: people, hands and other body parts.
+    private static let bases = Set(EmojiData.toneBases.unicodeScalars)
     private static let handshake: Unicode.Scalar = "\u{1F91D}"
     private static let emojiStyle: Unicode.Scalar = "\u{FE0F}"
 
     public static func isSupported(by emoji: String) -> Bool {
-        !withoutTones.contains(emoji) && emoji.unicodeScalars.contains { $0.properties.isEmojiModifierBase }
+        !withoutTones.contains(emoji) && emoji.unicodeScalars.contains(where: bases.contains)
     }
 
     /// `emoji` (without a tone) in this tone; unchanged when it has none.
@@ -63,7 +65,7 @@ public enum EmojiTone: Int, CaseIterable, Sendable {
             if toned, scalar == Self.emojiStyle { toned = false; continue }
             out.append(scalar)
             // Two people holding hands: the handshake between them takes no tone of its own.
-            toned = scalar.properties.isEmojiModifierBase && (i == 0 || scalar != Self.handshake)
+            toned = Self.bases.contains(scalar) && (i == 0 || scalar != Self.handshake)
             if toned { out.append(self.scalar) }
         }
         return String(out)
