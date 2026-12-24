@@ -26,18 +26,38 @@ expiry_of() {   # seconds since 1970 at which a .mobileprovision file runs out
     security cms -D -i "$1" 2>/dev/null | python3 -c 'import calendar, plistlib, sys
 print(calendar.timegm(plistlib.loads(sys.stdin.buffer.read())["ExpirationDate"].timetuple()))'
 }
-fail() {
+locked() { [[ $(ioreg -n Root -d1) =~ '"(IOConsoleLocked|CGSSessionScreenIsLocked)" ?= ?Yes' ]] }
+notify() {   # notify <title> <text>: the same one at most once a day
+    [[ $(cat "$work/warned" 2>/dev/null) == "$(date +%F) $1" ]] && return
+    print -r -- "$(date +%F) $1" > "$work/warned"
+    osascript -e "display notification \"$2\" with title \"$1\""
+}
+unlock_phone="Unlock your iPhone on the same Wi-Fi as this Mac. It will try again within the hour."
+fail() {   # fail <reason> [what to do about it]
     say "not renewed: $1"
-    # Silent while there is time to try again; once a day when it is nearly over.
-    if (( expiry - now < 36 * 3600 )) && [[ $(cat "$work/warned" 2>/dev/null) != $(date +%F) ]]; then
-        date +%F > "$work/warned"
-        osascript -e 'display notification "Unlock your iPhone on the same Wi-Fi as this Mac. It will try again within the hour." with title "MicDrop needs renewing"'
-    fi
+    # Silent while there is time to try again.
+    (( expiry - now < 36 * 3600 )) && notify "MicDrop needs renewing" "${2:-It keeps failing. The reason is in Library/Logs/MicDrop-renew.log.}"
     exit 1
+}
+build_failed() {
+    locked && fail "the Mac was locked during the build" "Keep this Mac unlocked for a few minutes. It will try again within the hour."
+    if grep -qE 'No Accounts|No Account for Team|Unable to log in with account' "$work/build.txt"; then
+        say "not renewed: Xcode needs you to sign in"
+        notify "MicDrop needs you to sign in" "In Xcode, open Settings, then Accounts, and sign in to your Apple account. It will try again within the hour."
+        exit 1
+    fi
+    fail "build failed, see $work/build.txt"
 }
 [[ -f $log ]] && tail -n 200 "$log" > "$work/log.tmp" && cat "$work/log.tmp" > "$log"
 
-limit 60 xcrun devicectl device info apps --device "$device" > "$work/phone.txt" 2>&1 || fail "phone not reachable"
+# A locked Mac keeps its passwords locked too, and Xcode then says it has no account. The Mac can run this while its lid is closed.
+if locked; then
+    say "waiting for the Mac to be unlocked"
+    while locked; do sleep 30; done
+    now=$(date +%s)
+fi
+
+limit 60 xcrun devicectl device info apps --device "$device" > "$work/phone.txt" 2>&1 || fail "phone not reachable" "$unlock_phone"
 
 # The last commit, not the working copy, so half-finished edits never reach the phone.
 rm -rf "$work/src" && mkdir "$work/src"
@@ -56,14 +76,14 @@ done
 
 limit 900 xcodebuild -project "$work/src/apps/ios/MicDrop.xcodeproj" -scheme MicDrop \
     -destination "id=$device" -derivedDataPath "$work/build" -allowProvisioningUpdates build > "$work/build.txt" 2>&1 \
-    || fail "build failed, see $work/build.txt"
+    || build_failed
 app="$work/build/Build/Products/Debug-iphoneos/MicDrop.app"
 a=$(expiry_of "$app/embedded.mobileprovision"); b=$(expiry_of "$app/PlugIns/MicDropKeyboard.appex/embedded.mobileprovision")
 [[ -n $a && -n $b ]] || fail "could not read the new expiry date"
 new=$(( a < b ? a : b ))
 (( new - now > keep_days * 86400 )) || fail "Xcode did not issue a new profile"
 limit 180 xcrun devicectl device install app --device "$device" "$app" > "$work/install.txt" 2>&1 \
-    || fail "install failed, see $work/install.txt"
+    || fail "install failed, see $work/install.txt" "$unlock_phone"
 
 trap - EXIT
 rm -f "$aside"/*.mobileprovision(N) "$work/warned"

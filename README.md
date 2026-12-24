@@ -110,7 +110,8 @@ Android warns that a keyboard can read what you type. It says so about every key
 tools/renew/install.sh <device UDID>
 ```
 
-`tools/renew/install.sh --off` removes it. It builds the last commit on `master`.
+`tools/renew/install.sh --off` removes it. It builds the last commit on `master`. While the Mac is locked it waits, and a Mac
+notification tells you if Xcode needs you to sign in to your Apple account again. `tools/renew/test.sh` tests the job.
 
 ## How to use it
 
