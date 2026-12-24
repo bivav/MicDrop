@@ -16,7 +16,7 @@ step() {
     if "$@" > "$log" 2>&1; then
         print -r -- "✓ $name ($((SECONDS - started)) s)"
     else
-        local why=$(grep -E '✘|(^|: )error: |^e: |FAILED|FAIL:|Error in|Error:|went wrong|changed$|^- ' "$log" | cut -c1-400 | head -20)
+        local why=$(grep -E '✘|(^|: )error: |^e: |FAILED|FAIL:|Error in|Error:|^ *> [A-Z]|failed verification|^    - |changed$|^- ' "$log" | cut -c1-400 | head -20)
         print -r -- "✗ $name"$'\n'"${why:-$(grep -vE '^\s*$' "$log" | tail -30)}"$'\n'"The whole log: $log"
         return 1
     fi
