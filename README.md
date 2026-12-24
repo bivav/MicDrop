@@ -84,7 +84,8 @@ Hindi works the same way: end with "in Hindi" for Devanagari.
 Tools/renew/install.sh <device UDID>
 ```
 
-`Tools/renew/install.sh --off` removes it. It builds the last commit on `master`.
+`Tools/renew/install.sh --off` removes it. It builds the last commit on `master`. While the Mac is locked it waits, and a Mac
+notification tells you if Xcode needs you to sign in to your Apple account again. `Tools/renew/test.sh` tests the job.
 
 ## How to use it
 
