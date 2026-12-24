@@ -116,7 +116,7 @@ final class KeyboardModel {
     /// 0 letters, 1 symbols, 2 more symbols.
     @ObservationIgnored private(set) var page = 0
     @ObservationIgnored private(set) var showsGlobe = true
-    @ObservationIgnored private(set) var returnLabel = "return"
+    @ObservationIgnored private(set) var returnLabel = Strings.Key.returnKey
     /// The return key is a primary action (send, go, search, done, join, next, route): drawn in the accent.
     @ObservationIgnored private(set) var returnIsPrimary = false
     /// Called synchronously after any key-state value above changes.
@@ -129,18 +129,18 @@ final class KeyboardModel {
     // MARK: - Private state
 
     private static let levelCount = 12
-    private static let doubleTapShiftWindow: TimeInterval = 0.3
-    private static let doubleSpaceWindow: TimeInterval = 0.5
+    private static let doubleTapShiftWindow = Design.Time.doubleTapShift
+    private static let doubleSpaceWindow = Design.Time.doubleSpace
     /// Resting longer than this on a letter changes nothing more.
-    private static let longestRest: TimeInterval = 1
+    private static let longestRest = Design.Time.longestRest
     /// How long a new recording waits for the previous recorder stop before starting anyway.
     private static let pendingStopTimeout: Duration = .seconds(3)
     /// How long to wait for the end of a recording before going on with what has arrived.
     private static let stopTimeout: Duration = .seconds(5)
     /// Recordings shorter than this, or with less audio than `minAudioBytes`, are dropped without any API call.
-    private static let minRecordingDuration: TimeInterval = 0.3
+    private static let minRecordingDuration = Design.Time.shortestRecording
     /// How long each number of the "2 · 1" count shows.
-    private static let countdownBeat: Duration = .milliseconds(450)
+    private static let countdownBeat: Duration = .seconds(Design.Time.countBeat)
     private static let minAudioBytes = 1024
     /// Record IDs being recorded or processed in this process, so recovery never runs a record twice.
     private static var claimed: Set<UUID> = []
@@ -551,16 +551,16 @@ final class KeyboardModel {
 
     private static func returnLabel(for type: UIReturnKeyType) -> String {
         switch type {
-        case .go: "go"
-        case .google, .yahoo, .search: "search"
-        case .join: "join"
-        case .next: "next"
-        case .route: "route"
-        case .send: "send"
-        case .done: "done"
-        case .emergencyCall: "SOS"
-        case .continue: "continue"
-        default: "return"
+        case .go: Strings.Key.go
+        case .google, .yahoo, .search: Strings.Key.search
+        case .join: Strings.Key.join
+        case .next: Strings.Key.next
+        case .route: Strings.Key.route
+        case .send: Strings.Key.send
+        case .done: Strings.Key.done
+        case .emergencyCall: Strings.Key.sos
+        case .continue: Strings.Key.continueKey
+        default: Strings.Key.returnKey
         }
     }
 
@@ -582,13 +582,13 @@ final class KeyboardModel {
         guard let host else { return }
         let message: String?
         if !host.hasFullAccess {
-            message = "Turn on Full Access in Settings"
+            message = Strings.Message.fullAccessOff
         } else if (try? KeychainStore.shared().read()) == nil {
-            message = "Add your OpenAI key in the app"
+            message = Strings.Message.addKey
         } else if let dir = Self.appGroupDirectory, SetupStatus.read(from: dir).micGranted == false {
-            message = "Allow microphone in the app"
+            message = Strings.Message.allowMicrophone
         } else if history == nil {
-            message = "Storage unavailable"
+            message = Strings.Message.storageUnavailable
         } else {
             message = nil
         }
@@ -684,7 +684,7 @@ final class KeyboardModel {
         do {
             record = try history.begin(mimeType: "audio/mp4", rawMode: raw)
         } catch {
-            showChip("Storage unavailable", for: 3)
+            showChip(Strings.Message.storageUnavailable, for: 3)
             return
         }
         let id = record.id
@@ -719,7 +719,7 @@ final class KeyboardModel {
                 endCountdown()
                 detachRecorder()
                 discard(record)
-                showChip("Mic unavailable — check Full Access & mic permission", for: 3)
+                showChip(Strings.Message.microphoneUnavailable, for: 3)
                 return
             }
             guard token == startToken else { return discard(record) }
@@ -807,7 +807,7 @@ final class KeyboardModel {
                 Self.claimed.remove(id)
                 processingTask = nil
                 currentRecordID = nil
-                showChip(cutShort ? "The microphone stopped — try again" : "Didn't catch that", for: cutShort ? 3 : 2)
+                showChip(cutShort ? Strings.Message.microphoneStopped : Strings.Message.nothingHeard, for: cutShort ? 3 : 2)
                 return
             }
             if var record = history.all().first(where: { $0.id == id }) {
@@ -831,7 +831,7 @@ final class KeyboardModel {
             case .insert(let text):
                 guard let proxy, proxy.fieldID == documentID else {
                     // The user moved to another field while this was processing: never type there.
-                    showChip("Saved to History", for: 2)
+                    showChip(Strings.Message.savedToHistory, for: 2)
                     return
                 }
                 let inserted = TypingRules.textToInsert(dictated: text, before: proxy.documentContextBeforeInput)
@@ -841,10 +841,10 @@ final class KeyboardModel {
                 offerRestyle(inserted: inserted, recordID: id, history: history, settings: settings,
                              documentID: documentID)
                 mic = .idle
-                if cutShort { showChip("The microphone stopped — check the end", for: 4) }
+                if cutShort { showChip(Strings.Message.microphoneStoppedEarly, for: 4) }
                 updateAutoCapitalization()
             case .nothing:
-                showChip("Didn't catch that", for: 2)
+                showChip(Strings.Message.nothingHeard, for: 2)
             case .failed(let error):
                 showChip(error.chipText, for: 3)
             }
@@ -913,7 +913,7 @@ final class KeyboardModel {
     private func scheduleRestyleExpiry() {
         restyleExpiry?.cancel()
         restyleExpiry = Task { [weak self] in
-            do { try await Task.sleep(for: .seconds(30)) } catch { return }
+            do { try await Task.sleep(for: .seconds(Design.Time.restyleOffer)) } catch { return }
             self?.clearRestyle()
         }
     }
@@ -938,7 +938,7 @@ final class KeyboardModel {
         keyFeedback()
         guard restyleTargetMatches() else {
             clearRestyle()
-            showChip("Text changed — can't replace", for: 2)
+            showChip(Strings.Message.changedCannotReplace, for: 2)
             return
         }
         if let cached = state.results[style] {
@@ -986,7 +986,7 @@ final class KeyboardModel {
         guard let proxy, var state = restyle else { return }
         guard restyleTargetMatches(), let deleteCount = restyleDeleteCount() else {
             clearRestyle()
-            showChip("Text changed — can't replace", for: 2)
+            showChip(Strings.Message.changedCannotReplace, for: 2)
             return
         }
         let replacement = TypingRules.restyleReplacementText(text, inserted: state.inserted,
@@ -1336,7 +1336,7 @@ final class KeyboardModel {
     func fixTypos() {
         guard canProofread, proofread == nil, !isReadingMessage, mic == .idle, restyle?.pending == nil else { return }
         keyFeedback()
-        guard !hasSelection else { return showChip("Deselect the text first", for: 2) }
+        guard !hasSelection else { return showChip(Strings.Message.deselectFirst, for: 2) }
         clearRestyle()
         let token = UUID()
         proofreadToken = token
@@ -1346,7 +1346,7 @@ final class KeyboardModel {
         proofreadTask = Task {
             let message = await readMessage()
             guard token == proofreadToken, isActive(startSession) else { return }
-            guard MessageToFix.isWorthFixing(message) else { return endProofread("Nothing to fix here", for: 2) }
+            guard MessageToFix.isWorthFixing(message) else { return endProofread(Strings.Message.nothingToFix, for: 2) }
             let place = fieldPlace
             do throws(DictationError) {
                 let fixed = try await OpenAIClient(secrets: KeychainStore.shared()).proofread(TypedRun(message).core)
@@ -1381,16 +1381,16 @@ final class KeyboardModel {
     private func finishProofread(_ message: String, fixed: String, place: FieldPlace, token: UUID) async {
         let original = TypedRun(message)
         let fixedCore = fixed.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard fixedCore != original.core else { return endProofread("Looks good ✓", for: 1.5) }
+        guard fixedCore != original.core else { return endProofread(Strings.Message.looksGood, for: 1.5) }
         guard ProofreadPrompt.isPlausible(original: original.core, fixed: fixedCore) else {
-            return endProofread("Couldn't fix that", for: 2)
+            return endProofread(Strings.Message.cannotFix, for: 2)
         }
         let replacement = original.replacement(fixed: fixedCore)
         // Only hand-typed words are learned, so the run is kept only if it is the whole message.
         let isHandTyped = typedRun.text == message
         guard let newPlace = await replace(message, with: replacement, at: place) else {
             guard token == proofreadToken else { return }
-            return endProofread("Text changed — can't fix", for: 2)
+            return endProofread(Strings.Message.changedCannotFix, for: 2)
         }
         setTypedRun(isHandTyped ? replacement : "")
         guard token == proofreadToken else { return }
@@ -1413,7 +1413,7 @@ final class KeyboardModel {
         let wasHandTyped = typedRun.text == fixed
         Task {
             guard await replace(fixed, with: original, at: place) != nil else {
-                return endProofread("Text changed — can't undo", for: 2)
+                return endProofread(Strings.Message.changedCannotUndo, for: 2)
             }
             setTypedRun(wasHandTyped ? original : "")
             cancelProofread()
@@ -1469,12 +1469,12 @@ final class KeyboardModel {
 
     private static func proofreadErrorText(_ error: DictationError) -> String {
         switch error {
-        case .network: "No connection — try again"
-        case .timeout: "OpenAI is slow — try again"
-        case .server: "OpenAI error — try again"
-        case .noCredit: "No OpenAI credit left"
-        case .spendLimit: "OpenAI spending limit reached"
-        case .busy: "OpenAI is busy — try again"
+        case .network: Strings.Message.offline
+        case .timeout: Strings.Message.slow
+        case .server: Strings.Message.error
+        case .noCredit: Strings.Message.noCredit
+        case .spendLimit: Strings.Message.spendLimit
+        case .busy: Strings.Message.busy
         default: error.chipText
         }
     }

@@ -1,6 +1,7 @@
 import Foundation
 
-/// Finds emoji by what people call them, from their Unicode names, English country names and `EmojiKeywords`.
+/// Finds emoji by what people call them, from their Unicode names, English country names and
+/// `shared/data/emoji-keywords.txt`.
 ///
 /// The index is a sorted word list, so a query costs a binary search per word. It takes a moment to build and is
 /// some 350 KB: the keyboard makes one when search opens and drops it when search closes.
@@ -11,7 +12,7 @@ public struct EmojiSearch: Sendable {
     /// word among others in its name ("cat" for 😻, "smiling cat face with heart-shaped eyes").
     private struct Match {
         var emoji: UInt16
-        /// Position in its `EmojiKeywords` row, where the best emoji comes first. Names count as second place, so the
+        /// Position in its keyword row, where the best emoji comes first. Names count as second place, so the
         /// row decides what leads.
         var place: UInt8
         var isMain: Bool
@@ -46,7 +47,7 @@ public struct EmojiSearch: Sendable {
             families[Self.family(e), default: []].append(i)
             add(Self.name(of: e), for: i, place: 1)
         }
-        for row in EmojiKeywords.rows.split(separator: "\n") {
+        for row in EmojiData.keywords.split(separator: "\n") {
             let parts = row.split(separator: ":", maxSplits: 1)
             guard parts.count == 2 else { continue }
             let terms = parts[0].split(separator: ",").map { Self.words(in: String($0)) }

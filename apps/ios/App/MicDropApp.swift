@@ -16,11 +16,11 @@ struct MicDropApp: App {
         WindowGroup {
             TabView {
                 OnboardingView()
-                    .tabItem { Label("Setup", systemImage: "checklist") }
+                    .tabItem { Label(Strings.Setup.title, systemImage: "checklist") }
                 HistoryView()
-                    .tabItem { Label("History", systemImage: "clock") }
+                    .tabItem { Label(Strings.History.title, systemImage: "clock") }
                 SettingsView()
-                    .tabItem { Label("Settings", systemImage: "gearshape") }
+                    .tabItem { Label(Strings.Settings.title, systemImage: "gearshape") }
             }
             .tint(AppTheme.accent)
             .environment(model)

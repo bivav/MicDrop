@@ -29,7 +29,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Cleanup") {
+                Section(Strings.Settings.cleanup) {
                     VStack(alignment: .leading, spacing: 6) {
                         Slider(value: levelIndex, in: 0...2, step: 1)
                             .opacity(settings.hasCustomPrompt ? 0.4 : 1)
@@ -46,34 +46,34 @@ struct SettingsView: View {
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         if settings.hasCustomPrompt {
-                            Text("Your custom prompt is on, so this level isn't used.")
+                            Text(Strings.Settings.customIsOn)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    DisclosureGroup("Custom prompt (advanced)") {
+                    DisclosureGroup(Strings.Settings.customPrompt) {
                         TextEditor(text: $settings.customCleanupPrompt)
                             .frame(minHeight: 200)
                             .scrollContentBackground(.hidden)
-                        Text("Leave empty to use the level above.")
+                        Text(Strings.Settings.customPromptHint)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
-                        Button("Clear") { settings.customCleanupPrompt = "" }
+                        Button(Strings.Settings.clear) { settings.customCleanupPrompt = "" }
                     }
                 }
                 .themedCard()
-                Section("Max recording length") {
-                    Picker("Length", selection: $settings.maxRecordingSeconds) {
-                        ForEach(Self.lengths, id: \.self) { Text("\($0) s").tag($0) }
+                Section(Strings.Settings.maxLength) {
+                    Picker(Strings.Settings.length, selection: $settings.maxRecordingSeconds) {
+                        ForEach(Self.lengths, id: \.self) { Text(Strings.Settings.seconds(count: $0)).tag($0) }
                     }
                     .pickerStyle(.segmented)
                 }
                 .themedCard()
-                Section("Swipe typing") {
+                Section(Strings.Settings.swipe) {
                     Toggle(isOn: $settings.swipeTyping) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text("Swipe to type")
-                            Text("Slide across the letters of a word, then lift.")
+                            Text(Strings.Settings.swipeSwitch)
+                            Text(Strings.Settings.swipeHint)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
@@ -81,31 +81,31 @@ struct SettingsView: View {
                     .tint(AppTheme.switchOn)
                 }
                 .themedCard()
-                Section("Word suggestions") {
+                Section(Strings.Settings.suggestions) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(learnedCount == 1 ? "1 word learned" : "\(learnedCount) words learned")
-                        Text("From what you type and dictate with MicDrop. Kept on this iPhone only, never sent to OpenAI.")
+                        Text(learnedCount == 1 ? Strings.Settings.oneWordLearned : Strings.Settings.wordsLearned(count: learnedCount))
+                        Text(Strings.Settings.learnedHint)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
-                    Button("Clear learned words", role: .destructive) { confirmsClear = true }
+                    Button(Strings.Settings.clearLearned, role: .destructive) { confirmsClear = true }
                         .disabled(learnedCount == 0)
-                        .confirmationDialog("Clear every word MicDrop has learned?", isPresented: $confirmsClear,
+                        .confirmationDialog(Strings.Settings.clearLearnedQuestion, isPresented: $confirmsClear,
                                             titleVisibility: .visible) {
-                            Button("Clear learned words", role: .destructive) {
+                            Button(Strings.Settings.clearLearned, role: .destructive) {
                                 try? LearnedWordsStore.shared()?.clear()
                                 reloadLearned()
                             }
                         }
                 }
                 .themedCard()
-                Section("OpenAI key") {
-                    NavigationLink("Manage key") { APIKeyView().navigationTitle("OpenAI key") }
+                Section(Strings.Settings.key) {
+                    NavigationLink(Strings.Settings.manageKey) { APIKeyView().navigationTitle(Strings.KeyEntry.title) }
                 }
                 .themedCard()
             }
             .themedBackground()
-            .navigationTitle("Settings")
+            .navigationTitle(Strings.Settings.title)
             .onAppear { reload(); reloadLearned() }
             .onChange(of: scenePhase) { _, phase in if phase == .active { reload(); reloadLearned() } }
             .onChange(of: settings) { _, new in

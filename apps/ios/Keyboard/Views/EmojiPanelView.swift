@@ -18,10 +18,10 @@ final class EmojiPanelView: UIView {
         let emoji: [String]
     }
 
-    private static let rows = 5
-    private static let titleHeight: CGFloat = 24
-    private static let barHeight: CGFloat = 48
-    private static let sideInset: CGFloat = 6
+    private static let rows = Int(Design.Size.emojiRows)
+    private static let titleHeight = Design.Size.emojiTitle
+    private static let barHeight = Design.Size.emojiBar
+    private static let sideInset = Design.Size.emojiInset
 
     private let model: KeyboardModel
     private let renderer: EmojiRenderer
@@ -40,11 +40,11 @@ final class EmojiPanelView: UIView {
 
     init(model: KeyboardModel) {
         self.model = model
-        renderer = EmojiRenderer(pointSize: 31, scale: UITraitCollection.current.displayScale > 0
+        renderer = EmojiRenderer(pointSize: Design.Size.emojiText, scale: UITraitCollection.current.displayScale > 0
             ? UITraitCollection.current.displayScale : 3)
         let recents = model.emojiHistory.recents
         recentsCount = recents.count
-        sections = (recents.isEmpty ? [] : [Section(title: "Recent", symbol: "clock", emoji: recents)])
+        sections = (recents.isEmpty ? [] : [Section(title: Strings.Emoji.recent, symbol: "clock", emoji: recents)])
             + EmojiCategory.allCases.map { Section(title: $0.title, symbol: Self.symbol($0), emoji: $0.emoji) }
         layout.scrollDirection = .horizontal
         layout.minimumLineSpacing = 0
@@ -53,7 +53,7 @@ final class EmojiPanelView: UIView {
         super.init(frame: .zero)
         backgroundColor = KeyboardTheme.background
 
-        titleLabel.font = .systemFont(ofSize: 13, weight: .semibold)
+        titleLabel.font = .systemFont(ofSize: Design.Size.emojiTitleText, weight: .semibold)
         titleLabel.textColor = KeyboardTheme.secondaryText
         titleLabel.accessibilityTraits = .header
         addSubview(titleLabel)
@@ -66,13 +66,13 @@ final class EmojiPanelView: UIView {
         collection.delegate = self
         addSubview(collection)
         let hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
-        hold.minimumPressDuration = 0.35
+        hold.minimumPressDuration = Design.Time.emojiHold
         collection.addGestureRecognizer(hold)
 
         lettersButton.setTitle("ABC", for: .normal)
         lettersButton.titleLabel?.font = KeyboardTheme.specialFont
         lettersButton.setTitleColor(KeyboardTheme.text, for: .normal)
-        lettersButton.accessibilityLabel = "letters"
+        lettersButton.accessibilityLabel = Strings.Key.letters
         lettersButton.addAction(UIAction { [weak self] _ in
             self?.model.keyFeedback(click: true)
             self?.model.hideEmoji()
@@ -80,10 +80,10 @@ final class EmojiPanelView: UIView {
         addSubview(lettersButton)
 
         searchButton.setImage(UIImage(systemName: "magnifyingglass",
-                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)),
+                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: Design.Size.emojiBarSymbol, weight: .medium)),
                               for: .normal)
         searchButton.tintColor = KeyboardTheme.text
-        searchButton.accessibilityLabel = "Search emoji"
+        searchButton.accessibilityLabel = Strings.Emoji.search
         searchButton.addAction(UIAction { [weak self] _ in
             self?.model.keyFeedback(click: true)
             self?.model.searchEmoji()
@@ -93,7 +93,7 @@ final class EmojiPanelView: UIView {
         for (i, section) in sections.enumerated() {
             let button = UIButton(type: .custom)
             button.setImage(UIImage(systemName: section.symbol,
-                                    withConfiguration: UIImage.SymbolConfiguration(pointSize: 16, weight: .medium)),
+                                    withConfiguration: UIImage.SymbolConfiguration(pointSize: Design.Size.emojiBarSymbol, weight: .medium)),
                             for: .normal)
             button.accessibilityLabel = section.title
             button.addAction(UIAction { [weak self] _ in
@@ -138,7 +138,7 @@ final class EmojiPanelView: UIView {
         titleLabel.frame = CGRect(x: 14, y: 0, width: w - 28, height: Self.titleHeight)
         let frame = CGRect(x: 0, y: Self.titleHeight, width: w, height: h - Self.titleHeight - Self.barHeight)
         // A fraction of a column shows at the edge, hinting that it scrolls.
-        let item = CGSize(width: ((w - Self.sideInset) / 8.4).rounded(.down),
+        let item = CGSize(width: ((w - Self.sideInset) / Design.Size.emojiColumns).rounded(.down),
                           height: (frame.height / CGFloat(Self.rows)).rounded(.down))
         if layout.itemSize != item || collection.frame != frame {
             layout.itemSize = item
@@ -297,7 +297,7 @@ private final class RepeatDeleteButton: UIButton {
         super.init(frame: .zero)
         setImage(UIImage(systemName: "delete.left", withConfiguration: KeyboardTheme.symbolConfiguration), for: .normal)
         tintColor = KeyboardTheme.text
-        accessibilityLabel = "delete"
+        accessibilityLabel = Strings.Key.delete
         addAction(UIAction { [weak self] _ in self?.onPress() }, for: .touchDown)
         addAction(UIAction { [weak self] _ in self?.onRelease() },
                   for: [.touchUpInside, .touchUpOutside, .touchCancel])

@@ -2,23 +2,22 @@ import DictationCore
 import SwiftUI
 import UIKit
 
-/// "Black & White" for the app, from the palette shared with the keyboard (`DictationTheme`).
+/// "Black & White" for the app, from `Design`, generated from `shared/design`.
 enum AppTheme {
-    static let background = DictationTheme.background.color
-    static let card = DictationTheme.characterKey.color
-    static let accent = DictationTheme.accent.color
-    /// A switch that is on. Its knob is always white, so the dark accent (white) would hide it.
-    static let switchOn = ThemeColor(dark: 0x8E8E93, light: DictationTheme.accent.light).color
+    static let background = Design.Color.background.color
+    static let card = Design.Color.card.color
+    static let accent = Design.Color.accent.color
+    static let switchOn = Design.Color.switchOn.color
 
     /// UIKit chrome SwiftUI doesn't style: New York serif navigation titles and the segmented control.
     @MainActor static func configureAppearance() {
-        let ink = DictationTheme.text.uiColor
+        let ink = Design.Color.text.uiColor
         let bar = UINavigationBar.appearance()
         bar.largeTitleTextAttributes = [.font: serif(size: 34, weight: .semibold), .foregroundColor: ink]
         bar.titleTextAttributes = [.font: serif(size: 17, weight: .semibold), .foregroundColor: ink]
         let segmented = UISegmentedControl.appearance()
-        segmented.selectedSegmentTintColor = DictationTheme.accent.uiColor
-        segmented.setTitleTextAttributes([.foregroundColor: DictationTheme.onAccent.uiColor], for: .selected)
+        segmented.selectedSegmentTintColor = Design.Color.accent.uiColor
+        segmented.setTitleTextAttributes([.foregroundColor: Design.Color.onAccent.uiColor], for: .selected)
     }
 
     private static func serif(size: CGFloat, weight: UIFont.Weight) -> UIFont {

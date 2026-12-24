@@ -12,20 +12,20 @@ struct APIKeyView: View {
     var body: some View {
         Form {
             if let masked = model.maskedKey, !replacing {
-                Section("Saved key") {
+                Section(Strings.KeyEntry.saved) {
                     Text(masked).font(.body.monospaced())
-                    Button("Replace") { replacing = true; message = nil }
-                    Button("Delete", role: .destructive, action: delete)
+                    Button(Strings.KeyEntry.replace) { replacing = true; message = nil }
+                    Button(Strings.KeyEntry.delete, role: .destructive, action: delete)
                 }
                 .themedCard()
             } else {
-                Section("OpenAI API key") {
-                    SecureField("sk-…", text: $input)
+                Section(Strings.KeyEntry.field) {
+                    SecureField(Strings.KeyEntry.example, text: $input)
                         .textContentType(.password)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
-                    Button("Save", action: save).disabled(input.isEmpty || busy)
-                    if replacing { Button("Cancel") { replacing = false; input = "" } }
+                    Button(Strings.KeyEntry.save, action: save).disabled(input.isEmpty || busy)
+                    if replacing { Button(Strings.KeyEntry.cancel) { replacing = false; input = "" } }
                 }
                 .themedCard()
             }
@@ -39,11 +39,11 @@ struct APIKeyView: View {
 
     private func save() {
         guard let key = APIKeyFormat.normalized(input) else {
-            show("That doesn't look like an OpenAI key", error: true)
+            show(Strings.KeyEntry.wrongFormat, error: true)
             return
         }
         let store = KeychainStore.shared()
-        do { try store.write(key) } catch { show("Couldn't save the key to the Keychain", error: true); return }
+        do { try store.write(key) } catch { show(Strings.KeyEntry.cannotSave, error: true); return }
         input = ""
         replacing = false
         model.refreshKey()
@@ -52,7 +52,7 @@ struct APIKeyView: View {
             defer { busy = false }
             do throws(DictationError) {
                 try await OpenAIClient(secrets: store).validateKey()
-                show("✓ Key works", error: false)
+                show(Strings.KeyEntry.works, error: false)
             } catch {
                 show(Self.problem(error), error: true)
             }
@@ -61,20 +61,20 @@ struct APIKeyView: View {
 
     private static func problem(_ error: DictationError) -> String {
         switch error {
-        case .invalidAPIKey: "Saved, but OpenAI rejected it — check the key"
-        case .noCredit: "Saved, but this OpenAI account has no credit. Add some under Billing on platform.openai.com."
-        case .spendLimit: "Saved, but this OpenAI account has reached its spending limit. Raise it on platform.openai.com."
-        case .notAllowed: "Saved, but this key can't use the models MicDrop needs. Check its permissions on platform.openai.com."
-        case .unsupportedPlace: "Saved, but OpenAI doesn't work in the country you're in."
-        case .busy: "Saved. OpenAI is busy, so the key couldn't be checked."
-        case .network: "Saved. No connection, so the key couldn't be checked."
-        case .timeout, .server, .emptyResponse, .missingAPIKey: "Saved. The key couldn't be checked right now."
+        case .invalidAPIKey: Strings.KeyEntry.rejected
+        case .noCredit: Strings.KeyEntry.noCredit
+        case .spendLimit: Strings.KeyEntry.spendLimit
+        case .notAllowed: Strings.KeyEntry.notAllowed
+        case .unsupportedPlace: Strings.KeyEntry.unsupportedPlace
+        case .busy: Strings.KeyEntry.busy
+        case .network: Strings.KeyEntry.offline
+        case .timeout, .server, .emptyResponse, .missingAPIKey: Strings.KeyEntry.notChecked
         }
     }
 
     private func delete() {
-        do { try KeychainStore.shared().delete(); show("Key deleted", error: false) }
-        catch { show("Couldn't delete the key", error: true) }
+        do { try KeychainStore.shared().delete(); show(Strings.KeyEntry.deleted, error: false) }
+        catch { show(Strings.KeyEntry.cannotDelete, error: true) }
         model.refreshKey()
     }
 

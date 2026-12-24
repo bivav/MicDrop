@@ -11,7 +11,7 @@ import UIKit
 /// The letter keys below type the query (see `KeyboardModel.EmojiMode`). Like the panel, this exists only while
 /// open, and the search index with it.
 final class EmojiSearchView: UIView {
-    private static let sideInset: CGFloat = 6
+    private static let sideInset = Design.Size.emojiInset
 
     private let model: KeyboardModel
     private let renderer: EmojiRenderer
@@ -31,7 +31,7 @@ final class EmojiSearchView: UIView {
 
     init(model: KeyboardModel) {
         self.model = model
-        renderer = EmojiRenderer(pointSize: 31, scale: UITraitCollection.current.displayScale > 0
+        renderer = EmojiRenderer(pointSize: Design.Size.emojiText, scale: UITraitCollection.current.displayScale > 0
             ? UITraitCollection.current.displayScale : 3)
         layout.scrollDirection = .horizontal
         layout.minimumLineSpacing = 0
@@ -44,7 +44,7 @@ final class EmojiSearchView: UIView {
         field.backgroundColor = KeyboardTheme.characterKey
         field.layer.cornerCurve = .continuous
         field.isAccessibilityElement = true
-        field.accessibilityLabel = "Search emoji"
+        field.accessibilityLabel = Strings.Emoji.search
         field.accessibilityTraits = .searchField
         addSubview(field)
         icon.image = UIImage(systemName: "magnifyingglass",
@@ -63,7 +63,7 @@ final class EmojiSearchView: UIView {
                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)),
                              for: .normal)
         closeButton.tintColor = KeyboardTheme.secondaryText
-        closeButton.accessibilityLabel = "Close emoji search"
+        closeButton.accessibilityLabel = Strings.Emoji.closeSearch
         closeButton.addAction(UIAction { [weak self] _ in
             self?.model.keyFeedback(click: true)
             self?.model.closeEmojiSearch()
@@ -78,7 +78,7 @@ final class EmojiSearchView: UIView {
         collection.delegate = self
         addSubview(collection)
 
-        emptyLabel.text = "No emoji found"
+        emptyLabel.text = Strings.Emoji.none
         emptyLabel.font = .systemFont(ofSize: 15)
         emptyLabel.textColor = KeyboardTheme.secondaryText
         emptyLabel.textAlignment = .center
@@ -104,7 +104,7 @@ final class EmojiSearchView: UIView {
 
     func queryChanged() {
         let query = model.emojiQuery
-        queryLabel.text = query.isEmpty ? "Search emoji" : query
+        queryLabel.text = query.isEmpty ? Strings.Emoji.search : query
         queryLabel.textColor = query.isEmpty ? KeyboardTheme.secondaryText : KeyboardTheme.text
         field.accessibilityValue = query
         setNeedsLayout()
@@ -164,7 +164,7 @@ final class EmojiSearchView: UIView {
 
         let row = CGRect(x: 0, y: strip, width: w, height: bounds.height - strip)
         // The panel's columns, so the emoji are the same size in both.
-        let item = CGSize(width: ((w - Self.sideInset) / 8.4).rounded(.down), height: row.height)
+        let item = CGSize(width: ((w - Self.sideInset) / Design.Size.emojiColumns).rounded(.down), height: row.height)
         if layout.itemSize != item || collection.frame != row {
             layout.itemSize = item
             collection.frame = row

@@ -6,14 +6,14 @@ public enum EmojiCategory: String, CaseIterable, Sendable {
 
     public var title: String {
         switch self {
-        case .people: "Smileys & People"
-        case .nature: "Animals & Nature"
-        case .food: "Food & Drink"
-        case .activity: "Activity"
-        case .travel: "Travel & Places"
-        case .objects: "Objects"
-        case .symbols: "Symbols"
-        case .flags: "Flags"
+        case .people: Strings.Emoji.people
+        case .nature: Strings.Emoji.nature
+        case .food: Strings.Emoji.food
+        case .activity: Strings.Emoji.activity
+        case .travel: Strings.Emoji.travel
+        case .objects: Strings.Emoji.objects
+        case .symbols: Strings.Emoji.symbols
+        case .flags: Strings.Emoji.flags
         }
     }
 
@@ -46,7 +46,7 @@ public enum EmojiTone: Int, CaseIterable, Sendable {
 
     private var scalar: Unicode.Scalar { Unicode.Scalar(UInt32(0x1F3FB + rawValue))! }
 
-    private static let withoutTones = Set(EmojiData.withoutTones.split(separator: " ").map(String.init))
+    private static let withoutTones = Set(EmojiData.withoutTones.split(whereSeparator: \.isWhitespace).map(String.init))
     private static let handshake: Unicode.Scalar = "\u{1F91D}"
     private static let emojiStyle: Unicode.Scalar = "\u{FE0F}"
 

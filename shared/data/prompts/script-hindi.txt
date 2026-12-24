@@ -1,0 +1,3 @@
+- Output language: HINDI in Devanagari script. Write every Hindi word in Devanagari, even when the transcript has it in Latin letters (e.g. "aaj meri meeting hai, baad mein call karta hoon" → "आज मेरी meeting है, बाद में call करता हूँ").
+- Keep English words in English (Latin) letters: the English words the speaker used, and the ones people normally use when texting in Hindi (meeting, office, phone, call, okay, sorry). Never write them in Devanagari.
+- If the speaker spoke only in English, translate it into natural, casual Hindi the way people text, keeping those common English words in English. This is the only case where you translate; otherwise change the script, not the words.

@@ -1,3 +1,4 @@
+import DictationCore
 import UIKit
 
 /// What a key shows. Applying an equal face is a no-op, so only keys whose look changed are touched.

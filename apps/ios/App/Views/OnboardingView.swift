@@ -1,3 +1,4 @@
+import DictationCore
 import SwiftUI
 
 struct OnboardingView: View {
@@ -15,8 +16,8 @@ struct OnboardingView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text("MicDrop").font(.title2.weight(.bold))
-                            Text("Say it, drop the mic, and it's typed.")
+                            Text(Strings.App.name).font(.title2.weight(.bold))
+                            Text(Strings.App.motto)
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
@@ -25,33 +26,33 @@ struct OnboardingView: View {
                 }
                 .themedCard()
                 Section {
-                    item("Add keyboard", hint: "Settings > Keyboards > Add New Keyboard", done: model.keyboardEnabled) {
+                    item(Strings.Setup.addKeyboard, hint: Strings.Setup.addKeyboardHint, done: model.keyboardEnabled) {
                         openSettings()
                     }
-                    item("Allow Full Access", hint: "Needed for the keyboard to hear you", done: model.fullAccess) {
+                    item(Strings.Setup.fullAccess, hint: Strings.Setup.fullAccessHint, done: model.fullAccess) {
                         openSettings()
                     }
-                    item("Allow microphone",
-                         hint: model.micDenied ? "Microphone is off — tap to open Settings" : nil,
+                    item(Strings.Setup.microphone,
+                         hint: model.micDenied ? Strings.Setup.microphoneOff : nil,
                          done: model.micGranted) {
                         if model.micDenied { openSettings() } else { Task { await model.requestMic() } }
                     }
-                    item("Add OpenAI key", hint: model.maskedKey, done: model.keyIsSaved) {
+                    item(Strings.Setup.key, hint: model.maskedKey, done: model.keyIsSaved) {
                         showKeySheet = true
                     }
                 }
                 .themedCard()
                 Section {
-                    Text("Your audio and text are sent to OpenAI to process.")
-                    Text("Tip: create a dedicated OpenAI project key and set a monthly spend limit on it.")
+                    Text(Strings.Setup.privacy)
+                    Text(Strings.Setup.tip)
                         .foregroundStyle(.secondary)
                 }
                 .themedCard()
             }
             .themedBackground()
-            .navigationTitle("Setup")
+            .navigationTitle(Strings.Setup.title)
             .sheet(isPresented: $showKeySheet, onDismiss: { model.refreshKey() }) {
-                NavigationStack { APIKeyView().navigationTitle("OpenAI key").navigationBarTitleDisplayMode(.inline) }
+                NavigationStack { APIKeyView().navigationTitle(Strings.KeyEntry.title).navigationBarTitleDisplayMode(.inline) }
                     .tint(AppTheme.accent)
                     .environment(model)
                     .privacyBlur()

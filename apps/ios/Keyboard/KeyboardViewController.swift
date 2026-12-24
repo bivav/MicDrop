@@ -151,13 +151,13 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
             voice.isHidden = false
             voice.transform = reduceMotion || !animated ? .identity : CGAffineTransform(scaleX: 0.96, y: 0.96)
             UIView.animate(withDuration: animated ? 0.2 : 0) { strip.alpha = 0 }
-            UIView.animate(withDuration: animated ? 0.38 : 0, delay: animated ? 0.14 : 0,
+            UIView.animate(withDuration: animated ? Design.Time.voiceIn : 0, delay: animated ? 0.14 : 0,
                            usingSpringWithDamping: 0.85, initialSpringVelocity: 0, options: [.beginFromCurrentState]) {
                 voice.alpha = 1
                 voice.transform = .identity
             }
         } else {
-            UIView.animate(withDuration: animated ? 0.18 : 0, delay: 0, options: [.beginFromCurrentState]) {
+            UIView.animate(withDuration: animated ? Design.Time.voiceOut : 0, delay: 0, options: [.beginFromCurrentState]) {
                 voice.alpha = 0
                 voice.transform = reduceMotion || !animated ? .identity : CGAffineTransform(scaleX: 0.97, y: 0.97)
                 strip.alpha = 1

@@ -1,3 +1,4 @@
+import DictationCore
 import SwiftUI
 import UIKit
 
@@ -35,7 +36,7 @@ final class SuggestionBarView: UIView {
             addSubview(button)
         }
         for divider in dividers {
-            divider.backgroundColor = KeyboardTheme.secondaryText.withAlphaComponent(0.3)
+            divider.backgroundColor = KeyboardTheme.secondaryText.withAlphaComponent(Design.Opacity.divider)
             divider.isUserInteractionEnabled = false
             addSubview(divider)
         }
@@ -84,8 +85,8 @@ private final class WordButton: UIControl {
         super.init(frame: .zero)
         layer.cornerRadius = KeyboardTheme.keyCornerRadius
         layer.cornerCurve = .continuous
-        label.font = .systemFont(ofSize: 17, weight: isBest ? .semibold : .regular)
-        label.textColor = isBest ? KeyboardTheme.text : KeyboardTheme.text.withAlphaComponent(0.8)
+        label.font = .systemFont(ofSize: Design.Size.suggestionText, weight: isBest ? .semibold : .regular)
+        label.textColor = isBest ? KeyboardTheme.text : KeyboardTheme.text.withAlphaComponent(Design.Opacity.otherSuggestion)
         label.textAlignment = .center
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.65
@@ -93,7 +94,7 @@ private final class WordButton: UIControl {
         addSubview(label)
         isEnabled = false
         accessibilityTraits = .button
-        accessibilityHint = "Suggestion"
+        accessibilityHint = Strings.Strip.suggestionHint
     }
 
     @available(*, unavailable)

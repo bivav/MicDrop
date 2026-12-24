@@ -1,0 +1,1 @@
+- Write Nepali and Hindi in romanized Latin script, the way people text (e.g. "k cha bro, kata ho?", "kya kar raha hai yaar"), never in Devanagari — even when the transcript is in Devanagari.

@@ -11,7 +11,7 @@ struct HistoryView: View {
         NavigationStack {
             Group {
                 if records.isEmpty {
-                    ContentUnavailableView("No dictations yet", systemImage: "clock")
+                    ContentUnavailableView(Strings.History.empty, systemImage: "clock")
                 } else {
                     List {
                         Section {
@@ -20,7 +20,7 @@ struct HistoryView: View {
                             }
                             .onDelete(perform: delete)
                         } footer: {
-                            Text("Kept for 30 days, up to the last \(HistoryStore.maxEntries). Swipe left on one to delete it.")
+                            Text(Strings.History.footer(count: HistoryStore.maxEntries))
                         }
                         .themedCard()
                     }
@@ -29,17 +29,17 @@ struct HistoryView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(AppTheme.background)
-            .navigationTitle("History")
+            .navigationTitle(Strings.History.title)
             .toolbar {
-                if !records.isEmpty { Button("Clear") { askToClear = true } }
+                if !records.isEmpty { Button(Strings.History.clear) { askToClear = true } }
             }
-            .confirmationDialog("Delete every dictation in History?", isPresented: $askToClear, titleVisibility: .visible) {
-                Button("Delete all", role: .destructive) {
+            .confirmationDialog(Strings.History.clearQuestion, isPresented: $askToClear, titleVisibility: .visible) {
+                Button(Strings.History.deleteAll, role: .destructive) {
                     try? HistoryStore.shared()?.clear()
                     reload()
                 }
             } message: {
-                Text("This can't be undone. Messages you already sent stay where they are.")
+                Text(Strings.History.clearExplanation)
             }
             .navigationDestination(for: UUID.self) { id in
                 HistoryDetailView(id: id, onChange: reload)
@@ -59,7 +59,8 @@ struct HistoryView: View {
     private func row(_ r: DictationRecord) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(summary(r)).lineLimit(2)
-            Text("\(r.createdAt.formatted(date: .abbreviated, time: .shortened)) · \(Int(r.duration.rounded())) s")
+            Text(Strings.History.row(when: r.createdAt.formatted(date: .abbreviated, time: .shortened),
+                                     seconds: Int(r.duration.rounded())))
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
@@ -68,11 +69,11 @@ struct HistoryView: View {
         if let t = r.cleaned, !t.isEmpty { return t }
         if let t = r.raw, !t.isEmpty { return t }
         switch r.status {
-        case .recording: return "Recording…"
-        case .pending: return "Pending"
-        case .transcribeFailed: return "Transcription failed" + (r.lastError.map { " — \($0)" } ?? "")
-        case .rawOnly, .done: return "(no text)"
-        case .empty: return "Nothing heard"
+        case .recording: return Strings.History.recording
+        case .pending: return Strings.History.pending
+        case .transcribeFailed: return r.lastError.map(Strings.History.failedWhy) ?? Strings.History.failed
+        case .rawOnly, .done: return Strings.History.noText
+        case .empty: return Strings.History.nothingHeard
         }
     }
 }
@@ -87,11 +88,11 @@ struct HistoryDetailView: View {
     var body: some View {
         List {
             if let record {
-                if let cleaned = record.cleaned { textSection("Cleaned", cleaned) }
-                if let raw = record.raw { textSection("Raw", raw) }
-                if let err = record.lastError { Section("Error") { Text(err) }.themedCard() }
+                if let cleaned = record.cleaned { textSection(Strings.History.cleaned, cleaned) }
+                if let raw = record.raw { textSection(Strings.History.raw, raw) }
+                if let err = record.lastError { Section(Strings.History.error) { Text(err) }.themedCard() }
                 if [.transcribeFailed, .pending, .rawOnly].contains(record.status) {
-                    Button(retrying ? "Retrying…" : "Retry", action: retry)
+                    Button(retrying ? Strings.History.retrying : Strings.History.retry, action: retry)
                         // Leased: the keyboard (or an earlier app run) is processing it right now.
                         .disabled(retrying || model.inFlight.contains(id) || record.isLeased(at: Date()))
                         .themedCard()
@@ -99,7 +100,7 @@ struct HistoryDetailView: View {
             }
         }
         .themedBackground()
-        .navigationTitle("Dictation")
+        .navigationTitle(Strings.History.detail)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: load)
         .onChange(of: model.historyRevision) { load() }
@@ -108,7 +109,7 @@ struct HistoryDetailView: View {
     private func textSection(_ title: String, _ text: String) -> some View {
         Section(title) {
             Text(text).textSelection(.enabled)
-            Button("Copy") {
+            Button(Strings.History.copy) {
                 // Local only: dictations never go to Universal Clipboard on other devices.
                 UIPasteboard.general.setItems([[UTType.plainText.identifier: text]], options: [.localOnly: true])
             }

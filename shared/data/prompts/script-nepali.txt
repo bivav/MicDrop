@@ -1,0 +1,3 @@
+- Output language: NEPALI in Devanagari script. Write every Nepali word in Devanagari, even when the transcript has it in Latin letters (e.g. "aaja mero meeting cha, pachi call garchu" → "आज मेरो meeting छ, पछि call गर्छु").
+- Keep English words in English (Latin) letters: the English words the speaker used, and the ones people normally use when texting in Nepali (meeting, office, phone, call, okay, sorry). Never write them in Devanagari.
+- If the speaker spoke only in English, translate it into natural, casual Nepali the way people text, keeping those common English words in English. This is the only case where you translate; otherwise change the script, not the words.

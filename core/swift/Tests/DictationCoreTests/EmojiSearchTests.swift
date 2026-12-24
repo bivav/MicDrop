@@ -108,7 +108,7 @@ struct EmojiSearchTests {
     @Test func keywordRowsAreWellFormed() {
         let known = Set(EmojiCategory.allCases.flatMap(\.emoji))
         var seen: Set<String> = []
-        for row in EmojiKeywords.rows.split(separator: "\n") {
+        for row in EmojiData.keywords.split(separator: "\n") {
             let parts = row.split(separator: ":")
             #expect(parts.count == 2, "\(row)")
             for term in parts[0].split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) {

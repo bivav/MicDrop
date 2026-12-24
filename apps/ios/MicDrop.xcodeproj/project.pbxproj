@@ -42,13 +42,11 @@
 		BD8DFADBF4F761293E31EBB7 /* swipe-words.bin in Resources */ = {isa = PBXBuildFile; fileRef = 71F6AE0B508E6927F4591190 /* swipe-words.bin */; };
 		C0981E497D000FE411C7C46C /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DD8164818665797CF913579 /* Theme.swift */; };
 		C6FC16DA56876B135826CAF1 /* WordSuggester.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB78EF3A92181ABA2491B246 /* WordSuggester.swift */; };
-		C738DEB0A4458BE3F354F79F /* Layouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A27E3F05969FF55A5C704A30 /* Layouts.swift */; };
 		C9E6628E25E8072B9D449E0C /* WebAudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05CD8E46E38DF550C201B04B /* WebAudioRecorder.swift */; };
 		CF72C5A19CA4C4F462293E08 /* recorder.html in Resources */ = {isa = PBXBuildFile; fileRef = B4C0BF1EBED384FD37349678 /* recorder.html */; };
 		D2B90C170FE4C5105A98E8BA /* KeyboardModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93DBBC270B950782DF763E69 /* KeyboardModel.swift */; };
 		E0E9F0717CF5533D4346B5F9 /* MicStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1EA29C5D4607CA8A80F980B /* MicStripView.swift */; };
 		EBDBE4225373C5C53053FB05 /* WebAudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05CD8E46E38DF550C201B04B /* WebAudioRecorder.swift */; };
-		ECB0DB50C2203F32B2345C30 /* Layouts.swift in Sources */ = {isa = PBXBuildFile; fileRef = A27E3F05969FF55A5C704A30 /* Layouts.swift */; };
 		FC05EB52B2C32F7CD113FE23 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FDA82245E478419A8F639AAF /* Assets.xcassets */; };
 		FCF6780C23A8AF5F673FBEAC /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59028F9ADB628C76A022C474 /* SettingsView.swift */; };
 /* End PBXBuildFile section */
@@ -102,7 +100,6 @@
 		7F5FBCEEF46CCDF0F3183B54 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 		93DBBC270B950782DF763E69 /* KeyboardModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardModel.swift; sourceTree = "<group>"; };
 		992196D9EB92B1DCF94BA01F /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
-		A27E3F05969FF55A5C704A30 /* Layouts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Layouts.swift; sourceTree = "<group>"; };
 		A2F3FA220F99BA2D4BC4298A /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		A68C3F910ACBF1446FF2097D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		B2016EB6C9210C76921A5CFE /* MicDropApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicDropApp.swift; sourceTree = "<group>"; };
@@ -267,7 +264,6 @@
 				7BFD5CD60A0F736CFA933857 /* Keyboard.entitlements */,
 				93DBBC270B950782DF763E69 /* KeyboardModel.swift */,
 				DC57C3C0E68FAA6EDD4779A3 /* KeyboardViewController.swift */,
-				A27E3F05969FF55A5C704A30 /* Layouts.swift */,
 				2DD8164818665797CF913579 /* Theme.swift */,
 				D99CC3BD23604ECF439E4C3B /* Recording */,
 				17C38EE4F14B949EA5A86245 /* Suggestions */,
@@ -427,7 +423,6 @@
 				B289CE8746744C5DFFDAF678 /* KeyboardGridView.swift in Sources */,
 				D2B90C170FE4C5105A98E8BA /* KeyboardModel.swift in Sources */,
 				6448F67D515FD053EF225111 /* KeyboardViewController.swift in Sources */,
-				ECB0DB50C2203F32B2345C30 /* Layouts.swift in Sources */,
 				51AF36177A18DB5C14047A73 /* MicStripView.swift in Sources */,
 				18FE9CCFDA8F9FC179CEECD6 /* SuggestionBar.swift in Sources */,
 				661C878FE8DB5E2DF1539ABF /* Theme.swift in Sources */,
@@ -461,7 +456,6 @@
 				9E77D3D3CC55F4DE69D5BD3B /* KeyboardGridView.swift in Sources */,
 				133F68CB5E9467AD72C4EEB9 /* KeyboardModel.swift in Sources */,
 				652BA130E78BD89B4AA44631 /* KeyboardViewController.swift in Sources */,
-				C738DEB0A4458BE3F354F79F /* Layouts.swift in Sources */,
 				E0E9F0717CF5533D4346B5F9 /* MicStripView.swift in Sources */,
 				6B030B5CE3D758542D067495 /* PicturesTests.swift in Sources */,
 				46BCC7A346B1E794C000E75A /* SuggestionBar.swift in Sources */,

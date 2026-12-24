@@ -1,3 +1,4 @@
+import DictationCore
 import SwiftUI
 
 /// Top strip: word suggestions while typing, or dictation status, on the left; the mic button on the right.
@@ -9,7 +10,7 @@ struct MicStripView: View {
     @State private var longPressFired = false
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Design.Size.stripGap) {
             if model.canCancel { cancelButton.transition(.opacity) }
             status
             if !model.showsSuggestions && model.restyle == nil { Spacer(minLength: 0) }
@@ -21,7 +22,7 @@ struct MicStripView: View {
             }
             micButton
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, Design.Size.stripPadding)
         .animation(.easeOut(duration: 0.15), value: model.canCancel)
         .animation(.easeOut(duration: 0.15), value: showsProofread)
     }
@@ -31,11 +32,11 @@ struct MicStripView: View {
             Image(systemName: "xmark")
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(Color.keyboardSecondary)
-                .frame(width: 44, height: 44)
+                .frame(width: Design.Size.touchTarget, height: Design.Size.touchTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Cancel dictation")
+        .accessibilityLabel(Strings.Voice.cancel)
     }
 
     // MARK: - Status
@@ -49,9 +50,9 @@ struct MicStripView: View {
                 LevelBars(levels: model.levels)
                     .foregroundStyle(Color.keyboardAccent)
                 Text(Self.clock(seconds))
-                    .font(.system(size: 13).monospacedDigit())
+                    .font(.system(size: Design.Size.stripText).monospacedDigit())
                 if raw {
-                    Text("Raw")
+                    Text(Strings.Level.raw)
                         .font(.system(size: 11, weight: .semibold))
                         .foregroundStyle(Color.keyboardSecondary)
                         .padding(.horizontal, 6)
@@ -61,7 +62,7 @@ struct MicStripView: View {
             }
             .foregroundStyle(Color.keyboardText)
         case .processing:
-            chip("Processing…")
+            chip(Strings.Strip.processing)
         case .needsSetup(let message), .error(let message):
             chip(message)
         case .idle:
@@ -70,7 +71,7 @@ struct MicStripView: View {
             } else {
                 HStack(spacing: 8) {
                     levelPill
-                    if !showsProofread { chip("Tap mic · hold for raw") }
+                    if !showsProofread { chip(Strings.Strip.hint) }
                 }
             }
         }
@@ -99,18 +100,18 @@ struct MicStripView: View {
         case .fixing:
             HStack(spacing: 6) {
                 ProgressView().controlSize(.mini).tint(Color.keyboardAccent)
-                chip("Fixing…")
+                chip(Strings.Strip.fixing)
             }
         case .undo:
-            sideButton("Undo", hint: "Puts back exactly what was there") { model.undoProofread() }
+            sideButton(Strings.Strip.undo, hint: Strings.Strip.undoHint) { model.undoProofread() }
         case nil:
             EmptyView()
         }
     }
 
     private var fixButton: some View {
-        sideButton("Fix", isOn: canFixTypos, hint: "Fixes spelling, grammar and punctuation only") { model.fixTypos() }
-            .accessibilityLabel("Fix typos")
+        sideButton(Strings.Strip.fix, isOn: canFixTypos, hint: Strings.Strip.fixHint) { model.fixTypos() }
+            .accessibilityLabel(Strings.Strip.fixSpoken)
     }
 
     private var canFixTypos: Bool { model.canProofread && model.mic == .idle && model.restyle?.pending == nil }
@@ -121,14 +122,14 @@ struct MicStripView: View {
                              action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(isOn ? Color.keyboardAccent : Color.keyboardSecondary.opacity(0.7))
+                .font(.system(size: Design.Size.stripButtonText, weight: .semibold))
+                .foregroundStyle(isOn ? Color.keyboardAccent : Color.keyboardSecondary.opacity(Design.Opacity.sideButtonOffText))
                 .fixedSize()
                 .padding(.horizontal, 9)
-                .frame(minWidth: 40)
-                .frame(height: 40)
-                .background(Capsule().fill(Color.keyboardAccent.opacity(isOn ? 0.14 : 0.06)))
-                .frame(minHeight: 44)
+                .frame(minWidth: Design.Size.stripMic)
+                .frame(height: Design.Size.stripMic)
+                .background(Capsule().fill(Color.keyboardAccent.opacity(isOn ? Design.Opacity.sideButton : Design.Opacity.sideButtonOff)))
+                .frame(minHeight: Design.Size.touchTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -137,25 +138,27 @@ struct MicStripView: View {
         .accessibilityHint(hint)
     }
 
+    private var levelTitle: String { model.hasCustomPrompt ? Strings.Level.custom : model.cleanupLevel.title }
+
     private var levelPill: some View {
         Button { model.cycleCleanupLevel() } label: {
-            Text("✦ \(model.hasCustomPrompt ? "Custom" : model.cleanupLevel.title)")
-                .font(.system(size: 13, weight: .semibold))
+            Text(Strings.Level.pill(level: levelTitle))
+                .font(.system(size: Design.Size.stripText, weight: .semibold))
                 .foregroundStyle(Color.keyboardAccent)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 5)
-                .background(Capsule().fill(Color.keyboardAccent.opacity(0.12)))
-                .frame(minHeight: 44)
+                .background(Capsule().fill(Color.keyboardAccent.opacity(Design.Opacity.pill)))
+                .frame(minHeight: Design.Size.touchTarget)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Cleanup level: \(model.hasCustomPrompt ? "Custom" : model.cleanupLevel.title)")
-        .accessibilityHint(model.hasCustomPrompt ? "Custom prompt is on" : "Double tap to switch level")
+        .accessibilityLabel(Strings.Level.spoken(level: levelTitle))
+        .accessibilityHint(model.hasCustomPrompt ? Strings.Level.customHint : Strings.Level.switchHint)
     }
 
     private func chip(_ text: String) -> some View {
         Text(text)
-            .font(.system(size: 13))
+            .font(.system(size: Design.Size.stripText))
             .foregroundStyle(Color.keyboardSecondary)
             .lineLimit(2)
             .minimumScaleFactor(0.8)
@@ -204,14 +207,14 @@ struct MicStripView: View {
                         .symbolEffect(.pulse)
                 } else {
                     Image(systemName: "mic.fill")
-                        .font(.system(size: 17, weight: .semibold))
+                        .font(.system(size: Design.Size.stripMicSymbol, weight: .semibold))
                         .foregroundStyle(Color.keyboardOnAccent)
                 }
             }
         }
-        .frame(width: 40, height: 40)
+        .frame(width: Design.Size.stripMic, height: Design.Size.stripMic)
         .animation(.linear(duration: 0.1), value: glow)
-        .opacity(isEnabled ? 1 : 0.4)
+        .opacity(isEnabled ? 1 : Design.Opacity.disabledMic)
         .contentShape(Circle().inset(by: -6))
         .gesture(pressGesture)
         .onChange(of: isPressing) { _, pressing in
@@ -220,13 +223,13 @@ struct MicStripView: View {
         .onDisappear { cancelLongPress() }
         .allowsHitTesting(isEnabled)
         .accessibilityElement()
-        .accessibilityLabel(isRecording ? "Stop dictation" : "Dictate")
-        .accessibilityHint(isRecording ? "Finishes and writes the message" : "Hold to dictate without cleanup")
+        .accessibilityLabel(isRecording ? Strings.Voice.stop : Strings.Voice.dictate)
+        .accessibilityHint(isRecording ? Strings.Voice.stopHint : Strings.Voice.dictateHint)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { model.tapMic() }
     }
 
-    /// Tap → `tapMic`; held 0.5 s → `longPressMic` (fires while still held; the release then does nothing).
+    /// Tap → `tapMic`; held (`Design.Time.holdForRaw`) → `longPressMic` (fires while still held; the release then does nothing).
     /// A cancelled touch fires neither: `onEnded` isn't called and `isPressing` resets, cancelling the timer.
     private var pressGesture: some Gesture {
         DragGesture(minimumDistance: 0)
@@ -243,7 +246,7 @@ struct MicStripView: View {
         longPressFired = false
         model.keyFeedback()
         pressTask = Task {
-            try? await Task.sleep(for: .seconds(0.5))
+            try? await Task.sleep(for: .seconds(Design.Time.holdForRaw))
             guard !Task.isCancelled else { return }
             longPressFired = true
             model.keyFeedback()
@@ -264,11 +267,12 @@ struct RestyleChips: View {
 
 
     private static let restyleStyles: [(KeyboardModel.DictationStyle, String)] = [
-        (.raw, "Raw"), (.level(.light), "Light"), (.level(.balanced), "Balanced"), (.level(.polished), "Polished"),
+        (.raw, Strings.Level.raw), (.level(.light), Strings.Level.light), (.level(.balanced), Strings.Level.balanced),
+        (.level(.polished), Strings.Level.polished),
     ]
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: Design.Size.chipGap) {
             ForEach(Self.restyleStyles, id: \.1) { style, title in
                 restyleChip(style, title: title, state: state)
             }
@@ -283,7 +287,7 @@ struct RestyleChips: View {
         return Button { model.selectRestyle(style) } label: {
             ZStack {
                 Text(title)
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: Design.Size.chipText, weight: .semibold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .opacity(loading ? 0 : 1)
@@ -292,16 +296,16 @@ struct RestyleChips: View {
             .foregroundStyle(selected ? Color.keyboardOnAccent : Color.keyboardAccent)
             .padding(.horizontal, 8)
             .frame(maxWidth: .infinity)
-            .frame(height: 28)
-            .background(Capsule().fill(selected ? Color.keyboardAccent : Color.keyboardAccent.opacity(0.12)))
-            .frame(minHeight: 44)
+            .frame(height: Design.Size.chipHeight)
+            .background(Capsule().fill(selected ? Color.keyboardAccent : Color.keyboardAccent.opacity(Design.Opacity.pill)))
+            .frame(minHeight: Design.Size.touchTarget)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(state.pending != nil)
         .opacity(blocked ? 0.4 : 1)
         .accessibilityLabel(title)
-        .accessibilityHint(selected ? "Current style" : "Rewrites the last dictation in this style")
+        .accessibilityHint(selected ? Strings.Level.currentHint : Strings.Level.restyleHint)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 

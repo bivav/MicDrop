@@ -12,17 +12,17 @@ public enum DictationError: Error, Equatable {
 
     public var chipText: String {
         switch self {
-        case .missingAPIKey: "Add your OpenAI key in the app"
-        case .invalidAPIKey: "OpenAI key rejected — update it in the app"
-        case .network: "No connection — saved to History"
-        case .timeout: "OpenAI is slow — saved to History"
-        case .server: "OpenAI error — saved to History"
-        case .emptyResponse: "Didn't catch that"
-        case .noCredit: "No OpenAI credit left — saved to History"
-        case .spendLimit: "OpenAI spending limit reached — saved"
-        case .busy: "OpenAI is busy — saved to History"
-        case .notAllowed: "Your OpenAI key can't use the models"
-        case .unsupportedPlace: "OpenAI doesn't work in this country"
+        case .missingAPIKey: Strings.Message.addKey
+        case .invalidAPIKey: Strings.Message.keyRejected
+        case .network: Strings.Message.offlineSaved
+        case .timeout: Strings.Message.slowSaved
+        case .server: Strings.Message.errorSaved
+        case .emptyResponse: Strings.Message.nothingHeard
+        case .noCredit: Strings.Message.noCreditSaved
+        case .spendLimit: Strings.Message.spendLimitSaved
+        case .busy: Strings.Message.busySaved
+        case .notAllowed: Strings.Message.keyNotAllowed
+        case .unsupportedPlace: Strings.Message.unsupportedPlace
         }
     }
 }

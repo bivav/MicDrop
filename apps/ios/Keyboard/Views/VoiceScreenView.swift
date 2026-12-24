@@ -1,3 +1,4 @@
+import DictationCore
 import SwiftUI
 
 /// The voice screen: replaces the keys while dictating and afterwards.
@@ -22,9 +23,9 @@ struct VoiceScreenView: View {
     var body: some View {
         VStack(spacing: 0) {
             topBar
-                .frame(height: 48)
-                .padding(.top, 8) // breathing room under the keyboard's top edge
-                .padding(.horizontal, 14)
+                .frame(height: Design.Size.voiceTopBar)
+                .padding(.top, Design.Size.voiceTopPadding) // breathing room under the keyboard's top edge
+                .padding(.horizontal, Design.Size.voiceSidePadding)
             voiceArea
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             if !isBusy {
@@ -81,19 +82,21 @@ struct VoiceScreenView: View {
     private var statusText: String {
         switch model.mic {
         case .recording(let seconds, _, let raw):
-            "\(raw ? "Raw · " : "")\(String(format: "%d:%02d", seconds / 60, seconds % 60))"
-        case .processing: "Writing…"
+            raw ? Strings.Voice.rawTime(time: Self.clock(seconds)) : Self.clock(seconds)
+        case .processing: Strings.Voice.writing
         case .needsSetup(let message), .error(let message): message
         case .idle where isBusy: " " // the count is showing
-        case .idle: model.restyle == nil ? "Tap to speak · hold for raw" : "Done · tap to speak again"
+        case .idle: model.restyle == nil ? Strings.Voice.hint : Strings.Voice.done
         }
     }
+
+    private static func clock(_ seconds: Int) -> String { String(format: "%d:%02d", seconds / 60, seconds % 60) }
 
     // MARK: - Rows
 
     private var topBar: some View {
         HStack(spacing: 10) {
-            roundButton(isBusy ? "xmark" : "keyboard", label: isBusy ? "Cancel dictation" : "Show keyboard") {
+            roundButton(isBusy ? "xmark" : "keyboard", label: isBusy ? Strings.Voice.cancel : Strings.Voice.showKeyboard) {
                 model.closeVoice()
             }
             Spacer(minLength: 0)
@@ -115,11 +118,11 @@ struct VoiceScreenView: View {
             model.tapMic()
         } label: {
             Image(systemName: symbol)
-                .font(.system(size: 18, weight: .semibold))
+                .font(.system(size: Design.Size.voiceButtonSymbol, weight: .semibold))
                 .symbolEffect(.pulse, isActive: wavePhase == .writing && !reduceMotion)
                 .contentTransition(.symbolEffect(.replace))
                 .foregroundStyle(Color.keyboardOnAccent)
-                .frame(width: 46, height: 46)
+                .frame(width: Design.Size.voiceButton, height: Design.Size.voiceButton)
                 .background(Circle().fill(Color.keyboardAccent))
                 .contentShape(Circle())
         }
@@ -127,8 +130,8 @@ struct VoiceScreenView: View {
         .opacity(primaryEnabled ? 1 : wavePhase == .writing ? 0.85 : 0.35)
         .allowsHitTesting(primaryEnabled)
         .animation(.easeOut(duration: 0.2), value: primaryEnabled)
-        .accessibilityLabel(isBusy ? "Finish dictation" : "Dictate")
-        .accessibilityHint(isBusy ? "Writes the message" : "Starts listening")
+        .accessibilityLabel(isBusy ? Strings.Voice.finish : Strings.Voice.dictate)
+        .accessibilityHint(isBusy ? Strings.Voice.finishHint : Strings.Voice.startHint)
     }
 
     private var primaryEnabled: Bool { micEnabled && model.countdown == nil }
@@ -145,11 +148,11 @@ struct VoiceScreenView: View {
     /// space (wide) · return · ⌫ at the far right, like the keyboard's backspace corner.
     private var bottomRow: some View {
         HStack(spacing: 8) {
-            pillKey(Text("space"), label: "space", width: nil) {
+            pillKey(Text(Strings.Key.space), label: Strings.Key.space, width: nil) {
                 model.keyFeedback(click: true)
                 model.space()
             }
-            pillKey(Text(model.returnLabel), label: model.returnLabel, width: 88) {
+            pillKey(Text(model.returnLabel), label: model.returnLabel, width: Design.Size.voiceReturnWidth) {
                 model.keyFeedback(click: true)
                 model.returnKey()
             }
@@ -162,20 +165,20 @@ struct VoiceScreenView: View {
     /// The cleanup style; it can still be changed while talking (it is read when the dictation ends).
     private var levelPill: some View {
         Button { model.cycleCleanupLevel() } label: {
-            Text("✦ \(levelTitle)")
-                .font(.system(size: 15, weight: .medium))
+            Text(Strings.Level.pill(level: levelTitle))
+                .font(.system(size: Design.Size.voicePillText, weight: .medium))
                 .foregroundStyle(Color.keyboardText)
                 .lineLimit(1)
                 .padding(.horizontal, 18)
-                .frame(height: 40)
-                .background(Capsule().fill(Color.keyboardKey.opacity(0.55)))
+                .frame(height: Design.Size.voicePill)
+                .background(Capsule().fill(Color.keyboardKey.opacity(Design.Opacity.voicePill)))
                 .contentShape(Capsule())
         }
         .buttonStyle(VoiceKeyStyle())
         .opacity(wavePhase == .writing ? 0.5 : 1)
         .disabled(wavePhase == .writing || isRaw)
-        .accessibilityLabel("Cleanup level: \(levelTitle)")
-        .accessibilityHint(model.hasCustomPrompt ? "Custom prompt is on" : "Double tap to switch level")
+        .accessibilityLabel(Strings.Level.spoken(level: levelTitle))
+        .accessibilityHint(model.hasCustomPrompt ? Strings.Level.customHint : Strings.Level.switchHint)
     }
 
     private var isRaw: Bool {
@@ -183,7 +186,7 @@ struct VoiceScreenView: View {
     }
 
     private var levelTitle: String {
-        isRaw ? "Raw" : model.hasCustomPrompt ? "Custom" : model.cleanupLevel.title
+        isRaw ? Strings.Level.raw : model.hasCustomPrompt ? Strings.Level.custom : model.cleanupLevel.title
     }
 
     private func roundButton(_ symbol: String, label: String, action: @escaping () -> Void) -> some View {
@@ -192,7 +195,7 @@ struct VoiceScreenView: View {
                 .font(.system(size: 17, weight: .medium))
                 .contentTransition(.symbolEffect(.replace))
                 .foregroundStyle(Color.keyboardText)
-                .frame(width: 46, height: 46)
+                .frame(width: Design.Size.voiceButton, height: Design.Size.voiceButton)
                 .background(Circle().fill(Color.keyboardKey))
                 .contentShape(Circle())
         }
@@ -204,11 +207,11 @@ struct VoiceScreenView: View {
                          action: @escaping () -> Void) -> some View {
         Button(action: action) {
             title
-                .font(.system(size: 14, weight: .medium))
+                .font(.system(size: Design.Size.voiceKeyText, weight: .medium))
                 .foregroundStyle(Color.keyboardText)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
-                .frame(width: width, height: 44)
+                .frame(width: width, height: Design.Size.voiceKey)
                 .frame(maxWidth: width == nil ? .infinity : nil)
                 .background(Capsule().fill(Color.keyboardKey))
                 .contentShape(Capsule())
@@ -222,7 +225,7 @@ struct VoiceScreenView: View {
         Image(systemName: "delete.left")
             .font(.system(size: 17, weight: .medium))
             .foregroundStyle(Color.keyboardText)
-            .frame(width: 44, height: 44)
+            .frame(width: Design.Size.voiceKey, height: Design.Size.voiceKey)
             .background(Circle().fill(Color.keyboardKey))
             .opacity(deletePressing ? 0.6 : 1)
             .contentShape(Circle())
@@ -236,7 +239,7 @@ struct VoiceScreenView: View {
                 }
             }
             .accessibilityElement()
-            .accessibilityLabel("delete")
+            .accessibilityLabel(Strings.Key.delete)
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { model.backspace() }
     }
@@ -254,11 +257,11 @@ struct VoiceScreenView: View {
         VStack(spacing: 2) {
             ZStack {
                 StrandsWave(voice: amplitude, phase: wavePhase, paused: !model.voiceMode || reduceMotion)
-                    .frame(maxWidth: .infinity, maxHeight: 170)
+                    .frame(maxWidth: .infinity, maxHeight: Design.Size.voiceWave)
                     .opacity(model.countdown == nil ? 1 : 0)
                 if let count = model.countdown {
                     Text("\(count)")
-                        .font(.system(size: 76, weight: .thin, design: .rounded))
+                        .font(.system(size: Design.Size.voiceCount, weight: .thin, design: .rounded))
                         .foregroundStyle(Color.keyboardText)
                         .id(count)
                         .transition(reduceMotion ? .opacity : .asymmetric(
@@ -270,7 +273,7 @@ struct VoiceScreenView: View {
             .frame(maxHeight: .infinity)
             .animation(.easeOut(duration: 0.22), value: model.countdown)
             Text(statusText)
-                .font(.system(size: 14, weight: .medium).monospacedDigit())
+                .font(.system(size: Design.Size.voiceStatusText, weight: .medium).monospacedDigit())
                 .foregroundStyle(Color.keyboardSecondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -295,8 +298,8 @@ struct VoiceScreenView: View {
         .onDisappear { cancelMicLongPress() }
         .allowsHitTesting(micEnabled)
         .accessibilityElement()
-        .accessibilityLabel(isRecording ? "Stop dictation" : "Dictate")
-        .accessibilityHint(isRecording ? "Finishes and writes the message" : "Hold to dictate without cleanup")
+        .accessibilityLabel(isRecording ? Strings.Voice.stop : Strings.Voice.dictate)
+        .accessibilityHint(isRecording ? Strings.Voice.stopHint : Strings.Voice.dictateHint)
         .accessibilityAddTraits(.isButton)
         .accessibilityAction { model.tapMic() }
     }
@@ -306,7 +309,7 @@ struct VoiceScreenView: View {
         micLongPressFired = false
         model.keyFeedback()
         micPressTask = Task {
-            try? await Task.sleep(for: .seconds(0.5))
+            try? await Task.sleep(for: .seconds(Design.Time.holdForRaw))
             guard !Task.isCancelled else { return }
             micLongPressFired = true
             model.keyFeedback()

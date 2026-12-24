@@ -22,7 +22,7 @@ final class KeyboardGridView: UIView {
     /// A hold key (shift, backspace) acts only once its touch has survived this long without being cancelled,
     /// so a system edge swipe that starts on it (and is cancelled within a few ms) neither deletes nor toggles.
     /// A tap shorter than this, or another touch landing first, arms it immediately — nothing is lost.
-    private static let holdArmingDelay: Duration = .milliseconds(30)
+    private static let holdArmingDelay: Duration = .seconds(Design.Time.holdArming)
 
     /// The model state the keys show; `refresh` only touches keys when this changes.
     private struct Snapshot: Equatable {
@@ -69,7 +69,7 @@ final class KeyboardGridView: UIView {
 
         globe.setImage(UIImage(systemName: "globe", withConfiguration: KeyboardTheme.symbolConfiguration), for: .normal)
         globe.tintColor = KeyboardTheme.text
-        globe.accessibilityLabel = "Next keyboard"
+        globe.accessibilityLabel = Strings.Key.nextKeyboard
         model.attachGlobe(globe)
         addSubview(globe)
 
@@ -83,7 +83,7 @@ final class KeyboardGridView: UIView {
         layer.addSublayer(popupBubble)
 
         trail.fillColor = nil
-        trail.lineWidth = 6
+        trail.lineWidth = Design.Size.trail
         trail.lineCap = .round
         trail.lineJoin = .round
         trail.zPosition = 9
@@ -129,7 +129,7 @@ final class KeyboardGridView: UIView {
         if melted {
             alpha = 1
             for v in views {
-                UIView.animate(withDuration: 0.24, delay: 0.12 * distance(v) / maxDistance,
+                UIView.animate(withDuration: Design.Time.melt, delay: Design.Time.meltSpread * distance(v) / maxDistance,
                                options: [.curveEaseIn, .beginFromCurrentState]) {
                     v.transform = shrunk(v)
                     v.alpha = 0
@@ -145,7 +145,7 @@ final class KeyboardGridView: UIView {
             for v in views { v.transform = shrunk(v); v.alpha = 0 }
             alpha = 1
             for v in views {
-                UIView.animate(withDuration: 0.45, delay: 0.1 * distance(v) / maxDistance,
+                UIView.animate(withDuration: Design.Time.unmelt, delay: Design.Time.unmeltSpread * distance(v) / maxDistance,
                                usingSpringWithDamping: 0.78, initialSpringVelocity: 0,
                                options: [.beginFromCurrentState, .allowUserInteraction]) {
                     v.transform = .identity
@@ -163,7 +163,7 @@ final class KeyboardGridView: UIView {
     func refresh() {
         let isSearching = model.emojiMode == .search
         let now = Snapshot(page: model.page, shift: model.shift, showsGlobe: model.showsGlobe,
-                           returnLabel: isSearching ? "back to emoji" : model.returnLabel,
+                           returnLabel: isSearching ? Strings.Key.backToEmoji : model.returnLabel,
                            returnIsPrimary: !isSearching && model.returnIsPrimary, isSearching: isSearching)
         guard now != shown else { return }
         let old = shown
@@ -207,19 +207,19 @@ final class KeyboardGridView: UIView {
                            tint: s.shift == .off ? .text : .onAccent,
                            fill: s.shift == .off ? .special : .primary, // active: a filled key, like iOS
                            underline: s.shift == .locked,
-                           isSelected: s.shift != .off, accessibilityLabel: "shift")
+                           isSelected: s.shift != .off, accessibilityLabel: Strings.Key.shift)
         case .backspace:
-            return KeyFace(symbol: "delete.left", accessibilityLabel: "delete")
+            return KeyFace(symbol: "delete.left", accessibilityLabel: Strings.Key.delete)
         case .page(_, let label):
             return KeyFace(text: label, accessibilityLabel: label)
         case .globe:
             return KeyFace() // the UIButton on top draws the symbol and is the accessibility element
         case .emoji:
-            return KeyFace(symbol: "face.smiling", accessibilityLabel: "emoji")
+            return KeyFace(symbol: "face.smiling", accessibilityLabel: Strings.Key.emoji)
         case .space:
-            return KeyFace(text: "space", tint: .secondary, fill: .character, accessibilityLabel: "space")
+            return KeyFace(text: Strings.Key.space, tint: .secondary, fill: .character, accessibilityLabel: Strings.Key.space)
         case .period:
-            return KeyFace(text: ".", isCharacterFont: true, fill: .character, accessibilityLabel: "full stop")
+            return KeyFace(text: ".", isCharacterFont: true, fill: .character, accessibilityLabel: Strings.Key.period)
         case .returnKey:
             // ⏎ icon; a send/go/search field still gets the accent fill.
             return KeyFace(symbol: "return.left", tint: s.returnIsPrimary ? .onAccent : .text,
@@ -470,12 +470,12 @@ final class KeyboardGridView: UIView {
     private func drawTrail() {
         guard let swipe, let now = swipe.times.last else { return }
         let unit = bounds.width / 10
-        let first = swipe.times.firstIndex { now - $0 < 0.35 } ?? 0
+        let first = swipe.times.firstIndex { now - $0 < Design.Time.trailLength } ?? 0
         let path = CGMutablePath()
         path.addLines(between: swipe.path[first...].map { CGPoint(x: CGFloat($0.x) * unit, y: CGFloat($0.y) * unit) })
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        trail.strokeColor = KeyboardTheme.accent.resolvedColor(with: traitCollection).withAlphaComponent(0.45).cgColor
+        trail.strokeColor = KeyboardTheme.accent.resolvedColor(with: traitCollection).withAlphaComponent(Design.Opacity.trail).cgColor
         trail.path = path
         trail.opacity = 1
         CATransaction.commit()
