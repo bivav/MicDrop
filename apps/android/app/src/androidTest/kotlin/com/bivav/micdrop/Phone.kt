@@ -24,6 +24,7 @@ class Phone : ExternalResource() {
     private lateinit var activity: TryActivity
     private var previousKeyboard = ""
     private var hasOpened = false
+    private var isInOtherApp = false
 
     override fun before() {
         PretendOpenAI.reset()
@@ -43,6 +44,7 @@ class Phone : ExternalResource() {
     override fun after() {
         automation.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE)
         onScreen { finish() }
+        if (isInOtherApp) shell("input keyevent HOME")
         SystemClock.sleep(500)
         if (previousKeyboard.contains('/')) shell("ime set $previousKeyboard")
     }
@@ -70,6 +72,22 @@ class Phone : ExternalResource() {
         hasOpened = true
         find("space")
         SystemClock.sleep(400) // slides in
+    }
+
+    /** Another app, with one box. What is in it is read from the screen. */
+    fun openOtherApp() {
+        val test = InstrumentationRegistry.getInstrumentation().context.packageName
+        shell("am start -W -f 0x10008000 -n $test/com.bivav.micdrop.test.OtherAppActivity")
+        isInOtherApp = true
+        eventually({ "the keyboard doesn't start in another app" }, within = 30_000) { shows("space") }
+        SystemClock.sleep(800)
+    }
+
+    fun otherAppText(): String {
+        fun box(node: AccessibilityNodeInfo): AccessibilityNodeInfo? =
+            if (node.isEditable) node else (0 until node.childCount).firstNotNullOfOrNull { i -> node.getChild(i)?.let(::box) }
+        return automation.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+            .firstNotNullOfOrNull { window -> window.root?.let(::box) }?.text?.toString().orEmpty()
     }
 
     private fun ask(box: Box) = onScreen {

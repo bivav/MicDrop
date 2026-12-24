@@ -11,6 +11,12 @@ apks=$root/apps/android/app/build/outputs/apk
 (cd "$root/apps/android" && ./gradlew -q :app:assembleDebug :app:assembleDebugAndroidTest)
 "${adb[@]}" install -r -t "$apks/debug/app-debug.apk"
 "${adb[@]}" install -r -t "$apks/androidTest/debug/app-debug-androidTest.apk"
+"${adb[@]}" logcat -c || true
 result=$("${adb[@]}" shell am instrument -w -e notClass com.bivav.micdrop.PicturesTest $id.test/com.bivav.micdrop.PretendRunner)
 print -r -- "$result"
-[[ $result == *"OK ("* ]]
+[[ $result == *"OK ("* ]] && exit
+# These tests type and say only made-up things, so the log holds nothing private of theirs.
+log=$root/.build/logs/android-system-log.txt; mkdir -p "${log:h}"
+"${adb[@]}" logcat -d > "$log"
+echo "What Android wrote meanwhile: $log"
+exit 1

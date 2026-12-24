@@ -2,6 +2,7 @@ package com.bivav.micdrop
 
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -45,6 +46,10 @@ class AppTest {
 
     private fun waitFor(text: String) = screen.waitUntil(6000) { screen.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
 
+    /** One that is there and can be pressed. */
+    private fun waitForButton(text: String) =
+        screen.waitUntil(6000) { screen.onAllNodes(hasText(text) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+
     private fun waitWhile(isTrue: () -> Boolean) = screen.waitUntil(6000) { !isTrue() }
 
     @Test fun refusesWhatIsNoKey() {
@@ -81,6 +86,7 @@ class AppTest {
         screen.onNodeWithText(Strings.Settings.customPrompt).performClick()
         screen.onNodeWithContentDescription(Strings.Settings.customPrompt).performTextInput("Write like a pirate")
         waitWhile { app.settings.load().customPrompt != "Write like a pirate" }
+        waitForButton(Strings.Settings.clear)
         screen.onNodeWithText(Strings.Settings.clear).performScrollTo().performClick()
         waitWhile { app.settings.load().hasCustomPrompt }
     }
@@ -120,9 +126,11 @@ class AppTest {
         waitFor(Strings.History.detail)
         screen.onNodeWithContentDescription(Strings.App.back).performClick()
         screen.onNode(hasText("First message")).performTouchInput { longClick() }
+        waitForButton(Strings.History.deleteOne)
         screen.onNodeWithText(Strings.History.deleteOne).performClick()
         waitWhile { app.history.all().size != 1 }
         screen.onNodeWithText(Strings.History.clear).performClick()
+        waitForButton(Strings.History.deleteAll)
         screen.onNodeWithText(Strings.History.deleteAll).performClick()
         waitFor(Strings.History.empty)
         assertTrue(app.history.all().isEmpty())

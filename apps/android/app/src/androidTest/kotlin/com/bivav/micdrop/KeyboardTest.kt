@@ -55,6 +55,16 @@ class KeyboardTest {
         phone.eventually({ "typed “${phone.text(Box.MESSAGE)}”" }) { phone.text(Box.MESSAGE).startsWith("so um hello there") && phone.text(Box.MESSAGE).endsWith("a") }
     }
 
+    /** Android decides for each app whether it may hear anything. */
+    @Test fun dictatesIntoAnotherApp() {
+        phone.openOtherApp()
+        phone.tap(Strings.Voice.dictate)
+        SystemClock.sleep(3500)
+        phone.tap(Strings.Voice.finish)
+        phone.eventually({ "the other app has “${phone.otherAppText()}”" }) { phone.otherAppText() == "Hello there." }
+        assertEquals(listOf("OggS"), PretendOpenAI.recordings.toList())
+    }
+
     @Test fun typesAtOnceAfterTheVoiceScreen() {
         phone.open(Box.MESSAGE)
         val letter = phone.find("H")
