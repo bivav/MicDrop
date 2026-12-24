@@ -1,0 +1,19 @@
+#!/bin/zsh
+# Replays recorded swipes through the Swift core, then through the Kotlin one: both must guess the same words.
+#
+#   tools/swipe/compare dev.jsonl swipe2.jsonl      (README.md says where the recordings come from)
+set -euo pipefail
+[[ $# -gt 0 ]] || { sed -n 2,4p $0; exit 1 }
+root=${0:A:h:h:h}
+recordings=(${@:A})
+work=$(mktemp -d)
+trap 'rm -rf $work' EXIT
+
+swift build -c release --package-path $root/tools/swipe/eval | tail -1
+eval=$(swift build -c release --package-path $root/tools/swipe/eval --show-bin-path)/swipe-eval
+for context in "" --context; do
+  $eval $root/shared/data/swipe-words.bin $recordings $context --write $work/guesses$context.jsonl
+done
+cd $root/apps/android
+./gradlew -q :core:test --tests '*RecordedSwipesTest' -Pswipes=$work
+print "Both cores guess the same words."

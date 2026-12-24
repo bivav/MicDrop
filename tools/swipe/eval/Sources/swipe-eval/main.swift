@@ -174,6 +174,9 @@ struct Seed: RandomNumberGenerator { var x: UInt64 = 7; mutating func next() -> 
 var seed = Seed()
 var misses = 0
 if let i = args.firstIndex(of: "--misses") { misses = Int(args[i + 1])!; args.removeSubrange(i...(i + 1)) }
+/// --write FILE: every swipe with its guesses, for the Kotlin core to repeat (see tools/swipe/compare).
+var guessesFile: String?
+if let i = args.firstIndex(of: "--write") { guessesFile = args[i + 1]; args.removeSubrange(i...(i + 1)) }
 guard args.count >= 2, let words = SwipeWords(contentsOf: URL(fileURLWithPath: args[0])) else {
     print("usage: swipe-eval WORDS.bin RECORDINGS.jsonl... [--tune] [--tune-half] [--context] [--learn N] [--misses N] [--word a,b]"); exit(1)
 }
@@ -227,6 +230,21 @@ if nepaliAt != nil {
 if usesContext {
     extras = learned.swipeWords
     if languageWeight > 0 { own = OwnWords(learned, notIn: words) }
+}
+
+if let guessesFile {
+    struct Line: Encodable { let path: [[Float]]; let times: [Double]; let rowHeight: Float; let before: String?; let words: [String]; let costs: [Float] }
+    let samples = sets.flatMap(\.samples), settings = tuning
+    let lines = parallel(samples.count) { i -> Data? in
+        let s = samples[i], found = guesses(s, words, settings)
+        return try! JSONEncoder().encode(Line(path: s.path.map { [$0.x, $0.y] }, times: s.times, rowHeight: s.rowHeight,
+                                              before: usesContext ? s.before : nil, words: found.map(\.word), costs: found.map(\.cost))) + Data([10])
+    }
+    FileManager.default.createFile(atPath: guessesFile, contents: nil)
+    let file = FileHandle(forWritingAtPath: guessesFile)!
+    for line in lines { file.write(line!) }
+    print("wrote \(samples.count) swipes with their guesses")
+    exit(0)
 }
 
 if tunes {

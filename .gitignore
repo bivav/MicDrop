@@ -5,3 +5,10 @@ xcuserdata/
 DerivedData/
 tools/prompt-eval/results-*.md
 .swiftpm/
+core/kotlin/build/
+apps/android/**/build/
+apps/android/.gradle/
+apps/android/.kotlin/
+apps/android/local.properties
+*.jks
+*.keystore

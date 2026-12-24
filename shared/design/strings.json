@@ -174,7 +174,7 @@
     "clearQuestion": "Delete every dictation in History?",
     "clearExplanation": "This can't be undone. Messages you already sent stay where they are.",
     "deleteAll": "Delete all",
-    "row": "{when} · {seconds:int} s",
+    "row": "{date} · {seconds:int} s",
     "recording": "Recording…",
     "pending": "Pending",
     "failed": "Transcription failed",

@@ -166,7 +166,7 @@ public enum Strings {
         public static let clearQuestion = "Delete every dictation in History?"
         public static let clearExplanation = "This can't be undone. Messages you already sent stay where they are."
         public static let deleteAll = "Delete all"
-        public static func row(when: String, seconds: Int) -> String { "\(when) · \(seconds) s" }
+        public static func row(date: String, seconds: Int) -> String { "\(date) · \(seconds) s" }
         public static let recording = "Recording…"
         public static let pending = "Pending"
         public static let failed = "Transcription failed"

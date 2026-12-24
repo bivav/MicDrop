@@ -3,271 +3,269 @@
 package com.bivav.micdrop.core.generated
 
 internal object CommonWordsData {
-    const val words: String =
-        "the to and a of i you is it in that for on me my be have with are this not but was we so do at just can if\n" +
-            "your what all like no yes will get know go up out there when or how from one time about he she they good don't\n" +
-            "it's i'm now see think an as want would need am going him her them love some more then really here please\n" +
-            "thanks thank back let today tomorrow because come make why work too our has had did should could been who\n" +
-            "where that's sorry also still right well much sure way home way day night next week let's take tell something\n" +
-            "only by any new very great than over say people off nice down which last can't i'll i've hey hi hello okay ok\n" +
-            "yeah after before little again got us send call phone hope feel find even look talk always never maybe already\n" +
-            "later soon first thing things things lot give help long wait doing done said morning evening tonight happy\n" +
-            "better best birthday money food eat dinner lunch coffee friend friends family mom dad brother sister baby\n" +
-            "everyone someone anything everything nothing two three few many other another every most big bad same old man\n" +
-            "guys girl boy meet meeting office job school class house room car bus train city place place world life year\n" +
-            "month monday tuesday wednesday thursday friday saturday sunday weekend minute minutes hour hours days weeks\n" +
-            "months years you're we're they're he's she's what's there's here's who's i'd you'd we'd you'll we'll they'll\n" +
-            "it'll didn't doesn't isn't wasn't won't wouldn't couldn't shouldn't haven't hasn't hadn't aren't weren't ain't\n" +
-            "you've we've they've gonna wanna gotta lol haha u ur btw idk omg pls plz thx ya nah yep nope hmm wow cool\n" +
-            "awesome amazing beautiful perfect fine busy free ready late early sleep sleeping bed wake tired sick hungry\n" +
-            "bored excited worried sad angry into through around between while until since without during against under\n" +
-            "both each such those these their his its whole half part side end start stop open close leave leaving left\n" +
-            "stay staying coming came went gone being put keep pick buy bought sell pay paid try trying use using show\n" +
-            "watch watching listen play playing read write run walk drive driving sit stand turn move bring brought ask\n" +
-            "asked answer question check checking change remember forget forgot forgotten believe understand mean means\n" +
-            "guess care miss missed missing join finish finished start started happen happened happening working looking\n" +
-            "getting making taking talking thinking saying telling message messages email text picture pictures photo\n" +
-            "photos video screenshot screen link website app number address file document computer laptop internet wifi\n" +
-            "charger battery account password code game movie music song book news shopping shop store market restaurant\n" +
-            "hotel airport flight ticket trip travel holiday vacation party wedding doctor hospital medicine weather rain\n" +
-            "cold hot warm summer winter water tea milk chicken rice pizza actually probably definitely literally basically\n" +
-            "exactly especially usually finally quickly easily together almost enough though although however anyway\n" +
-            "instead else otherwise rather quite pretty super kind sort important interesting different difficult easy hard\n" +
-            "possible impossible real true wrong correct okay clear quick idea problem problems reason point plan plans\n" +
-            "project report update details information issue list order price cost team manager boss client customer\n" +
-            "company business interview schedule appointment available confirm confirmed definitely received receive sent\n" +
-            "sending shared share attached attachment request review approve approved tomorrow's today's yesterday\n" +
-            "afternoon noon midnight anytime sometime sometimes everyday whenever wherever whatever anyone somebody nobody\n" +
-            "everybody myself yourself himself herself themselves ourselves self own hold waiting careful drop dropped luck\n" +
-            "congratulations congrats welcome bro dude buddy dear sir miss honey babe small large high low short tall young\n" +
-            "full empty fast slow far near inside outside front behind above below left right north south east west road\n" +
-            "street door window kitchen table chair floor bathroom clothes shoes bag four five six seven eight nine ten\n" +
-            "hundred thousand second seconds once twice google facebook instagram whatsapp youtube netflix zoom iphone\n" +
-            "english nepali hindi able accept across add age ago agree air alone along alright amount apparently appreciate\n" +
-            "area arrive arrived away became become begin behave bit black blue body bought break bring broke build\n" +
-            "building cannot case cause certain chance choose clean comes common complete completely consider continue\n" +
-            "couple course create cut dark date dead deal death decide decided depends die dinner does dog cat drink dream\n" +
-            "during early earlier earth eating either enjoy entire environment ever example expect expensive cheap\n" +
-            "experience explain eye eyes face fact fall fight fill fix fixed follow forever form forward found fun funny\n" +
-            "future gave general god goes government group grow hair hand hands hang hate head health hear heard heart\n" +
-            "heavy held hit human husband wife idea imagine immediately including kids kill knew known land language laugh\n" +
-            "law lead learn learned less letter level light line live lives living local lose lost lots loud lucky main\n" +
-            "making matter may might mind mine moment mother father moved must name nature necessary nervous normal note\n" +
-            "notice offer often online opinion opportunity opposite outside pain paper parents park party pass past peace\n" +
-            "perhaps person personal piece poor position power practice present president press private promise proper\n" +
-            "proud public pull push quality quiet reach realize realise recently recommend red green relationship relax\n" +
-            "rest result return ride ring safe safety save saw science search seat seem seems seen send separate serious\n" +
-            "seriously service set several sex shall shit damn fuck shower shut sick sign simple simply single situation\n" +
-            "size skin sky social society son daughter sound space speak special speed spend spent spring star state step\n" +
-            "story strange strong student study studying stuff stupid subject success successful suddenly suggest\n" +
-            "suggestion support suppose supposed surprise sweet system taken teach teacher team test themselves therefore\n" +
-            "third thought threw throw till tiny top total touch towards town train tree trouble trust truth type uncle\n" +
-            "aunt unless until upset usual value view visit voice wall war wash waste wear wearing weekend weight weird\n" +
-            "white wide win wish within woman women men children child wonder wonderful word words worry worse worst worth\n" +
-            "written yet yours"
-    const val pairs: String =
-        "i: am have think don't was will\n" +
-            "i'm: going not so on just at\n" +
-            "i'll: be call let send see get\n" +
-            "i've: been got already seen\n" +
-            "i'd: love like be\n" +
-            "you: are can have know want doing\n" +
-            "you're: welcome right the not\n" +
-            "we: can are should have need will\n" +
-            "we're: going not on\n" +
-            "they: are have were said\n" +
-            "he: is was said has\n" +
-            "she: is was said has\n" +
-            "it: is was will looks would\n" +
-            "it's: a not the ok okay fine\n" +
-            "that: is was i you would\n" +
-            "that's: great fine a not what why\n" +
-            "this: is week one weekend morning\n" +
-            "these: are days things\n" +
-            "those: are\n" +
-            "there: is are was will\n" +
-            "there's: a no\n" +
-            "what: are is do time about\n" +
-            "what's: up the your happening\n" +
-            "where: are is do did\n" +
-            "when: are you is do i\n" +
-            "who: is are was\n" +
-            "why: are not do is don't\n" +
-            "how: are is about do was much\n" +
-            "how's: it everything the\n" +
-            "are: you we they not\n" +
-            "am: i not going on\n" +
-            "is: it the that this not a\n" +
-            "was: a the not just it\n" +
-            "were: you not going\n" +
-            "be: there back a able late careful\n" +
-            "been: a there so\n" +
-            "do: you we not it i\n" +
-            "don't: know worry have want think forget\n" +
-            "didn't: know get see have\n" +
-            "doesn't: matter work have\n" +
-            "can't: wait believe find do\n" +
-            "won't: be\n" +
-            "did: you it he she\n" +
-            "does: it that he\n" +
-            "can: you i we be do\n" +
-            "could: you be we have\n" +
-            "would: be you love like\n" +
-            "should: be we i have\n" +
-            "will: be do you let not\n" +
-            "let: me us you them\n" +
-            "let's: go do see meet talk\n" +
-            "want: to me a\n" +
-            "need: to a you help\n" +
-            "have: a to you been the\n" +
-            "has: been to a\n" +
-            "had: a to been\n" +
-            "going: to on home out\n" +
-            "gonna: be go\n" +
-            "wanna: go come\n" +
-            "got: it a to the\n" +
-            "get: back it a the some\n" +
-            "go: to back home out for\n" +
-            "come: to back here home over\n" +
-            "coming: to back home over\n" +
-            "see: you if the it\n" +
-            "talk: to later soon about\n" +
-            "call: me you back\n" +
-            "called: me you\n" +
-            "send: me you it the\n" +
-            "sent: you it me\n" +
-            "tell: me him her them\n" +
-            "told: me you him her\n" +
-            "give: me you it a\n" +
-            "take: care a it the\n" +
-            "make: sure it a\n" +
-            "look: at forward like\n" +
-            "looking: forward for at good\n" +
-            "looks: like good great\n" +
-            "feel: like better free good\n" +
-            "think: so i it we about\n" +
-            "know: if what that how\n" +
-            "hope: you so everything it\n" +
-            "love: you it to this\n" +
-            "miss: you\n" +
-            "thank: you god\n" +
-            "thanks: for a so\n" +
-            "please: let send call don't\n" +
-            "sorry: for about i to\n" +
-            "good: morning night luck idea to\n" +
-            "great: job idea to thanks\n" +
-            "nice: to one day\n" +
-            "happy: birthday to new\n" +
-            "have: a to you been\n" +
-            "how: are is about\n" +
-            "see: you if\n" +
-            "so: much i we sorry good\n" +
-            "very: much good nice\n" +
-            "too: much late many\n" +
-            "much: better as more\n" +
-            "just: a got wanted in checking\n" +
-            "really: good want like nice\n" +
-            "still: not have waiting in\n" +
-            "not: sure a yet going the\n" +
-            "no: problem worries one need\n" +
-            "yes: please i we\n" +
-            "yeah: i that sure it\n" +
-            "ok: i thanks let\n" +
-            "okay: i thanks let\n" +
-            "sure: i thing no\n" +
-            "hey: how are what\n" +
-            "hi: there how\n" +
-            "hello: how there\n" +
-            "good: morning night luck\n" +
-            "on: the my way time\n" +
-            "in: the a my an\n" +
-            "at: the home work least\n" +
-            "to: the be get go do see\n" +
-            "for: the you me a your\n" +
-            "of: the course my it\n" +
-            "with: you me the my\n" +
-            "from: the my work home\n" +
-            "about: the it that you\n" +
-            "by: the\n" +
-            "and: i the then you\n" +
-            "but: i it the not\n" +
-            "or: not something\n" +
-            "if: you i we it possible\n" +
-            "because: i of it the\n" +
-            "as: well soon a\n" +
-            "the: same way first best other\n" +
-            "a: lot few bit good little\n" +
-            "my: way phone mom friend\n" +
-            "your: time phone help\n" +
-            "our: meeting team\n" +
-            "their: own\n" +
-            "out: of for\n" +
-            "up: to for with\n" +
-            "back: to home in\n" +
-            "home: now and\n" +
-            "now: i and\n" +
-            "then: i we you\n" +
-            "after: the that work\n" +
-            "before: the that you\n" +
-            "tomorrow: morning at evening\n" +
-            "today: is i and\n" +
-            "tonight: at\n" +
-            "last: night week time year\n" +
-            "next: week time month year\n" +
-            "this: week is weekend\n" +
-            "all: the good of day\n" +
-            "any: time other update\n" +
-            "some: time of more\n" +
-            "more: than time\n" +
-            "one: of more day\n" +
-            "first: time of\n" +
-            "same: here time thing\n" +
-            "each: other\n" +
-            "other: than day\n" +
-            "few: days minutes\n" +
-            "long: time as\n" +
-            "late: for today\n" +
-            "way: to home\n" +
-            "time: to for is\n" +
-            "day: and today\n" +
-            "morning: i and\n" +
-            "week: and\n" +
-            "work: on today tomorrow and\n" +
-            "able: to\n" +
-            "trying: to\n" +
-            "try: to it again\n" +
-            "forget: to about\n" +
-            "remember: to when\n" +
-            "used: to\n" +
-            "supposed: to\n" +
-            "waiting: for\n" +
-            "wait: for a until\n" +
-            "excited: to for\n" +
-            "interested: in\n" +
-            "depends: on\n" +
-            "listen: to\n" +
-            "worry: about\n" +
-            "kind: of\n" +
-            "lot: of\n" +
-            "lots: of\n" +
-            "part: of\n" +
-            "instead: of\n" +
-            "most: of\n" +
-            "let's: go do\n" +
-            "right: now away\n" +
-            "pretty: good much\n" +
-            "pick: up you\n" +
-            "wake: up\n" +
-            "hang: out\n" +
-            "figure: out\n" +
-            "check: it the out\n" +
-            "help: me you with\n" +
-            "ask: him her you\n" +
-            "meet: you up at\n" +
-            "leave: at now\n" +
-            "free: time today tomorrow\n" +
-            "ready: to for\n" +
-            "how's: it everything"
+    const val words: String = """the to and a of i you is it in that for on me my be have with are this not but was we so do at just can if
+your what all like no yes will get know go up out there when or how from one time about he she they good don't
+it's i'm now see think an as want would need am going him her them love some more then really here please
+thanks thank back let today tomorrow because come make why work too our has had did should could been who
+where that's sorry also still right well much sure way home way day night next week let's take tell something
+only by any new very great than over say people off nice down which last can't i'll i've hey hi hello okay ok
+yeah after before little again got us send call phone hope feel find even look talk always never maybe already
+later soon first thing things things lot give help long wait doing done said morning evening tonight happy
+better best birthday money food eat dinner lunch coffee friend friends family mom dad brother sister baby
+everyone someone anything everything nothing two three few many other another every most big bad same old man
+guys girl boy meet meeting office job school class house room car bus train city place place world life year
+month monday tuesday wednesday thursday friday saturday sunday weekend minute minutes hour hours days weeks
+months years you're we're they're he's she's what's there's here's who's i'd you'd we'd you'll we'll they'll
+it'll didn't doesn't isn't wasn't won't wouldn't couldn't shouldn't haven't hasn't hadn't aren't weren't ain't
+you've we've they've gonna wanna gotta lol haha u ur btw idk omg pls plz thx ya nah yep nope hmm wow cool
+awesome amazing beautiful perfect fine busy free ready late early sleep sleeping bed wake tired sick hungry
+bored excited worried sad angry into through around between while until since without during against under
+both each such those these their his its whole half part side end start stop open close leave leaving left
+stay staying coming came went gone being put keep pick buy bought sell pay paid try trying use using show
+watch watching listen play playing read write run walk drive driving sit stand turn move bring brought ask
+asked answer question check checking change remember forget forgot forgotten believe understand mean means
+guess care miss missed missing join finish finished start started happen happened happening working looking
+getting making taking talking thinking saying telling message messages email text picture pictures photo
+photos video screenshot screen link website app number address file document computer laptop internet wifi
+charger battery account password code game movie music song book news shopping shop store market restaurant
+hotel airport flight ticket trip travel holiday vacation party wedding doctor hospital medicine weather rain
+cold hot warm summer winter water tea milk chicken rice pizza actually probably definitely literally basically
+exactly especially usually finally quickly easily together almost enough though although however anyway
+instead else otherwise rather quite pretty super kind sort important interesting different difficult easy hard
+possible impossible real true wrong correct okay clear quick idea problem problems reason point plan plans
+project report update details information issue list order price cost team manager boss client customer
+company business interview schedule appointment available confirm confirmed definitely received receive sent
+sending shared share attached attachment request review approve approved tomorrow's today's yesterday
+afternoon noon midnight anytime sometime sometimes everyday whenever wherever whatever anyone somebody nobody
+everybody myself yourself himself herself themselves ourselves self own hold waiting careful drop dropped luck
+congratulations congrats welcome bro dude buddy dear sir miss honey babe small large high low short tall young
+full empty fast slow far near inside outside front behind above below left right north south east west road
+street door window kitchen table chair floor bathroom clothes shoes bag four five six seven eight nine ten
+hundred thousand second seconds once twice google facebook instagram whatsapp youtube netflix zoom iphone
+english nepali hindi able accept across add age ago agree air alone along alright amount apparently appreciate
+area arrive arrived away became become begin behave bit black blue body bought break bring broke build
+building cannot case cause certain chance choose clean comes common complete completely consider continue
+couple course create cut dark date dead deal death decide decided depends die dinner does dog cat drink dream
+during early earlier earth eating either enjoy entire environment ever example expect expensive cheap
+experience explain eye eyes face fact fall fight fill fix fixed follow forever form forward found fun funny
+future gave general god goes government group grow hair hand hands hang hate head health hear heard heart
+heavy held hit human husband wife idea imagine immediately including kids kill knew known land language laugh
+law lead learn learned less letter level light line live lives living local lose lost lots loud lucky main
+making matter may might mind mine moment mother father moved must name nature necessary nervous normal note
+notice offer often online opinion opportunity opposite outside pain paper parents park party pass past peace
+perhaps person personal piece poor position power practice present president press private promise proper
+proud public pull push quality quiet reach realize realise recently recommend red green relationship relax
+rest result return ride ring safe safety save saw science search seat seem seems seen send separate serious
+seriously service set several sex shall shit damn fuck shower shut sick sign simple simply single situation
+size skin sky social society son daughter sound space speak special speed spend spent spring star state step
+story strange strong student study studying stuff stupid subject success successful suddenly suggest
+suggestion support suppose supposed surprise sweet system taken teach teacher team test themselves therefore
+third thought threw throw till tiny top total touch towards town train tree trouble trust truth type uncle
+aunt unless until upset usual value view visit voice wall war wash waste wear wearing weekend weight weird
+white wide win wish within woman women men children child wonder wonderful word words worry worse worst worth
+written yet yours"""
+    const val pairs: String = """i: am have think don't was will
+i'm: going not so on just at
+i'll: be call let send see get
+i've: been got already seen
+i'd: love like be
+you: are can have know want doing
+you're: welcome right the not
+we: can are should have need will
+we're: going not on
+they: are have were said
+he: is was said has
+she: is was said has
+it: is was will looks would
+it's: a not the ok okay fine
+that: is was i you would
+that's: great fine a not what why
+this: is week one weekend morning
+these: are days things
+those: are
+there: is are was will
+there's: a no
+what: are is do time about
+what's: up the your happening
+where: are is do did
+when: are you is do i
+who: is are was
+why: are not do is don't
+how: are is about do was much
+how's: it everything the
+are: you we they not
+am: i not going on
+is: it the that this not a
+was: a the not just it
+were: you not going
+be: there back a able late careful
+been: a there so
+do: you we not it i
+don't: know worry have want think forget
+didn't: know get see have
+doesn't: matter work have
+can't: wait believe find do
+won't: be
+did: you it he she
+does: it that he
+can: you i we be do
+could: you be we have
+would: be you love like
+should: be we i have
+will: be do you let not
+let: me us you them
+let's: go do see meet talk
+want: to me a
+need: to a you help
+have: a to you been the
+has: been to a
+had: a to been
+going: to on home out
+gonna: be go
+wanna: go come
+got: it a to the
+get: back it a the some
+go: to back home out for
+come: to back here home over
+coming: to back home over
+see: you if the it
+talk: to later soon about
+call: me you back
+called: me you
+send: me you it the
+sent: you it me
+tell: me him her them
+told: me you him her
+give: me you it a
+take: care a it the
+make: sure it a
+look: at forward like
+looking: forward for at good
+looks: like good great
+feel: like better free good
+think: so i it we about
+know: if what that how
+hope: you so everything it
+love: you it to this
+miss: you
+thank: you god
+thanks: for a so
+please: let send call don't
+sorry: for about i to
+good: morning night luck idea to
+great: job idea to thanks
+nice: to one day
+happy: birthday to new
+have: a to you been
+how: are is about
+see: you if
+so: much i we sorry good
+very: much good nice
+too: much late many
+much: better as more
+just: a got wanted in checking
+really: good want like nice
+still: not have waiting in
+not: sure a yet going the
+no: problem worries one need
+yes: please i we
+yeah: i that sure it
+ok: i thanks let
+okay: i thanks let
+sure: i thing no
+hey: how are what
+hi: there how
+hello: how there
+good: morning night luck
+on: the my way time
+in: the a my an
+at: the home work least
+to: the be get go do see
+for: the you me a your
+of: the course my it
+with: you me the my
+from: the my work home
+about: the it that you
+by: the
+and: i the then you
+but: i it the not
+or: not something
+if: you i we it possible
+because: i of it the
+as: well soon a
+the: same way first best other
+a: lot few bit good little
+my: way phone mom friend
+your: time phone help
+our: meeting team
+their: own
+out: of for
+up: to for with
+back: to home in
+home: now and
+now: i and
+then: i we you
+after: the that work
+before: the that you
+tomorrow: morning at evening
+today: is i and
+tonight: at
+last: night week time year
+next: week time month year
+this: week is weekend
+all: the good of day
+any: time other update
+some: time of more
+more: than time
+one: of more day
+first: time of
+same: here time thing
+each: other
+other: than day
+few: days minutes
+long: time as
+late: for today
+way: to home
+time: to for is
+day: and today
+morning: i and
+week: and
+work: on today tomorrow and
+able: to
+trying: to
+try: to it again
+forget: to about
+remember: to when
+used: to
+supposed: to
+waiting: for
+wait: for a until
+excited: to for
+interested: in
+depends: on
+listen: to
+worry: about
+kind: of
+lot: of
+lots: of
+part: of
+instead: of
+most: of
+let's: go do
+right: now away
+pretty: good much
+pick: up you
+wake: up
+hang: out
+figure: out
+check: it the out
+help: me you with
+ask: him her you
+meet: you up at
+leave: at now
+free: time today tomorrow
+ready: to for
+how's: it everything"""
     val ambiguousContractions: List<String> = listOf("its", "well", "were", "hell", "shell", "wed", "shed")
     val starters: List<String> = listOf("i", "the", "you", "it", "we")
     val anywhere: List<String> = listOf("the", "to", "and", "i", "is")

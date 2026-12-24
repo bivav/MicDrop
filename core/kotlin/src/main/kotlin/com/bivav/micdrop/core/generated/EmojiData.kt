@@ -3,2376 +3,2364 @@
 package com.bivav.micdrop.core.generated
 
 internal object EmojiData {
-    const val people: String =
-        "😀 😃 😄 😁 😆 🥹 😅 😂 🤣 🥲 ☺️ 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋\n" +
-            "😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 🙂‍↕️ 😏 😒 🙂‍↔️ 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫\n" +
-            "😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😶‍🌫️ 😱 😨 😰 😥 😓 🤗 🤔 🫣 🤭 🫢 🫡\n" +
-            "🤫 🫠 🤥 😶 🫥 😐 🫤 😑 🫨 😬 🙄 😯 😦 😧 😮 😲 🥱 🫩 🫪 😴 🤤 😪 😮‍💨 😵\n" +
-            "😵‍💫 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 ☠️ 👽 👾 🤖 🎃\n" +
-            "😺 😸 😹 😻 😼 😽 🙀 😿 😾 🫶 🤲 👐 🙌 👏 🤝 👍 👎 👊 ✊ 🤛 🤜 🫷 🫸 🤞\n" +
-            "✌️ 🫰 🤟 🤘 👌 🤌 🤏 🫳 🫴 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 🤙 🫲 🫱 💪 🦾\n" +
-            "🖕 ✍️ 🙏 🫵 🦶 🦵 🦿 💄 💋 👄 🫦 🦷 👅 👂 🦻 👃 🫆 👣 👁️ 👀 🫀 🫁 🧠 🗣️\n" +
-            "👤 👥 🫂 👶 👧 🧒 👦 👩 🧑 👨 👩‍🦱 🧑‍🦱 👨‍🦱 👩‍🦰 🧑‍🦰 👨‍🦰 👱‍♀️ 👱 👱‍♂️ 👩‍🦳 🧑‍🦳 👨‍🦳 👩‍🦲 🧑‍🦲\n" +
-            "👨‍🦲 🧔‍♀️ 🧔 🧔‍♂️ 👵 🧓 👴 👲 👳‍♀️ 👳 👳‍♂️ 🧕 👮‍♀️ 👮 👮‍♂️ 👷‍♀️ 👷 👷‍♂️ 💂‍♀️ 💂 💂‍♂️ 🕵️‍♀️ 🕵️ 🕵️‍♂️\n" +
-            "👩‍⚕️ 🧑‍⚕️ 👨‍⚕️ 👩‍🌾 🧑‍🌾 👨‍🌾 👩‍🍳 🧑‍🍳 👨‍🍳 👩‍🎓 🧑‍🎓 👨‍🎓 👩‍🎤 🧑‍🎤 👨‍🎤 👩‍🏫 🧑‍🏫 👨‍🏫 👩‍🏭 🧑‍🏭 👨‍🏭 👩‍💻 🧑‍💻 👨‍💻\n" +
-            "👩‍💼 🧑‍💼 👨‍💼 👩‍🔧 🧑‍🔧 👨‍🔧 👩‍🔬 🧑‍🔬 👨‍🔬 👩‍🎨 🧑‍🎨 👨‍🎨 👩‍🚒 🧑‍🚒 👨‍🚒 👩‍✈️ 🧑‍✈️ 👨‍✈️ 👩‍🚀 🧑‍🚀 👨‍🚀 👩‍⚖️ 🧑‍⚖️ 👨‍⚖️\n" +
-            "👰‍♀️ 👰 👰‍♂️ 🤵‍♀️ 🤵 🤵‍♂️ 👸 🫅 🤴 🥷 🦸‍♀️ 🦸 🦸‍♂️ 🦹‍♀️ 🦹 🦹‍♂️ 🤶 🧑‍🎄 🎅 🧙‍♀️ 🧙 🧙‍♂️ 🧝‍♀️ 🧝\n" +
-            "🧝‍♂️ 🧌 🧛‍♀️ 🧛 🧛‍♂️ 🧟‍♀️ 🧟 🧟‍♂️ 🧞‍♀️ 🧞 🧞‍♂️ 🧜‍♀️ 🧜 🧜‍♂️ 🧚‍♀️ 🧚 🧚‍♂️ 👼 🤰 🫄 🫃 🤱 👩‍🍼 🧑‍🍼\n" +
-            "👨‍🍼 🙇‍♀️ 🙇 🙇‍♂️ 💁‍♀️ 💁 💁‍♂️ 🙅‍♀️ 🙅 🙅‍♂️ 🙆‍♀️ 🙆 🙆‍♂️ 🙋‍♀️ 🙋 🙋‍♂️ 🧏‍♀️ 🧏 🧏‍♂️ 🤦‍♀️ 🤦 🤦‍♂️ 🤷‍♀️ 🤷\n" +
-            "🤷‍♂️ 🙎‍♀️ 🙎 🙎‍♂️ 🙍‍♀️ 🙍 🙍‍♂️ 💇‍♀️ 💇 💇‍♂️ 💆‍♀️ 💆 💆‍♂️ 🧖‍♀️ 🧖 🧖‍♂️ 💅 🤳 💃 🕺 🧑‍🩰 👯‍♀️ 👯 👯‍♂️\n" +
-            "🕴️ 👩‍🦽 🧑‍🦽 👨‍🦽 👩‍🦽‍➡️ 🧑‍🦽‍➡️ 👨‍🦽‍➡️ 👩‍🦼 🧑‍🦼 👨‍🦼 👩‍🦼‍➡️ 🧑‍🦼‍➡️ 👨‍🦼‍➡️ 🚶‍♀️ 🚶 🚶‍♂️ 🚶‍♀️‍➡️ 🚶‍➡️ 🚶‍♂️‍➡️ 👩‍🦯 🧑‍🦯 👨‍🦯 👩‍🦯‍➡️ 🧑‍🦯‍➡️\n" +
-            "👨‍🦯‍➡️ 🧎‍♀️ 🧎 🧎‍♂️ 🏃‍♀️ 🏃 🏃‍♂️ 🏃‍♀️‍➡️ 🏃‍➡️ 🏃‍♂️‍➡️ 🧎‍♀️‍➡️ 🧎‍➡️ 🧎‍♂️‍➡️ 🧍‍♀️ 🧍 🧍‍♂️ 👫 👭 👬 👩‍❤️‍👨 👩‍❤️‍👩 💑 👨‍❤️‍👨 👩‍❤️‍💋‍👨\n" +
-            "👩‍❤️‍💋‍👩 💏 👨‍❤️‍💋‍👨 🪢 🧶 🧵 🪡 🧥 🥼 🦺 👚 👕 👖 🩲 🩳 👔 👗 👙 🩱 👘 🥻 🩴 🥿 👠\n" +
-            "👡 👢 👞 👟 🥾 🧦 🧤 🧣 🎩 🧢 👒 🎓 ⛑️ 🪖 👑 💍 👝 👛 👜 💼 🎒 🧳 👓 🕶️\n" +
-            "🥽 🌂"
-    const val nature: String =
-        "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐻‍❄️ 🐨 🐯 🦁 🐮 🐷 🐽 🐸 🐵 🙈 🙉 🙊 🐒 🐔 🐧 🐦\n" +
-            "🐤 🐣 🐥 🪿 🦆 🐦‍⬛ 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🫎 🐝 🪱 🐛 🦋 🐌 🐞 🐜 🪰 🪲 🪳\n" +
-            "🦟 🦗 🕷️ 🕸️ 🦂 🐢 🐍 🦎 🦖 🦕 🐙 🦑 🪼 🦐 🦞 🦀 🐡 🐠 🐟 🐬 🐳 🐋 🫍 🦈\n" +
-            "🦭 🐊 🐅 🐆 🦓 🦍 🦧 🫈 🦣 🐘 🦛 🦏 🐪 🐫 🦒 🦘 🦬 🐃 🐂 🐄 🫏 🐎 🐖 🐏\n" +
-            "🐑 🦙 🐐 🦌 🐕 🐩 🦮 🐕‍🦺 🐈 🐈‍⬛ 🪶 🪽 🐓 🦃 🦤 🦚 🦜 🦢 🦩 🕊️ 🐇 🦝 🦨 🦡\n" +
-            "🦫 🦦 🦥 🐁 🐀 🐿️ 🦔 🐾 🐉 🐲 🐦‍🔥 🌵 🎄 🌲 🌳 🌴 🪾 🪵 🌱 🌿 ☘️ 🍀 🎍 🪴\n" +
-            "🎋 🍃 🍂 🍁 🪺 🪹 🍄 🍄‍🟫 🐚 🪸 🪨 🛘 🌾 💐 🌷 🌹 🥀 🪻 🪷 🌺 🌸 🌼 🌻 🌞\n" +
-            "🌝 🌛 🌜 🌚 🌕 🌖 🌗 🌘 🌑 🌒 🌓 🌔 🌙 🌎 🌍 🌏 🪐 💫 ⭐️ 🌟 ✨ ⚡️ ☄️ 💥\n" +
-            "🔥 🫯 🌪️ 🌈 ☀️ 🌤️ ⛅️ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄️ 🌬️ 💨 💧 💦 🫧 ☔️ ☂️\n" +
-            "🌊 🌫️"
-    const val food: String =
-        "🍏 🍎 🍐 🍊 🍋 🍋‍🟩 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🫛 🥦 🥬\n" +
-            "🥒 🌶️ 🫑 🌽 🥕 🫒 🧄 🧅 🥔 🫜 🍠 🫚 🥐 🥯 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓\n" +
-            "🥩 🍗 🍖 🦴 🌭 🍔 🍟 🍕 🫓 🥪 🥙 🧆 🌮 🌯 🫔 🥗 🥘 🫕 🥫 🫙 🍝 🍜 🍲 🍛\n" +
-            "🍣 🍱 🥟 🦪 🍤 🍙 🍚 🍘 🍥 🥠 🥮 🍢 🍡 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍮 🍭 🍬 🍫\n" +
-            "🍿 🍩 🍪 🌰 🥜 🫘 🍯 🥛 🫗 🍼 🫖 ☕️ 🍵 🧃 🥤 🧋 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹\n" +
-            "🧉 🍾 🧊 🥄 🍴 🍽️ 🥣 🥡 🥢 🧂"
-    const val activity: String =
-        "⚽️ 🏀 🏈 ⚾️ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🏒 🏑 🥍 🏏 🪃 🥅 ⛳️ 🪁 🛝 🏹 🎣\n" +
-            "🤿 🥊 🥋 🎽 🛹 🛼 🛷 ⛸️ 🥌 🎿 ⛷️ 🏂 🪂 🏋️‍♀️ 🏋️ 🏋️‍♂️ 🤼‍♀️ 🤼 🤼‍♂️ 🤸‍♀️ 🤸 🤸‍♂️ ⛹️‍♀️ ⛹️\n" +
-            "⛹️‍♂️ 🤺 🤾‍♀️ 🤾 🤾‍♂️ 🏌️‍♀️ 🏌️ 🏌️‍♂️ 🏇 🧘‍♀️ 🧘 🧘‍♂️ 🏄‍♀️ 🏄 🏄‍♂️ 🏊‍♀️ 🏊 🏊‍♂️ 🤽‍♀️ 🤽 🤽‍♂️ 🚣‍♀️ 🚣 🚣‍♂️\n" +
-            "🧗‍♀️ 🧗 🧗‍♂️ 🚵‍♀️ 🚵 🚵‍♂️ 🚴‍♀️ 🚴 🚴‍♂️ 🏆 🥇 🥈 🥉 🏅 🎖️ 🏵️ 🎗️ 🎫 🎟️ 🎪 🤹‍♀️ 🤹 🤹‍♂️ 🎭\n" +
-            "🩰 🎨 🫟 🎬 🎤 🎧 🎼 🎹 🪇 🥁 🪘 🎷 🎺 🪊 🪗 🎸 🪕 🪉 🎻 🪈 🎲 ♟️ 🎯 🎳\n" +
-            "🎮 🎰 🧩"
-    const val travel: String =
-        "🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🦯 🦽 🦼 🩼 🛴 🚲 🛵 🏍️ 🛺 🛞\n" +
-            "🚨 🚔 🚍 🚘 🚖 🚡 🚠 🚟 🚃 🚋 🚞 🚝 🚄 🚅 🚈 🚂 🚆 🚇 🚊 🚉 ✈️ 🛫 🛬 🛩️\n" +
-            "💺 🛰️ 🚀 🛸 🚁 🛶 ⛵️ 🚤 🛥️ 🛳️ ⛴️ 🚢 🛟 ⚓️ 🪝 ⛽️ 🚧 🚦 🚥 🚏 🗺️ 🗿 🗽 🗼\n" +
-            "🏰 🏯 🏟️ 🎡 🎢 🎠 ⛲️ ⛱️ 🏖️ 🏝️ 🏜️ 🌋 ⛰️ 🏔️ 🗻 🏕️ ⛺️ 🛖 🏠 🏡 🏘️ 🏚️ 🏗️ 🏭\n" +
-            "🏢 🏬 🏣 🏤 🏥 🏦 🏨 🏪 🏫 🏩 💒 🏛️ ⛪️ 🕌 🕍 🛕 🕋 ⛩️ 🛤️ 🛣️ 🗾 🎑 🏞️ 🌅\n" +
-            "🌄 🌠 🎇 🎆 🌇 🌆 🏙️ 🌃 🌌 🌉 🌁"
-    const val objects: String =
-        "⌚️ 📱 📲 💻 ⌨️ 🖥️ 🖨️ 🖱️ 🖲️ 🕹️ 🗜️ 💽 💾 💿 📀 📼 📷 📸 📹 🎥 📽️ 🎞️ 📞 ☎️\n" +
-            "📟 📠 📺 📻 🎙️ 🎚️ 🎛️ 🧭 ⏱️ ⏲️ ⏰ 🕰️ ⌛️ ⏳ 📡 🔋 🪫 🔌 💡 🔦 🕯️ 🪔 🧯 🛢️\n" +
-            "💸 💵 💴 💶 💷 🪙 💰 💳 🪪 💎 🪎 ⚖️ 🪜 🧰 🪛 🔧 🔨 ⚒️ 🛠️ ⛏️ 🪏 🪚 🔩 ⚙️\n" +
-            "🪤 🧱 ⛓️ ⛓️‍💥 🧲 🔫 💣 🧨 🪓 🔪 🗡️ ⚔️ 🛡️ 🚬 ⚰️ 🪦 ⚱️ 🏺 🔮 📿 🧿 🪬 💈 ⚗️\n" +
-            "🔭 🔬 🕳️ 🩻 🩹 🩺 💊 💉 🩸 🧬 🦠 🧫 🧪 🌡️ 🧹 🪠 🧺 🧻 🚽 🚰 🚿 🛁 🛀 🧼\n" +
-            "🪥 🪒 🪮 🧽 🪣 🧴 🛎️ 🔑 🗝️ 🚪 🪑 🛋️ 🛏️ 🛌 🧸 🪆 🖼️ 🪞 🪟 🛍️ 🛒 🎁 🎈 🎏\n" +
-            "🎀 🪄 🪅 🎊 🎉 🎎 🪭 🏮 🎐 🪩 🧧 ✉️ 📩 📨 📧 💌 📥 📤 📦 🏷️ 🪧 📪 📫 📬\n" +
-            "📭 📮 📯 📜 📃 📄 📑 🧾 📊 📈 📉 🗒️ 🗓️ 📆 📅 🗑️ 📇 🗃️ 🗳️ 🗄️ 📋 📁 📂 🗂️\n" +
-            "🗞️ 📰 📓 📔 📒 📕 📗 📘 📙 📚 📖 🔖 🧷 🔗 📎 🖇️ 📐 📏 🧮 📌 📍 ✂️ 🖊️ 🖋️\n" +
-            "✒️ 🖌️ 🖍️ 📝 ✏️ 🔍 🔎 🔏 🔐 🔒 🔓"
-    const val symbols: String =
-        "🩷 ❤️ 🧡 💛 💚 🩵 💙 💜 🖤 🩶 🤍 🤎 💔 ❤️‍🔥 ❤️‍🩹 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟\n" +
-            "☮️ ✝️ ☪️ 🕉️ ☸️ 🪯 ✡️ 🔯 🕎 ☯️ ☦️ 🛐 ⛎ ♈️ ♉️ ♊️ ♋️ ♌️ ♍️ ♎️ ♏️ ♐️ ♑️ ♒️\n" +
-            "♓️ 🆔 ⚛️ 🉑 ☢️ ☣️ 📴 📳 🈶 🈚️ 🈸 🈺 🈷️ ✴️ 🆚 💮 🉐 ㊙️ ㊗️ 🈴 🈵 🈹 🈲 🅰️\n" +
-            "🅱️ 🆎 🆑 🅾️ 🆘 ❌ ⭕️ 🛑 ⛔️ 📛 🚫 💯 💢 ♨️ 🚷 🚯 🚳 🚱 🔞 📵 🚭 ❗️ ❕ ❓\n" +
-            "❔ ‼️ ⁉️ 🔅 🔆 〽️ ⚠️ 🚸 🔱 ⚜️ 🔰 ♻️ ✅ 🈯️ 💹 ❇️ ✳️ ❎ 🌐 💠 Ⓜ️ 🌀 💤 🏧\n" +
-            "🚾 ♿️ 🅿️ 🛗 🈳 🈂️ 🛂 🛃 🛄 🛅 🛜 🚹 🚺 🚼 🧑‍🧑‍🧒 🧑‍🧑‍🧒‍🧒 🧑‍🧒 🧑‍🧒‍🧒 ⚧️ 🚻 🚮 🎦 📶 🈁\n" +
-            "🔣 ℹ️ 🔤 🔡 🔠 🆖 🆗 🆙 🆒 🆕 🆓 0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟 🔢 #️⃣\n" +
-            "*️⃣ ⏏️ ▶️ ⏸️ ⏯️ ⏹️ ⏺️ ⏭️ ⏮️ ⏩️ ⏪️ ⏫️ ⏬️ ◀️ 🔼 🔽 ➡️ ⬅️ ⬆️ ⬇️ ↗️ ↘️ ↙️ ↖️\n" +
-            "↕️ ↔️ ↪️ ↩️ ⤴️ ⤵️ 🔀 🔁 🔂 🔄 🔃 🎵 🎶 ➕ ➖ ➗ ✖️ 🟰 ♾️ 💲 💱 ™️ ©️ ®️\n" +
-            "👁️‍🗨️ 🔚 🔙 🔛 🔝 🔜 〰️ ➰ ➿ ✔️ ☑️ 🔘 🔴 🟠 🟡 🟢 🔵 🟣 ⚫️ ⚪️ 🟤 🔺 🔻 🔸\n" +
-            "🔹 🔶 🔷 🔳 🔲 ▪️ ▫️ ◾️ ◽️ ◼️ ◻️ 🟥 🟧 🟨 🟩 🟦 🟪 ⬛️ ⬜️ 🟫 🔈 🔇 🔉 🔊\n" +
-            "🔔 🔕 📣 📢 💬 💭 🗯️ ♠️ ♣️ ♥️ ♦️ 🃏 🎴 🀄️ 🕐 🕑 🕒 🕓 🕔 🕕 🕖 🕗 🕘 🕙\n" +
-            "🕚 🕛 🕜 🕝 🕞 🕟 🕠 🕡 🕢 🕣 🕤 🕥 🕦 🕧"
-    const val flags: String =
-        "🏳️ 🏴 🏴‍☠️ 🏁 🚩 🏳️‍🌈 🏳️‍⚧️ 🇺🇳 🇦🇩 🇦🇪 🇦🇫 🇦🇬 🇦🇮 🇦🇱 🇦🇲 🇦🇴 🇦🇶 🇦🇷 🇦🇸 🇦🇹 🇦🇺 🇦🇼 🇦🇽 🇦🇿\n" +
-            "🇧🇦 🇧🇧 🇧🇩 🇧🇪 🇧🇫 🇧🇬 🇧🇭 🇧🇮 🇧🇯 🇧🇱 🇧🇲 🇧🇳 🇧🇴 🇧🇶 🇧🇷 🇧🇸 🇧🇹 🇧🇼 🇧🇾 🇧🇿 🇨🇦 🇨🇨 🇨🇩 🇨🇫\n" +
-            "🇨🇬 🇨🇭 🇨🇮 🇨🇰 🇨🇱 🇨🇲 🇨🇳 🇨🇴 🇨🇶 🇨🇷 🇨🇺 🇨🇻 🇨🇼 🇨🇽 🇨🇾 🇨🇿 🇩🇪 🇩🇯 🇩🇰 🇩🇲 🇩🇴 🇩🇿 🇪🇨 🇪🇪\n" +
-            "🇪🇬 🇪🇭 🇪🇷 🇪🇸 🇪🇹 🇪🇺 🇫🇮 🇫🇯 🇫🇰 🇫🇲 🇫🇴 🇫🇷 🇬🇦 🇬🇧 🇬🇩 🇬🇪 🇬🇫 🇬🇬 🇬🇭 🇬🇮 🇬🇱 🇬🇲 🇬🇳 🇬🇵\n" +
-            "🇬🇶 🇬🇷 🇬🇸 🇬🇹 🇬🇺 🇬🇼 🇬🇾 🇭🇰 🇭🇳 🇭🇷 🇭🇹 🇭🇺 🇮🇨 🇮🇩 🇮🇪 🇮🇱 🇮🇲 🇮🇳 🇮🇴 🇮🇶 🇮🇷 🇮🇸 🇮🇹 🇯🇪\n" +
-            "🇯🇲 🇯🇴 🇯🇵 🇰🇪 🇰🇬 🇰🇭 🇰🇮 🇰🇲 🇰🇳 🇰🇵 🇰🇷 🇰🇼 🇰🇾 🇰🇿 🇱🇦 🇱🇧 🇱🇨 🇱🇮 🇱🇰 🇱🇷 🇱🇸 🇱🇹 🇱🇺 🇱🇻\n" +
-            "🇱🇾 🇲🇦 🇲🇨 🇲🇩 🇲🇪 🇲🇬 🇲🇭 🇲🇰 🇲🇱 🇲🇲 🇲🇳 🇲🇴 🇲🇵 🇲🇶 🇲🇷 🇲🇸 🇲🇹 🇲🇺 🇲🇻 🇲🇼 🇲🇽 🇲🇾 🇲🇿 🇳🇦\n" +
-            "🇳🇨 🇳🇪 🇳🇫 🇳🇬 🇳🇮 🇳🇱 🇳🇴 🇳🇵 🇳🇷 🇳🇺 🇳🇿 🇴🇲 🇵🇦 🇵🇪 🇵🇫 🇵🇬 🇵🇭 🇵🇰 🇵🇱 🇵🇲 🇵🇳 🇵🇷 🇵🇸 🇵🇹\n" +
-            "🇵🇼 🇵🇾 🇶🇦 🇷🇪 🇷🇴 🇷🇸 🇷🇺 🇷🇼 🇸🇦 🇸🇧 🇸🇨 🇸🇩 🇸🇪 🇸🇬 🇸🇭 🇸🇮 🇸🇰 🇸🇱 🇸🇲 🇸🇳 🇸🇴 🇸🇷 🇸🇸 🇸🇹\n" +
-            "🇸🇻 🇸🇽 🇸🇾 🇸🇿 🇹🇨 🇹🇩 🇹🇫 🇹🇬 🇹🇭 🇹🇯 🇹🇰 🇹🇱 🇹🇲 🇹🇳 🇹🇴 🇹🇷 🇹🇹 🇹🇻 🇹🇿 🇺🇦 🇺🇬 🇺🇸 🇺🇾 🇺🇿\n" +
-            "🇻🇦 🇻🇨 🇻🇪 🇻🇬 🇻🇮 🇻🇳 🇻🇺 🇼🇫 🇼🇸 🇽🇰 🇾🇪 🇾🇹 🇿🇦 🇿🇲 🇿🇼 🏴󠁧󠁢󠁥󠁮󠁧󠁿 🏴󠁧󠁢󠁳󠁣󠁴󠁿 🏴󠁧󠁢󠁷󠁬󠁳󠁿"
-    const val withoutTones: String =
-        "💑 💏 🏂 🛌 🧑‍🧑‍🧒 🧑‍🧑‍🧒‍🧒 🧑‍🧒 🧑‍🧒‍🧒"
-    const val toneBases: String =
-        "☝⛹✊✋✌✍🎅🏂🏃🏄🏇🏊🏋🏌👂👃👆👇👈👉👊👋👌👍👎👏👐👦👧👨👩👫👬👭👮👯👰👱👲👳👴👵👶👷👸👼💁💂💃💅💆💇💏💑💪🕴🕵🕺🖐🖕🖖🙅🙆🙇🙋🙌🙍🙎🙏🚣🚴🚵🚶🛀🛌🤌🤏🤘🤙🤚🤛🤜🤝🤞🤟🤦🤰🤱🤲🤳🤴🤵🤶🤷🤸🤹🤼🤽🤾🥷🦵🦶🦸🦹🦻🧍🧎🧏🧑🧒🧓🧔🧕🧖🧗🧘🧙🧚🧛🧜🧝🫃🫄🫅🫰🫱🫲🫳🫴🫵🫶🫷🫸"
-    const val names: String =
-        "😀 grinning face\n" +
-            "😃 smiling face with open mouth\n" +
-            "😄 smiling face with open mouth and eyes\n" +
-            "😁 grinning face with smiling eyes\n" +
-            "😆 smiling face with open mouth and tightly closed eyes\n" +
-            "🥹 face holding back tears\n" +
-            "😅 smiling face with open mouth and cold sweat\n" +
-            "😂 face with tears of joy\n" +
-            "🤣 rolling on the floor laughing\n" +
-            "🥲 smiling face with tear\n" +
-            "☺️ smiling face\n" +
-            "😊 smiling face with eyes\n" +
-            "😇 smiling face with halo\n" +
-            "🙂 slightly smiling face\n" +
-            "🙃 upside down face\n" +
-            "😉 winking face\n" +
-            "😌 relieved face\n" +
-            "😍 smiling face with heart shaped eyes\n" +
-            "🥰 smiling face with eyes and three hearts\n" +
-            "😘 face throwing a kiss\n" +
-            "😗 kissing face\n" +
-            "😙 kissing face with smiling eyes\n" +
-            "😚 kissing face with closed eyes\n" +
-            "😋 face savouring delicious food\n" +
-            "😛 face with stuck out tongue\n" +
-            "😝 face with stuck out tongue and tightly closed eyes\n" +
-            "😜 face with stuck out tongue and winking eye\n" +
-            "🤪 grinning face with one large and small eye\n" +
-            "🤨 face with one eyebrow raised\n" +
-            "🧐 face with monocle\n" +
-            "🤓 nerd face\n" +
-            "😎 smiling face with sunglasses\n" +
-            "🥸 disguised face\n" +
-            "🤩 grinning face with star eyes\n" +
-            "🥳 face with party horn and hat\n" +
-            "🙂‍↕️ slightly smiling face up down arrow\n" +
-            "😏 smirking face\n" +
-            "😒 unamused face\n" +
-            "🙂‍↔️ slightly smiling face left right arrow\n" +
-            "😞 disappointed face\n" +
-            "😔 pensive face\n" +
-            "😟 worried face\n" +
-            "😕 confused face\n" +
-            "🙁 slightly frowning face\n" +
-            "☹️ frowning face\n" +
-            "😣 persevering face\n" +
-            "😖 confounded face\n" +
-            "😫 tired face\n" +
-            "😩 weary face\n" +
-            "🥺 face with pleading eyes\n" +
-            "😢 crying face\n" +
-            "😭 loudly crying face\n" +
-            "😤 face with look of triumph\n" +
-            "😠 angry face\n" +
-            "😡 pouting face\n" +
-            "🤬 serious face with symbols covering mouth\n" +
-            "🤯 shocked face with exploding head\n" +
-            "😳 flushed face\n" +
-            "🥵 overheated face\n" +
-            "🥶 freezing face\n" +
-            "😶‍🌫️ face without mouth fog\n" +
-            "😱 face screaming in fear\n" +
-            "😨 fearful face\n" +
-            "😰 face with open mouth and cold sweat\n" +
-            "😥 disappointed but relieved face\n" +
-            "😓 face with cold sweat\n" +
-            "🤗 hugging face\n" +
-            "🤔 thinking face\n" +
-            "🫣 face with peeking eye\n" +
-            "🤭 smiling face with eyes and hand covering mouth\n" +
-            "🫢 face with open eyes and hand over mouth\n" +
-            "🫡 saluting face\n" +
-            "🤫 face with finger covering closed lips\n" +
-            "🫠 melting face\n" +
-            "🤥 lying face\n" +
-            "😶 face without mouth\n" +
-            "🫥 dotted line face\n" +
-            "😐 neutral face\n" +
-            "🫤 face with diagonal mouth\n" +
-            "😑 expressionless face\n" +
-            "🫨 shaking face\n" +
-            "😬 grimacing face\n" +
-            "🙄 face with rolling eyes\n" +
-            "😯 hushed face\n" +
-            "😦 frowning face with open mouth\n" +
-            "😧 anguished face\n" +
-            "😮 face with open mouth\n" +
-            "😲 astonished face\n" +
-            "🥱 yawning face\n" +
-            "🫩 face with bags under eyes\n" +
-            "🫪 distorted face\n" +
-            "😴 sleeping face\n" +
-            "🤤 drooling face\n" +
-            "😪 sleepy face\n" +
-            "😮‍💨 face with open mouth dash symbol\n" +
-            "😵 dizzy face\n" +
-            "😵‍💫 dizzy face symbol\n" +
-            "🤐 zipper mouth face\n" +
-            "🥴 face with uneven eyes and wavy mouth\n" +
-            "🤢 nauseated face\n" +
-            "🤮 face with open mouth vomiting\n" +
-            "🤧 sneezing face\n" +
-            "😷 face with medical mask\n" +
-            "🤒 face with thermometer\n" +
-            "🤕 face with head bandage\n" +
-            "🤑 money mouth face\n" +
-            "🤠 face with cowboy hat\n" +
-            "😈 smiling face with horns\n" +
-            "👿 imp\n" +
-            "👹 japanese ogre\n" +
-            "👺 japanese goblin\n" +
-            "🤡 clown face\n" +
-            "💩 pile of poo\n" +
-            "👻 ghost\n" +
-            "💀 skull\n" +
-            "☠️ skull and crossbones\n" +
-            "👽 extraterrestrial alien\n" +
-            "👾 alien monster\n" +
-            "🤖 robot face\n" +
-            "🎃 jack o lantern\n" +
-            "😺 smiling cat face with open mouth\n" +
-            "😸 grinning cat face with smiling eyes\n" +
-            "😹 cat face with tears of joy\n" +
-            "😻 smiling cat face with heart shaped eyes\n" +
-            "😼 cat face with wry smile\n" +
-            "😽 kissing cat face with closed eyes\n" +
-            "🙀 weary cat face\n" +
-            "😿 crying cat face\n" +
-            "😾 pouting cat face\n" +
-            "🫶 heart hands\n" +
-            "🤲 palms up together\n" +
-            "👐 open hands sign\n" +
-            "🙌 person raising both hands in celebration\n" +
-            "👏 clapping hands sign\n" +
-            "🤝 handshake\n" +
-            "👍 thumbs up sign\n" +
-            "👎 thumbs down sign\n" +
-            "👊 fisted hand sign\n" +
-            "✊ raised fist\n" +
-            "🤛 left facing fist\n" +
-            "🤜 right facing fist\n" +
-            "🫷 leftwards pushing hand\n" +
-            "🫸 rightwards pushing hand\n" +
-            "🤞 hand with index and middle fingers crossed\n" +
-            "✌️ victory hand\n" +
-            "🫰 hand with index finger and thumb crossed\n" +
-            "🤟 i love you hand sign\n" +
-            "🤘 sign of the horns\n" +
-            "👌 ok hand sign\n" +
-            "🤌 pinched fingers\n" +
-            "🤏 pinching hand\n" +
-            "🫳 palm down hand\n" +
-            "🫴 palm up hand\n" +
-            "👈 left pointing backhand index\n" +
-            "👉 right pointing backhand index\n" +
-            "👆 up pointing backhand index\n" +
-            "👇 down pointing backhand index\n" +
-            "☝️ up pointing index\n" +
-            "✋ raised hand\n" +
-            "🤚 raised back of hand\n" +
-            "🖐️ raised hand with fingers splayed\n" +
-            "🖖 raised hand with part between middle and ring fingers\n" +
-            "👋 waving hand sign\n" +
-            "🤙 call me hand\n" +
-            "🫲 leftwards hand\n" +
-            "🫱 rightwards hand\n" +
-            "💪 flexed biceps\n" +
-            "🦾 mechanical arm\n" +
-            "🖕 reversed hand with middle finger extended\n" +
-            "✍️ writing hand\n" +
-            "🙏 person with folded hands\n" +
-            "🫵 index pointing at the viewer\n" +
-            "🦶 foot\n" +
-            "🦵 leg\n" +
-            "🦿 mechanical leg\n" +
-            "💄 lipstick\n" +
-            "💋 kiss mark\n" +
-            "👄 mouth\n" +
-            "🫦 biting lip\n" +
-            "🦷 tooth\n" +
-            "👅 tongue\n" +
-            "👂 ear\n" +
-            "🦻 ear with hearing aid\n" +
-            "👃 nose\n" +
-            "🫆 fingerprint\n" +
-            "👣 footprints\n" +
-            "👁️ eye\n" +
-            "👀 eyes\n" +
-            "🫀 anatomical heart\n" +
-            "🫁 lungs\n" +
-            "🧠 brain\n" +
-            "🗣️ speaking head in silhouette\n" +
-            "👤 bust in silhouette\n" +
-            "👥 busts in silhouette\n" +
-            "🫂 people hugging\n" +
-            "👶 baby\n" +
-            "👧 girl\n" +
-            "🧒 child\n" +
-            "👦 boy\n" +
-            "👩 woman\n" +
-            "🧑 person\n" +
-            "👨 man\n" +
-            "👩‍🦱 woman curly hair\n" +
-            "🧑‍🦱 person curly hair\n" +
-            "👨‍🦱 man curly hair\n" +
-            "👩‍🦰 woman red hair ginger\n" +
-            "🧑‍🦰 person red hair ginger\n" +
-            "👨‍🦰 man red hair ginger\n" +
-            "👱‍♀️ person with blond hair woman female\n" +
-            "👱 person with blond hair\n" +
-            "👱‍♂️ person with blond hair man male\n" +
-            "👩‍🦳 woman white hair\n" +
-            "🧑‍🦳 person white hair\n" +
-            "👨‍🦳 man white hair\n" +
-            "👩‍🦲 woman bald\n" +
-            "🧑‍🦲 person bald\n" +
-            "👨‍🦲 man bald\n" +
-            "🧔‍♀️ bearded person woman female\n" +
-            "🧔 bearded person\n" +
-            "🧔‍♂️ bearded person man male\n" +
-            "👵 older woman\n" +
-            "🧓 older adult\n" +
-            "👴 older man\n" +
-            "👲 man with gua pi mao\n" +
-            "👳‍♀️ with turban woman female\n" +
-            "👳 man with turban\n" +
-            "👳‍♂️ with turban man male\n" +
-            "🧕 person with headscarf\n" +
-            "👮‍♀️ police officer woman female\n" +
-            "👮 police officer\n" +
-            "👮‍♂️ police officer man male\n" +
-            "👷‍♀️ construction worker woman female\n" +
-            "👷 construction worker\n" +
-            "👷‍♂️ construction worker man male\n" +
-            "💂‍♀️ guardsman woman female\n" +
-            "💂 guardsman\n" +
-            "💂‍♂️ guardsman man male\n" +
-            "🕵️‍♀️ sleuth or spy woman female\n" +
-            "🕵️ sleuth or spy\n" +
-            "🕵️‍♂️ sleuth or spy man male\n" +
-            "👩‍⚕️ woman staff of aesculapius\n" +
-            "🧑‍⚕️ person staff of aesculapius\n" +
-            "👨‍⚕️ man staff of aesculapius\n" +
-            "👩‍🌾 woman ear of rice\n" +
-            "🧑‍🌾 person ear of rice\n" +
-            "👨‍🌾 man ear of rice\n" +
-            "👩‍🍳 woman cooking\n" +
-            "🧑‍🍳 person cooking\n" +
-            "👨‍🍳 man cooking\n" +
-            "👩‍🎓 woman graduation cap\n" +
-            "🧑‍🎓 person graduation cap\n" +
-            "👨‍🎓 man graduation cap\n" +
-            "👩‍🎤 woman microphone\n" +
-            "🧑‍🎤 person microphone\n" +
-            "👨‍🎤 man microphone\n" +
-            "👩‍🏫 woman school\n" +
-            "🧑‍🏫 person school\n" +
-            "👨‍🏫 man school\n" +
-            "👩‍🏭 woman factory\n" +
-            "🧑‍🏭 person factory\n" +
-            "👨‍🏭 man factory\n" +
-            "👩‍💻 woman personal computer\n" +
-            "🧑‍💻 person personal computer\n" +
-            "👨‍💻 man personal computer\n" +
-            "👩‍💼 woman briefcase\n" +
-            "🧑‍💼 person briefcase\n" +
-            "👨‍💼 man briefcase\n" +
-            "👩‍🔧 woman wrench\n" +
-            "🧑‍🔧 person wrench\n" +
-            "👨‍🔧 man wrench\n" +
-            "👩‍🔬 woman microscope\n" +
-            "🧑‍🔬 person microscope\n" +
-            "👨‍🔬 man microscope\n" +
-            "👩‍🎨 woman artist palette\n" +
-            "🧑‍🎨 person artist palette\n" +
-            "👨‍🎨 man artist palette\n" +
-            "👩‍🚒 woman fire engine\n" +
-            "🧑‍🚒 person fire engine\n" +
-            "👨‍🚒 man fire engine\n" +
-            "👩‍✈️ woman airplane\n" +
-            "🧑‍✈️ person airplane\n" +
-            "👨‍✈️ man airplane\n" +
-            "👩‍🚀 woman rocket\n" +
-            "🧑‍🚀 person rocket\n" +
-            "👨‍🚀 man rocket\n" +
-            "👩‍⚖️ woman scales\n" +
-            "🧑‍⚖️ person scales\n" +
-            "👨‍⚖️ man scales\n" +
-            "👰‍♀️ bride with veil woman female\n" +
-            "👰 bride with veil\n" +
-            "👰‍♂️ bride with veil man male\n" +
-            "🤵‍♀️ in tuxedo woman female\n" +
-            "🤵 man in tuxedo\n" +
-            "🤵‍♂️ in tuxedo man male\n" +
-            "👸 princess\n" +
-            "🫅 person with crown\n" +
-            "🤴 prince\n" +
-            "🥷 ninja\n" +
-            "🦸‍♀️ superhero woman female\n" +
-            "🦸 superhero\n" +
-            "🦸‍♂️ superhero man male\n" +
-            "🦹‍♀️ supervillain woman female\n" +
-            "🦹 supervillain\n" +
-            "🦹‍♂️ supervillain man male\n" +
-            "🤶 mother christmas\n" +
-            "🧑‍🎄 person christmas tree\n" +
-            "🎅 father christmas\n" +
-            "🧙‍♀️ mage woman female\n" +
-            "🧙 mage\n" +
-            "🧙‍♂️ mage man male\n" +
-            "🧝‍♀️ elf woman female\n" +
-            "🧝 elf\n" +
-            "🧝‍♂️ elf man male\n" +
-            "🧌 troll\n" +
-            "🧛‍♀️ vampire woman female\n" +
-            "🧛 vampire\n" +
-            "🧛‍♂️ vampire man male\n" +
-            "🧟‍♀️ zombie woman female\n" +
-            "🧟 zombie\n" +
-            "🧟‍♂️ zombie man male\n" +
-            "🧞‍♀️ genie woman female\n" +
-            "🧞 genie\n" +
-            "🧞‍♂️ genie man male\n" +
-            "🧜‍♀️ merperson woman female\n" +
-            "🧜 merperson\n" +
-            "🧜‍♂️ merperson man male\n" +
-            "🧚‍♀️ fairy woman female\n" +
-            "🧚 fairy\n" +
-            "🧚‍♂️ fairy man male\n" +
-            "👼 baby angel\n" +
-            "🤰 pregnant woman\n" +
-            "🫄 pregnant person\n" +
-            "🫃 pregnant man\n" +
-            "🤱 breast feeding\n" +
-            "👩‍🍼 woman baby bottle\n" +
-            "🧑‍🍼 person baby bottle\n" +
-            "👨‍🍼 man baby bottle\n" +
-            "🙇‍♀️ person bowing deeply woman female\n" +
-            "🙇 person bowing deeply\n" +
-            "🙇‍♂️ person bowing deeply man male\n" +
-            "💁‍♀️ information desk person woman female\n" +
-            "💁 information desk person\n" +
-            "💁‍♂️ information desk person man male\n" +
-            "🙅‍♀️ face with no good gesture woman female\n" +
-            "🙅 face with no good gesture\n" +
-            "🙅‍♂️ face with no good gesture man male\n" +
-            "🙆‍♀️ face with ok gesture woman female\n" +
-            "🙆 face with ok gesture\n" +
-            "🙆‍♂️ face with ok gesture man male\n" +
-            "🙋‍♀️ happy person raising one hand woman female\n" +
-            "🙋 happy person raising one hand\n" +
-            "🙋‍♂️ happy person raising one hand man male\n" +
-            "🧏‍♀️ deaf person woman female\n" +
-            "🧏 deaf person\n" +
-            "🧏‍♂️ deaf person man male\n" +
-            "🤦‍♀️ face palm woman female\n" +
-            "🤦 face palm\n" +
-            "🤦‍♂️ face palm man male\n" +
-            "🤷‍♀️ shrug woman female\n" +
-            "🤷 shrug\n" +
-            "🤷‍♂️ shrug man male\n" +
-            "🙎‍♀️ person with pouting face woman female\n" +
-            "🙎 person with pouting face\n" +
-            "🙎‍♂️ person with pouting face man male\n" +
-            "🙍‍♀️ person frowning woman female\n" +
-            "🙍 person frowning\n" +
-            "🙍‍♂️ person frowning man male\n" +
-            "💇‍♀️ haircut woman female\n" +
-            "💇 haircut\n" +
-            "💇‍♂️ haircut man male\n" +
-            "💆‍♀️ face massage woman female\n" +
-            "💆 face massage\n" +
-            "💆‍♂️ face massage man male\n" +
-            "🧖‍♀️ person in steamy room woman female\n" +
-            "🧖 person in steamy room\n" +
-            "🧖‍♂️ person in steamy room man male\n" +
-            "💅 nail polish\n" +
-            "🤳 selfie\n" +
-            "💃 dancer\n" +
-            "🕺 man dancing\n" +
-            "🧑‍🩰 person ballet shoes\n" +
-            "👯‍♀️ with bunny ears woman female\n" +
-            "👯 woman with bunny ears\n" +
-            "👯‍♂️ with bunny ears man male\n" +
-            "🕴️ man in business suit levitating\n" +
-            "👩‍🦽 woman manual wheelchair\n" +
-            "🧑‍🦽 person manual wheelchair\n" +
-            "👨‍🦽 man manual wheelchair\n" +
-            "👩‍🦽‍➡️ woman manual wheelchair rightwards arrow\n" +
-            "🧑‍🦽‍➡️ person manual wheelchair rightwards arrow\n" +
-            "👨‍🦽‍➡️ man manual wheelchair rightwards arrow\n" +
-            "👩‍🦼 woman motorized wheelchair\n" +
-            "🧑‍🦼 person motorized wheelchair\n" +
-            "👨‍🦼 man motorized wheelchair\n" +
-            "👩‍🦼‍➡️ woman motorized wheelchair rightwards arrow\n" +
-            "🧑‍🦼‍➡️ person motorized wheelchair rightwards arrow\n" +
-            "👨‍🦼‍➡️ man motorized wheelchair rightwards arrow\n" +
-            "🚶‍♀️ pedestrian woman female\n" +
-            "🚶 pedestrian\n" +
-            "🚶‍♂️ pedestrian man male\n" +
-            "🚶‍♀️‍➡️ pedestrian woman female rightwards arrow\n" +
-            "🚶‍➡️ pedestrian rightwards arrow\n" +
-            "🚶‍♂️‍➡️ pedestrian man male rightwards arrow\n" +
-            "👩‍🦯 woman probing cane\n" +
-            "🧑‍🦯 person probing cane\n" +
-            "👨‍🦯 man probing cane\n" +
-            "👩‍🦯‍➡️ woman probing cane rightwards arrow\n" +
-            "🧑‍🦯‍➡️ person probing cane rightwards arrow\n" +
-            "👨‍🦯‍➡️ man probing cane rightwards arrow\n" +
-            "🧎‍♀️ kneeling person woman female\n" +
-            "🧎 kneeling person\n" +
-            "🧎‍♂️ kneeling person man male\n" +
-            "🏃‍♀️ runner woman female\n" +
-            "🏃 runner\n" +
-            "🏃‍♂️ runner man male\n" +
-            "🏃‍♀️‍➡️ runner woman female rightwards arrow\n" +
-            "🏃‍➡️ runner rightwards arrow\n" +
-            "🏃‍♂️‍➡️ runner man male rightwards arrow\n" +
-            "🧎‍♀️‍➡️ kneeling person woman female rightwards arrow\n" +
-            "🧎‍➡️ kneeling person rightwards arrow\n" +
-            "🧎‍♂️‍➡️ kneeling person man male rightwards arrow\n" +
-            "🧍‍♀️ standing person woman female\n" +
-            "🧍 standing person\n" +
-            "🧍‍♂️ standing person man male\n" +
-            "👫 man and woman holding hands\n" +
-            "👭 two women holding hands\n" +
-            "👬 two men holding hands\n" +
-            "👩‍❤️‍👨 woman heart man\n" +
-            "👩‍❤️‍👩 woman heart\n" +
-            "💑 couple with heart\n" +
-            "👨‍❤️‍👨 man heart\n" +
-            "👩‍❤️‍💋‍👨 woman heart kiss mark man\n" +
-            "👩‍❤️‍💋‍👩 woman heart kiss mark\n" +
-            "💏 kiss\n" +
-            "👨‍❤️‍💋‍👨 man heart kiss mark\n" +
-            "🪢 knot\n" +
-            "🧶 ball of yarn\n" +
-            "🧵 spool of thread\n" +
-            "🪡 sewing needle\n" +
-            "🧥 coat\n" +
-            "🥼 lab coat\n" +
-            "🦺 safety vest\n" +
-            "👚 womans clothes\n" +
-            "👕 t shirt\n" +
-            "👖 jeans\n" +
-            "🩲 briefs\n" +
-            "🩳 shorts\n" +
-            "👔 necktie\n" +
-            "👗 dress\n" +
-            "👙 bikini\n" +
-            "🩱 one piece swimsuit\n" +
-            "👘 kimono\n" +
-            "🥻 sari\n" +
-            "🩴 thong sandal\n" +
-            "🥿 flat shoe\n" +
-            "👠 high heeled shoe\n" +
-            "👡 womans sandal\n" +
-            "👢 womans boots\n" +
-            "👞 mans shoe\n" +
-            "👟 athletic shoe\n" +
-            "🥾 hiking boot\n" +
-            "🧦 socks\n" +
-            "🧤 gloves\n" +
-            "🧣 scarf\n" +
-            "🎩 top hat\n" +
-            "🧢 billed cap\n" +
-            "👒 womans hat\n" +
-            "🎓 graduation cap\n" +
-            "⛑️ helmet with cross\n" +
-            "🪖 military helmet\n" +
-            "👑 crown\n" +
-            "💍 ring\n" +
-            "👝 pouch\n" +
-            "👛 purse\n" +
-            "👜 handbag\n" +
-            "💼 briefcase\n" +
-            "🎒 school satchel\n" +
-            "🧳 luggage\n" +
-            "👓 eyeglasses\n" +
-            "🕶️ dark sunglasses\n" +
-            "🥽 goggles\n" +
-            "🌂 closed umbrella\n" +
-            "🐶 dog face\n" +
-            "🐱 cat face\n" +
-            "🐭 mouse face\n" +
-            "🐹 hamster face\n" +
-            "🐰 rabbit face\n" +
-            "🦊 fox face\n" +
-            "🐻 bear face\n" +
-            "🐼 panda face\n" +
-            "🐻‍❄️ bear face snowflake\n" +
-            "🐨 koala\n" +
-            "🐯 tiger face\n" +
-            "🦁 lion face\n" +
-            "🐮 cow face\n" +
-            "🐷 pig face\n" +
-            "🐽 pig nose\n" +
-            "🐸 frog face\n" +
-            "🐵 monkey face\n" +
-            "🙈 see no evil monkey\n" +
-            "🙉 hear no evil monkey\n" +
-            "🙊 speak no evil monkey\n" +
-            "🐒 monkey\n" +
-            "🐔 chicken\n" +
-            "🐧 penguin\n" +
-            "🐦 bird\n" +
-            "🐤 baby chick\n" +
-            "🐣 hatching chick\n" +
-            "🐥 front facing baby chick\n" +
-            "🪿 goose\n" +
-            "🦆 duck\n" +
-            "🐦‍⬛ bird large square\n" +
-            "🦅 eagle\n" +
-            "🦉 owl\n" +
-            "🦇 bat\n" +
-            "🐺 wolf face\n" +
-            "🐗 boar\n" +
-            "🐴 horse face\n" +
-            "🦄 unicorn face\n" +
-            "🫎 moose\n" +
-            "🐝 honeybee\n" +
-            "🪱 worm\n" +
-            "🐛 bug\n" +
-            "🦋 butterfly\n" +
-            "🐌 snail\n" +
-            "🐞 lady beetle\n" +
-            "🐜 ant\n" +
-            "🪰 fly\n" +
-            "🪲 beetle\n" +
-            "🪳 cockroach\n" +
-            "🦟 mosquito\n" +
-            "🦗 cricket\n" +
-            "🕷️ spider\n" +
-            "🕸️ spider web\n" +
-            "🦂 scorpion\n" +
-            "🐢 turtle\n" +
-            "🐍 snake\n" +
-            "🦎 lizard\n" +
-            "🦖 t rex\n" +
-            "🦕 sauropod\n" +
-            "🐙 octopus\n" +
-            "🦑 squid\n" +
-            "🪼 jellyfish\n" +
-            "🦐 shrimp\n" +
-            "🦞 lobster\n" +
-            "🦀 crab\n" +
-            "🐡 blowfish\n" +
-            "🐠 tropical fish\n" +
-            "🐟 fish\n" +
-            "🐬 dolphin\n" +
-            "🐳 spouting whale\n" +
-            "🐋 whale\n" +
-            "🫍 orca\n" +
-            "🦈 shark\n" +
-            "🦭 seal\n" +
-            "🐊 crocodile\n" +
-            "🐅 tiger\n" +
-            "🐆 leopard\n" +
-            "🦓 zebra face\n" +
-            "🦍 gorilla\n" +
-            "🦧 orangutan\n" +
-            "🫈 hairy creature\n" +
-            "🦣 mammoth\n" +
-            "🐘 elephant\n" +
-            "🦛 hippopotamus\n" +
-            "🦏 rhinoceros\n" +
-            "🐪 dromedary camel\n" +
-            "🐫 bactrian camel\n" +
-            "🦒 giraffe face\n" +
-            "🦘 kangaroo\n" +
-            "🦬 bison\n" +
-            "🐃 water buffalo\n" +
-            "🐂 ox\n" +
-            "🐄 cow\n" +
-            "🫏 donkey\n" +
-            "🐎 horse\n" +
-            "🐖 pig\n" +
-            "🐏 ram\n" +
-            "🐑 sheep\n" +
-            "🦙 llama\n" +
-            "🐐 goat\n" +
-            "🦌 deer\n" +
-            "🐕 dog\n" +
-            "🐩 poodle\n" +
-            "🦮 guide dog\n" +
-            "🐕‍🦺 dog safety vest\n" +
-            "🐈 cat\n" +
-            "🐈‍⬛ cat large square\n" +
-            "🪶 feather\n" +
-            "🪽 wing\n" +
-            "🐓 rooster\n" +
-            "🦃 turkey\n" +
-            "🦤 dodo\n" +
-            "🦚 peacock\n" +
-            "🦜 parrot\n" +
-            "🦢 swan\n" +
-            "🦩 flamingo\n" +
-            "🕊️ dove of peace\n" +
-            "🐇 rabbit\n" +
-            "🦝 raccoon\n" +
-            "🦨 skunk\n" +
-            "🦡 badger\n" +
-            "🦫 beaver\n" +
-            "🦦 otter\n" +
-            "🦥 sloth\n" +
-            "🐁 mouse\n" +
-            "🐀 rat\n" +
-            "🐿️ chipmunk\n" +
-            "🦔 hedgehog\n" +
-            "🐾 paw prints\n" +
-            "🐉 dragon\n" +
-            "🐲 dragon face\n" +
-            "🐦‍🔥 bird fire\n" +
-            "🌵 cactus\n" +
-            "🎄 christmas tree\n" +
-            "🌲 evergreen tree\n" +
-            "🌳 deciduous tree\n" +
-            "🌴 palm tree\n" +
-            "🪾 leafless tree\n" +
-            "🪵 wood\n" +
-            "🌱 seedling\n" +
-            "🌿 herb\n" +
-            "☘️ shamrock\n" +
-            "🍀 four leaf clover\n" +
-            "🎍 pine decoration\n" +
-            "🪴 potted plant\n" +
-            "🎋 tanabata tree\n" +
-            "🍃 leaf fluttering in wind\n" +
-            "🍂 fallen leaf\n" +
-            "🍁 maple leaf\n" +
-            "🪺 nest with eggs\n" +
-            "🪹 empty nest\n" +
-            "🍄 mushroom\n" +
-            "🍄‍🟫 mushroom large brown square\n" +
-            "🐚 spiral shell\n" +
-            "🪸 coral\n" +
-            "🪨 rock\n" +
-            "🛘 landslide\n" +
-            "🌾 ear of rice\n" +
-            "💐 bouquet\n" +
-            "🌷 tulip\n" +
-            "🌹 rose\n" +
-            "🥀 wilted flower\n" +
-            "🪻 hyacinth\n" +
-            "🪷 lotus\n" +
-            "🌺 hibiscus\n" +
-            "🌸 cherry blossom\n" +
-            "🌼 blossom\n" +
-            "🌻 sunflower\n" +
-            "🌞 sun with face\n" +
-            "🌝 full moon with face\n" +
-            "🌛 first quarter moon with face\n" +
-            "🌜 last quarter moon with face\n" +
-            "🌚 new moon with face\n" +
-            "🌕 full moon symbol\n" +
-            "🌖 waning gibbous moon symbol\n" +
-            "🌗 last quarter moon symbol\n" +
-            "🌘 waning crescent moon symbol\n" +
-            "🌑 new moon symbol\n" +
-            "🌒 waxing crescent moon symbol\n" +
-            "🌓 first quarter moon symbol\n" +
-            "🌔 waxing gibbous moon symbol\n" +
-            "🌙 crescent moon\n" +
-            "🌎 earth globe americas\n" +
-            "🌍 earth globe europe africa\n" +
-            "🌏 earth globe asia australia\n" +
-            "🪐 ringed planet\n" +
-            "💫 dizzy symbol\n" +
-            "⭐️ medium star\n" +
-            "🌟 glowing star\n" +
-            "✨ sparkles\n" +
-            "⚡️ high voltage sign\n" +
-            "☄️ comet\n" +
-            "💥 collision symbol\n" +
-            "🔥 fire\n" +
-            "🫯 fight cloud\n" +
-            "🌪️ cloud with tornado\n" +
-            "🌈 rainbow\n" +
-            "☀️ sun with rays\n" +
-            "🌤️ white sun with small cloud\n" +
-            "⛅️ sun behind cloud\n" +
-            "🌥️ white sun behind cloud\n" +
-            "☁️ cloud\n" +
-            "🌦️ white sun behind cloud with rain\n" +
-            "🌧️ cloud with rain\n" +
-            "⛈️ thunder cloud and rain\n" +
-            "🌩️ cloud with lightning\n" +
-            "🌨️ cloud with snow\n" +
-            "❄️ snowflake\n" +
-            "☃️ snowman\n" +
-            "⛄️ snowman without snow\n" +
-            "🌬️ wind blowing face\n" +
-            "💨 dash symbol\n" +
-            "💧 droplet\n" +
-            "💦 splashing sweat symbol\n" +
-            "🫧 bubbles\n" +
-            "☔️ umbrella with rain drops\n" +
-            "☂️ umbrella\n" +
-            "🌊 water wave\n" +
-            "🌫️ fog\n" +
-            "🍏 green apple\n" +
-            "🍎 red apple\n" +
-            "🍐 pear\n" +
-            "🍊 tangerine\n" +
-            "🍋 lemon\n" +
-            "🍋‍🟩 lemon large green square\n" +
-            "🍌 banana\n" +
-            "🍉 watermelon\n" +
-            "🍇 grapes\n" +
-            "🍓 strawberry\n" +
-            "🫐 blueberries\n" +
-            "🍈 melon\n" +
-            "🍒 cherries\n" +
-            "🍑 peach\n" +
-            "🥭 mango\n" +
-            "🍍 pineapple\n" +
-            "🥥 coconut\n" +
-            "🥝 kiwifruit\n" +
-            "🍅 tomato\n" +
-            "🍆 aubergine\n" +
-            "🥑 avocado\n" +
-            "🫛 pea pod\n" +
-            "🥦 broccoli\n" +
-            "🥬 leafy green\n" +
-            "🥒 cucumber\n" +
-            "🌶️ hot pepper\n" +
-            "🫑 bell pepper\n" +
-            "🌽 ear of maize\n" +
-            "🥕 carrot\n" +
-            "🫒 olive\n" +
-            "🧄 garlic\n" +
-            "🧅 onion\n" +
-            "🥔 potato\n" +
-            "🫜 root vegetable\n" +
-            "🍠 roasted sweet potato\n" +
-            "🫚 ginger root\n" +
-            "🥐 croissant\n" +
-            "🥯 bagel\n" +
-            "🍞 bread\n" +
-            "🥖 baguette bread\n" +
-            "🥨 pretzel\n" +
-            "🧀 cheese wedge\n" +
-            "🥚 egg\n" +
-            "🍳 cooking\n" +
-            "🧈 butter\n" +
-            "🥞 pancakes\n" +
-            "🧇 waffle\n" +
-            "🥓 bacon\n" +
-            "🥩 cut of meat\n" +
-            "🍗 poultry leg\n" +
-            "🍖 meat on bone\n" +
-            "🦴 bone\n" +
-            "🌭 hot dog\n" +
-            "🍔 hamburger\n" +
-            "🍟 french fries\n" +
-            "🍕 slice of pizza\n" +
-            "🫓 flatbread\n" +
-            "🥪 sandwich\n" +
-            "🥙 stuffed flatbread\n" +
-            "🧆 falafel\n" +
-            "🌮 taco\n" +
-            "🌯 burrito\n" +
-            "🫔 tamale\n" +
-            "🥗 green salad\n" +
-            "🥘 shallow pan of food\n" +
-            "🫕 fondue\n" +
-            "🥫 canned food\n" +
-            "🫙 jar\n" +
-            "🍝 spaghetti\n" +
-            "🍜 steaming bowl\n" +
-            "🍲 pot of food\n" +
-            "🍛 curry and rice\n" +
-            "🍣 sushi\n" +
-            "🍱 bento box\n" +
-            "🥟 dumpling\n" +
-            "🦪 oyster\n" +
-            "🍤 fried shrimp\n" +
-            "🍙 rice ball\n" +
-            "🍚 cooked rice\n" +
-            "🍘 rice cracker\n" +
-            "🍥 fish cake with swirl design\n" +
-            "🥠 fortune cookie\n" +
-            "🥮 moon cake\n" +
-            "🍢 oden\n" +
-            "🍡 dango\n" +
-            "🍧 shaved ice\n" +
-            "🍨 ice cream\n" +
-            "🍦 soft ice cream\n" +
-            "🥧 pie\n" +
-            "🧁 cupcake\n" +
-            "🍰 shortcake\n" +
-            "🎂 birthday cake\n" +
-            "🍮 custard\n" +
-            "🍭 lollipop\n" +
-            "🍬 candy\n" +
-            "🍫 chocolate bar\n" +
-            "🍿 popcorn\n" +
-            "🍩 doughnut\n" +
-            "🍪 cookie\n" +
-            "🌰 chestnut\n" +
-            "🥜 peanuts\n" +
-            "🫘 beans\n" +
-            "🍯 honey pot\n" +
-            "🥛 glass of milk\n" +
-            "🫗 pouring liquid\n" +
-            "🍼 baby bottle\n" +
-            "🫖 teapot\n" +
-            "☕️ hot beverage\n" +
-            "🍵 teacup without handle\n" +
-            "🧃 beverage box\n" +
-            "🥤 cup with straw\n" +
-            "🧋 bubble tea\n" +
-            "🍶 sake bottle and cup\n" +
-            "🍺 beer mug\n" +
-            "🍻 clinking beer mugs\n" +
-            "🥂 clinking glasses\n" +
-            "🍷 wine glass\n" +
-            "🥃 tumbler glass\n" +
-            "🍸 cocktail glass\n" +
-            "🍹 tropical drink\n" +
-            "🧉 mate drink\n" +
-            "🍾 bottle with popping cork\n" +
-            "🧊 ice cube\n" +
-            "🥄 spoon\n" +
-            "🍴 fork and knife\n" +
-            "🍽️ fork and knife with plate\n" +
-            "🥣 bowl with spoon\n" +
-            "🥡 takeout box\n" +
-            "🥢 chopsticks\n" +
-            "🧂 salt shaker\n" +
-            "⚽️ soccer ball\n" +
-            "🏀 basketball and hoop\n" +
-            "🏈 american football\n" +
-            "⚾️ baseball\n" +
-            "🥎 softball\n" +
-            "🎾 tennis racquet and ball\n" +
-            "🏐 volleyball\n" +
-            "🏉 rugby football\n" +
-            "🥏 flying disc\n" +
-            "🎱 billiards\n" +
-            "🪀 yo\n" +
-            "🏓 table tennis paddle and ball\n" +
-            "🏸 badminton racquet and shuttlecock\n" +
-            "🏒 ice hockey stick and puck\n" +
-            "🏑 field hockey stick and ball\n" +
-            "🥍 lacrosse stick and ball\n" +
-            "🏏 cricket bat and ball\n" +
-            "🪃 boomerang\n" +
-            "🥅 goal net\n" +
-            "⛳️ flag in hole\n" +
-            "🪁 kite\n" +
-            "🛝 playground slide\n" +
-            "🏹 bow and arrow\n" +
-            "🎣 fishing pole and fish\n" +
-            "🤿 diving mask\n" +
-            "🥊 boxing glove\n" +
-            "🥋 martial arts uniform\n" +
-            "🎽 running shirt with sash\n" +
-            "🛹 skateboard\n" +
-            "🛼 roller skate\n" +
-            "🛷 sled\n" +
-            "⛸️ ice skate\n" +
-            "🥌 curling stone\n" +
-            "🎿 ski and boot\n" +
-            "⛷️ skier\n" +
-            "🏂 snowboarder\n" +
-            "🪂 parachute\n" +
-            "🏋️‍♀️ weight lifter woman female\n" +
-            "🏋️ weight lifter\n" +
-            "🏋️‍♂️ weight lifter man male\n" +
-            "🤼‍♀️ wrestlers woman female\n" +
-            "🤼 wrestlers\n" +
-            "🤼‍♂️ wrestlers man male\n" +
-            "🤸‍♀️ person doing cartwheel woman female\n" +
-            "🤸 person doing cartwheel\n" +
-            "🤸‍♂️ person doing cartwheel man male\n" +
-            "⛹️‍♀️ person with ball woman female\n" +
-            "⛹️ person with ball\n" +
-            "⛹️‍♂️ person with ball man male\n" +
-            "🤺 fencer\n" +
-            "🤾‍♀️ handball woman female\n" +
-            "🤾 handball\n" +
-            "🤾‍♂️ handball man male\n" +
-            "🏌️‍♀️ golfer woman female\n" +
-            "🏌️ golfer\n" +
-            "🏌️‍♂️ golfer man male\n" +
-            "🏇 horse racing\n" +
-            "🧘‍♀️ person in lotus position woman female\n" +
-            "🧘 person in lotus position\n" +
-            "🧘‍♂️ person in lotus position man male\n" +
-            "🏄‍♀️ surfer woman female\n" +
-            "🏄 surfer\n" +
-            "🏄‍♂️ surfer man male\n" +
-            "🏊‍♀️ swimmer woman female\n" +
-            "🏊 swimmer\n" +
-            "🏊‍♂️ swimmer man male\n" +
-            "🤽‍♀️ water polo woman female\n" +
-            "🤽 water polo\n" +
-            "🤽‍♂️ water polo man male\n" +
-            "🚣‍♀️ rowboat woman female\n" +
-            "🚣 rowboat\n" +
-            "🚣‍♂️ rowboat man male\n" +
-            "🧗‍♀️ person climbing woman female\n" +
-            "🧗 person climbing\n" +
-            "🧗‍♂️ person climbing man male\n" +
-            "🚵‍♀️ mountain bicyclist woman female\n" +
-            "🚵 mountain bicyclist\n" +
-            "🚵‍♂️ mountain bicyclist man male\n" +
-            "🚴‍♀️ bicyclist woman female\n" +
-            "🚴 bicyclist\n" +
-            "🚴‍♂️ bicyclist man male\n" +
-            "🏆 trophy\n" +
-            "🥇 first place medal\n" +
-            "🥈 second place medal\n" +
-            "🥉 third place medal\n" +
-            "🏅 sports medal\n" +
-            "🎖️ military medal\n" +
-            "🏵️ rosette\n" +
-            "🎗️ reminder ribbon\n" +
-            "🎫 ticket\n" +
-            "🎟️ admission tickets\n" +
-            "🎪 circus tent\n" +
-            "🤹‍♀️ juggling woman female\n" +
-            "🤹 juggling\n" +
-            "🤹‍♂️ juggling man male\n" +
-            "🎭 performing arts\n" +
-            "🩰 ballet shoes\n" +
-            "🎨 artist palette\n" +
-            "🫟 splatter\n" +
-            "🎬 clapper board\n" +
-            "🎤 microphone\n" +
-            "🎧 headphone\n" +
-            "🎼 musical score\n" +
-            "🎹 musical keyboard\n" +
-            "🪇 maracas\n" +
-            "🥁 drum with drumsticks\n" +
-            "🪘 long drum\n" +
-            "🎷 saxophone\n" +
-            "🎺 trumpet\n" +
-            "🪊 trombone\n" +
-            "🪗 accordion\n" +
-            "🎸 guitar\n" +
-            "🪕 banjo\n" +
-            "🪉 harp\n" +
-            "🎻 violin\n" +
-            "🪈 flute\n" +
-            "🎲 game die\n" +
-            "♟️ chess pawn\n" +
-            "🎯 direct hit\n" +
-            "🎳 bowling\n" +
-            "🎮 video game\n" +
-            "🎰 slot machine\n" +
-            "🧩 jigsaw puzzle piece\n" +
-            "🚗 automobile\n" +
-            "🚕 taxi\n" +
-            "🚙 recreational vehicle\n" +
-            "🚌 bus\n" +
-            "🚎 trolleybus\n" +
-            "🏎️ racing car\n" +
-            "🚓 police car\n" +
-            "🚑 ambulance\n" +
-            "🚒 fire engine\n" +
-            "🚐 minibus\n" +
-            "🛻 pickup truck\n" +
-            "🚚 delivery truck\n" +
-            "🚛 articulated lorry\n" +
-            "🚜 tractor\n" +
-            "🦯 probing cane\n" +
-            "🦽 manual wheelchair\n" +
-            "🦼 motorized wheelchair\n" +
-            "🩼 crutch\n" +
-            "🛴 scooter\n" +
-            "🚲 bicycle\n" +
-            "🛵 motor scooter\n" +
-            "🏍️ racing motorcycle\n" +
-            "🛺 auto rickshaw\n" +
-            "🛞 wheel\n" +
-            "🚨 police cars revolving light\n" +
-            "🚔 oncoming police car\n" +
-            "🚍 oncoming bus\n" +
-            "🚘 oncoming automobile\n" +
-            "🚖 oncoming taxi\n" +
-            "🚡 aerial tramway\n" +
-            "🚠 mountain cableway\n" +
-            "🚟 suspension railway\n" +
-            "🚃 railway car\n" +
-            "🚋 tram car\n" +
-            "🚞 mountain railway\n" +
-            "🚝 monorail\n" +
-            "🚄 high speed train\n" +
-            "🚅 high speed train with bullet nose\n" +
-            "🚈 light rail\n" +
-            "🚂 steam locomotive\n" +
-            "🚆 train\n" +
-            "🚇 metro\n" +
-            "🚊 tram\n" +
-            "🚉 station\n" +
-            "✈️ airplane\n" +
-            "🛫 airplane departure\n" +
-            "🛬 airplane arriving\n" +
-            "🛩️ small airplane\n" +
-            "💺 seat\n" +
-            "🛰️ satellite\n" +
-            "🚀 rocket\n" +
-            "🛸 flying saucer\n" +
-            "🚁 helicopter\n" +
-            "🛶 canoe\n" +
-            "⛵️ sailboat\n" +
-            "🚤 speedboat\n" +
-            "🛥️ motor boat\n" +
-            "🛳️ passenger ship\n" +
-            "⛴️ ferry\n" +
-            "🚢 ship\n" +
-            "🛟 ring buoy\n" +
-            "⚓️ anchor\n" +
-            "🪝 hook\n" +
-            "⛽️ fuel pump\n" +
-            "🚧 construction sign\n" +
-            "🚦 vertical traffic light\n" +
-            "🚥 horizontal traffic light\n" +
-            "🚏 bus stop\n" +
-            "🗺️ world map\n" +
-            "🗿 moyai\n" +
-            "🗽 statue of liberty\n" +
-            "🗼 tokyo tower\n" +
-            "🏰 european castle\n" +
-            "🏯 japanese castle\n" +
-            "🏟️ stadium\n" +
-            "🎡 ferris wheel\n" +
-            "🎢 roller coaster\n" +
-            "🎠 carousel horse\n" +
-            "⛲️ fountain\n" +
-            "⛱️ umbrella on ground\n" +
-            "🏖️ beach with umbrella\n" +
-            "🏝️ desert island\n" +
-            "🏜️ desert\n" +
-            "🌋 volcano\n" +
-            "⛰️ mountain\n" +
-            "🏔️ snow capped mountain\n" +
-            "🗻 mount fuji\n" +
-            "🏕️ camping\n" +
-            "⛺️ tent\n" +
-            "🛖 hut\n" +
-            "🏠 house building\n" +
-            "🏡 house with garden\n" +
-            "🏘️ house buildings\n" +
-            "🏚️ derelict house building\n" +
-            "🏗️ building construction\n" +
-            "🏭 factory\n" +
-            "🏢 office building\n" +
-            "🏬 department store\n" +
-            "🏣 japanese post office\n" +
-            "🏤 european post office\n" +
-            "🏥 hospital\n" +
-            "🏦 bank\n" +
-            "🏨 hotel\n" +
-            "🏪 convenience store\n" +
-            "🏫 school\n" +
-            "🏩 love hotel\n" +
-            "💒 wedding\n" +
-            "🏛️ classical building\n" +
-            "⛪️ church\n" +
-            "🕌 mosque\n" +
-            "🕍 synagogue\n" +
-            "🛕 hindu temple\n" +
-            "🕋 kaaba\n" +
-            "⛩️ shinto shrine\n" +
-            "🛤️ railway track\n" +
-            "🛣️ motorway\n" +
-            "🗾 silhouette of japan\n" +
-            "🎑 moon viewing ceremony\n" +
-            "🏞️ national park\n" +
-            "🌅 sunrise\n" +
-            "🌄 sunrise over mountains\n" +
-            "🌠 shooting star\n" +
-            "🎇 firework sparkler\n" +
-            "🎆 fireworks\n" +
-            "🌇 sunset over buildings\n" +
-            "🌆 cityscape at dusk\n" +
-            "🏙️ cityscape\n" +
-            "🌃 night with stars\n" +
-            "🌌 milky way\n" +
-            "🌉 bridge at night\n" +
-            "🌁 foggy\n" +
-            "⌚️ watch\n" +
-            "📱 mobile phone\n" +
-            "📲 mobile phone with rightwards arrow at left\n" +
-            "💻 personal computer\n" +
-            "⌨️ keyboard\n" +
-            "🖥️ desktop computer\n" +
-            "🖨️ printer\n" +
-            "🖱️ three button mouse\n" +
-            "🖲️ trackball\n" +
-            "🕹️ joystick\n" +
-            "🗜️ compression\n" +
-            "💽 minidisc\n" +
-            "💾 floppy disk\n" +
-            "💿 optical disc\n" +
-            "📀 dvd\n" +
-            "📼 videocassette\n" +
-            "📷 camera\n" +
-            "📸 camera with flash\n" +
-            "📹 video camera\n" +
-            "🎥 movie camera\n" +
-            "📽️ film projector\n" +
-            "🎞️ film frames\n" +
-            "📞 telephone receiver\n" +
-            "☎️ telephone\n" +
-            "📟 pager\n" +
-            "📠 fax machine\n" +
-            "📺 television\n" +
-            "📻 radio\n" +
-            "🎙️ studio microphone\n" +
-            "🎚️ level slider\n" +
-            "🎛️ control knobs\n" +
-            "🧭 compass\n" +
-            "⏱️ stopwatch\n" +
-            "⏲️ timer clock\n" +
-            "⏰ alarm clock\n" +
-            "🕰️ mantelpiece clock\n" +
-            "⌛️ hourglass\n" +
-            "⏳ hourglass with flowing sand\n" +
-            "📡 satellite antenna\n" +
-            "🔋 battery\n" +
-            "🪫 low battery\n" +
-            "🔌 electric plug\n" +
-            "💡 electric light bulb\n" +
-            "🔦 electric torch\n" +
-            "🕯️ candle\n" +
-            "🪔 diya lamp\n" +
-            "🧯 fire extinguisher\n" +
-            "🛢️ oil drum\n" +
-            "💸 money with wings\n" +
-            "💵 banknote with dollar sign\n" +
-            "💴 banknote with yen sign\n" +
-            "💶 banknote with euro sign\n" +
-            "💷 banknote with pound sign\n" +
-            "🪙 coin\n" +
-            "💰 money bag\n" +
-            "💳 credit card\n" +
-            "🪪 identification card\n" +
-            "💎 gem stone\n" +
-            "🪎 treasure chest\n" +
-            "⚖️ scales\n" +
-            "🪜 ladder\n" +
-            "🧰 toolbox\n" +
-            "🪛 screwdriver\n" +
-            "🔧 wrench\n" +
-            "🔨 hammer\n" +
-            "⚒️ hammer and pick\n" +
-            "🛠️ hammer and wrench\n" +
-            "⛏️ pick\n" +
-            "🪏 shovel\n" +
-            "🪚 carpentry saw\n" +
-            "🔩 nut and bolt\n" +
-            "⚙️ gear\n" +
-            "🪤 mouse trap\n" +
-            "🧱 brick\n" +
-            "⛓️ chains\n" +
-            "⛓️‍💥 chains collision symbol\n" +
-            "🧲 magnet\n" +
-            "🔫 pistol\n" +
-            "💣 bomb\n" +
-            "🧨 firecracker\n" +
-            "🪓 axe\n" +
-            "🔪 hocho\n" +
-            "🗡️ dagger knife\n" +
-            "⚔️ crossed swords\n" +
-            "🛡️ shield\n" +
-            "🚬 smoking symbol\n" +
-            "⚰️ coffin\n" +
-            "🪦 headstone\n" +
-            "⚱️ funeral urn\n" +
-            "🏺 amphora\n" +
-            "🔮 crystal ball\n" +
-            "📿 prayer beads\n" +
-            "🧿 nazar amulet\n" +
-            "🪬 hamsa\n" +
-            "💈 barber pole\n" +
-            "⚗️ alembic\n" +
-            "🔭 telescope\n" +
-            "🔬 microscope\n" +
-            "🕳️ hole\n" +
-            "🩻 x ray\n" +
-            "🩹 adhesive bandage\n" +
-            "🩺 stethoscope\n" +
-            "💊 pill\n" +
-            "💉 syringe\n" +
-            "🩸 drop of blood\n" +
-            "🧬 dna double helix\n" +
-            "🦠 microbe\n" +
-            "🧫 petri dish\n" +
-            "🧪 test tube\n" +
-            "🌡️ thermometer\n" +
-            "🧹 broom\n" +
-            "🪠 plunger\n" +
-            "🧺 basket\n" +
-            "🧻 roll of paper\n" +
-            "🚽 toilet\n" +
-            "🚰 potable water symbol\n" +
-            "🚿 shower\n" +
-            "🛁 bathtub\n" +
-            "🛀 bath\n" +
-            "🧼 bar of soap\n" +
-            "🪥 toothbrush\n" +
-            "🪒 razor\n" +
-            "🪮 hair pick\n" +
-            "🧽 sponge\n" +
-            "🪣 bucket\n" +
-            "🧴 lotion bottle\n" +
-            "🛎️ bellhop bell\n" +
-            "🔑 key\n" +
-            "🗝️ old key\n" +
-            "🚪 door\n" +
-            "🪑 chair\n" +
-            "🛋️ couch and lamp\n" +
-            "🛏️ bed\n" +
-            "🛌 sleeping accommodation\n" +
-            "🧸 teddy bear\n" +
-            "🪆 nesting dolls\n" +
-            "🖼️ frame with picture\n" +
-            "🪞 mirror\n" +
-            "🪟 window\n" +
-            "🛍️ shopping bags\n" +
-            "🛒 shopping trolley\n" +
-            "🎁 wrapped present\n" +
-            "🎈 balloon\n" +
-            "🎏 carp streamer\n" +
-            "🎀 ribbon\n" +
-            "🪄 magic wand\n" +
-            "🪅 pinata\n" +
-            "🎊 confetti ball\n" +
-            "🎉 party popper\n" +
-            "🎎 japanese dolls\n" +
-            "🪭 folding hand fan\n" +
-            "🏮 izakaya lantern\n" +
-            "🎐 wind chime\n" +
-            "🪩 mirror ball\n" +
-            "🧧 red gift envelope\n" +
-            "✉️ envelope\n" +
-            "📩 envelope with downwards arrow above\n" +
-            "📨 incoming envelope\n" +
-            "📧 e mail symbol\n" +
-            "💌 love letter\n" +
-            "📥 inbox tray\n" +
-            "📤 outbox tray\n" +
-            "📦 package\n" +
-            "🏷️ label\n" +
-            "🪧 placard\n" +
-            "📪 closed mailbox with lowered flag\n" +
-            "📫 closed mailbox with raised flag\n" +
-            "📬 open mailbox with raised flag\n" +
-            "📭 open mailbox with lowered flag\n" +
-            "📮 postbox\n" +
-            "📯 postal horn\n" +
-            "📜 scroll\n" +
-            "📃 page with curl\n" +
-            "📄 page facing up\n" +
-            "📑 bookmark tabs\n" +
-            "🧾 receipt\n" +
-            "📊 bar chart\n" +
-            "📈 chart with upwards trend\n" +
-            "📉 chart with downwards trend\n" +
-            "🗒️ spiral note pad\n" +
-            "🗓️ spiral calendar pad\n" +
-            "📆 tear off calendar\n" +
-            "📅 calendar\n" +
-            "🗑️ wastebasket\n" +
-            "📇 card index\n" +
-            "🗃️ card file box\n" +
-            "🗳️ ballot box with\n" +
-            "🗄️ file cabinet\n" +
-            "📋 clipboard\n" +
-            "📁 file folder\n" +
-            "📂 open file folder\n" +
-            "🗂️ card index dividers\n" +
-            "🗞️ rolled up newspaper\n" +
-            "📰 newspaper\n" +
-            "📓 notebook\n" +
-            "📔 notebook with decorative cover\n" +
-            "📒 ledger\n" +
-            "📕 closed book\n" +
-            "📗 green book\n" +
-            "📘 blue book\n" +
-            "📙 orange book\n" +
-            "📚 books\n" +
-            "📖 open book\n" +
-            "🔖 bookmark\n" +
-            "🧷 safety pin\n" +
-            "🔗 link symbol\n" +
-            "📎 paperclip\n" +
-            "🖇️ linked paperclips\n" +
-            "📐 triangular ruler\n" +
-            "📏 straight ruler\n" +
-            "🧮 abacus\n" +
-            "📌 pushpin\n" +
-            "📍 round pushpin\n" +
-            "✂️ scissors\n" +
-            "🖊️ lower left ballpoint pen\n" +
-            "🖋️ lower left fountain pen\n" +
-            "✒️ nib\n" +
-            "🖌️ lower left paintbrush\n" +
-            "🖍️ lower left crayon\n" +
-            "📝 memo\n" +
-            "✏️ pencil\n" +
-            "🔍 left pointing magnifying glass\n" +
-            "🔎 right pointing magnifying glass\n" +
-            "🔏 lock with ink pen\n" +
-            "🔐 closed lock with key\n" +
-            "🔒 lock\n" +
-            "🔓 open lock\n" +
-            "🩷 pink heart\n" +
-            "❤️ heart\n" +
-            "🧡 orange heart\n" +
-            "💛 yellow heart\n" +
-            "💚 green heart\n" +
-            "🩵 light blue heart\n" +
-            "💙 blue heart\n" +
-            "💜 purple heart\n" +
-            "🖤 black heart\n" +
-            "🩶 grey heart\n" +
-            "🤍 white heart\n" +
-            "🤎 brown heart\n" +
-            "💔 broken heart\n" +
-            "❤️‍🔥 heart fire\n" +
-            "❤️‍🩹 heart adhesive bandage\n" +
-            "❣️ heart exclamation mark ornament\n" +
-            "💕 two hearts\n" +
-            "💞 revolving hearts\n" +
-            "💓 beating heart\n" +
-            "💗 growing heart\n" +
-            "💖 sparkling heart\n" +
-            "💘 heart with arrow\n" +
-            "💝 heart with ribbon\n" +
-            "💟 heart decoration\n" +
-            "☮️ peace symbol\n" +
-            "✝️ latin cross\n" +
-            "☪️ star and crescent\n" +
-            "🕉️ om symbol\n" +
-            "☸️ wheel of dharma\n" +
-            "🪯 khanda\n" +
-            "✡️ star of david\n" +
-            "🔯 six pointed star with middle dot\n" +
-            "🕎 menorah with nine branches\n" +
-            "☯️ yin yang\n" +
-            "☦️ orthodox cross\n" +
-            "🛐 place of worship\n" +
-            "⛎ ophiuchus\n" +
-            "♈️ aries\n" +
-            "♉️ taurus\n" +
-            "♊️ gemini\n" +
-            "♋️ cancer\n" +
-            "♌️ leo\n" +
-            "♍️ virgo\n" +
-            "♎️ libra\n" +
-            "♏️ scorpius\n" +
-            "♐️ sagittarius\n" +
-            "♑️ capricorn\n" +
-            "♒️ aquarius\n" +
-            "♓️ pisces\n" +
-            "🆔 squared id\n" +
-            "⚛️ atom symbol\n" +
-            "🉑 circled ideograph accept\n" +
-            "☢️ radioactive sign\n" +
-            "☣️ biohazard sign\n" +
-            "📴 mobile phone off\n" +
-            "📳 vibration mode\n" +
-            "🈶 squared cjk unified ideograph 6709\n" +
-            "🈚️ squared cjk unified ideograph 7121\n" +
-            "🈸 squared cjk unified ideograph 7533\n" +
-            "🈺 squared cjk unified ideograph 55b6\n" +
-            "🈷️ squared cjk unified ideograph 6708\n" +
-            "✴️ eight pointed star\n" +
-            "🆚 squared vs\n" +
-            "💮 white flower\n" +
-            "🉐 circled ideograph advantage\n" +
-            "㊙️ circled ideograph secret\n" +
-            "㊗️ circled ideograph congratulation\n" +
-            "🈴 squared cjk unified ideograph 5408\n" +
-            "🈵 squared cjk unified ideograph 6e80\n" +
-            "🈹 squared cjk unified ideograph 5272\n" +
-            "🈲 squared cjk unified ideograph 7981\n" +
-            "🅰️ negative squared latin capital letter a\n" +
-            "🅱️ negative squared latin capital letter b\n" +
-            "🆎 negative squared ab\n" +
-            "🆑 squared cl\n" +
-            "🅾️ negative squared latin capital letter o\n" +
-            "🆘 squared sos\n" +
-            "❌ cross mark\n" +
-            "⭕️ large circle\n" +
-            "🛑 octagonal sign\n" +
-            "⛔️ no entry\n" +
-            "📛 name badge\n" +
-            "🚫 no entry sign\n" +
-            "💯 hundred points symbol\n" +
-            "💢 anger symbol\n" +
-            "♨️ hot springs\n" +
-            "🚷 no pedestrians\n" +
-            "🚯 do not litter symbol\n" +
-            "🚳 no bicycles\n" +
-            "🚱 non potable water symbol\n" +
-            "🔞 no one under eighteen symbol\n" +
-            "📵 no mobile phones\n" +
-            "🚭 no smoking symbol\n" +
-            "❗️ exclamation mark symbol\n" +
-            "❕ exclamation mark ornament\n" +
-            "❓ question mark ornament\n" +
-            "❔ question mark ornament\n" +
-            "‼️ double exclamation mark\n" +
-            "⁉️ exclamation question mark\n" +
-            "🔅 low brightness symbol\n" +
-            "🔆 high brightness symbol\n" +
-            "〽️ part alternation mark\n" +
-            "⚠️ warning sign\n" +
-            "🚸 children crossing\n" +
-            "🔱 trident emblem\n" +
-            "⚜️ fleur de lis\n" +
-            "🔰 japanese symbol for beginner\n" +
-            "♻️ universal recycling symbol\n" +
-            "✅ check mark\n" +
-            "🈯️ squared cjk unified ideograph 6307\n" +
-            "💹 chart with upwards trend and yen sign\n" +
-            "❇️ sparkle\n" +
-            "✳️ eight spoked asterisk\n" +
-            "❎ negative squared cross mark\n" +
-            "🌐 globe with meridians\n" +
-            "💠 diamond shape with a dot inside\n" +
-            "Ⓜ️ circled latin capital letter m\n" +
-            "🌀 cyclone\n" +
-            "💤 sleeping symbol\n" +
-            "🏧 automated teller machine\n" +
-            "🚾 water closet\n" +
-            "♿️ wheelchair symbol\n" +
-            "🅿️ negative squared latin capital letter p\n" +
-            "🛗 elevator\n" +
-            "🈳 squared cjk unified ideograph 7a7a\n" +
-            "🈂️ squared katakana sa\n" +
-            "🛂 passport control\n" +
-            "🛃 customs\n" +
-            "🛄 baggage claim\n" +
-            "🛅 left luggage\n" +
-            "🛜 wireless\n" +
-            "🚹 mens symbol\n" +
-            "🚺 womens symbol\n" +
-            "🚼 baby symbol\n" +
-            "🧑‍🧑‍🧒 person child\n" +
-            "🧑‍🧑‍🧒‍🧒 person child\n" +
-            "🧑‍🧒 person child\n" +
-            "🧑‍🧒‍🧒 person child\n" +
-            "⚧️ male with stroke and female sign\n" +
-            "🚻 restroom\n" +
-            "🚮 put litter in its place symbol\n" +
-            "🎦 cinema\n" +
-            "📶 antenna with bars\n" +
-            "🈁 squared katakana koko\n" +
-            "🔣 input symbol for symbols\n" +
-            "ℹ️ information source\n" +
-            "🔤 input symbol for latin letters\n" +
-            "🔡 input symbol for latin small letters\n" +
-            "🔠 input symbol for latin capital letters\n" +
-            "🆖 squared ng\n" +
-            "🆗 squared ok\n" +
-            "🆙 squared up with exclamation mark\n" +
-            "🆒 squared cool\n" +
-            "🆕 squared new\n" +
-            "🆓 squared free\n" +
-            "0️⃣ digit zero\n" +
-            "1️⃣ digit one\n" +
-            "2️⃣ digit two\n" +
-            "3️⃣ digit three\n" +
-            "4️⃣ digit four\n" +
-            "5️⃣ digit five\n" +
-            "6️⃣ digit six\n" +
-            "7️⃣ digit seven\n" +
-            "8️⃣ digit eight\n" +
-            "9️⃣ digit nine\n" +
-            "🔟 keycap ten\n" +
-            "🔢 input symbol for numbers\n" +
-            "#️⃣ number sign\n" +
-            "*️⃣ asterisk\n" +
-            "⏏️ eject symbol\n" +
-            "▶️ right pointing triangle\n" +
-            "⏸️ double vertical bar\n" +
-            "⏯️ right pointing triangle with double vertical bar\n" +
-            "⏹️ square for stop\n" +
-            "⏺️ circle for record\n" +
-            "⏭️ right pointing double triangle with vertical bar\n" +
-            "⏮️ left pointing double triangle with vertical bar\n" +
-            "⏩️ right pointing double triangle\n" +
-            "⏪️ left pointing double triangle\n" +
-            "⏫️ up pointing double triangle\n" +
-            "⏬️ down pointing double triangle\n" +
-            "◀️ left pointing triangle\n" +
-            "🔼 up pointing small red triangle\n" +
-            "🔽 down pointing small red triangle\n" +
-            "➡️ rightwards arrow\n" +
-            "⬅️ leftwards arrow\n" +
-            "⬆️ upwards arrow\n" +
-            "⬇️ downwards arrow\n" +
-            "↗️ north east arrow\n" +
-            "↘️ south east arrow\n" +
-            "↙️ south west arrow\n" +
-            "↖️ north west arrow\n" +
-            "↕️ up down arrow\n" +
-            "↔️ left right arrow\n" +
-            "↪️ rightwards arrow with hook\n" +
-            "↩️ leftwards arrow with hook\n" +
-            "⤴️ arrow pointing rightwards then curving upwards\n" +
-            "⤵️ arrow pointing rightwards then curving downwards\n" +
-            "🔀 twisted rightwards arrows\n" +
-            "🔁 clockwise rightwards and leftwards open circle arrows\n" +
-            "🔂 clockwise rightwards and leftwards open circle arrows with circled one overlay\n" +
-            "🔄 anticlockwise downwards and upwards open circle arrows\n" +
-            "🔃 clockwise downwards and upwards open circle arrows\n" +
-            "🎵 musical note\n" +
-            "🎶 multiple musical notes\n" +
-            "➕ plus sign\n" +
-            "➖ minus sign\n" +
-            "➗ division sign\n" +
-            "✖️ multiplication x\n" +
-            "🟰 heavy equals sign\n" +
-            "♾️ permanent paper sign\n" +
-            "💲 heavy dollar sign\n" +
-            "💱 currency exchange\n" +
-            "™️ trade mark sign\n" +
-            "©️ copyright sign\n" +
-            "®️ registered sign\n" +
-            "👁️‍🗨️ eye left speech bubble\n" +
-            "🔚 end with leftwards arrow above\n" +
-            "🔙 back with leftwards arrow above\n" +
-            "🔛 on with exclamation mark left right arrow above\n" +
-            "🔝 top with upwards arrow above\n" +
-            "🔜 soon with rightwards arrow above\n" +
-            "〰️ wavy dash\n" +
-            "➰ curly loop\n" +
-            "➿ double curly loop\n" +
-            "✔️ check mark\n" +
-            "☑️ ballot box with check\n" +
-            "🔘 radio button\n" +
-            "🔴 large red circle\n" +
-            "🟠 large orange circle\n" +
-            "🟡 large yellow circle\n" +
-            "🟢 large green circle\n" +
-            "🔵 large blue circle\n" +
-            "🟣 large purple circle\n" +
-            "⚫️ medium circle\n" +
-            "⚪️ medium circle\n" +
-            "🟤 large brown circle\n" +
-            "🔺 up pointing red triangle\n" +
-            "🔻 down pointing red triangle\n" +
-            "🔸 small orange diamond\n" +
-            "🔹 small blue diamond\n" +
-            "🔶 large orange diamond\n" +
-            "🔷 large blue diamond\n" +
-            "🔳 white square button\n" +
-            "🔲 black square button\n" +
-            "▪️ small square\n" +
-            "▫️ small square\n" +
-            "◾️ medium small square\n" +
-            "◽️ medium small square\n" +
-            "◼️ medium square\n" +
-            "◻️ medium square\n" +
-            "🟥 large red square\n" +
-            "🟧 large orange square\n" +
-            "🟨 large yellow square\n" +
-            "🟩 large green square\n" +
-            "🟦 large blue square\n" +
-            "🟪 large purple square\n" +
-            "⬛️ large square\n" +
-            "⬜️ large square\n" +
-            "🟫 large brown square\n" +
-            "🔈 speaker\n" +
-            "🔇 speaker with cancellation stroke\n" +
-            "🔉 speaker with one sound wave\n" +
-            "🔊 speaker with three sound waves\n" +
-            "🔔 bell\n" +
-            "🔕 bell with cancellation stroke\n" +
-            "📣 cheering megaphone\n" +
-            "📢 public address loudspeaker\n" +
-            "💬 speech balloon\n" +
-            "💭 thought balloon\n" +
-            "🗯️ right anger bubble\n" +
-            "♠️ spade suit\n" +
-            "♣️ club suit\n" +
-            "♥️ heart suit\n" +
-            "♦️ diamond suit\n" +
-            "🃏 playing card black joker\n" +
-            "🎴 flower playing cards\n" +
-            "🀄️ mahjong tile red dragon\n" +
-            "🕐 clock face one oclock\n" +
-            "🕑 clock face two oclock\n" +
-            "🕒 clock face three oclock\n" +
-            "🕓 clock face four oclock\n" +
-            "🕔 clock face five oclock\n" +
-            "🕕 clock face six oclock\n" +
-            "🕖 clock face seven oclock\n" +
-            "🕗 clock face eight oclock\n" +
-            "🕘 clock face nine oclock\n" +
-            "🕙 clock face ten oclock\n" +
-            "🕚 clock face eleven oclock\n" +
-            "🕛 clock face twelve oclock\n" +
-            "🕜 clock face one thirty\n" +
-            "🕝 clock face two thirty\n" +
-            "🕞 clock face three thirty\n" +
-            "🕟 clock face four thirty\n" +
-            "🕠 clock face five thirty\n" +
-            "🕡 clock face six thirty\n" +
-            "🕢 clock face seven thirty\n" +
-            "🕣 clock face eight thirty\n" +
-            "🕤 clock face nine thirty\n" +
-            "🕥 clock face ten thirty\n" +
-            "🕦 clock face eleven thirty\n" +
-            "🕧 clock face twelve thirty\n" +
-            "🏳️ waving white flag\n" +
-            "🏴 waving black flag\n" +
-            "🏴‍☠️ waving black flag skull and crossbones\n" +
-            "🏁 chequered flag\n" +
-            "🚩 triangular flag on post\n" +
-            "🏳️‍🌈 waving white flag rainbow\n" +
-            "🏳️‍⚧️ waving white flag male with stroke and female sign\n" +
-            "🇺🇳 united nations flag\n" +
-            "🇦🇩 andorra flag\n" +
-            "🇦🇪 united arab emirates flag\n" +
-            "🇦🇫 afghanistan flag\n" +
-            "🇦🇬 antigua barbuda flag\n" +
-            "🇦🇮 anguilla flag\n" +
-            "🇦🇱 albania flag\n" +
-            "🇦🇲 armenia flag\n" +
-            "🇦🇴 angola flag\n" +
-            "🇦🇶 antarctica flag\n" +
-            "🇦🇷 argentina flag\n" +
-            "🇦🇸 american samoa flag\n" +
-            "🇦🇹 austria flag\n" +
-            "🇦🇺 australia flag\n" +
-            "🇦🇼 aruba flag\n" +
-            "🇦🇽 aland islands flag\n" +
-            "🇦🇿 azerbaijan flag\n" +
-            "🇧🇦 bosnia herzegovina flag\n" +
-            "🇧🇧 barbados flag\n" +
-            "🇧🇩 bangladesh flag\n" +
-            "🇧🇪 belgium flag\n" +
-            "🇧🇫 burkina faso flag\n" +
-            "🇧🇬 bulgaria flag\n" +
-            "🇧🇭 bahrain flag\n" +
-            "🇧🇮 burundi flag\n" +
-            "🇧🇯 benin flag\n" +
-            "🇧🇱 st barthelemy flag\n" +
-            "🇧🇲 bermuda flag\n" +
-            "🇧🇳 brunei flag\n" +
-            "🇧🇴 bolivia flag\n" +
-            "🇧🇶 caribbean netherlands flag\n" +
-            "🇧🇷 brazil flag\n" +
-            "🇧🇸 bahamas flag\n" +
-            "🇧🇹 bhutan flag\n" +
-            "🇧🇼 botswana flag\n" +
-            "🇧🇾 belarus flag\n" +
-            "🇧🇿 belize flag\n" +
-            "🇨🇦 canada flag\n" +
-            "🇨🇨 cocos keeling islands flag\n" +
-            "🇨🇩 congo kinshasa flag\n" +
-            "🇨🇫 central african republic flag\n" +
-            "🇨🇬 congo brazzaville flag\n" +
-            "🇨🇭 switzerland flag\n" +
-            "🇨🇮 cote divoire flag\n" +
-            "🇨🇰 cook islands flag\n" +
-            "🇨🇱 chile flag\n" +
-            "🇨🇲 cameroon flag\n" +
-            "🇨🇳 china mainland flag\n" +
-            "🇨🇴 colombia flag\n" +
-            "🇨🇶 sark flag\n" +
-            "🇨🇷 costa rica flag\n" +
-            "🇨🇺 cuba flag\n" +
-            "🇨🇻 cape verde flag\n" +
-            "🇨🇼 curacao flag\n" +
-            "🇨🇽 christmas island flag\n" +
-            "🇨🇾 cyprus flag\n" +
-            "🇨🇿 czechia flag\n" +
-            "🇩🇪 germany flag\n" +
-            "🇩🇯 djibouti flag\n" +
-            "🇩🇰 denmark flag\n" +
-            "🇩🇲 dominica flag\n" +
-            "🇩🇴 dominican republic flag\n" +
-            "🇩🇿 algeria flag\n" +
-            "🇪🇨 ecuador flag\n" +
-            "🇪🇪 estonia flag\n" +
-            "🇪🇬 egypt flag\n" +
-            "🇪🇭 western sahara flag\n" +
-            "🇪🇷 eritrea flag\n" +
-            "🇪🇸 spain flag\n" +
-            "🇪🇹 ethiopia flag\n" +
-            "🇪🇺 european union flag\n" +
-            "🇫🇮 finland flag\n" +
-            "🇫🇯 fiji flag\n" +
-            "🇫🇰 falkland islands flag\n" +
-            "🇫🇲 micronesia flag\n" +
-            "🇫🇴 faroe islands flag\n" +
-            "🇫🇷 france flag\n" +
-            "🇬🇦 gabon flag\n" +
-            "🇬🇧 united kingdom flag\n" +
-            "🇬🇩 grenada flag\n" +
-            "🇬🇪 georgia flag\n" +
-            "🇬🇫 french guiana flag\n" +
-            "🇬🇬 guernsey flag\n" +
-            "🇬🇭 ghana flag\n" +
-            "🇬🇮 gibraltar flag\n" +
-            "🇬🇱 greenland flag\n" +
-            "🇬🇲 gambia flag\n" +
-            "🇬🇳 guinea flag\n" +
-            "🇬🇵 guadeloupe flag\n" +
-            "🇬🇶 equatorial guinea flag\n" +
-            "🇬🇷 greece flag\n" +
-            "🇬🇸 so georgia so sandwich isl flag\n" +
-            "🇬🇹 guatemala flag\n" +
-            "🇬🇺 guam flag\n" +
-            "🇬🇼 guinea bissau flag\n" +
-            "🇬🇾 guyana flag\n" +
-            "🇭🇰 hong kong flag\n" +
-            "🇭🇳 honduras flag\n" +
-            "🇭🇷 croatia flag\n" +
-            "🇭🇹 haiti flag\n" +
-            "🇭🇺 hungary flag\n" +
-            "🇮🇨 canary islands flag\n" +
-            "🇮🇩 indonesia flag\n" +
-            "🇮🇪 ireland flag\n" +
-            "🇮🇱 israel flag\n" +
-            "🇮🇲 isle of man flag\n" +
-            "🇮🇳 india flag\n" +
-            "🇮🇴 chagos archipelago flag\n" +
-            "🇮🇶 iraq flag\n" +
-            "🇮🇷 iran flag\n" +
-            "🇮🇸 iceland flag\n" +
-            "🇮🇹 italy flag\n" +
-            "🇯🇪 jersey flag\n" +
-            "🇯🇲 jamaica flag\n" +
-            "🇯🇴 jordan flag\n" +
-            "🇯🇵 japan flag\n" +
-            "🇰🇪 kenya flag\n" +
-            "🇰🇬 kyrgyzstan flag\n" +
-            "🇰🇭 cambodia flag\n" +
-            "🇰🇮 kiribati flag\n" +
-            "🇰🇲 comoros flag\n" +
-            "🇰🇳 st kitts nevis flag\n" +
-            "🇰🇵 north korea flag\n" +
-            "🇰🇷 south korea flag\n" +
-            "🇰🇼 kuwait flag\n" +
-            "🇰🇾 cayman islands flag\n" +
-            "🇰🇿 kazakhstan flag\n" +
-            "🇱🇦 laos flag\n" +
-            "🇱🇧 lebanon flag\n" +
-            "🇱🇨 st lucia flag\n" +
-            "🇱🇮 liechtenstein flag\n" +
-            "🇱🇰 sri lanka flag\n" +
-            "🇱🇷 liberia flag\n" +
-            "🇱🇸 lesotho flag\n" +
-            "🇱🇹 lithuania flag\n" +
-            "🇱🇺 luxembourg flag\n" +
-            "🇱🇻 latvia flag\n" +
-            "🇱🇾 libya flag\n" +
-            "🇲🇦 morocco flag\n" +
-            "🇲🇨 monaco flag\n" +
-            "🇲🇩 moldova flag\n" +
-            "🇲🇪 montenegro flag\n" +
-            "🇲🇬 madagascar flag\n" +
-            "🇲🇭 marshall islands flag\n" +
-            "🇲🇰 north macedonia flag\n" +
-            "🇲🇱 mali flag\n" +
-            "🇲🇲 myanmar burma flag\n" +
-            "🇲🇳 mongolia flag\n" +
-            "🇲🇴 macao flag\n" +
-            "🇲🇵 northern mariana islands flag\n" +
-            "🇲🇶 martinique flag\n" +
-            "🇲🇷 mauritania flag\n" +
-            "🇲🇸 montserrat flag\n" +
-            "🇲🇹 malta flag\n" +
-            "🇲🇺 mauritius flag\n" +
-            "🇲🇻 maldives flag\n" +
-            "🇲🇼 malawi flag\n" +
-            "🇲🇽 mexico flag\n" +
-            "🇲🇾 malaysia flag\n" +
-            "🇲🇿 mozambique flag\n" +
-            "🇳🇦 namibia flag\n" +
-            "🇳🇨 new caledonia flag\n" +
-            "🇳🇪 niger flag\n" +
-            "🇳🇫 norfolk island flag\n" +
-            "🇳🇬 nigeria flag\n" +
-            "🇳🇮 nicaragua flag\n" +
-            "🇳🇱 netherlands flag\n" +
-            "🇳🇴 norway flag\n" +
-            "🇳🇵 nepal flag\n" +
-            "🇳🇷 nauru flag\n" +
-            "🇳🇺 niue flag\n" +
-            "🇳🇿 new zealand flag\n" +
-            "🇴🇲 oman flag\n" +
-            "🇵🇦 panama flag\n" +
-            "🇵🇪 peru flag\n" +
-            "🇵🇫 french polynesia flag\n" +
-            "🇵🇬 papua new guinea flag\n" +
-            "🇵🇭 philippines flag\n" +
-            "🇵🇰 pakistan flag\n" +
-            "🇵🇱 poland flag\n" +
-            "🇵🇲 st pierre miquelon flag\n" +
-            "🇵🇳 pitcairn islands flag\n" +
-            "🇵🇷 puerto rico flag\n" +
-            "🇵🇸 palestinian territories flag\n" +
-            "🇵🇹 portugal flag\n" +
-            "🇵🇼 palau flag\n" +
-            "🇵🇾 paraguay flag\n" +
-            "🇶🇦 qatar flag\n" +
-            "🇷🇪 reunion flag\n" +
-            "🇷🇴 romania flag\n" +
-            "🇷🇸 serbia flag\n" +
-            "🇷🇺 russia flag\n" +
-            "🇷🇼 rwanda flag\n" +
-            "🇸🇦 saudi arabia flag\n" +
-            "🇸🇧 solomon islands flag\n" +
-            "🇸🇨 seychelles flag\n" +
-            "🇸🇩 sudan flag\n" +
-            "🇸🇪 sweden flag\n" +
-            "🇸🇬 singapore flag\n" +
-            "🇸🇭 st helena flag\n" +
-            "🇸🇮 slovenia flag\n" +
-            "🇸🇰 slovakia flag\n" +
-            "🇸🇱 sierra leone flag\n" +
-            "🇸🇲 san marino flag\n" +
-            "🇸🇳 senegal flag\n" +
-            "🇸🇴 somalia flag\n" +
-            "🇸🇷 suriname flag\n" +
-            "🇸🇸 south sudan flag\n" +
-            "🇸🇹 sao tome principe flag\n" +
-            "🇸🇻 el salvador flag\n" +
-            "🇸🇽 sint maarten flag\n" +
-            "🇸🇾 syria flag\n" +
-            "🇸🇿 eswatini flag\n" +
-            "🇹🇨 turks caicos islands flag\n" +
-            "🇹🇩 chad flag\n" +
-            "🇹🇫 french southern territories flag\n" +
-            "🇹🇬 togo flag\n" +
-            "🇹🇭 thailand flag\n" +
-            "🇹🇯 tajikistan flag\n" +
-            "🇹🇰 tokelau flag\n" +
-            "🇹🇱 timor leste flag\n" +
-            "🇹🇲 turkmenistan flag\n" +
-            "🇹🇳 tunisia flag\n" +
-            "🇹🇴 tonga flag\n" +
-            "🇹🇷 turkiye flag\n" +
-            "🇹🇹 trinidad tobago flag\n" +
-            "🇹🇻 tuvalu flag\n" +
-            "🇹🇿 tanzania flag\n" +
-            "🇺🇦 ukraine flag\n" +
-            "🇺🇬 uganda flag\n" +
-            "🇺🇸 united states flag\n" +
-            "🇺🇾 uruguay flag\n" +
-            "🇺🇿 uzbekistan flag\n" +
-            "🇻🇦 vatican city flag\n" +
-            "🇻🇨 st vincent grenadines flag\n" +
-            "🇻🇪 venezuela flag\n" +
-            "🇻🇬 british virgin islands flag\n" +
-            "🇻🇮 u s virgin islands flag\n" +
-            "🇻🇳 vietnam flag\n" +
-            "🇻🇺 vanuatu flag\n" +
-            "🇼🇫 wallis futuna flag\n" +
-            "🇼🇸 samoa flag\n" +
-            "🇽🇰 kosovo flag\n" +
-            "🇾🇪 yemen flag\n" +
-            "🇾🇹 mayotte flag\n" +
-            "🇿🇦 south africa flag\n" +
-            "🇿🇲 zambia flag\n" +
-            "🇿🇼 zimbabwe flag\n" +
-            "🏴󠁧󠁢󠁥󠁮󠁧󠁿 england flag\n" +
-            "🏴󠁧󠁢󠁳󠁣󠁴󠁿 scotland flag\n" +
-            "🏴󠁧󠁢󠁷󠁬󠁳󠁿 wales flag"
-    const val keywords: String =
-        "lol, haha, hahaha, hehe, laugh, laughing, lmao, rofl, funny, hilarious: 😂 🤣 😆 😹 😅 💀 😄\n" +
-            "dead, dying, death: 💀 ☠️ 😵 ⚰️ 🪦\n" +
-            "rip: 🪦 🕊️ 🙏 ⚰️\n" +
-            "happy, glad, joy: 😊 😄 😀 😃 😁 😺\n" +
-            "smile, smiling: 😊 🙂 😄 😀 😁 ☺️ 😃\n" +
-            "grin: 😁 😀 😄 😆 😸\n" +
-            "wink, flirt: 😉 😜 😏 😘\n" +
-            "love, maya, pyar: ❤️ 😍 🥰 😘 💕 💖 🫶 💘 💑 🤟 😻\n" +
-            "ily: 🤟 ❤️ 😘 🥰 🫶\n" +
-            "heart, hearts: ❤️ 🩷 🧡 💛 💚 💙 🩵 💜 🖤 🤍 🤎 🩶 💕 💖 💗 💓 💞 💘 💝 🫶 ❣️ 😍 🥰 ♥️\n" +
-            "heartbreak, heartbroken, breakup: 💔 😭 ❤️‍🩹\n" +
-            "heal, healing: ❤️‍🩹 🩹\n" +
-            "crush, romance, romantic: 😍 🥰 🌹 💘 😳 💑\n" +
-            "kiss, kisses, mwah, muah, xoxo: 😘 💋 😗 😚 😙 💏 😽\n" +
-            "hug, hugs, cuddle: 🤗 🫂 🧸\n" +
-            "cute, adorable, aww: 🥰 🥺 ☺️ 🐶 🐱 🧸\n" +
-            "wow, omg, amazing, shocked, surprised: 😮 😱 🤯 😲 🤩 😳\n" +
-            "mindblown, mind blown: 🤯\n" +
-            "star eyes, starstruck, excited: 🤩 🥳 😆\n" +
-            "cool, swag: 😎 🆒 🤙 🕶️\n" +
-            "sad, unhappy, upset, dukhi: 😢 😞 😔 😭 🙁 ☹️ 🥺 😿 💔\n" +
-            "cry, crying, sob, tears: 😭 😢 🥲 😿 🥹\n" +
-            "sorry, apology, maaf: 🙏 🥺 😔 🙇 😞\n" +
-            "miss, miss you: 🥺 😢 😔 💔\n" +
-            "lonely, alone: 😔 🥺 😞 👤\n" +
-            "angry, mad, furious, rage, ris: 😡 😠 🤬 😤 👿 💢\n" +
-            "annoyed, irritated: 😒 🙄 😑 😤\n" +
-            "swear, cursing, wtf: 🤬 🤯 😳\n" +
-            "fuck, middle finger: 🖕 🤬\n" +
-            "frustrated, ugh: 😩 😫 😤 😣 🤦\n" +
-            "scared, afraid, fear, terrified, dar: 😱 😨 😰 🫣 👻\n" +
-            "nervous, anxious, worried, stress, stressed: 😰 😬 😥 😟 😓\n" +
-            "phew, relief: 😮‍💨 😅 😌\n" +
-            "sigh: 😮‍💨 😔 😩\n" +
-            "awkward, cringe, yikes, oops: 😬 😅 🫣 🫠 🤦\n" +
-            "shy, blush, embarrassed: 😊 ☺️ 😳 🙈 🫣 🥰\n" +
-            "hide, peek, peekaboo: 🫣 🙈\n" +
-            "think, thinking, hmm, wonder, confused: 🤔 🧐 😕 🤨 😵‍💫\n" +
-            "doubt, suspicious, really, sus: 🤨 🧐 😒 👀\n" +
-            "eyeroll, eye roll, whatever: 🙄 😒\n" +
-            "bored, boring, meh: 😐 😑 🥱 😒 🫤\n" +
-            "silly, goofy, crazy, joking, jk: 🤪 😜 😝 😛 🙃 🤡\n" +
-            "sarcasm, irony: 🙃 🙄 😏\n" +
-            "smirk, sassy: 😏 💅 😼\n" +
-            "shush, quiet, silence, secret: 🤫 🤐 🙊 🤭\n" +
-            "gossip: 🤭 👀 🗣️ ☕️\n" +
-            "lie, liar: 🤥 🧢\n" +
-            "cap, hat: 🧢 🎩 👒 🎓 🤠\n" +
-            "nerd, smart, clever, genius: 🤓 🧠 🧐 💡\n" +
-            "fool, joker: 🤡 🃏 🤪\n" +
-            "tired, exhausted, thakyo: 😩 😫 🥱 😴 😪 🫩\n" +
-            "sleep, sleepy, asleep, zzz, sutne: 😴 💤 😪 🥱 🛌 🛏️\n" +
-            "good night, gn, night, bedtime: 🌙 😴 🌃 💤 🌌 ⭐️ 🛌\n" +
-            "good morning, gm, morning: 🌅 ☀️ 🌞 ☕️ 🌄 🥱\n" +
-            "sick, ill, unwell, fever, flu, bimar: 🤒 🤢 🤧 😷 🤮 🤕 🌡️\n" +
-            "vomit, puke, gross, disgusting, eww: 🤮 🤢 🤧\n" +
-            "cough, sneeze, allergy: 🤧 😷\n" +
-            "hurt, injury, pain, ouch, headache: 🤕 🩹 😣 😖\n" +
-            "covid, virus, germs: 🦠 😷 🤒\n" +
-            "hot, sweating, garmi: 🥵 🔥 ☀️ 🌶️ ♨️ 😓\n" +
-            "cold, freezing, chilly, jado: 🥶 ❄️ ☃️ 🧊 🤧\n" +
-            "drunk, tipsy: 🥴 🍻 🍺 😵‍💫\n" +
-            "yum, yummy, tasty, delicious, mitho: 😋 🤤 😍 👌\n" +
-            "hungry, eat, food, khana, dinner, lunch: 🍽️ 🍛 😋 🤤 🍔 🍕 🍜 🍲 🥗 🥘\n" +
-            "breakfast: 🍳 🥞 🥐 🥓 🥣 ☕️ 🧇\n" +
-            "money, cash, rich, paisa, salary: 💰 💵 💸 🤑 🪙 💳 🏦 💴 💶 💷\n" +
-            "pay, payment, bill, spend: 💸 💳 💵 🧾\n" +
-            "rupee: 💰 🪙 💵\n" +
-            "devil, evil: 😈 👿 👹\n" +
-            "angel, innocent, blessed: 😇 👼 🙏\n" +
-            "monster: 👹 👺 👾 🧌 🧟\n" +
-            "poop, poo, shit, crap: 💩 🚽\n" +
-            "alien, ufo: 👽 🛸 👾\n" +
-            "robot, ai, bot: 🤖\n" +
-            "halloween, spooky, boo: 🎃 👻 🦇 🕸️ 🧛 🧟\n" +
-            "hi, hello, hey, bye, goodbye, wave: 👋 🙋 🤗 😊\n" +
-            "namaste, namaskar: 🙏 😊 🪷\n" +
-            "thanks, thank you, ty, thx, tysm, dhanyabad, grateful: 🙏 🫶 🤗 😊 ❤️ 💐\n" +
-            "please, pls, plz, beg: 🙏 🥺\n" +
-            "pray, prayer, bless, amen, puja: 🙏 🛐 🪔 📿 😇\n" +
-            "yes, yep, yeah, agree, approve: 👍 ✅ 👌 🙆 💯 🙂‍↕️\n" +
-            "no, nope, nah, disagree: 👎 ❌ 🙅 🚫 🙂‍↔️\n" +
-            "nod: 🙂‍↕️\n" +
-            "ok, okay, fine, alright, huncha: 👌 👍 🆗 🙆 ✅\n" +
-            "thumbs, thumb: 👍 👎\n" +
-            "like: 👍 ❤️ 👌\n" +
-            "dislike, bad: 👎 😒 ❌\n" +
-            "good, great, nice, ramro, perfect, excellent: 👍 👌 💯 👏 🤩 ✨ 😊\n" +
-            "well done, bravo, applause, clap, clapping, kudos: 👏 🙌 👍 🎉 🏆\n" +
-            "congrats, congratulations, badhai, celebrate, celebration, yay, hooray: 🎉 🥳 🎊 👏 🙌 🍾 🥂 🎆 💐\n" +
-            "party: 🥳 🎉 🎊 🪩 🍾 🎈 💃 🕺 🍻 🎂\n" +
-            "birthday, happy birthday, bday, hbd, janmadin: 🎂 🥳 🎉 🎁 🎈 🍰 🧁 🎊\n" +
-            "gift, present: 🎁 🎀 🛍️ 💝\n" +
-            "surprise: 🎁 😮 🎉 🥳\n" +
-            "cheers, toast: 🥂 🍻 🍷 🍺 🍾\n" +
-            "new year: 🎆 🎉 🥳 🎇 🍾 🥂\n" +
-            "festival, dashain: 🪁 🪔 🎉 🎡 🐐 🙏\n" +
-            "tihar, diwali, deepawali: 🪔 🎆 🎇 🎉 🏵️ ✨\n" +
-            "holi: 🎨 🌈 🎉 💦\n" +
-            "eid, ramadan: 🌙 🕌 🤲 🐐 ☪️\n" +
-            "christmas, xmas: 🎄 🎅 🤶 🎁 ❄️ 🦌 ⛄️\n" +
-            "easter: 🐣 🐰 🥚 🐇\n" +
-            "valentine: 💘 🌹 💝 💌 ❤️ 🍫\n" +
-            "wedding, marriage, married, bihe: 💒 👰 🤵 💍 🎊 💐\n" +
-            "engaged, engagement, proposal: 💍 💑 🥂\n" +
-            "fire, lit, aago: 🔥 ❤️‍🔥 🚒 🧯 💥\n" +
-            "hundred, 100: 💯\n" +
-            "strong, strength, muscle, gym, workout, fitness, exercise: 💪 🏋️ 🦾 🏃 🧘 🤸\n" +
-            "fist, punch, fistbump: 👊 ✊ 🤛 🤜 🥊\n" +
-            "deal, handshake, agreement, partnership: 🤝 👌 ✍️\n" +
-            "peace: ✌️ ☮️ 🕊️\n" +
-            "luck, good luck, lucky, fingers crossed, hope: 🤞 🍀 🙏 🧿\n" +
-            "rock on, rock, metal: 🤘 🎸 🪨 🗿\n" +
-            "call me, shaka: 🤙 📞 📱\n" +
-            "point, pointing: 👉 👈 👆 👇 ☝️ 🫵\n" +
-            "you: 🫵 👉\n" +
-            "high five, highfive, stop hand: ✋ 🙌 🤚\n" +
-            "stop, wait, halt: ✋ 🛑 ⛔️ 🚫\n" +
-            "chef kiss, italian: 🤌 🇮🇹 😘\n" +
-            "salute, respect, sir: 🫡 🙇\n" +
-            "look, looking, watching, see, see you: 👀 👁️ 🧐 🔍\n" +
-            "shrug, idk, dunno, dont know: 🤷 😕 🫤\n" +
-            "facepalm, face palm, smh: 🤦 😑 🙄\n" +
-            "nails, manicure, slay: 💅 ✨\n" +
-            "lips: 👄 💋 🫦 💄\n" +
-            "makeup, beauty: 💄 💅 💋 🪞\n" +
-            "selfie, photo, picture, pic: 📸 🤳 📷 🖼️\n" +
-            "dance, dancing, nach: 💃 🕺 👯 🩰 🪩\n" +
-            "run, running, late, hurry, rush: 🏃 💨 ⏰ 👟\n" +
-            "walk, walking: 🚶 👣 👟 🥾\n" +
-            "yoga, meditate, meditation, relax, calm: 🧘 😌 💆 🪷 🧖\n" +
-            "massage, spa, sauna: 💆 🧖 🛀 💅\n" +
-            "haircut, salon, barber: 💇 💈 ✂️\n" +
-            "family, parents, pariwar: 🧑‍🧑‍🧒 🧑‍🧑‍🧒‍🧒 🧑‍🧒 🧑‍🧒‍🧒 🏠 ❤️\n" +
-            "couple, relationship: 💑 👫 👩‍❤️‍👨 💏 👭 👬 👩‍❤️‍👩 👨‍❤️‍👨\n" +
-            "friends, friend, bff, sathi, buddies: 👯 🤝 🫂 👭 👬 👫 🤗\n" +
-            "mom, mum, mother, aama: 👩 🤱 👩‍🍼 🤰 💐\n" +
-            "dad, father, papa, buwa: 👨 👨‍🍼 👴\n" +
-            "grandma, grandmother, hajuraama: 👵\n" +
-            "grandpa, grandfather, hajurbuwa: 👴\n" +
-            "kid, kids, children: 🧒 👧 👦 👶 🚸\n" +
-            "baby, newborn, infant: 👶 🍼 👼 🚼 🤱\n" +
-            "pregnant, pregnancy, expecting: 🤰 🫄 🤱 👶\n" +
-            "people, group, team: 👥 🧑‍🧑‍🧒‍🧒 👯 🤝\n" +
-            "king, prince: 🤴 👑 🫅\n" +
-            "queen, princess: 👸 👑 🫅\n" +
-            "beard: 🧔\n" +
-            "bald: 🧑‍🦲\n" +
-            "blonde: 👱\n" +
-            "cook, chef: 🧑‍🍳 🍳 🔪 🥘\n" +
-            "doctor, nurse, medic: 🧑‍⚕️ 🩺 🏥 💊 💉\n" +
-            "farmer, farming, kisan: 🧑‍🌾 🚜 🌾 🌱\n" +
-            "teacher, professor, guru: 🧑‍🏫 📚 🍎 🏫\n" +
-            "student, graduate, graduation, degree: 🧑‍🎓 🎓 📚 🎒\n" +
-            "singer, rockstar, karaoke, sing, singing: 🧑‍🎤 🎤 🎶 🎙️\n" +
-            "artist, painter, art, paint, painting: 🎨 🧑‍🎨 🖌️ 🖼️\n" +
-            "engineer, mechanic, plumber, repair, fix: 🔧 🧑‍🔧 🛠️ 🪛 🔨 🧰\n" +
-            "scientist, science, lab, chemistry: 🧑‍🔬 🔬 🧪 ⚗️ 🥼 🧬\n" +
-            "coder, coding, programmer, developer, code, hacker: 🧑‍💻 💻 🖥️ ⌨️ 🐛\n" +
-            "firefighter, fireman: 🧑‍🚒 🚒 🔥\n" +
-            "pilot: 🧑‍✈️ ✈️\n" +
-            "astronaut, space: 🧑‍🚀 🚀 🪐 🌌 👽 🛸 🛰️ ⭐️\n" +
-            "judge, law, lawyer, court, justice: 🧑‍⚖️ ⚖️ 🏛️\n" +
-            "police, cop, prahari: 👮 🚓 🚨 🚔\n" +
-            "builder, construction: 👷 🏗️ 🚧 🦺\n" +
-            "detective, spy, investigate: 🕵️ 🔎 🔍\n" +
-            "santa: 🎅 🤶 🧑‍🎄\n" +
-            "wizard, witch, magic, magician: 🧙 🪄 ✨ 🔮\n" +
-            "hero: 🦸 💪\n" +
-            "villain: 🦹 😈\n" +
-            "mermaid: 🧜\n" +
-            "work, office, job, business, kaam: 💼 🧑‍💼 🏢 💻 👔 📈\n" +
-            "meeting: 🧑‍💼 📅 👥 💼 🤝\n" +
-            "busy, deadline: ⏰ 💼 🏃 😫 📅\n" +
-            "study, studying, homework, exam, learn, padhai: 📚 📖 ✍️ 📝 🤓 🧠\n" +
-            "write, writing, sign, signature: ✍️ 📝 🖊️ ✏️ 🖋️\n" +
-            "read, reading, novel: 📖 📚 🤓\n" +
-            "idea, tip: 💡 🤔 🧠 ✨\n" +
-            "dog, puppy, doggo, kukur: 🐶 🐕 🐩 🦮 🐾 🐕‍🦺\n" +
-            "cat, kitty, kitten, biralo, meow: 🐱 🐈 🐈‍⬛ 😺 😻 🐾\n" +
-            "pet, pets, paw: 🐾 🐶 🐱 🐹 🐰\n" +
-            "bunny: 🐰 🐇\n" +
-            "bear, teddy: 🐻 🧸 🐼 🐻‍❄️ 🐨\n" +
-            "polar bear: 🐻‍❄️\n" +
-            "monkey, bandar: 🐵 🐒 🙈 🙉 🙊\n" +
-            "cow, gai: 🐮 🐄 🐂\n" +
-            "buffalo, bhaisi: 🐃\n" +
-            "goat, greatest, bakhra: 🐐\n" +
-            "pig: 🐷 🐖 🐽\n" +
-            "horse, ghoda: 🐴 🐎 🏇 🎠\n" +
-            "chicken, hen, kukhura: 🐔 🐓 🍗 🐤 🐣\n" +
-            "bird, chara: 🐦 🐤 🦜 🕊️ 🦅 🦉\n" +
-            "crow, raven: 🐦‍⬛\n" +
-            "phoenix: 🐦‍🔥\n" +
-            "rhino, gaida: 🦏\n" +
-            "hippo: 🦛\n" +
-            "tiger, bagh: 🐯 🐅\n" +
-            "lion, singha: 🦁\n" +
-            "elephant, hatti: 🐘 🦣\n" +
-            "yak, bull: 🐂 🐃 🦬\n" +
-            "yeti, bigfoot: 🫈 ❄️ 👣\n" +
-            "dinosaur, dino, trex: 🦖 🦕\n" +
-            "snake, sarpa: 🐍\n" +
-            "fish, machha: 🐟 🐠 🎣 🐡 🍣\n" +
-            "bee, honey, maha: 🐝 🍯\n" +
-            "insect, bugs: 🐛 🐞 🐜 🪲 🦗 🦟 🪳\n" +
-            "ladybug, ladybird: 🐞\n" +
-            "animal, animals, zoo: 🐾 🦁 🐘 🦒 🦓 🐒 🦏 🐅\n" +
-            "flower, flowers, phool, bloom: 🌸 🌹 🌺 🌻 🌼 🌷 💐 🪷 🏵️ 🥀 🪻\n" +
-            "marigold: 🏵️ 🌼\n" +
-            "rhododendron, laligurans: 🌺\n" +
-            "tree, forest, rukh, nature, jungle: 🌳 🌲 🌴 🎄 🌿 🍃 🏞️\n" +
-            "plant, plants, garden: 🌱 🪴 🌿 🌵 🏡\n" +
-            "leaf, leaves, autumn, fall: 🍂 🍁 🍃 🌿\n" +
-            "weed: 🌿 🍃 🚬\n" +
-            "sun, sunny, summer, gham: ☀️ 🌞 😎 🌤️ 🌅 ⛱️ 🏖️\n" +
-            "spring: 🌸 🌷 🌱 🐣 🦋\n" +
-            "winter, snow, snowing, hiu: ❄️ ⛄️ ☃️ 🌨️ 🏔️ 🧣 ⛷️\n" +
-            "rain, rainy, raining, monsoon, pani paryo: 🌧️ ☔️ 🌦️ ⛈️ ☂️ 💧\n" +
-            "storm, thunder, lightning, bolt: ⛈️ ⚡️ 🌩️ 🌪️\n" +
-            "weather, cloudy: 🌤️ ⛅️ ☁️ 🌧️ ☀️ ❄️ 🌦️ 🌥️\n" +
-            "wind, windy: 💨 🌬️ 🍃 🪁\n" +
-            "tornado, hurricane, typhoon: 🌪️ 🌀\n" +
-            "moon, jun: 🌙 🌕 🌝 🌚 🌛 🌑\n" +
-            "star, stars, tara: ⭐️ 🌟 ✨ 🌠 💫 🤩\n" +
-            "wish: 🌠 🙏 🤞 🪔\n" +
-            "sparkle, shiny, magical, clean: ✨ 🧹 🧼 🌟 💎\n" +
-            "earth, world, planet, global: 🌍 🌎 🌏 🌐 🪐 🗺️\n" +
-            "water, pani, drink water: 💧 💦 🚰 🌊 🥤\n" +
-            "sea, ocean, waves: 🌊 🏖️ 🐚 🐠 ⛵️\n" +
-            "beach, vacation, holiday, chutti: 🏖️ 🏝️ 🌴 ✈️ ⛱️ 👙 😎 🌊\n" +
-            "mountain, himalaya, himal, everest, pahad: 🏔️ ⛰️ 🗻 🧗\n" +
-            "hike, hiking, trek, trekking: 🥾 🎒 ⛰️ 🏔️ 🧗 🏕️\n" +
-            "camp, camping: 🏕️ ⛺️ 🔥\n" +
-            "boom, explosion, explode: 💥 💣 🧨 🤯\n" +
-            "fruit, fruits, phalphul: 🍎 🍌 🍇 🍓 🍊 🍉 🥭 🍍 🍑 🍒 🥝 🍐\n" +
-            "apple, syau: 🍎 🍏\n" +
-            "orange, suntala: 🍊 🧡 🟠 🟧 🔶\n" +
-            "mango, aap: 🥭\n" +
-            "lime: 🍋‍🟩 🍋\n" +
-            "eggplant, brinjal: 🍆\n" +
-            "butt, booty, bum: 🍑\n" +
-            "corn, makai: 🌽 🍿\n" +
-            "chili, chilli, spicy, piro, khursani: 🌶️ 🥵 🔥\n" +
-            "vegetable, vegetables, veg, vegan, vegetarian, tarkari: 🥦 🥕 🥬 🥗 🥒 🍆 🌽\n" +
-            "salad, healthy, diet: 🥗 🥦 🥑 💪\n" +
-            "rice, bhat, dal bhat, curry: 🍛 🍚 🌾 🍙\n" +
-            "noodles, chowmein, ramen, chau chau, soup, thukpa: 🍜 🍝 🍲 🥡 🥣\n" +
-            "pasta: 🍝\n" +
-            "momo, momos, dumplings: 🥟\n" +
-            "pizza: 🍕\n" +
-            "burger, cheeseburger, fast food, junk food: 🍔 🍟 🌭 🍕\n" +
-            "fries, chips: 🍟\n" +
-            "meat, mutton, masu, bbq, steak: 🍖 🥩 🍗 🔥\n" +
-            "roti, naan, chapati: 🫓\n" +
-            "toast bread, loaf: 🍞\n" +
-            "egg, eggs, anda: 🥚 🍳 🪺\n" +
-            "prawn: 🦐 🍤\n" +
-            "popcorn, movie, movies, film: 🍿 🎬 🎥 🎞️ 🎦\n" +
-            "dessert, sweets, sweet, mithai: 🍰 🍩 🍪 🍫 🍬 🍭 🍨 🧁 🍮 🍯\n" +
-            "cake: 🎂 🍰 🧁\n" +
-            "chocolate: 🍫 🍩 🍪\n" +
-            "donut: 🍩\n" +
-            "icecream, ice cream: 🍦 🍨 🍧\n" +
-            "coffee, cafe, latte, espresso: ☕️ 🧋 🫖\n" +
-            "tea, chai, chiya: 🍵 ☕️ 🫖 🧋\n" +
-            "boba: 🧋\n" +
-            "milk, dudh: 🥛 🍼 🐄\n" +
-            "juice, soda, coke, cola, smoothie: 🧃 🥤 🍹 🧋\n" +
-            "beer, beers, pub: 🍺 🍻\n" +
-            "wine: 🍷 🍾 🍇\n" +
-            "champagne: 🍾 🥂\n" +
-            "whiskey, whisky, raksi, rum: 🥃 🍶 🍸\n" +
-            "cocktail, bar, drinks, drink, alcohol: 🍹 🍸 🍻 🍺 🥂 🍷 🥃 🥤\n" +
-            "football, soccer, goal, futsal: ⚽️ 🥅 🏈 🏟️\n" +
-            "cricket: 🏏 🦗\n" +
-            "ping pong, tt: 🏓\n" +
-            "sports, sport, game, games: 🎮 ⚽️ 🏀 🏏 🏸 🎾 🏐 🎲 🏆\n" +
-            "gaming, gamer, ps5, xbox, playstation: 🎮 🕹️ 👾\n" +
-            "pool, swim, swimming: 🏊 🩱 🌊 🎱\n" +
-            "cycling, bike, cycle: 🚴 🚲 🏍️ 🛵 🚵\n" +
-            "climb, climbing: 🧗 ⛰️\n" +
-            "win, winner, champion, won, victory, jit: 🏆 🥇 ✌️ 🏅 🎉\n" +
-            "gold: 🥇 🏆 🪙 🌟\n" +
-            "silver: 🥈\n" +
-            "bronze: 🥉\n" +
-            "music, song, songs, geet: 🎵 🎶 🎧 🎤 🎸 🎹 🎼\n" +
-            "headphones, listening, listen: 🎧 👂\n" +
-            "madal, drums, drum: 🥁 🪘\n" +
-            "piano: 🎹\n" +
-            "theatre, theater, drama: 🎭 🍿\n" +
-            "ticket, concert, show: 🎫 🎟️ 🎤 🎸\n" +
-            "car, drive, driving, gadi: 🚗 🚙 🏎️ 🚘 🚕\n" +
-            "cab, uber, pathao: 🚕 🚖 🛵 🚗\n" +
-            "rickshaw, tuktuk, tempo: 🛺\n" +
-            "motorbike, motorcycle, scooty: 🏍️ 🛵\n" +
-            "truck, lorry: 🚚 🚛 🛻\n" +
-            "train, rail, subway: 🚆 🚇 🚂 🚄 🚉\n" +
-            "plane, flight, fly, airport, travel, trip: ✈️ 🛫 🛬 🧳 🌍 🗺️ 🛩️\n" +
-            "luggage, packing, suitcase: 🧳 🎒 ✈️\n" +
-            "boat, sail: ⛵️ 🚤 🛶 🚢 🛥️\n" +
-            "petrol, gas, fuel: ⛽️\n" +
-            "traffic, jam: 🚦 🚥 🚗 🛑\n" +
-            "launch, lets go, to the moon: 🚀 🌙\n" +
-            "home, house, ghar: 🏠 🏡 🏘️ 🛖\n" +
-            "city, building, buildings: 🏙️ 🌆 🏢 🌃 🏬\n" +
-            "temple, mandir, pashupati: 🛕 🙏 🪔\n" +
-            "stupa, buddha, buddhist, dharma: ☸️ 🪷 🧘 🙏\n" +
-            "hindu, shiva, aum, om: 🕉️ 🔱 🛕 🙏\n" +
-            "jesus, christian, god: ✝️ ⛪️ 🙏\n" +
-            "muslim, islam, allah: ☪️ 🕌 🤲 🕋\n" +
-            "jewish: ✡️ 🕍 🕎\n" +
-            "phone, mobile, call, calling: 📱 📞 ☎️ 📲 🤙\n" +
-            "text, message, chat, sms, comment: 💬 📱 💭 ✉️\n" +
-            "email, mail, letter, gmail: 📧 ✉️ 📩 📨 💌 📬\n" +
-            "laptop, computer, pc, mac: 💻 🖥️ ⌨️ 🖱️\n" +
-            "internet, wifi, online, website: 🛜 📶 🌐\n" +
-            "battery dead, charge, charging, charger: 🔋 🪫 🔌\n" +
-            "electricity, power, batti, light: 💡 ⚡️ 🔌 🔦\n" +
-            "tv, netflix, telly: 📺 🍿\n" +
-            "video, record, vlog, youtube: 📹 🎥 🎬 📸 ▶️\n" +
-            "news: 📰 🗞️ 📺\n" +
-            "time, clock, samaya: ⏰ 🕐 ⏳ ⌚️ 🕰️ ⏱️\n" +
-            "soon: 🔜 ⏳\n" +
-            "date, calendar, schedule, appointment: 📅 📆 🗓️ ⏰\n" +
-            "pin, location, address, map: 📍 📌 🗺️ 🧭\n" +
-            "search, find: 🔍 🔎 👀\n" +
-            "key, password, locked, security: 🔑 🔒 🔐 🗝️ 🔓\n" +
-            "attach, attachment: 📎\n" +
-            "chart, stocks, growth, profit, increase: 📈 📊 💹 💰\n" +
-            "loss, decrease, crash: 📉 💥\n" +
-            "list, checklist, todo, notes, note: 📝 📋 ✅ 🗒️\n" +
-            "trash, delete, garbage, rubbish, bin, fohor: 🗑️ 🚮 🚯\n" +
-            "shopping, shop, buy, sale, kinmel: 🛒 🛍️ 💳 🏪\n" +
-            "package, parcel, delivery, box: 📦 🚚 🛵\n" +
-            "medicine, pill, tablet, aushadhi: 💊 💉 🩺 🏥\n" +
-            "vaccine, injection, blood: 💉 🩸\n" +
-            "teeth, dentist, brush: 🦷 🪥 😁\n" +
-            "shower, bath, bathe: 🚿 🛁 🛀 🧼\n" +
-            "toilet, washroom, bathroom, loo: 🚽 🚻 🧻 🚾\n" +
-            "cigarette, smoke, smoking, churot: 🚬 🚭 💨\n" +
-            "gun, pistol: 🔫\n" +
-            "knife, khukuri, stab: 🔪 🗡️\n" +
-            "sword, fight, war, battle: ⚔️ 🗡️ 🥊 🤺 🛡️ 🫯\n" +
-            "shoes, sneakers, jutta: 👟 👞 👠 🥾 👢\n" +
-            "heels: 👠\n" +
-            "clothes, shirt, tshirt, luga, outfit: 👕 👗 👚 👖 👔 🧥\n" +
-            "pants, trousers: 👖 🩳\n" +
-            "jacket: 🧥\n" +
-            "sari, saree, kurta: 🥻\n" +
-            "glasses: 👓 🕶️ 🤓\n" +
-            "bag: 👜 🎒 👝 🛍️ 👛 💼\n" +
-            "diamond, jewel: 💎 💍 🔷 🔹 ♦️\n" +
-            "check, done, tick, correct, right, finished: ✅ ✔️ ☑️ 👍\n" +
-            "wrong, cancel, cross, x: ❌ ✖️ ❎ 🚫 ✝️\n" +
-            "warning, alert, caution, danger, careful: ⚠️ 🚨 ☢️ 🚧\n" +
-            "emergency, help, sos: 🆘 🚨 🚑 🙏\n" +
-            "question, what, huh, why: ❓ 🤔 ❔ 🤷 ⁉️\n" +
-            "exclamation, important: ❗️ ‼️ ❕ 📌\n" +
-            "banned, forbidden, prohibited: 🚫 ⛔️ 🔞\n" +
-            "announcement, attention: 📢 📣\n" +
-            "notification, reminder, subscribe: 🔔 ⏰\n" +
-            "mute, silent: 🔇 🔕 🤫\n" +
-            "loud, volume, sound: 🔊 📢 🔉\n" +
-            "next, forward, arrow: ➡️ ⏩️ ⏭️ ⬅️ ⬆️ ⬇️\n" +
-            "repeat, again, refresh, reload: 🔁 🔄 🔃\n" +
-            "play, pause: ▶️ ⏯️ ⏸️\n" +
-            "plus, add: ➕\n" +
-            "minus: ➖\n" +
-            "infinity, forever, infinite: ♾️ 💍\n" +
-            "recycle: ♻️\n" +
-            "number, numbers: 🔢 #️⃣ 1️⃣ 2️⃣ 3️⃣\n" +
-            "red, rato: ❤️ 🔴 🟥 🌹 🍎\n" +
-            "yellow, pahelo: 💛 🟡 🟨 🌻\n" +
-            "green, hariyo: 💚 🟢 🟩 🌿\n" +
-            "blue, nilo: 💙 🔵 🟦 🩵 🔷\n" +
-            "purple, pyaji: 💜 🟣 🟪 😈\n" +
-            "pink, gulabi: 🩷 🌸 💗 🦩\n" +
-            "brown, khairo: 🤎 🟤 🟫 🐻\n" +
-            "black, kalo: 🖤 ⚫️ ⬛️ 🏴 🐈‍⬛\n" +
-            "white, seto: 🤍 ⚪️ ⬜️ 🏳️ 🕊️\n" +
-            "grey, gray: 🩶 🐘\n" +
-            "pride, lgbt, gay: 🏳️‍🌈 🌈\n" +
-            "trans, transgender: 🏳️‍⚧️ ⚧️\n" +
-            "pirate: 🏴‍☠️ 🦜 ☠️\n" +
-            "flag, jhanda: 🏁 🚩 🏳️ 🏴\n" +
-            "red flag: 🚩\n" +
-            "nepal, nepali: 🇳🇵 🏔️ 🙏\n" +
-            "india, bharat, hindi: 🇮🇳\n" +
-            "usa, us, america, american, states: 🇺🇸 🗽 🦅\n" +
-            "uk, britain, british: 🇬🇧\n" +
-            "england, english: 🏴󠁧󠁢󠁥󠁮󠁧󠁿 🇬🇧\n" +
-            "uae, dubai: 🇦🇪\n" +
-            "australia, aussie: 🇦🇺 🦘 🐨\n" +
-            "japan, japanese: 🇯🇵 🗾 🗼 🍣\n" +
-            "korea, korean: 🇰🇷\n" +
-            "china, chinese: 🇨🇳 🥡 🐉\n" +
-            "qatar, doha: 🇶🇦\n" +
-            "germany, german: 🇩🇪\n" +
-            "france, french, paris: 🇫🇷 🗼 🥐\n" +
-            "spain, spanish: 🇪🇸\n" +
-            "turkey: 🦃 🇹🇷\n" +
-            "tibet: 🏔️ 🪷\n" +
-            "europe, eu: 🇪🇺 🌍"
+    const val people: String = """😀 😃 😄 😁 😆 🥹 😅 😂 🤣 🥲 ☺️ 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋
+😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 🙂‍↕️ 😏 😒 🙂‍↔️ 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫
+😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😶‍🌫️ 😱 😨 😰 😥 😓 🤗 🤔 🫣 🤭 🫢 🫡
+🤫 🫠 🤥 😶 🫥 😐 🫤 😑 🫨 😬 🙄 😯 😦 😧 😮 😲 🥱 🫩 🫪 😴 🤤 😪 😮‍💨 😵
+😵‍💫 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 ☠️ 👽 👾 🤖 🎃
+😺 😸 😹 😻 😼 😽 🙀 😿 😾 🫶 🤲 👐 🙌 👏 🤝 👍 👎 👊 ✊ 🤛 🤜 🫷 🫸 🤞
+✌️ 🫰 🤟 🤘 👌 🤌 🤏 🫳 🫴 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 🤙 🫲 🫱 💪 🦾
+🖕 ✍️ 🙏 🫵 🦶 🦵 🦿 💄 💋 👄 🫦 🦷 👅 👂 🦻 👃 🫆 👣 👁️ 👀 🫀 🫁 🧠 🗣️
+👤 👥 🫂 👶 👧 🧒 👦 👩 🧑 👨 👩‍🦱 🧑‍🦱 👨‍🦱 👩‍🦰 🧑‍🦰 👨‍🦰 👱‍♀️ 👱 👱‍♂️ 👩‍🦳 🧑‍🦳 👨‍🦳 👩‍🦲 🧑‍🦲
+👨‍🦲 🧔‍♀️ 🧔 🧔‍♂️ 👵 🧓 👴 👲 👳‍♀️ 👳 👳‍♂️ 🧕 👮‍♀️ 👮 👮‍♂️ 👷‍♀️ 👷 👷‍♂️ 💂‍♀️ 💂 💂‍♂️ 🕵️‍♀️ 🕵️ 🕵️‍♂️
+👩‍⚕️ 🧑‍⚕️ 👨‍⚕️ 👩‍🌾 🧑‍🌾 👨‍🌾 👩‍🍳 🧑‍🍳 👨‍🍳 👩‍🎓 🧑‍🎓 👨‍🎓 👩‍🎤 🧑‍🎤 👨‍🎤 👩‍🏫 🧑‍🏫 👨‍🏫 👩‍🏭 🧑‍🏭 👨‍🏭 👩‍💻 🧑‍💻 👨‍💻
+👩‍💼 🧑‍💼 👨‍💼 👩‍🔧 🧑‍🔧 👨‍🔧 👩‍🔬 🧑‍🔬 👨‍🔬 👩‍🎨 🧑‍🎨 👨‍🎨 👩‍🚒 🧑‍🚒 👨‍🚒 👩‍✈️ 🧑‍✈️ 👨‍✈️ 👩‍🚀 🧑‍🚀 👨‍🚀 👩‍⚖️ 🧑‍⚖️ 👨‍⚖️
+👰‍♀️ 👰 👰‍♂️ 🤵‍♀️ 🤵 🤵‍♂️ 👸 🫅 🤴 🥷 🦸‍♀️ 🦸 🦸‍♂️ 🦹‍♀️ 🦹 🦹‍♂️ 🤶 🧑‍🎄 🎅 🧙‍♀️ 🧙 🧙‍♂️ 🧝‍♀️ 🧝
+🧝‍♂️ 🧌 🧛‍♀️ 🧛 🧛‍♂️ 🧟‍♀️ 🧟 🧟‍♂️ 🧞‍♀️ 🧞 🧞‍♂️ 🧜‍♀️ 🧜 🧜‍♂️ 🧚‍♀️ 🧚 🧚‍♂️ 👼 🤰 🫄 🫃 🤱 👩‍🍼 🧑‍🍼
+👨‍🍼 🙇‍♀️ 🙇 🙇‍♂️ 💁‍♀️ 💁 💁‍♂️ 🙅‍♀️ 🙅 🙅‍♂️ 🙆‍♀️ 🙆 🙆‍♂️ 🙋‍♀️ 🙋 🙋‍♂️ 🧏‍♀️ 🧏 🧏‍♂️ 🤦‍♀️ 🤦 🤦‍♂️ 🤷‍♀️ 🤷
+🤷‍♂️ 🙎‍♀️ 🙎 🙎‍♂️ 🙍‍♀️ 🙍 🙍‍♂️ 💇‍♀️ 💇 💇‍♂️ 💆‍♀️ 💆 💆‍♂️ 🧖‍♀️ 🧖 🧖‍♂️ 💅 🤳 💃 🕺 🧑‍🩰 👯‍♀️ 👯 👯‍♂️
+🕴️ 👩‍🦽 🧑‍🦽 👨‍🦽 👩‍🦽‍➡️ 🧑‍🦽‍➡️ 👨‍🦽‍➡️ 👩‍🦼 🧑‍🦼 👨‍🦼 👩‍🦼‍➡️ 🧑‍🦼‍➡️ 👨‍🦼‍➡️ 🚶‍♀️ 🚶 🚶‍♂️ 🚶‍♀️‍➡️ 🚶‍➡️ 🚶‍♂️‍➡️ 👩‍🦯 🧑‍🦯 👨‍🦯 👩‍🦯‍➡️ 🧑‍🦯‍➡️
+👨‍🦯‍➡️ 🧎‍♀️ 🧎 🧎‍♂️ 🏃‍♀️ 🏃 🏃‍♂️ 🏃‍♀️‍➡️ 🏃‍➡️ 🏃‍♂️‍➡️ 🧎‍♀️‍➡️ 🧎‍➡️ 🧎‍♂️‍➡️ 🧍‍♀️ 🧍 🧍‍♂️ 👫 👭 👬 👩‍❤️‍👨 👩‍❤️‍👩 💑 👨‍❤️‍👨 👩‍❤️‍💋‍👨
+👩‍❤️‍💋‍👩 💏 👨‍❤️‍💋‍👨 🪢 🧶 🧵 🪡 🧥 🥼 🦺 👚 👕 👖 🩲 🩳 👔 👗 👙 🩱 👘 🥻 🩴 🥿 👠
+👡 👢 👞 👟 🥾 🧦 🧤 🧣 🎩 🧢 👒 🎓 ⛑️ 🪖 👑 💍 👝 👛 👜 💼 🎒 🧳 👓 🕶️
+🥽 🌂"""
+    const val nature: String = """🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐻‍❄️ 🐨 🐯 🦁 🐮 🐷 🐽 🐸 🐵 🙈 🙉 🙊 🐒 🐔 🐧 🐦
+🐤 🐣 🐥 🪿 🦆 🐦‍⬛ 🦅 🦉 🦇 🐺 🐗 🐴 🦄 🫎 🐝 🪱 🐛 🦋 🐌 🐞 🐜 🪰 🪲 🪳
+🦟 🦗 🕷️ 🕸️ 🦂 🐢 🐍 🦎 🦖 🦕 🐙 🦑 🪼 🦐 🦞 🦀 🐡 🐠 🐟 🐬 🐳 🐋 🫍 🦈
+🦭 🐊 🐅 🐆 🦓 🦍 🦧 🫈 🦣 🐘 🦛 🦏 🐪 🐫 🦒 🦘 🦬 🐃 🐂 🐄 🫏 🐎 🐖 🐏
+🐑 🦙 🐐 🦌 🐕 🐩 🦮 🐕‍🦺 🐈 🐈‍⬛ 🪶 🪽 🐓 🦃 🦤 🦚 🦜 🦢 🦩 🕊️ 🐇 🦝 🦨 🦡
+🦫 🦦 🦥 🐁 🐀 🐿️ 🦔 🐾 🐉 🐲 🐦‍🔥 🌵 🎄 🌲 🌳 🌴 🪾 🪵 🌱 🌿 ☘️ 🍀 🎍 🪴
+🎋 🍃 🍂 🍁 🪺 🪹 🍄 🍄‍🟫 🐚 🪸 🪨 🛘 🌾 💐 🌷 🌹 🥀 🪻 🪷 🌺 🌸 🌼 🌻 🌞
+🌝 🌛 🌜 🌚 🌕 🌖 🌗 🌘 🌑 🌒 🌓 🌔 🌙 🌎 🌍 🌏 🪐 💫 ⭐️ 🌟 ✨ ⚡️ ☄️ 💥
+🔥 🫯 🌪️ 🌈 ☀️ 🌤️ ⛅️ 🌥️ ☁️ 🌦️ 🌧️ ⛈️ 🌩️ 🌨️ ❄️ ☃️ ⛄️ 🌬️ 💨 💧 💦 🫧 ☔️ ☂️
+🌊 🌫️"""
+    const val food: String = """🍏 🍎 🍐 🍊 🍋 🍋‍🟩 🍌 🍉 🍇 🍓 🫐 🍈 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🍆 🥑 🫛 🥦 🥬
+🥒 🌶️ 🫑 🌽 🥕 🫒 🧄 🧅 🥔 🫜 🍠 🫚 🥐 🥯 🍞 🥖 🥨 🧀 🥚 🍳 🧈 🥞 🧇 🥓
+🥩 🍗 🍖 🦴 🌭 🍔 🍟 🍕 🫓 🥪 🥙 🧆 🌮 🌯 🫔 🥗 🥘 🫕 🥫 🫙 🍝 🍜 🍲 🍛
+🍣 🍱 🥟 🦪 🍤 🍙 🍚 🍘 🍥 🥠 🥮 🍢 🍡 🍧 🍨 🍦 🥧 🧁 🍰 🎂 🍮 🍭 🍬 🍫
+🍿 🍩 🍪 🌰 🥜 🫘 🍯 🥛 🫗 🍼 🫖 ☕️ 🍵 🧃 🥤 🧋 🍶 🍺 🍻 🥂 🍷 🥃 🍸 🍹
+🧉 🍾 🧊 🥄 🍴 🍽️ 🥣 🥡 🥢 🧂"""
+    const val activity: String = """⚽️ 🏀 🏈 ⚾️ 🥎 🎾 🏐 🏉 🥏 🎱 🪀 🏓 🏸 🏒 🏑 🥍 🏏 🪃 🥅 ⛳️ 🪁 🛝 🏹 🎣
+🤿 🥊 🥋 🎽 🛹 🛼 🛷 ⛸️ 🥌 🎿 ⛷️ 🏂 🪂 🏋️‍♀️ 🏋️ 🏋️‍♂️ 🤼‍♀️ 🤼 🤼‍♂️ 🤸‍♀️ 🤸 🤸‍♂️ ⛹️‍♀️ ⛹️
+⛹️‍♂️ 🤺 🤾‍♀️ 🤾 🤾‍♂️ 🏌️‍♀️ 🏌️ 🏌️‍♂️ 🏇 🧘‍♀️ 🧘 🧘‍♂️ 🏄‍♀️ 🏄 🏄‍♂️ 🏊‍♀️ 🏊 🏊‍♂️ 🤽‍♀️ 🤽 🤽‍♂️ 🚣‍♀️ 🚣 🚣‍♂️
+🧗‍♀️ 🧗 🧗‍♂️ 🚵‍♀️ 🚵 🚵‍♂️ 🚴‍♀️ 🚴 🚴‍♂️ 🏆 🥇 🥈 🥉 🏅 🎖️ 🏵️ 🎗️ 🎫 🎟️ 🎪 🤹‍♀️ 🤹 🤹‍♂️ 🎭
+🩰 🎨 🫟 🎬 🎤 🎧 🎼 🎹 🪇 🥁 🪘 🎷 🎺 🪊 🪗 🎸 🪕 🪉 🎻 🪈 🎲 ♟️ 🎯 🎳
+🎮 🎰 🧩"""
+    const val travel: String = """🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🦯 🦽 🦼 🩼 🛴 🚲 🛵 🏍️ 🛺 🛞
+🚨 🚔 🚍 🚘 🚖 🚡 🚠 🚟 🚃 🚋 🚞 🚝 🚄 🚅 🚈 🚂 🚆 🚇 🚊 🚉 ✈️ 🛫 🛬 🛩️
+💺 🛰️ 🚀 🛸 🚁 🛶 ⛵️ 🚤 🛥️ 🛳️ ⛴️ 🚢 🛟 ⚓️ 🪝 ⛽️ 🚧 🚦 🚥 🚏 🗺️ 🗿 🗽 🗼
+🏰 🏯 🏟️ 🎡 🎢 🎠 ⛲️ ⛱️ 🏖️ 🏝️ 🏜️ 🌋 ⛰️ 🏔️ 🗻 🏕️ ⛺️ 🛖 🏠 🏡 🏘️ 🏚️ 🏗️ 🏭
+🏢 🏬 🏣 🏤 🏥 🏦 🏨 🏪 🏫 🏩 💒 🏛️ ⛪️ 🕌 🕍 🛕 🕋 ⛩️ 🛤️ 🛣️ 🗾 🎑 🏞️ 🌅
+🌄 🌠 🎇 🎆 🌇 🌆 🏙️ 🌃 🌌 🌉 🌁"""
+    const val objects: String = """⌚️ 📱 📲 💻 ⌨️ 🖥️ 🖨️ 🖱️ 🖲️ 🕹️ 🗜️ 💽 💾 💿 📀 📼 📷 📸 📹 🎥 📽️ 🎞️ 📞 ☎️
+📟 📠 📺 📻 🎙️ 🎚️ 🎛️ 🧭 ⏱️ ⏲️ ⏰ 🕰️ ⌛️ ⏳ 📡 🔋 🪫 🔌 💡 🔦 🕯️ 🪔 🧯 🛢️
+💸 💵 💴 💶 💷 🪙 💰 💳 🪪 💎 🪎 ⚖️ 🪜 🧰 🪛 🔧 🔨 ⚒️ 🛠️ ⛏️ 🪏 🪚 🔩 ⚙️
+🪤 🧱 ⛓️ ⛓️‍💥 🧲 🔫 💣 🧨 🪓 🔪 🗡️ ⚔️ 🛡️ 🚬 ⚰️ 🪦 ⚱️ 🏺 🔮 📿 🧿 🪬 💈 ⚗️
+🔭 🔬 🕳️ 🩻 🩹 🩺 💊 💉 🩸 🧬 🦠 🧫 🧪 🌡️ 🧹 🪠 🧺 🧻 🚽 🚰 🚿 🛁 🛀 🧼
+🪥 🪒 🪮 🧽 🪣 🧴 🛎️ 🔑 🗝️ 🚪 🪑 🛋️ 🛏️ 🛌 🧸 🪆 🖼️ 🪞 🪟 🛍️ 🛒 🎁 🎈 🎏
+🎀 🪄 🪅 🎊 🎉 🎎 🪭 🏮 🎐 🪩 🧧 ✉️ 📩 📨 📧 💌 📥 📤 📦 🏷️ 🪧 📪 📫 📬
+📭 📮 📯 📜 📃 📄 📑 🧾 📊 📈 📉 🗒️ 🗓️ 📆 📅 🗑️ 📇 🗃️ 🗳️ 🗄️ 📋 📁 📂 🗂️
+🗞️ 📰 📓 📔 📒 📕 📗 📘 📙 📚 📖 🔖 🧷 🔗 📎 🖇️ 📐 📏 🧮 📌 📍 ✂️ 🖊️ 🖋️
+✒️ 🖌️ 🖍️ 📝 ✏️ 🔍 🔎 🔏 🔐 🔒 🔓"""
+    const val symbols: String = """🩷 ❤️ 🧡 💛 💚 🩵 💙 💜 🖤 🩶 🤍 🤎 💔 ❤️‍🔥 ❤️‍🩹 ❣️ 💕 💞 💓 💗 💖 💘 💝 💟
+☮️ ✝️ ☪️ 🕉️ ☸️ 🪯 ✡️ 🔯 🕎 ☯️ ☦️ 🛐 ⛎ ♈️ ♉️ ♊️ ♋️ ♌️ ♍️ ♎️ ♏️ ♐️ ♑️ ♒️
+♓️ 🆔 ⚛️ 🉑 ☢️ ☣️ 📴 📳 🈶 🈚️ 🈸 🈺 🈷️ ✴️ 🆚 💮 🉐 ㊙️ ㊗️ 🈴 🈵 🈹 🈲 🅰️
+🅱️ 🆎 🆑 🅾️ 🆘 ❌ ⭕️ 🛑 ⛔️ 📛 🚫 💯 💢 ♨️ 🚷 🚯 🚳 🚱 🔞 📵 🚭 ❗️ ❕ ❓
+❔ ‼️ ⁉️ 🔅 🔆 〽️ ⚠️ 🚸 🔱 ⚜️ 🔰 ♻️ ✅ 🈯️ 💹 ❇️ ✳️ ❎ 🌐 💠 Ⓜ️ 🌀 💤 🏧
+🚾 ♿️ 🅿️ 🛗 🈳 🈂️ 🛂 🛃 🛄 🛅 🛜 🚹 🚺 🚼 🧑‍🧑‍🧒 🧑‍🧑‍🧒‍🧒 🧑‍🧒 🧑‍🧒‍🧒 ⚧️ 🚻 🚮 🎦 📶 🈁
+🔣 ℹ️ 🔤 🔡 🔠 🆖 🆗 🆙 🆒 🆕 🆓 0️⃣ 1️⃣ 2️⃣ 3️⃣ 4️⃣ 5️⃣ 6️⃣ 7️⃣ 8️⃣ 9️⃣ 🔟 🔢 #️⃣
+*️⃣ ⏏️ ▶️ ⏸️ ⏯️ ⏹️ ⏺️ ⏭️ ⏮️ ⏩️ ⏪️ ⏫️ ⏬️ ◀️ 🔼 🔽 ➡️ ⬅️ ⬆️ ⬇️ ↗️ ↘️ ↙️ ↖️
+↕️ ↔️ ↪️ ↩️ ⤴️ ⤵️ 🔀 🔁 🔂 🔄 🔃 🎵 🎶 ➕ ➖ ➗ ✖️ 🟰 ♾️ 💲 💱 ™️ ©️ ®️
+👁️‍🗨️ 🔚 🔙 🔛 🔝 🔜 〰️ ➰ ➿ ✔️ ☑️ 🔘 🔴 🟠 🟡 🟢 🔵 🟣 ⚫️ ⚪️ 🟤 🔺 🔻 🔸
+🔹 🔶 🔷 🔳 🔲 ▪️ ▫️ ◾️ ◽️ ◼️ ◻️ 🟥 🟧 🟨 🟩 🟦 🟪 ⬛️ ⬜️ 🟫 🔈 🔇 🔉 🔊
+🔔 🔕 📣 📢 💬 💭 🗯️ ♠️ ♣️ ♥️ ♦️ 🃏 🎴 🀄️ 🕐 🕑 🕒 🕓 🕔 🕕 🕖 🕗 🕘 🕙
+🕚 🕛 🕜 🕝 🕞 🕟 🕠 🕡 🕢 🕣 🕤 🕥 🕦 🕧"""
+    const val flags: String = """🏳️ 🏴 🏴‍☠️ 🏁 🚩 🏳️‍🌈 🏳️‍⚧️ 🇺🇳 🇦🇩 🇦🇪 🇦🇫 🇦🇬 🇦🇮 🇦🇱 🇦🇲 🇦🇴 🇦🇶 🇦🇷 🇦🇸 🇦🇹 🇦🇺 🇦🇼 🇦🇽 🇦🇿
+🇧🇦 🇧🇧 🇧🇩 🇧🇪 🇧🇫 🇧🇬 🇧🇭 🇧🇮 🇧🇯 🇧🇱 🇧🇲 🇧🇳 🇧🇴 🇧🇶 🇧🇷 🇧🇸 🇧🇹 🇧🇼 🇧🇾 🇧🇿 🇨🇦 🇨🇨 🇨🇩 🇨🇫
+🇨🇬 🇨🇭 🇨🇮 🇨🇰 🇨🇱 🇨🇲 🇨🇳 🇨🇴 🇨🇶 🇨🇷 🇨🇺 🇨🇻 🇨🇼 🇨🇽 🇨🇾 🇨🇿 🇩🇪 🇩🇯 🇩🇰 🇩🇲 🇩🇴 🇩🇿 🇪🇨 🇪🇪
+🇪🇬 🇪🇭 🇪🇷 🇪🇸 🇪🇹 🇪🇺 🇫🇮 🇫🇯 🇫🇰 🇫🇲 🇫🇴 🇫🇷 🇬🇦 🇬🇧 🇬🇩 🇬🇪 🇬🇫 🇬🇬 🇬🇭 🇬🇮 🇬🇱 🇬🇲 🇬🇳 🇬🇵
+🇬🇶 🇬🇷 🇬🇸 🇬🇹 🇬🇺 🇬🇼 🇬🇾 🇭🇰 🇭🇳 🇭🇷 🇭🇹 🇭🇺 🇮🇨 🇮🇩 🇮🇪 🇮🇱 🇮🇲 🇮🇳 🇮🇴 🇮🇶 🇮🇷 🇮🇸 🇮🇹 🇯🇪
+🇯🇲 🇯🇴 🇯🇵 🇰🇪 🇰🇬 🇰🇭 🇰🇮 🇰🇲 🇰🇳 🇰🇵 🇰🇷 🇰🇼 🇰🇾 🇰🇿 🇱🇦 🇱🇧 🇱🇨 🇱🇮 🇱🇰 🇱🇷 🇱🇸 🇱🇹 🇱🇺 🇱🇻
+🇱🇾 🇲🇦 🇲🇨 🇲🇩 🇲🇪 🇲🇬 🇲🇭 🇲🇰 🇲🇱 🇲🇲 🇲🇳 🇲🇴 🇲🇵 🇲🇶 🇲🇷 🇲🇸 🇲🇹 🇲🇺 🇲🇻 🇲🇼 🇲🇽 🇲🇾 🇲🇿 🇳🇦
+🇳🇨 🇳🇪 🇳🇫 🇳🇬 🇳🇮 🇳🇱 🇳🇴 🇳🇵 🇳🇷 🇳🇺 🇳🇿 🇴🇲 🇵🇦 🇵🇪 🇵🇫 🇵🇬 🇵🇭 🇵🇰 🇵🇱 🇵🇲 🇵🇳 🇵🇷 🇵🇸 🇵🇹
+🇵🇼 🇵🇾 🇶🇦 🇷🇪 🇷🇴 🇷🇸 🇷🇺 🇷🇼 🇸🇦 🇸🇧 🇸🇨 🇸🇩 🇸🇪 🇸🇬 🇸🇭 🇸🇮 🇸🇰 🇸🇱 🇸🇲 🇸🇳 🇸🇴 🇸🇷 🇸🇸 🇸🇹
+🇸🇻 🇸🇽 🇸🇾 🇸🇿 🇹🇨 🇹🇩 🇹🇫 🇹🇬 🇹🇭 🇹🇯 🇹🇰 🇹🇱 🇹🇲 🇹🇳 🇹🇴 🇹🇷 🇹🇹 🇹🇻 🇹🇿 🇺🇦 🇺🇬 🇺🇸 🇺🇾 🇺🇿
+🇻🇦 🇻🇨 🇻🇪 🇻🇬 🇻🇮 🇻🇳 🇻🇺 🇼🇫 🇼🇸 🇽🇰 🇾🇪 🇾🇹 🇿🇦 🇿🇲 🇿🇼 🏴󠁧󠁢󠁥󠁮󠁧󠁿 🏴󠁧󠁢󠁳󠁣󠁴󠁿 🏴󠁧󠁢󠁷󠁬󠁳󠁿"""
+    const val withoutTones: String = """💑 💏 🏂 🛌 🧑‍🧑‍🧒 🧑‍🧑‍🧒‍🧒 🧑‍🧒 🧑‍🧒‍🧒"""
+    const val toneBases: String = """☝⛹✊✋✌✍🎅🏂🏃🏄🏇🏊🏋🏌👂👃👆👇👈👉👊👋👌👍👎👏👐👦👧👨👩👫👬👭👮👯👰👱👲👳👴👵👶👷👸👼💁💂💃💅💆💇💏💑💪🕴🕵🕺🖐🖕🖖🙅🙆🙇🙋🙌🙍🙎🙏🚣🚴🚵🚶🛀🛌🤌🤏🤘🤙🤚🤛🤜🤝🤞🤟🤦🤰🤱🤲🤳🤴🤵🤶🤷🤸🤹🤼🤽🤾🥷🦵🦶🦸🦹🦻🧍🧎🧏🧑🧒🧓🧔🧕🧖🧗🧘🧙🧚🧛🧜🧝🫃🫄🫅🫰🫱🫲🫳🫴🫵🫶🫷🫸"""
+    const val names: String = """😀 grinning face
+😃 smiling face with open mouth
+😄 smiling face with open mouth and eyes
+😁 grinning face with smiling eyes
+😆 smiling face with open mouth and tightly closed eyes
+🥹 face holding back tears
+😅 smiling face with open mouth and cold sweat
+😂 face with tears of joy
+🤣 rolling on the floor laughing
+🥲 smiling face with tear
+☺️ smiling face
+😊 smiling face with eyes
+😇 smiling face with halo
+🙂 slightly smiling face
+🙃 upside down face
+😉 winking face
+😌 relieved face
+😍 smiling face with heart shaped eyes
+🥰 smiling face with eyes and three hearts
+😘 face throwing a kiss
+😗 kissing face
+😙 kissing face with smiling eyes
+😚 kissing face with closed eyes
+😋 face savouring delicious food
+😛 face with stuck out tongue
+😝 face with stuck out tongue and tightly closed eyes
+😜 face with stuck out tongue and winking eye
+🤪 grinning face with one large and small eye
+🤨 face with one eyebrow raised
+🧐 face with monocle
+🤓 nerd face
+😎 smiling face with sunglasses
+🥸 disguised face
+🤩 grinning face with star eyes
+🥳 face with party horn and hat
+🙂‍↕️ slightly smiling face up down arrow
+😏 smirking face
+😒 unamused face
+🙂‍↔️ slightly smiling face left right arrow
+😞 disappointed face
+😔 pensive face
+😟 worried face
+😕 confused face
+🙁 slightly frowning face
+☹️ frowning face
+😣 persevering face
+😖 confounded face
+😫 tired face
+😩 weary face
+🥺 face with pleading eyes
+😢 crying face
+😭 loudly crying face
+😤 face with look of triumph
+😠 angry face
+😡 pouting face
+🤬 serious face with symbols covering mouth
+🤯 shocked face with exploding head
+😳 flushed face
+🥵 overheated face
+🥶 freezing face
+😶‍🌫️ face without mouth fog
+😱 face screaming in fear
+😨 fearful face
+😰 face with open mouth and cold sweat
+😥 disappointed but relieved face
+😓 face with cold sweat
+🤗 hugging face
+🤔 thinking face
+🫣 face with peeking eye
+🤭 smiling face with eyes and hand covering mouth
+🫢 face with open eyes and hand over mouth
+🫡 saluting face
+🤫 face with finger covering closed lips
+🫠 melting face
+🤥 lying face
+😶 face without mouth
+🫥 dotted line face
+😐 neutral face
+🫤 face with diagonal mouth
+😑 expressionless face
+🫨 shaking face
+😬 grimacing face
+🙄 face with rolling eyes
+😯 hushed face
+😦 frowning face with open mouth
+😧 anguished face
+😮 face with open mouth
+😲 astonished face
+🥱 yawning face
+🫩 face with bags under eyes
+🫪 distorted face
+😴 sleeping face
+🤤 drooling face
+😪 sleepy face
+😮‍💨 face with open mouth dash symbol
+😵 dizzy face
+😵‍💫 dizzy face symbol
+🤐 zipper mouth face
+🥴 face with uneven eyes and wavy mouth
+🤢 nauseated face
+🤮 face with open mouth vomiting
+🤧 sneezing face
+😷 face with medical mask
+🤒 face with thermometer
+🤕 face with head bandage
+🤑 money mouth face
+🤠 face with cowboy hat
+😈 smiling face with horns
+👿 imp
+👹 japanese ogre
+👺 japanese goblin
+🤡 clown face
+💩 pile of poo
+👻 ghost
+💀 skull
+☠️ skull and crossbones
+👽 extraterrestrial alien
+👾 alien monster
+🤖 robot face
+🎃 jack o lantern
+😺 smiling cat face with open mouth
+😸 grinning cat face with smiling eyes
+😹 cat face with tears of joy
+😻 smiling cat face with heart shaped eyes
+😼 cat face with wry smile
+😽 kissing cat face with closed eyes
+🙀 weary cat face
+😿 crying cat face
+😾 pouting cat face
+🫶 heart hands
+🤲 palms up together
+👐 open hands sign
+🙌 person raising both hands in celebration
+👏 clapping hands sign
+🤝 handshake
+👍 thumbs up sign
+👎 thumbs down sign
+👊 fisted hand sign
+✊ raised fist
+🤛 left facing fist
+🤜 right facing fist
+🫷 leftwards pushing hand
+🫸 rightwards pushing hand
+🤞 hand with index and middle fingers crossed
+✌️ victory hand
+🫰 hand with index finger and thumb crossed
+🤟 i love you hand sign
+🤘 sign of the horns
+👌 ok hand sign
+🤌 pinched fingers
+🤏 pinching hand
+🫳 palm down hand
+🫴 palm up hand
+👈 left pointing backhand index
+👉 right pointing backhand index
+👆 up pointing backhand index
+👇 down pointing backhand index
+☝️ up pointing index
+✋ raised hand
+🤚 raised back of hand
+🖐️ raised hand with fingers splayed
+🖖 raised hand with part between middle and ring fingers
+👋 waving hand sign
+🤙 call me hand
+🫲 leftwards hand
+🫱 rightwards hand
+💪 flexed biceps
+🦾 mechanical arm
+🖕 reversed hand with middle finger extended
+✍️ writing hand
+🙏 person with folded hands
+🫵 index pointing at the viewer
+🦶 foot
+🦵 leg
+🦿 mechanical leg
+💄 lipstick
+💋 kiss mark
+👄 mouth
+🫦 biting lip
+🦷 tooth
+👅 tongue
+👂 ear
+🦻 ear with hearing aid
+👃 nose
+🫆 fingerprint
+👣 footprints
+👁️ eye
+👀 eyes
+🫀 anatomical heart
+🫁 lungs
+🧠 brain
+🗣️ speaking head in silhouette
+👤 bust in silhouette
+👥 busts in silhouette
+🫂 people hugging
+👶 baby
+👧 girl
+🧒 child
+👦 boy
+👩 woman
+🧑 person
+👨 man
+👩‍🦱 woman curly hair
+🧑‍🦱 person curly hair
+👨‍🦱 man curly hair
+👩‍🦰 woman red hair ginger
+🧑‍🦰 person red hair ginger
+👨‍🦰 man red hair ginger
+👱‍♀️ person with blond hair woman female
+👱 person with blond hair
+👱‍♂️ person with blond hair man male
+👩‍🦳 woman white hair
+🧑‍🦳 person white hair
+👨‍🦳 man white hair
+👩‍🦲 woman bald
+🧑‍🦲 person bald
+👨‍🦲 man bald
+🧔‍♀️ bearded person woman female
+🧔 bearded person
+🧔‍♂️ bearded person man male
+👵 older woman
+🧓 older adult
+👴 older man
+👲 man with gua pi mao
+👳‍♀️ with turban woman female
+👳 man with turban
+👳‍♂️ with turban man male
+🧕 person with headscarf
+👮‍♀️ police officer woman female
+👮 police officer
+👮‍♂️ police officer man male
+👷‍♀️ construction worker woman female
+👷 construction worker
+👷‍♂️ construction worker man male
+💂‍♀️ guardsman woman female
+💂 guardsman
+💂‍♂️ guardsman man male
+🕵️‍♀️ sleuth or spy woman female
+🕵️ sleuth or spy
+🕵️‍♂️ sleuth or spy man male
+👩‍⚕️ woman staff of aesculapius
+🧑‍⚕️ person staff of aesculapius
+👨‍⚕️ man staff of aesculapius
+👩‍🌾 woman ear of rice
+🧑‍🌾 person ear of rice
+👨‍🌾 man ear of rice
+👩‍🍳 woman cooking
+🧑‍🍳 person cooking
+👨‍🍳 man cooking
+👩‍🎓 woman graduation cap
+🧑‍🎓 person graduation cap
+👨‍🎓 man graduation cap
+👩‍🎤 woman microphone
+🧑‍🎤 person microphone
+👨‍🎤 man microphone
+👩‍🏫 woman school
+🧑‍🏫 person school
+👨‍🏫 man school
+👩‍🏭 woman factory
+🧑‍🏭 person factory
+👨‍🏭 man factory
+👩‍💻 woman personal computer
+🧑‍💻 person personal computer
+👨‍💻 man personal computer
+👩‍💼 woman briefcase
+🧑‍💼 person briefcase
+👨‍💼 man briefcase
+👩‍🔧 woman wrench
+🧑‍🔧 person wrench
+👨‍🔧 man wrench
+👩‍🔬 woman microscope
+🧑‍🔬 person microscope
+👨‍🔬 man microscope
+👩‍🎨 woman artist palette
+🧑‍🎨 person artist palette
+👨‍🎨 man artist palette
+👩‍🚒 woman fire engine
+🧑‍🚒 person fire engine
+👨‍🚒 man fire engine
+👩‍✈️ woman airplane
+🧑‍✈️ person airplane
+👨‍✈️ man airplane
+👩‍🚀 woman rocket
+🧑‍🚀 person rocket
+👨‍🚀 man rocket
+👩‍⚖️ woman scales
+🧑‍⚖️ person scales
+👨‍⚖️ man scales
+👰‍♀️ bride with veil woman female
+👰 bride with veil
+👰‍♂️ bride with veil man male
+🤵‍♀️ in tuxedo woman female
+🤵 man in tuxedo
+🤵‍♂️ in tuxedo man male
+👸 princess
+🫅 person with crown
+🤴 prince
+🥷 ninja
+🦸‍♀️ superhero woman female
+🦸 superhero
+🦸‍♂️ superhero man male
+🦹‍♀️ supervillain woman female
+🦹 supervillain
+🦹‍♂️ supervillain man male
+🤶 mother christmas
+🧑‍🎄 person christmas tree
+🎅 father christmas
+🧙‍♀️ mage woman female
+🧙 mage
+🧙‍♂️ mage man male
+🧝‍♀️ elf woman female
+🧝 elf
+🧝‍♂️ elf man male
+🧌 troll
+🧛‍♀️ vampire woman female
+🧛 vampire
+🧛‍♂️ vampire man male
+🧟‍♀️ zombie woman female
+🧟 zombie
+🧟‍♂️ zombie man male
+🧞‍♀️ genie woman female
+🧞 genie
+🧞‍♂️ genie man male
+🧜‍♀️ merperson woman female
+🧜 merperson
+🧜‍♂️ merperson man male
+🧚‍♀️ fairy woman female
+🧚 fairy
+🧚‍♂️ fairy man male
+👼 baby angel
+🤰 pregnant woman
+🫄 pregnant person
+🫃 pregnant man
+🤱 breast feeding
+👩‍🍼 woman baby bottle
+🧑‍🍼 person baby bottle
+👨‍🍼 man baby bottle
+🙇‍♀️ person bowing deeply woman female
+🙇 person bowing deeply
+🙇‍♂️ person bowing deeply man male
+💁‍♀️ information desk person woman female
+💁 information desk person
+💁‍♂️ information desk person man male
+🙅‍♀️ face with no good gesture woman female
+🙅 face with no good gesture
+🙅‍♂️ face with no good gesture man male
+🙆‍♀️ face with ok gesture woman female
+🙆 face with ok gesture
+🙆‍♂️ face with ok gesture man male
+🙋‍♀️ happy person raising one hand woman female
+🙋 happy person raising one hand
+🙋‍♂️ happy person raising one hand man male
+🧏‍♀️ deaf person woman female
+🧏 deaf person
+🧏‍♂️ deaf person man male
+🤦‍♀️ face palm woman female
+🤦 face palm
+🤦‍♂️ face palm man male
+🤷‍♀️ shrug woman female
+🤷 shrug
+🤷‍♂️ shrug man male
+🙎‍♀️ person with pouting face woman female
+🙎 person with pouting face
+🙎‍♂️ person with pouting face man male
+🙍‍♀️ person frowning woman female
+🙍 person frowning
+🙍‍♂️ person frowning man male
+💇‍♀️ haircut woman female
+💇 haircut
+💇‍♂️ haircut man male
+💆‍♀️ face massage woman female
+💆 face massage
+💆‍♂️ face massage man male
+🧖‍♀️ person in steamy room woman female
+🧖 person in steamy room
+🧖‍♂️ person in steamy room man male
+💅 nail polish
+🤳 selfie
+💃 dancer
+🕺 man dancing
+🧑‍🩰 person ballet shoes
+👯‍♀️ with bunny ears woman female
+👯 woman with bunny ears
+👯‍♂️ with bunny ears man male
+🕴️ man in business suit levitating
+👩‍🦽 woman manual wheelchair
+🧑‍🦽 person manual wheelchair
+👨‍🦽 man manual wheelchair
+👩‍🦽‍➡️ woman manual wheelchair rightwards arrow
+🧑‍🦽‍➡️ person manual wheelchair rightwards arrow
+👨‍🦽‍➡️ man manual wheelchair rightwards arrow
+👩‍🦼 woman motorized wheelchair
+🧑‍🦼 person motorized wheelchair
+👨‍🦼 man motorized wheelchair
+👩‍🦼‍➡️ woman motorized wheelchair rightwards arrow
+🧑‍🦼‍➡️ person motorized wheelchair rightwards arrow
+👨‍🦼‍➡️ man motorized wheelchair rightwards arrow
+🚶‍♀️ pedestrian woman female
+🚶 pedestrian
+🚶‍♂️ pedestrian man male
+🚶‍♀️‍➡️ pedestrian woman female rightwards arrow
+🚶‍➡️ pedestrian rightwards arrow
+🚶‍♂️‍➡️ pedestrian man male rightwards arrow
+👩‍🦯 woman probing cane
+🧑‍🦯 person probing cane
+👨‍🦯 man probing cane
+👩‍🦯‍➡️ woman probing cane rightwards arrow
+🧑‍🦯‍➡️ person probing cane rightwards arrow
+👨‍🦯‍➡️ man probing cane rightwards arrow
+🧎‍♀️ kneeling person woman female
+🧎 kneeling person
+🧎‍♂️ kneeling person man male
+🏃‍♀️ runner woman female
+🏃 runner
+🏃‍♂️ runner man male
+🏃‍♀️‍➡️ runner woman female rightwards arrow
+🏃‍➡️ runner rightwards arrow
+🏃‍♂️‍➡️ runner man male rightwards arrow
+🧎‍♀️‍➡️ kneeling person woman female rightwards arrow
+🧎‍➡️ kneeling person rightwards arrow
+🧎‍♂️‍➡️ kneeling person man male rightwards arrow
+🧍‍♀️ standing person woman female
+🧍 standing person
+🧍‍♂️ standing person man male
+👫 man and woman holding hands
+👭 two women holding hands
+👬 two men holding hands
+👩‍❤️‍👨 woman heart man
+👩‍❤️‍👩 woman heart
+💑 couple with heart
+👨‍❤️‍👨 man heart
+👩‍❤️‍💋‍👨 woman heart kiss mark man
+👩‍❤️‍💋‍👩 woman heart kiss mark
+💏 kiss
+👨‍❤️‍💋‍👨 man heart kiss mark
+🪢 knot
+🧶 ball of yarn
+🧵 spool of thread
+🪡 sewing needle
+🧥 coat
+🥼 lab coat
+🦺 safety vest
+👚 womans clothes
+👕 t shirt
+👖 jeans
+🩲 briefs
+🩳 shorts
+👔 necktie
+👗 dress
+👙 bikini
+🩱 one piece swimsuit
+👘 kimono
+🥻 sari
+🩴 thong sandal
+🥿 flat shoe
+👠 high heeled shoe
+👡 womans sandal
+👢 womans boots
+👞 mans shoe
+👟 athletic shoe
+🥾 hiking boot
+🧦 socks
+🧤 gloves
+🧣 scarf
+🎩 top hat
+🧢 billed cap
+👒 womans hat
+🎓 graduation cap
+⛑️ helmet with cross
+🪖 military helmet
+👑 crown
+💍 ring
+👝 pouch
+👛 purse
+👜 handbag
+💼 briefcase
+🎒 school satchel
+🧳 luggage
+👓 eyeglasses
+🕶️ dark sunglasses
+🥽 goggles
+🌂 closed umbrella
+🐶 dog face
+🐱 cat face
+🐭 mouse face
+🐹 hamster face
+🐰 rabbit face
+🦊 fox face
+🐻 bear face
+🐼 panda face
+🐻‍❄️ bear face snowflake
+🐨 koala
+🐯 tiger face
+🦁 lion face
+🐮 cow face
+🐷 pig face
+🐽 pig nose
+🐸 frog face
+🐵 monkey face
+🙈 see no evil monkey
+🙉 hear no evil monkey
+🙊 speak no evil monkey
+🐒 monkey
+🐔 chicken
+🐧 penguin
+🐦 bird
+🐤 baby chick
+🐣 hatching chick
+🐥 front facing baby chick
+🪿 goose
+🦆 duck
+🐦‍⬛ bird large square
+🦅 eagle
+🦉 owl
+🦇 bat
+🐺 wolf face
+🐗 boar
+🐴 horse face
+🦄 unicorn face
+🫎 moose
+🐝 honeybee
+🪱 worm
+🐛 bug
+🦋 butterfly
+🐌 snail
+🐞 lady beetle
+🐜 ant
+🪰 fly
+🪲 beetle
+🪳 cockroach
+🦟 mosquito
+🦗 cricket
+🕷️ spider
+🕸️ spider web
+🦂 scorpion
+🐢 turtle
+🐍 snake
+🦎 lizard
+🦖 t rex
+🦕 sauropod
+🐙 octopus
+🦑 squid
+🪼 jellyfish
+🦐 shrimp
+🦞 lobster
+🦀 crab
+🐡 blowfish
+🐠 tropical fish
+🐟 fish
+🐬 dolphin
+🐳 spouting whale
+🐋 whale
+🫍 orca
+🦈 shark
+🦭 seal
+🐊 crocodile
+🐅 tiger
+🐆 leopard
+🦓 zebra face
+🦍 gorilla
+🦧 orangutan
+🫈 hairy creature
+🦣 mammoth
+🐘 elephant
+🦛 hippopotamus
+🦏 rhinoceros
+🐪 dromedary camel
+🐫 bactrian camel
+🦒 giraffe face
+🦘 kangaroo
+🦬 bison
+🐃 water buffalo
+🐂 ox
+🐄 cow
+🫏 donkey
+🐎 horse
+🐖 pig
+🐏 ram
+🐑 sheep
+🦙 llama
+🐐 goat
+🦌 deer
+🐕 dog
+🐩 poodle
+🦮 guide dog
+🐕‍🦺 dog safety vest
+🐈 cat
+🐈‍⬛ cat large square
+🪶 feather
+🪽 wing
+🐓 rooster
+🦃 turkey
+🦤 dodo
+🦚 peacock
+🦜 parrot
+🦢 swan
+🦩 flamingo
+🕊️ dove of peace
+🐇 rabbit
+🦝 raccoon
+🦨 skunk
+🦡 badger
+🦫 beaver
+🦦 otter
+🦥 sloth
+🐁 mouse
+🐀 rat
+🐿️ chipmunk
+🦔 hedgehog
+🐾 paw prints
+🐉 dragon
+🐲 dragon face
+🐦‍🔥 bird fire
+🌵 cactus
+🎄 christmas tree
+🌲 evergreen tree
+🌳 deciduous tree
+🌴 palm tree
+🪾 leafless tree
+🪵 wood
+🌱 seedling
+🌿 herb
+☘️ shamrock
+🍀 four leaf clover
+🎍 pine decoration
+🪴 potted plant
+🎋 tanabata tree
+🍃 leaf fluttering in wind
+🍂 fallen leaf
+🍁 maple leaf
+🪺 nest with eggs
+🪹 empty nest
+🍄 mushroom
+🍄‍🟫 mushroom large brown square
+🐚 spiral shell
+🪸 coral
+🪨 rock
+🛘 landslide
+🌾 ear of rice
+💐 bouquet
+🌷 tulip
+🌹 rose
+🥀 wilted flower
+🪻 hyacinth
+🪷 lotus
+🌺 hibiscus
+🌸 cherry blossom
+🌼 blossom
+🌻 sunflower
+🌞 sun with face
+🌝 full moon with face
+🌛 first quarter moon with face
+🌜 last quarter moon with face
+🌚 new moon with face
+🌕 full moon symbol
+🌖 waning gibbous moon symbol
+🌗 last quarter moon symbol
+🌘 waning crescent moon symbol
+🌑 new moon symbol
+🌒 waxing crescent moon symbol
+🌓 first quarter moon symbol
+🌔 waxing gibbous moon symbol
+🌙 crescent moon
+🌎 earth globe americas
+🌍 earth globe europe africa
+🌏 earth globe asia australia
+🪐 ringed planet
+💫 dizzy symbol
+⭐️ medium star
+🌟 glowing star
+✨ sparkles
+⚡️ high voltage sign
+☄️ comet
+💥 collision symbol
+🔥 fire
+🫯 fight cloud
+🌪️ cloud with tornado
+🌈 rainbow
+☀️ sun with rays
+🌤️ white sun with small cloud
+⛅️ sun behind cloud
+🌥️ white sun behind cloud
+☁️ cloud
+🌦️ white sun behind cloud with rain
+🌧️ cloud with rain
+⛈️ thunder cloud and rain
+🌩️ cloud with lightning
+🌨️ cloud with snow
+❄️ snowflake
+☃️ snowman
+⛄️ snowman without snow
+🌬️ wind blowing face
+💨 dash symbol
+💧 droplet
+💦 splashing sweat symbol
+🫧 bubbles
+☔️ umbrella with rain drops
+☂️ umbrella
+🌊 water wave
+🌫️ fog
+🍏 green apple
+🍎 red apple
+🍐 pear
+🍊 tangerine
+🍋 lemon
+🍋‍🟩 lemon large green square
+🍌 banana
+🍉 watermelon
+🍇 grapes
+🍓 strawberry
+🫐 blueberries
+🍈 melon
+🍒 cherries
+🍑 peach
+🥭 mango
+🍍 pineapple
+🥥 coconut
+🥝 kiwifruit
+🍅 tomato
+🍆 aubergine
+🥑 avocado
+🫛 pea pod
+🥦 broccoli
+🥬 leafy green
+🥒 cucumber
+🌶️ hot pepper
+🫑 bell pepper
+🌽 ear of maize
+🥕 carrot
+🫒 olive
+🧄 garlic
+🧅 onion
+🥔 potato
+🫜 root vegetable
+🍠 roasted sweet potato
+🫚 ginger root
+🥐 croissant
+🥯 bagel
+🍞 bread
+🥖 baguette bread
+🥨 pretzel
+🧀 cheese wedge
+🥚 egg
+🍳 cooking
+🧈 butter
+🥞 pancakes
+🧇 waffle
+🥓 bacon
+🥩 cut of meat
+🍗 poultry leg
+🍖 meat on bone
+🦴 bone
+🌭 hot dog
+🍔 hamburger
+🍟 french fries
+🍕 slice of pizza
+🫓 flatbread
+🥪 sandwich
+🥙 stuffed flatbread
+🧆 falafel
+🌮 taco
+🌯 burrito
+🫔 tamale
+🥗 green salad
+🥘 shallow pan of food
+🫕 fondue
+🥫 canned food
+🫙 jar
+🍝 spaghetti
+🍜 steaming bowl
+🍲 pot of food
+🍛 curry and rice
+🍣 sushi
+🍱 bento box
+🥟 dumpling
+🦪 oyster
+🍤 fried shrimp
+🍙 rice ball
+🍚 cooked rice
+🍘 rice cracker
+🍥 fish cake with swirl design
+🥠 fortune cookie
+🥮 moon cake
+🍢 oden
+🍡 dango
+🍧 shaved ice
+🍨 ice cream
+🍦 soft ice cream
+🥧 pie
+🧁 cupcake
+🍰 shortcake
+🎂 birthday cake
+🍮 custard
+🍭 lollipop
+🍬 candy
+🍫 chocolate bar
+🍿 popcorn
+🍩 doughnut
+🍪 cookie
+🌰 chestnut
+🥜 peanuts
+🫘 beans
+🍯 honey pot
+🥛 glass of milk
+🫗 pouring liquid
+🍼 baby bottle
+🫖 teapot
+☕️ hot beverage
+🍵 teacup without handle
+🧃 beverage box
+🥤 cup with straw
+🧋 bubble tea
+🍶 sake bottle and cup
+🍺 beer mug
+🍻 clinking beer mugs
+🥂 clinking glasses
+🍷 wine glass
+🥃 tumbler glass
+🍸 cocktail glass
+🍹 tropical drink
+🧉 mate drink
+🍾 bottle with popping cork
+🧊 ice cube
+🥄 spoon
+🍴 fork and knife
+🍽️ fork and knife with plate
+🥣 bowl with spoon
+🥡 takeout box
+🥢 chopsticks
+🧂 salt shaker
+⚽️ soccer ball
+🏀 basketball and hoop
+🏈 american football
+⚾️ baseball
+🥎 softball
+🎾 tennis racquet and ball
+🏐 volleyball
+🏉 rugby football
+🥏 flying disc
+🎱 billiards
+🪀 yo
+🏓 table tennis paddle and ball
+🏸 badminton racquet and shuttlecock
+🏒 ice hockey stick and puck
+🏑 field hockey stick and ball
+🥍 lacrosse stick and ball
+🏏 cricket bat and ball
+🪃 boomerang
+🥅 goal net
+⛳️ flag in hole
+🪁 kite
+🛝 playground slide
+🏹 bow and arrow
+🎣 fishing pole and fish
+🤿 diving mask
+🥊 boxing glove
+🥋 martial arts uniform
+🎽 running shirt with sash
+🛹 skateboard
+🛼 roller skate
+🛷 sled
+⛸️ ice skate
+🥌 curling stone
+🎿 ski and boot
+⛷️ skier
+🏂 snowboarder
+🪂 parachute
+🏋️‍♀️ weight lifter woman female
+🏋️ weight lifter
+🏋️‍♂️ weight lifter man male
+🤼‍♀️ wrestlers woman female
+🤼 wrestlers
+🤼‍♂️ wrestlers man male
+🤸‍♀️ person doing cartwheel woman female
+🤸 person doing cartwheel
+🤸‍♂️ person doing cartwheel man male
+⛹️‍♀️ person with ball woman female
+⛹️ person with ball
+⛹️‍♂️ person with ball man male
+🤺 fencer
+🤾‍♀️ handball woman female
+🤾 handball
+🤾‍♂️ handball man male
+🏌️‍♀️ golfer woman female
+🏌️ golfer
+🏌️‍♂️ golfer man male
+🏇 horse racing
+🧘‍♀️ person in lotus position woman female
+🧘 person in lotus position
+🧘‍♂️ person in lotus position man male
+🏄‍♀️ surfer woman female
+🏄 surfer
+🏄‍♂️ surfer man male
+🏊‍♀️ swimmer woman female
+🏊 swimmer
+🏊‍♂️ swimmer man male
+🤽‍♀️ water polo woman female
+🤽 water polo
+🤽‍♂️ water polo man male
+🚣‍♀️ rowboat woman female
+🚣 rowboat
+🚣‍♂️ rowboat man male
+🧗‍♀️ person climbing woman female
+🧗 person climbing
+🧗‍♂️ person climbing man male
+🚵‍♀️ mountain bicyclist woman female
+🚵 mountain bicyclist
+🚵‍♂️ mountain bicyclist man male
+🚴‍♀️ bicyclist woman female
+🚴 bicyclist
+🚴‍♂️ bicyclist man male
+🏆 trophy
+🥇 first place medal
+🥈 second place medal
+🥉 third place medal
+🏅 sports medal
+🎖️ military medal
+🏵️ rosette
+🎗️ reminder ribbon
+🎫 ticket
+🎟️ admission tickets
+🎪 circus tent
+🤹‍♀️ juggling woman female
+🤹 juggling
+🤹‍♂️ juggling man male
+🎭 performing arts
+🩰 ballet shoes
+🎨 artist palette
+🫟 splatter
+🎬 clapper board
+🎤 microphone
+🎧 headphone
+🎼 musical score
+🎹 musical keyboard
+🪇 maracas
+🥁 drum with drumsticks
+🪘 long drum
+🎷 saxophone
+🎺 trumpet
+🪊 trombone
+🪗 accordion
+🎸 guitar
+🪕 banjo
+🪉 harp
+🎻 violin
+🪈 flute
+🎲 game die
+♟️ chess pawn
+🎯 direct hit
+🎳 bowling
+🎮 video game
+🎰 slot machine
+🧩 jigsaw puzzle piece
+🚗 automobile
+🚕 taxi
+🚙 recreational vehicle
+🚌 bus
+🚎 trolleybus
+🏎️ racing car
+🚓 police car
+🚑 ambulance
+🚒 fire engine
+🚐 minibus
+🛻 pickup truck
+🚚 delivery truck
+🚛 articulated lorry
+🚜 tractor
+🦯 probing cane
+🦽 manual wheelchair
+🦼 motorized wheelchair
+🩼 crutch
+🛴 scooter
+🚲 bicycle
+🛵 motor scooter
+🏍️ racing motorcycle
+🛺 auto rickshaw
+🛞 wheel
+🚨 police cars revolving light
+🚔 oncoming police car
+🚍 oncoming bus
+🚘 oncoming automobile
+🚖 oncoming taxi
+🚡 aerial tramway
+🚠 mountain cableway
+🚟 suspension railway
+🚃 railway car
+🚋 tram car
+🚞 mountain railway
+🚝 monorail
+🚄 high speed train
+🚅 high speed train with bullet nose
+🚈 light rail
+🚂 steam locomotive
+🚆 train
+🚇 metro
+🚊 tram
+🚉 station
+✈️ airplane
+🛫 airplane departure
+🛬 airplane arriving
+🛩️ small airplane
+💺 seat
+🛰️ satellite
+🚀 rocket
+🛸 flying saucer
+🚁 helicopter
+🛶 canoe
+⛵️ sailboat
+🚤 speedboat
+🛥️ motor boat
+🛳️ passenger ship
+⛴️ ferry
+🚢 ship
+🛟 ring buoy
+⚓️ anchor
+🪝 hook
+⛽️ fuel pump
+🚧 construction sign
+🚦 vertical traffic light
+🚥 horizontal traffic light
+🚏 bus stop
+🗺️ world map
+🗿 moyai
+🗽 statue of liberty
+🗼 tokyo tower
+🏰 european castle
+🏯 japanese castle
+🏟️ stadium
+🎡 ferris wheel
+🎢 roller coaster
+🎠 carousel horse
+⛲️ fountain
+⛱️ umbrella on ground
+🏖️ beach with umbrella
+🏝️ desert island
+🏜️ desert
+🌋 volcano
+⛰️ mountain
+🏔️ snow capped mountain
+🗻 mount fuji
+🏕️ camping
+⛺️ tent
+🛖 hut
+🏠 house building
+🏡 house with garden
+🏘️ house buildings
+🏚️ derelict house building
+🏗️ building construction
+🏭 factory
+🏢 office building
+🏬 department store
+🏣 japanese post office
+🏤 european post office
+🏥 hospital
+🏦 bank
+🏨 hotel
+🏪 convenience store
+🏫 school
+🏩 love hotel
+💒 wedding
+🏛️ classical building
+⛪️ church
+🕌 mosque
+🕍 synagogue
+🛕 hindu temple
+🕋 kaaba
+⛩️ shinto shrine
+🛤️ railway track
+🛣️ motorway
+🗾 silhouette of japan
+🎑 moon viewing ceremony
+🏞️ national park
+🌅 sunrise
+🌄 sunrise over mountains
+🌠 shooting star
+🎇 firework sparkler
+🎆 fireworks
+🌇 sunset over buildings
+🌆 cityscape at dusk
+🏙️ cityscape
+🌃 night with stars
+🌌 milky way
+🌉 bridge at night
+🌁 foggy
+⌚️ watch
+📱 mobile phone
+📲 mobile phone with rightwards arrow at left
+💻 personal computer
+⌨️ keyboard
+🖥️ desktop computer
+🖨️ printer
+🖱️ three button mouse
+🖲️ trackball
+🕹️ joystick
+🗜️ compression
+💽 minidisc
+💾 floppy disk
+💿 optical disc
+📀 dvd
+📼 videocassette
+📷 camera
+📸 camera with flash
+📹 video camera
+🎥 movie camera
+📽️ film projector
+🎞️ film frames
+📞 telephone receiver
+☎️ telephone
+📟 pager
+📠 fax machine
+📺 television
+📻 radio
+🎙️ studio microphone
+🎚️ level slider
+🎛️ control knobs
+🧭 compass
+⏱️ stopwatch
+⏲️ timer clock
+⏰ alarm clock
+🕰️ mantelpiece clock
+⌛️ hourglass
+⏳ hourglass with flowing sand
+📡 satellite antenna
+🔋 battery
+🪫 low battery
+🔌 electric plug
+💡 electric light bulb
+🔦 electric torch
+🕯️ candle
+🪔 diya lamp
+🧯 fire extinguisher
+🛢️ oil drum
+💸 money with wings
+💵 banknote with dollar sign
+💴 banknote with yen sign
+💶 banknote with euro sign
+💷 banknote with pound sign
+🪙 coin
+💰 money bag
+💳 credit card
+🪪 identification card
+💎 gem stone
+🪎 treasure chest
+⚖️ scales
+🪜 ladder
+🧰 toolbox
+🪛 screwdriver
+🔧 wrench
+🔨 hammer
+⚒️ hammer and pick
+🛠️ hammer and wrench
+⛏️ pick
+🪏 shovel
+🪚 carpentry saw
+🔩 nut and bolt
+⚙️ gear
+🪤 mouse trap
+🧱 brick
+⛓️ chains
+⛓️‍💥 chains collision symbol
+🧲 magnet
+🔫 pistol
+💣 bomb
+🧨 firecracker
+🪓 axe
+🔪 hocho
+🗡️ dagger knife
+⚔️ crossed swords
+🛡️ shield
+🚬 smoking symbol
+⚰️ coffin
+🪦 headstone
+⚱️ funeral urn
+🏺 amphora
+🔮 crystal ball
+📿 prayer beads
+🧿 nazar amulet
+🪬 hamsa
+💈 barber pole
+⚗️ alembic
+🔭 telescope
+🔬 microscope
+🕳️ hole
+🩻 x ray
+🩹 adhesive bandage
+🩺 stethoscope
+💊 pill
+💉 syringe
+🩸 drop of blood
+🧬 dna double helix
+🦠 microbe
+🧫 petri dish
+🧪 test tube
+🌡️ thermometer
+🧹 broom
+🪠 plunger
+🧺 basket
+🧻 roll of paper
+🚽 toilet
+🚰 potable water symbol
+🚿 shower
+🛁 bathtub
+🛀 bath
+🧼 bar of soap
+🪥 toothbrush
+🪒 razor
+🪮 hair pick
+🧽 sponge
+🪣 bucket
+🧴 lotion bottle
+🛎️ bellhop bell
+🔑 key
+🗝️ old key
+🚪 door
+🪑 chair
+🛋️ couch and lamp
+🛏️ bed
+🛌 sleeping accommodation
+🧸 teddy bear
+🪆 nesting dolls
+🖼️ frame with picture
+🪞 mirror
+🪟 window
+🛍️ shopping bags
+🛒 shopping trolley
+🎁 wrapped present
+🎈 balloon
+🎏 carp streamer
+🎀 ribbon
+🪄 magic wand
+🪅 pinata
+🎊 confetti ball
+🎉 party popper
+🎎 japanese dolls
+🪭 folding hand fan
+🏮 izakaya lantern
+🎐 wind chime
+🪩 mirror ball
+🧧 red gift envelope
+✉️ envelope
+📩 envelope with downwards arrow above
+📨 incoming envelope
+📧 e mail symbol
+💌 love letter
+📥 inbox tray
+📤 outbox tray
+📦 package
+🏷️ label
+🪧 placard
+📪 closed mailbox with lowered flag
+📫 closed mailbox with raised flag
+📬 open mailbox with raised flag
+📭 open mailbox with lowered flag
+📮 postbox
+📯 postal horn
+📜 scroll
+📃 page with curl
+📄 page facing up
+📑 bookmark tabs
+🧾 receipt
+📊 bar chart
+📈 chart with upwards trend
+📉 chart with downwards trend
+🗒️ spiral note pad
+🗓️ spiral calendar pad
+📆 tear off calendar
+📅 calendar
+🗑️ wastebasket
+📇 card index
+🗃️ card file box
+🗳️ ballot box with
+🗄️ file cabinet
+📋 clipboard
+📁 file folder
+📂 open file folder
+🗂️ card index dividers
+🗞️ rolled up newspaper
+📰 newspaper
+📓 notebook
+📔 notebook with decorative cover
+📒 ledger
+📕 closed book
+📗 green book
+📘 blue book
+📙 orange book
+📚 books
+📖 open book
+🔖 bookmark
+🧷 safety pin
+🔗 link symbol
+📎 paperclip
+🖇️ linked paperclips
+📐 triangular ruler
+📏 straight ruler
+🧮 abacus
+📌 pushpin
+📍 round pushpin
+✂️ scissors
+🖊️ lower left ballpoint pen
+🖋️ lower left fountain pen
+✒️ nib
+🖌️ lower left paintbrush
+🖍️ lower left crayon
+📝 memo
+✏️ pencil
+🔍 left pointing magnifying glass
+🔎 right pointing magnifying glass
+🔏 lock with ink pen
+🔐 closed lock with key
+🔒 lock
+🔓 open lock
+🩷 pink heart
+❤️ heart
+🧡 orange heart
+💛 yellow heart
+💚 green heart
+🩵 light blue heart
+💙 blue heart
+💜 purple heart
+🖤 black heart
+🩶 grey heart
+🤍 white heart
+🤎 brown heart
+💔 broken heart
+❤️‍🔥 heart fire
+❤️‍🩹 heart adhesive bandage
+❣️ heart exclamation mark ornament
+💕 two hearts
+💞 revolving hearts
+💓 beating heart
+💗 growing heart
+💖 sparkling heart
+💘 heart with arrow
+💝 heart with ribbon
+💟 heart decoration
+☮️ peace symbol
+✝️ latin cross
+☪️ star and crescent
+🕉️ om symbol
+☸️ wheel of dharma
+🪯 khanda
+✡️ star of david
+🔯 six pointed star with middle dot
+🕎 menorah with nine branches
+☯️ yin yang
+☦️ orthodox cross
+🛐 place of worship
+⛎ ophiuchus
+♈️ aries
+♉️ taurus
+♊️ gemini
+♋️ cancer
+♌️ leo
+♍️ virgo
+♎️ libra
+♏️ scorpius
+♐️ sagittarius
+♑️ capricorn
+♒️ aquarius
+♓️ pisces
+🆔 squared id
+⚛️ atom symbol
+🉑 circled ideograph accept
+☢️ radioactive sign
+☣️ biohazard sign
+📴 mobile phone off
+📳 vibration mode
+🈶 squared cjk unified ideograph 6709
+🈚️ squared cjk unified ideograph 7121
+🈸 squared cjk unified ideograph 7533
+🈺 squared cjk unified ideograph 55b6
+🈷️ squared cjk unified ideograph 6708
+✴️ eight pointed star
+🆚 squared vs
+💮 white flower
+🉐 circled ideograph advantage
+㊙️ circled ideograph secret
+㊗️ circled ideograph congratulation
+🈴 squared cjk unified ideograph 5408
+🈵 squared cjk unified ideograph 6e80
+🈹 squared cjk unified ideograph 5272
+🈲 squared cjk unified ideograph 7981
+🅰️ negative squared latin capital letter a
+🅱️ negative squared latin capital letter b
+🆎 negative squared ab
+🆑 squared cl
+🅾️ negative squared latin capital letter o
+🆘 squared sos
+❌ cross mark
+⭕️ large circle
+🛑 octagonal sign
+⛔️ no entry
+📛 name badge
+🚫 no entry sign
+💯 hundred points symbol
+💢 anger symbol
+♨️ hot springs
+🚷 no pedestrians
+🚯 do not litter symbol
+🚳 no bicycles
+🚱 non potable water symbol
+🔞 no one under eighteen symbol
+📵 no mobile phones
+🚭 no smoking symbol
+❗️ exclamation mark symbol
+❕ exclamation mark ornament
+❓ question mark ornament
+❔ question mark ornament
+‼️ double exclamation mark
+⁉️ exclamation question mark
+🔅 low brightness symbol
+🔆 high brightness symbol
+〽️ part alternation mark
+⚠️ warning sign
+🚸 children crossing
+🔱 trident emblem
+⚜️ fleur de lis
+🔰 japanese symbol for beginner
+♻️ universal recycling symbol
+✅ check mark
+🈯️ squared cjk unified ideograph 6307
+💹 chart with upwards trend and yen sign
+❇️ sparkle
+✳️ eight spoked asterisk
+❎ negative squared cross mark
+🌐 globe with meridians
+💠 diamond shape with a dot inside
+Ⓜ️ circled latin capital letter m
+🌀 cyclone
+💤 sleeping symbol
+🏧 automated teller machine
+🚾 water closet
+♿️ wheelchair symbol
+🅿️ negative squared latin capital letter p
+🛗 elevator
+🈳 squared cjk unified ideograph 7a7a
+🈂️ squared katakana sa
+🛂 passport control
+🛃 customs
+🛄 baggage claim
+🛅 left luggage
+🛜 wireless
+🚹 mens symbol
+🚺 womens symbol
+🚼 baby symbol
+🧑‍🧑‍🧒 person child
+🧑‍🧑‍🧒‍🧒 person child
+🧑‍🧒 person child
+🧑‍🧒‍🧒 person child
+⚧️ male with stroke and female sign
+🚻 restroom
+🚮 put litter in its place symbol
+🎦 cinema
+📶 antenna with bars
+🈁 squared katakana koko
+🔣 input symbol for symbols
+ℹ️ information source
+🔤 input symbol for latin letters
+🔡 input symbol for latin small letters
+🔠 input symbol for latin capital letters
+🆖 squared ng
+🆗 squared ok
+🆙 squared up with exclamation mark
+🆒 squared cool
+🆕 squared new
+🆓 squared free
+0️⃣ digit zero
+1️⃣ digit one
+2️⃣ digit two
+3️⃣ digit three
+4️⃣ digit four
+5️⃣ digit five
+6️⃣ digit six
+7️⃣ digit seven
+8️⃣ digit eight
+9️⃣ digit nine
+🔟 keycap ten
+🔢 input symbol for numbers
+#️⃣ number sign
+*️⃣ asterisk
+⏏️ eject symbol
+▶️ right pointing triangle
+⏸️ double vertical bar
+⏯️ right pointing triangle with double vertical bar
+⏹️ square for stop
+⏺️ circle for record
+⏭️ right pointing double triangle with vertical bar
+⏮️ left pointing double triangle with vertical bar
+⏩️ right pointing double triangle
+⏪️ left pointing double triangle
+⏫️ up pointing double triangle
+⏬️ down pointing double triangle
+◀️ left pointing triangle
+🔼 up pointing small red triangle
+🔽 down pointing small red triangle
+➡️ rightwards arrow
+⬅️ leftwards arrow
+⬆️ upwards arrow
+⬇️ downwards arrow
+↗️ north east arrow
+↘️ south east arrow
+↙️ south west arrow
+↖️ north west arrow
+↕️ up down arrow
+↔️ left right arrow
+↪️ rightwards arrow with hook
+↩️ leftwards arrow with hook
+⤴️ arrow pointing rightwards then curving upwards
+⤵️ arrow pointing rightwards then curving downwards
+🔀 twisted rightwards arrows
+🔁 clockwise rightwards and leftwards open circle arrows
+🔂 clockwise rightwards and leftwards open circle arrows with circled one overlay
+🔄 anticlockwise downwards and upwards open circle arrows
+🔃 clockwise downwards and upwards open circle arrows
+🎵 musical note
+🎶 multiple musical notes
+➕ plus sign
+➖ minus sign
+➗ division sign
+✖️ multiplication x
+🟰 heavy equals sign
+♾️ permanent paper sign
+💲 heavy dollar sign
+💱 currency exchange
+™️ trade mark sign
+©️ copyright sign
+®️ registered sign
+👁️‍🗨️ eye left speech bubble
+🔚 end with leftwards arrow above
+🔙 back with leftwards arrow above
+🔛 on with exclamation mark left right arrow above
+🔝 top with upwards arrow above
+🔜 soon with rightwards arrow above
+〰️ wavy dash
+➰ curly loop
+➿ double curly loop
+✔️ check mark
+☑️ ballot box with check
+🔘 radio button
+🔴 large red circle
+🟠 large orange circle
+🟡 large yellow circle
+🟢 large green circle
+🔵 large blue circle
+🟣 large purple circle
+⚫️ medium circle
+⚪️ medium circle
+🟤 large brown circle
+🔺 up pointing red triangle
+🔻 down pointing red triangle
+🔸 small orange diamond
+🔹 small blue diamond
+🔶 large orange diamond
+🔷 large blue diamond
+🔳 white square button
+🔲 black square button
+▪️ small square
+▫️ small square
+◾️ medium small square
+◽️ medium small square
+◼️ medium square
+◻️ medium square
+🟥 large red square
+🟧 large orange square
+🟨 large yellow square
+🟩 large green square
+🟦 large blue square
+🟪 large purple square
+⬛️ large square
+⬜️ large square
+🟫 large brown square
+🔈 speaker
+🔇 speaker with cancellation stroke
+🔉 speaker with one sound wave
+🔊 speaker with three sound waves
+🔔 bell
+🔕 bell with cancellation stroke
+📣 cheering megaphone
+📢 public address loudspeaker
+💬 speech balloon
+💭 thought balloon
+🗯️ right anger bubble
+♠️ spade suit
+♣️ club suit
+♥️ heart suit
+♦️ diamond suit
+🃏 playing card black joker
+🎴 flower playing cards
+🀄️ mahjong tile red dragon
+🕐 clock face one oclock
+🕑 clock face two oclock
+🕒 clock face three oclock
+🕓 clock face four oclock
+🕔 clock face five oclock
+🕕 clock face six oclock
+🕖 clock face seven oclock
+🕗 clock face eight oclock
+🕘 clock face nine oclock
+🕙 clock face ten oclock
+🕚 clock face eleven oclock
+🕛 clock face twelve oclock
+🕜 clock face one thirty
+🕝 clock face two thirty
+🕞 clock face three thirty
+🕟 clock face four thirty
+🕠 clock face five thirty
+🕡 clock face six thirty
+🕢 clock face seven thirty
+🕣 clock face eight thirty
+🕤 clock face nine thirty
+🕥 clock face ten thirty
+🕦 clock face eleven thirty
+🕧 clock face twelve thirty
+🏳️ waving white flag
+🏴 waving black flag
+🏴‍☠️ waving black flag skull and crossbones
+🏁 chequered flag
+🚩 triangular flag on post
+🏳️‍🌈 waving white flag rainbow
+🏳️‍⚧️ waving white flag male with stroke and female sign
+🇺🇳 united nations flag
+🇦🇩 andorra flag
+🇦🇪 united arab emirates flag
+🇦🇫 afghanistan flag
+🇦🇬 antigua barbuda flag
+🇦🇮 anguilla flag
+🇦🇱 albania flag
+🇦🇲 armenia flag
+🇦🇴 angola flag
+🇦🇶 antarctica flag
+🇦🇷 argentina flag
+🇦🇸 american samoa flag
+🇦🇹 austria flag
+🇦🇺 australia flag
+🇦🇼 aruba flag
+🇦🇽 aland islands flag
+🇦🇿 azerbaijan flag
+🇧🇦 bosnia herzegovina flag
+🇧🇧 barbados flag
+🇧🇩 bangladesh flag
+🇧🇪 belgium flag
+🇧🇫 burkina faso flag
+🇧🇬 bulgaria flag
+🇧🇭 bahrain flag
+🇧🇮 burundi flag
+🇧🇯 benin flag
+🇧🇱 st barthelemy flag
+🇧🇲 bermuda flag
+🇧🇳 brunei flag
+🇧🇴 bolivia flag
+🇧🇶 caribbean netherlands flag
+🇧🇷 brazil flag
+🇧🇸 bahamas flag
+🇧🇹 bhutan flag
+🇧🇼 botswana flag
+🇧🇾 belarus flag
+🇧🇿 belize flag
+🇨🇦 canada flag
+🇨🇨 cocos keeling islands flag
+🇨🇩 congo kinshasa flag
+🇨🇫 central african republic flag
+🇨🇬 congo brazzaville flag
+🇨🇭 switzerland flag
+🇨🇮 cote divoire flag
+🇨🇰 cook islands flag
+🇨🇱 chile flag
+🇨🇲 cameroon flag
+🇨🇳 china mainland flag
+🇨🇴 colombia flag
+🇨🇶 sark flag
+🇨🇷 costa rica flag
+🇨🇺 cuba flag
+🇨🇻 cape verde flag
+🇨🇼 curacao flag
+🇨🇽 christmas island flag
+🇨🇾 cyprus flag
+🇨🇿 czechia flag
+🇩🇪 germany flag
+🇩🇯 djibouti flag
+🇩🇰 denmark flag
+🇩🇲 dominica flag
+🇩🇴 dominican republic flag
+🇩🇿 algeria flag
+🇪🇨 ecuador flag
+🇪🇪 estonia flag
+🇪🇬 egypt flag
+🇪🇭 western sahara flag
+🇪🇷 eritrea flag
+🇪🇸 spain flag
+🇪🇹 ethiopia flag
+🇪🇺 european union flag
+🇫🇮 finland flag
+🇫🇯 fiji flag
+🇫🇰 falkland islands flag
+🇫🇲 micronesia flag
+🇫🇴 faroe islands flag
+🇫🇷 france flag
+🇬🇦 gabon flag
+🇬🇧 united kingdom flag
+🇬🇩 grenada flag
+🇬🇪 georgia flag
+🇬🇫 french guiana flag
+🇬🇬 guernsey flag
+🇬🇭 ghana flag
+🇬🇮 gibraltar flag
+🇬🇱 greenland flag
+🇬🇲 gambia flag
+🇬🇳 guinea flag
+🇬🇵 guadeloupe flag
+🇬🇶 equatorial guinea flag
+🇬🇷 greece flag
+🇬🇸 so georgia so sandwich isl flag
+🇬🇹 guatemala flag
+🇬🇺 guam flag
+🇬🇼 guinea bissau flag
+🇬🇾 guyana flag
+🇭🇰 hong kong flag
+🇭🇳 honduras flag
+🇭🇷 croatia flag
+🇭🇹 haiti flag
+🇭🇺 hungary flag
+🇮🇨 canary islands flag
+🇮🇩 indonesia flag
+🇮🇪 ireland flag
+🇮🇱 israel flag
+🇮🇲 isle of man flag
+🇮🇳 india flag
+🇮🇴 chagos archipelago flag
+🇮🇶 iraq flag
+🇮🇷 iran flag
+🇮🇸 iceland flag
+🇮🇹 italy flag
+🇯🇪 jersey flag
+🇯🇲 jamaica flag
+🇯🇴 jordan flag
+🇯🇵 japan flag
+🇰🇪 kenya flag
+🇰🇬 kyrgyzstan flag
+🇰🇭 cambodia flag
+🇰🇮 kiribati flag
+🇰🇲 comoros flag
+🇰🇳 st kitts nevis flag
+🇰🇵 north korea flag
+🇰🇷 south korea flag
+🇰🇼 kuwait flag
+🇰🇾 cayman islands flag
+🇰🇿 kazakhstan flag
+🇱🇦 laos flag
+🇱🇧 lebanon flag
+🇱🇨 st lucia flag
+🇱🇮 liechtenstein flag
+🇱🇰 sri lanka flag
+🇱🇷 liberia flag
+🇱🇸 lesotho flag
+🇱🇹 lithuania flag
+🇱🇺 luxembourg flag
+🇱🇻 latvia flag
+🇱🇾 libya flag
+🇲🇦 morocco flag
+🇲🇨 monaco flag
+🇲🇩 moldova flag
+🇲🇪 montenegro flag
+🇲🇬 madagascar flag
+🇲🇭 marshall islands flag
+🇲🇰 north macedonia flag
+🇲🇱 mali flag
+🇲🇲 myanmar burma flag
+🇲🇳 mongolia flag
+🇲🇴 macao flag
+🇲🇵 northern mariana islands flag
+🇲🇶 martinique flag
+🇲🇷 mauritania flag
+🇲🇸 montserrat flag
+🇲🇹 malta flag
+🇲🇺 mauritius flag
+🇲🇻 maldives flag
+🇲🇼 malawi flag
+🇲🇽 mexico flag
+🇲🇾 malaysia flag
+🇲🇿 mozambique flag
+🇳🇦 namibia flag
+🇳🇨 new caledonia flag
+🇳🇪 niger flag
+🇳🇫 norfolk island flag
+🇳🇬 nigeria flag
+🇳🇮 nicaragua flag
+🇳🇱 netherlands flag
+🇳🇴 norway flag
+🇳🇵 nepal flag
+🇳🇷 nauru flag
+🇳🇺 niue flag
+🇳🇿 new zealand flag
+🇴🇲 oman flag
+🇵🇦 panama flag
+🇵🇪 peru flag
+🇵🇫 french polynesia flag
+🇵🇬 papua new guinea flag
+🇵🇭 philippines flag
+🇵🇰 pakistan flag
+🇵🇱 poland flag
+🇵🇲 st pierre miquelon flag
+🇵🇳 pitcairn islands flag
+🇵🇷 puerto rico flag
+🇵🇸 palestinian territories flag
+🇵🇹 portugal flag
+🇵🇼 palau flag
+🇵🇾 paraguay flag
+🇶🇦 qatar flag
+🇷🇪 reunion flag
+🇷🇴 romania flag
+🇷🇸 serbia flag
+🇷🇺 russia flag
+🇷🇼 rwanda flag
+🇸🇦 saudi arabia flag
+🇸🇧 solomon islands flag
+🇸🇨 seychelles flag
+🇸🇩 sudan flag
+🇸🇪 sweden flag
+🇸🇬 singapore flag
+🇸🇭 st helena flag
+🇸🇮 slovenia flag
+🇸🇰 slovakia flag
+🇸🇱 sierra leone flag
+🇸🇲 san marino flag
+🇸🇳 senegal flag
+🇸🇴 somalia flag
+🇸🇷 suriname flag
+🇸🇸 south sudan flag
+🇸🇹 sao tome principe flag
+🇸🇻 el salvador flag
+🇸🇽 sint maarten flag
+🇸🇾 syria flag
+🇸🇿 eswatini flag
+🇹🇨 turks caicos islands flag
+🇹🇩 chad flag
+🇹🇫 french southern territories flag
+🇹🇬 togo flag
+🇹🇭 thailand flag
+🇹🇯 tajikistan flag
+🇹🇰 tokelau flag
+🇹🇱 timor leste flag
+🇹🇲 turkmenistan flag
+🇹🇳 tunisia flag
+🇹🇴 tonga flag
+🇹🇷 turkiye flag
+🇹🇹 trinidad tobago flag
+🇹🇻 tuvalu flag
+🇹🇿 tanzania flag
+🇺🇦 ukraine flag
+🇺🇬 uganda flag
+🇺🇸 united states flag
+🇺🇾 uruguay flag
+🇺🇿 uzbekistan flag
+🇻🇦 vatican city flag
+🇻🇨 st vincent grenadines flag
+🇻🇪 venezuela flag
+🇻🇬 british virgin islands flag
+🇻🇮 u s virgin islands flag
+🇻🇳 vietnam flag
+🇻🇺 vanuatu flag
+🇼🇫 wallis futuna flag
+🇼🇸 samoa flag
+🇽🇰 kosovo flag
+🇾🇪 yemen flag
+🇾🇹 mayotte flag
+🇿🇦 south africa flag
+🇿🇲 zambia flag
+🇿🇼 zimbabwe flag
+🏴󠁧󠁢󠁥󠁮󠁧󠁿 england flag
+🏴󠁧󠁢󠁳󠁣󠁴󠁿 scotland flag
+🏴󠁧󠁢󠁷󠁬󠁳󠁿 wales flag"""
+    const val keywords: String = """lol, haha, hahaha, hehe, laugh, laughing, lmao, rofl, funny, hilarious: 😂 🤣 😆 😹 😅 💀 😄
+dead, dying, death: 💀 ☠️ 😵 ⚰️ 🪦
+rip: 🪦 🕊️ 🙏 ⚰️
+happy, glad, joy: 😊 😄 😀 😃 😁 😺
+smile, smiling: 😊 🙂 😄 😀 😁 ☺️ 😃
+grin: 😁 😀 😄 😆 😸
+wink, flirt: 😉 😜 😏 😘
+love, maya, pyar: ❤️ 😍 🥰 😘 💕 💖 🫶 💘 💑 🤟 😻
+ily: 🤟 ❤️ 😘 🥰 🫶
+heart, hearts: ❤️ 🩷 🧡 💛 💚 💙 🩵 💜 🖤 🤍 🤎 🩶 💕 💖 💗 💓 💞 💘 💝 🫶 ❣️ 😍 🥰 ♥️
+heartbreak, heartbroken, breakup: 💔 😭 ❤️‍🩹
+heal, healing: ❤️‍🩹 🩹
+crush, romance, romantic: 😍 🥰 🌹 💘 😳 💑
+kiss, kisses, mwah, muah, xoxo: 😘 💋 😗 😚 😙 💏 😽
+hug, hugs, cuddle: 🤗 🫂 🧸
+cute, adorable, aww: 🥰 🥺 ☺️ 🐶 🐱 🧸
+wow, omg, amazing, shocked, surprised: 😮 😱 🤯 😲 🤩 😳
+mindblown, mind blown: 🤯
+star eyes, starstruck, excited: 🤩 🥳 😆
+cool, swag: 😎 🆒 🤙 🕶️
+sad, unhappy, upset, dukhi: 😢 😞 😔 😭 🙁 ☹️ 🥺 😿 💔
+cry, crying, sob, tears: 😭 😢 🥲 😿 🥹
+sorry, apology, maaf: 🙏 🥺 😔 🙇 😞
+miss, miss you: 🥺 😢 😔 💔
+lonely, alone: 😔 🥺 😞 👤
+angry, mad, furious, rage, ris: 😡 😠 🤬 😤 👿 💢
+annoyed, irritated: 😒 🙄 😑 😤
+swear, cursing, wtf: 🤬 🤯 😳
+fuck, middle finger: 🖕 🤬
+frustrated, ugh: 😩 😫 😤 😣 🤦
+scared, afraid, fear, terrified, dar: 😱 😨 😰 🫣 👻
+nervous, anxious, worried, stress, stressed: 😰 😬 😥 😟 😓
+phew, relief: 😮‍💨 😅 😌
+sigh: 😮‍💨 😔 😩
+awkward, cringe, yikes, oops: 😬 😅 🫣 🫠 🤦
+shy, blush, embarrassed: 😊 ☺️ 😳 🙈 🫣 🥰
+hide, peek, peekaboo: 🫣 🙈
+think, thinking, hmm, wonder, confused: 🤔 🧐 😕 🤨 😵‍💫
+doubt, suspicious, really, sus: 🤨 🧐 😒 👀
+eyeroll, eye roll, whatever: 🙄 😒
+bored, boring, meh: 😐 😑 🥱 😒 🫤
+silly, goofy, crazy, joking, jk: 🤪 😜 😝 😛 🙃 🤡
+sarcasm, irony: 🙃 🙄 😏
+smirk, sassy: 😏 💅 😼
+shush, quiet, silence, secret: 🤫 🤐 🙊 🤭
+gossip: 🤭 👀 🗣️ ☕️
+lie, liar: 🤥 🧢
+cap, hat: 🧢 🎩 👒 🎓 🤠
+nerd, smart, clever, genius: 🤓 🧠 🧐 💡
+fool, joker: 🤡 🃏 🤪
+tired, exhausted, thakyo: 😩 😫 🥱 😴 😪 🫩
+sleep, sleepy, asleep, zzz, sutne: 😴 💤 😪 🥱 🛌 🛏️
+good night, gn, night, bedtime: 🌙 😴 🌃 💤 🌌 ⭐️ 🛌
+good morning, gm, morning: 🌅 ☀️ 🌞 ☕️ 🌄 🥱
+sick, ill, unwell, fever, flu, bimar: 🤒 🤢 🤧 😷 🤮 🤕 🌡️
+vomit, puke, gross, disgusting, eww: 🤮 🤢 🤧
+cough, sneeze, allergy: 🤧 😷
+hurt, injury, pain, ouch, headache: 🤕 🩹 😣 😖
+covid, virus, germs: 🦠 😷 🤒
+hot, sweating, garmi: 🥵 🔥 ☀️ 🌶️ ♨️ 😓
+cold, freezing, chilly, jado: 🥶 ❄️ ☃️ 🧊 🤧
+drunk, tipsy: 🥴 🍻 🍺 😵‍💫
+yum, yummy, tasty, delicious, mitho: 😋 🤤 😍 👌
+hungry, eat, food, khana, dinner, lunch: 🍽️ 🍛 😋 🤤 🍔 🍕 🍜 🍲 🥗 🥘
+breakfast: 🍳 🥞 🥐 🥓 🥣 ☕️ 🧇
+money, cash, rich, paisa, salary: 💰 💵 💸 🤑 🪙 💳 🏦 💴 💶 💷
+pay, payment, bill, spend: 💸 💳 💵 🧾
+rupee: 💰 🪙 💵
+devil, evil: 😈 👿 👹
+angel, innocent, blessed: 😇 👼 🙏
+monster: 👹 👺 👾 🧌 🧟
+poop, poo, shit, crap: 💩 🚽
+alien, ufo: 👽 🛸 👾
+robot, ai, bot: 🤖
+halloween, spooky, boo: 🎃 👻 🦇 🕸️ 🧛 🧟
+hi, hello, hey, bye, goodbye, wave: 👋 🙋 🤗 😊
+namaste, namaskar: 🙏 😊 🪷
+thanks, thank you, ty, thx, tysm, dhanyabad, grateful: 🙏 🫶 🤗 😊 ❤️ 💐
+please, pls, plz, beg: 🙏 🥺
+pray, prayer, bless, amen, puja: 🙏 🛐 🪔 📿 😇
+yes, yep, yeah, agree, approve: 👍 ✅ 👌 🙆 💯 🙂‍↕️
+no, nope, nah, disagree: 👎 ❌ 🙅 🚫 🙂‍↔️
+nod: 🙂‍↕️
+ok, okay, fine, alright, huncha: 👌 👍 🆗 🙆 ✅
+thumbs, thumb: 👍 👎
+like: 👍 ❤️ 👌
+dislike, bad: 👎 😒 ❌
+good, great, nice, ramro, perfect, excellent: 👍 👌 💯 👏 🤩 ✨ 😊
+well done, bravo, applause, clap, clapping, kudos: 👏 🙌 👍 🎉 🏆
+congrats, congratulations, badhai, celebrate, celebration, yay, hooray: 🎉 🥳 🎊 👏 🙌 🍾 🥂 🎆 💐
+party: 🥳 🎉 🎊 🪩 🍾 🎈 💃 🕺 🍻 🎂
+birthday, happy birthday, bday, hbd, janmadin: 🎂 🥳 🎉 🎁 🎈 🍰 🧁 🎊
+gift, present: 🎁 🎀 🛍️ 💝
+surprise: 🎁 😮 🎉 🥳
+cheers, toast: 🥂 🍻 🍷 🍺 🍾
+new year: 🎆 🎉 🥳 🎇 🍾 🥂
+festival, dashain: 🪁 🪔 🎉 🎡 🐐 🙏
+tihar, diwali, deepawali: 🪔 🎆 🎇 🎉 🏵️ ✨
+holi: 🎨 🌈 🎉 💦
+eid, ramadan: 🌙 🕌 🤲 🐐 ☪️
+christmas, xmas: 🎄 🎅 🤶 🎁 ❄️ 🦌 ⛄️
+easter: 🐣 🐰 🥚 🐇
+valentine: 💘 🌹 💝 💌 ❤️ 🍫
+wedding, marriage, married, bihe: 💒 👰 🤵 💍 🎊 💐
+engaged, engagement, proposal: 💍 💑 🥂
+fire, lit, aago: 🔥 ❤️‍🔥 🚒 🧯 💥
+hundred, 100: 💯
+strong, strength, muscle, gym, workout, fitness, exercise: 💪 🏋️ 🦾 🏃 🧘 🤸
+fist, punch, fistbump: 👊 ✊ 🤛 🤜 🥊
+deal, handshake, agreement, partnership: 🤝 👌 ✍️
+peace: ✌️ ☮️ 🕊️
+luck, good luck, lucky, fingers crossed, hope: 🤞 🍀 🙏 🧿
+rock on, rock, metal: 🤘 🎸 🪨 🗿
+call me, shaka: 🤙 📞 📱
+point, pointing: 👉 👈 👆 👇 ☝️ 🫵
+you: 🫵 👉
+high five, highfive, stop hand: ✋ 🙌 🤚
+stop, wait, halt: ✋ 🛑 ⛔️ 🚫
+chef kiss, italian: 🤌 🇮🇹 😘
+salute, respect, sir: 🫡 🙇
+look, looking, watching, see, see you: 👀 👁️ 🧐 🔍
+shrug, idk, dunno, dont know: 🤷 😕 🫤
+facepalm, face palm, smh: 🤦 😑 🙄
+nails, manicure, slay: 💅 ✨
+lips: 👄 💋 🫦 💄
+makeup, beauty: 💄 💅 💋 🪞
+selfie, photo, picture, pic: 📸 🤳 📷 🖼️
+dance, dancing, nach: 💃 🕺 👯 🩰 🪩
+run, running, late, hurry, rush: 🏃 💨 ⏰ 👟
+walk, walking: 🚶 👣 👟 🥾
+yoga, meditate, meditation, relax, calm: 🧘 😌 💆 🪷 🧖
+massage, spa, sauna: 💆 🧖 🛀 💅
+haircut, salon, barber: 💇 💈 ✂️
+family, parents, pariwar: 🧑‍🧑‍🧒 🧑‍🧑‍🧒‍🧒 🧑‍🧒 🧑‍🧒‍🧒 🏠 ❤️
+couple, relationship: 💑 👫 👩‍❤️‍👨 💏 👭 👬 👩‍❤️‍👩 👨‍❤️‍👨
+friends, friend, bff, sathi, buddies: 👯 🤝 🫂 👭 👬 👫 🤗
+mom, mum, mother, aama: 👩 🤱 👩‍🍼 🤰 💐
+dad, father, papa, buwa: 👨 👨‍🍼 👴
+grandma, grandmother, hajuraama: 👵
+grandpa, grandfather, hajurbuwa: 👴
+kid, kids, children: 🧒 👧 👦 👶 🚸
+baby, newborn, infant: 👶 🍼 👼 🚼 🤱
+pregnant, pregnancy, expecting: 🤰 🫄 🤱 👶
+people, group, team: 👥 🧑‍🧑‍🧒‍🧒 👯 🤝
+king, prince: 🤴 👑 🫅
+queen, princess: 👸 👑 🫅
+beard: 🧔
+bald: 🧑‍🦲
+blonde: 👱
+cook, chef: 🧑‍🍳 🍳 🔪 🥘
+doctor, nurse, medic: 🧑‍⚕️ 🩺 🏥 💊 💉
+farmer, farming, kisan: 🧑‍🌾 🚜 🌾 🌱
+teacher, professor, guru: 🧑‍🏫 📚 🍎 🏫
+student, graduate, graduation, degree: 🧑‍🎓 🎓 📚 🎒
+singer, rockstar, karaoke, sing, singing: 🧑‍🎤 🎤 🎶 🎙️
+artist, painter, art, paint, painting: 🎨 🧑‍🎨 🖌️ 🖼️
+engineer, mechanic, plumber, repair, fix: 🔧 🧑‍🔧 🛠️ 🪛 🔨 🧰
+scientist, science, lab, chemistry: 🧑‍🔬 🔬 🧪 ⚗️ 🥼 🧬
+coder, coding, programmer, developer, code, hacker: 🧑‍💻 💻 🖥️ ⌨️ 🐛
+firefighter, fireman: 🧑‍🚒 🚒 🔥
+pilot: 🧑‍✈️ ✈️
+astronaut, space: 🧑‍🚀 🚀 🪐 🌌 👽 🛸 🛰️ ⭐️
+judge, law, lawyer, court, justice: 🧑‍⚖️ ⚖️ 🏛️
+police, cop, prahari: 👮 🚓 🚨 🚔
+builder, construction: 👷 🏗️ 🚧 🦺
+detective, spy, investigate: 🕵️ 🔎 🔍
+santa: 🎅 🤶 🧑‍🎄
+wizard, witch, magic, magician: 🧙 🪄 ✨ 🔮
+hero: 🦸 💪
+villain: 🦹 😈
+mermaid: 🧜
+work, office, job, business, kaam: 💼 🧑‍💼 🏢 💻 👔 📈
+meeting: 🧑‍💼 📅 👥 💼 🤝
+busy, deadline: ⏰ 💼 🏃 😫 📅
+study, studying, homework, exam, learn, padhai: 📚 📖 ✍️ 📝 🤓 🧠
+write, writing, sign, signature: ✍️ 📝 🖊️ ✏️ 🖋️
+read, reading, novel: 📖 📚 🤓
+idea, tip: 💡 🤔 🧠 ✨
+dog, puppy, doggo, kukur: 🐶 🐕 🐩 🦮 🐾 🐕‍🦺
+cat, kitty, kitten, biralo, meow: 🐱 🐈 🐈‍⬛ 😺 😻 🐾
+pet, pets, paw: 🐾 🐶 🐱 🐹 🐰
+bunny: 🐰 🐇
+bear, teddy: 🐻 🧸 🐼 🐻‍❄️ 🐨
+polar bear: 🐻‍❄️
+monkey, bandar: 🐵 🐒 🙈 🙉 🙊
+cow, gai: 🐮 🐄 🐂
+buffalo, bhaisi: 🐃
+goat, greatest, bakhra: 🐐
+pig: 🐷 🐖 🐽
+horse, ghoda: 🐴 🐎 🏇 🎠
+chicken, hen, kukhura: 🐔 🐓 🍗 🐤 🐣
+bird, chara: 🐦 🐤 🦜 🕊️ 🦅 🦉
+crow, raven: 🐦‍⬛
+phoenix: 🐦‍🔥
+rhino, gaida: 🦏
+hippo: 🦛
+tiger, bagh: 🐯 🐅
+lion, singha: 🦁
+elephant, hatti: 🐘 🦣
+yak, bull: 🐂 🐃 🦬
+yeti, bigfoot: 🫈 ❄️ 👣
+dinosaur, dino, trex: 🦖 🦕
+snake, sarpa: 🐍
+fish, machha: 🐟 🐠 🎣 🐡 🍣
+bee, honey, maha: 🐝 🍯
+insect, bugs: 🐛 🐞 🐜 🪲 🦗 🦟 🪳
+ladybug, ladybird: 🐞
+animal, animals, zoo: 🐾 🦁 🐘 🦒 🦓 🐒 🦏 🐅
+flower, flowers, phool, bloom: 🌸 🌹 🌺 🌻 🌼 🌷 💐 🪷 🏵️ 🥀 🪻
+marigold: 🏵️ 🌼
+rhododendron, laligurans: 🌺
+tree, forest, rukh, nature, jungle: 🌳 🌲 🌴 🎄 🌿 🍃 🏞️
+plant, plants, garden: 🌱 🪴 🌿 🌵 🏡
+leaf, leaves, autumn, fall: 🍂 🍁 🍃 🌿
+weed: 🌿 🍃 🚬
+sun, sunny, summer, gham: ☀️ 🌞 😎 🌤️ 🌅 ⛱️ 🏖️
+spring: 🌸 🌷 🌱 🐣 🦋
+winter, snow, snowing, hiu: ❄️ ⛄️ ☃️ 🌨️ 🏔️ 🧣 ⛷️
+rain, rainy, raining, monsoon, pani paryo: 🌧️ ☔️ 🌦️ ⛈️ ☂️ 💧
+storm, thunder, lightning, bolt: ⛈️ ⚡️ 🌩️ 🌪️
+weather, cloudy: 🌤️ ⛅️ ☁️ 🌧️ ☀️ ❄️ 🌦️ 🌥️
+wind, windy: 💨 🌬️ 🍃 🪁
+tornado, hurricane, typhoon: 🌪️ 🌀
+moon, jun: 🌙 🌕 🌝 🌚 🌛 🌑
+star, stars, tara: ⭐️ 🌟 ✨ 🌠 💫 🤩
+wish: 🌠 🙏 🤞 🪔
+sparkle, shiny, magical, clean: ✨ 🧹 🧼 🌟 💎
+earth, world, planet, global: 🌍 🌎 🌏 🌐 🪐 🗺️
+water, pani, drink water: 💧 💦 🚰 🌊 🥤
+sea, ocean, waves: 🌊 🏖️ 🐚 🐠 ⛵️
+beach, vacation, holiday, chutti: 🏖️ 🏝️ 🌴 ✈️ ⛱️ 👙 😎 🌊
+mountain, himalaya, himal, everest, pahad: 🏔️ ⛰️ 🗻 🧗
+hike, hiking, trek, trekking: 🥾 🎒 ⛰️ 🏔️ 🧗 🏕️
+camp, camping: 🏕️ ⛺️ 🔥
+boom, explosion, explode: 💥 💣 🧨 🤯
+fruit, fruits, phalphul: 🍎 🍌 🍇 🍓 🍊 🍉 🥭 🍍 🍑 🍒 🥝 🍐
+apple, syau: 🍎 🍏
+orange, suntala: 🍊 🧡 🟠 🟧 🔶
+mango, aap: 🥭
+lime: 🍋‍🟩 🍋
+eggplant, brinjal: 🍆
+butt, booty, bum: 🍑
+corn, makai: 🌽 🍿
+chili, chilli, spicy, piro, khursani: 🌶️ 🥵 🔥
+vegetable, vegetables, veg, vegan, vegetarian, tarkari: 🥦 🥕 🥬 🥗 🥒 🍆 🌽
+salad, healthy, diet: 🥗 🥦 🥑 💪
+rice, bhat, dal bhat, curry: 🍛 🍚 🌾 🍙
+noodles, chowmein, ramen, chau chau, soup, thukpa: 🍜 🍝 🍲 🥡 🥣
+pasta: 🍝
+momo, momos, dumplings: 🥟
+pizza: 🍕
+burger, cheeseburger, fast food, junk food: 🍔 🍟 🌭 🍕
+fries, chips: 🍟
+meat, mutton, masu, bbq, steak: 🍖 🥩 🍗 🔥
+roti, naan, chapati: 🫓
+toast bread, loaf: 🍞
+egg, eggs, anda: 🥚 🍳 🪺
+prawn: 🦐 🍤
+popcorn, movie, movies, film: 🍿 🎬 🎥 🎞️ 🎦
+dessert, sweets, sweet, mithai: 🍰 🍩 🍪 🍫 🍬 🍭 🍨 🧁 🍮 🍯
+cake: 🎂 🍰 🧁
+chocolate: 🍫 🍩 🍪
+donut: 🍩
+icecream, ice cream: 🍦 🍨 🍧
+coffee, cafe, latte, espresso: ☕️ 🧋 🫖
+tea, chai, chiya: 🍵 ☕️ 🫖 🧋
+boba: 🧋
+milk, dudh: 🥛 🍼 🐄
+juice, soda, coke, cola, smoothie: 🧃 🥤 🍹 🧋
+beer, beers, pub: 🍺 🍻
+wine: 🍷 🍾 🍇
+champagne: 🍾 🥂
+whiskey, whisky, raksi, rum: 🥃 🍶 🍸
+cocktail, bar, drinks, drink, alcohol: 🍹 🍸 🍻 🍺 🥂 🍷 🥃 🥤
+football, soccer, goal, futsal: ⚽️ 🥅 🏈 🏟️
+cricket: 🏏 🦗
+ping pong, tt: 🏓
+sports, sport, game, games: 🎮 ⚽️ 🏀 🏏 🏸 🎾 🏐 🎲 🏆
+gaming, gamer, ps5, xbox, playstation: 🎮 🕹️ 👾
+pool, swim, swimming: 🏊 🩱 🌊 🎱
+cycling, bike, cycle: 🚴 🚲 🏍️ 🛵 🚵
+climb, climbing: 🧗 ⛰️
+win, winner, champion, won, victory, jit: 🏆 🥇 ✌️ 🏅 🎉
+gold: 🥇 🏆 🪙 🌟
+silver: 🥈
+bronze: 🥉
+music, song, songs, geet: 🎵 🎶 🎧 🎤 🎸 🎹 🎼
+headphones, listening, listen: 🎧 👂
+madal, drums, drum: 🥁 🪘
+piano: 🎹
+theatre, theater, drama: 🎭 🍿
+ticket, concert, show: 🎫 🎟️ 🎤 🎸
+car, drive, driving, gadi: 🚗 🚙 🏎️ 🚘 🚕
+cab, uber, pathao: 🚕 🚖 🛵 🚗
+rickshaw, tuktuk, tempo: 🛺
+motorbike, motorcycle, scooty: 🏍️ 🛵
+truck, lorry: 🚚 🚛 🛻
+train, rail, subway: 🚆 🚇 🚂 🚄 🚉
+plane, flight, fly, airport, travel, trip: ✈️ 🛫 🛬 🧳 🌍 🗺️ 🛩️
+luggage, packing, suitcase: 🧳 🎒 ✈️
+boat, sail: ⛵️ 🚤 🛶 🚢 🛥️
+petrol, gas, fuel: ⛽️
+traffic, jam: 🚦 🚥 🚗 🛑
+launch, lets go, to the moon: 🚀 🌙
+home, house, ghar: 🏠 🏡 🏘️ 🛖
+city, building, buildings: 🏙️ 🌆 🏢 🌃 🏬
+temple, mandir, pashupati: 🛕 🙏 🪔
+stupa, buddha, buddhist, dharma: ☸️ 🪷 🧘 🙏
+hindu, shiva, aum, om: 🕉️ 🔱 🛕 🙏
+jesus, christian, god: ✝️ ⛪️ 🙏
+muslim, islam, allah: ☪️ 🕌 🤲 🕋
+jewish: ✡️ 🕍 🕎
+phone, mobile, call, calling: 📱 📞 ☎️ 📲 🤙
+text, message, chat, sms, comment: 💬 📱 💭 ✉️
+email, mail, letter, gmail: 📧 ✉️ 📩 📨 💌 📬
+laptop, computer, pc, mac: 💻 🖥️ ⌨️ 🖱️
+internet, wifi, online, website: 🛜 📶 🌐
+battery dead, charge, charging, charger: 🔋 🪫 🔌
+electricity, power, batti, light: 💡 ⚡️ 🔌 🔦
+tv, netflix, telly: 📺 🍿
+video, record, vlog, youtube: 📹 🎥 🎬 📸 ▶️
+news: 📰 🗞️ 📺
+time, clock, samaya: ⏰ 🕐 ⏳ ⌚️ 🕰️ ⏱️
+soon: 🔜 ⏳
+date, calendar, schedule, appointment: 📅 📆 🗓️ ⏰
+pin, location, address, map: 📍 📌 🗺️ 🧭
+search, find: 🔍 🔎 👀
+key, password, locked, security: 🔑 🔒 🔐 🗝️ 🔓
+attach, attachment: 📎
+chart, stocks, growth, profit, increase: 📈 📊 💹 💰
+loss, decrease, crash: 📉 💥
+list, checklist, todo, notes, note: 📝 📋 ✅ 🗒️
+trash, delete, garbage, rubbish, bin, fohor: 🗑️ 🚮 🚯
+shopping, shop, buy, sale, kinmel: 🛒 🛍️ 💳 🏪
+package, parcel, delivery, box: 📦 🚚 🛵
+medicine, pill, tablet, aushadhi: 💊 💉 🩺 🏥
+vaccine, injection, blood: 💉 🩸
+teeth, dentist, brush: 🦷 🪥 😁
+shower, bath, bathe: 🚿 🛁 🛀 🧼
+toilet, washroom, bathroom, loo: 🚽 🚻 🧻 🚾
+cigarette, smoke, smoking, churot: 🚬 🚭 💨
+gun, pistol: 🔫
+knife, khukuri, stab: 🔪 🗡️
+sword, fight, war, battle: ⚔️ 🗡️ 🥊 🤺 🛡️ 🫯
+shoes, sneakers, jutta: 👟 👞 👠 🥾 👢
+heels: 👠
+clothes, shirt, tshirt, luga, outfit: 👕 👗 👚 👖 👔 🧥
+pants, trousers: 👖 🩳
+jacket: 🧥
+sari, saree, kurta: 🥻
+glasses: 👓 🕶️ 🤓
+bag: 👜 🎒 👝 🛍️ 👛 💼
+diamond, jewel: 💎 💍 🔷 🔹 ♦️
+check, done, tick, correct, right, finished: ✅ ✔️ ☑️ 👍
+wrong, cancel, cross, x: ❌ ✖️ ❎ 🚫 ✝️
+warning, alert, caution, danger, careful: ⚠️ 🚨 ☢️ 🚧
+emergency, help, sos: 🆘 🚨 🚑 🙏
+question, what, huh, why: ❓ 🤔 ❔ 🤷 ⁉️
+exclamation, important: ❗️ ‼️ ❕ 📌
+banned, forbidden, prohibited: 🚫 ⛔️ 🔞
+announcement, attention: 📢 📣
+notification, reminder, subscribe: 🔔 ⏰
+mute, silent: 🔇 🔕 🤫
+loud, volume, sound: 🔊 📢 🔉
+next, forward, arrow: ➡️ ⏩️ ⏭️ ⬅️ ⬆️ ⬇️
+repeat, again, refresh, reload: 🔁 🔄 🔃
+play, pause: ▶️ ⏯️ ⏸️
+plus, add: ➕
+minus: ➖
+infinity, forever, infinite: ♾️ 💍
+recycle: ♻️
+number, numbers: 🔢 #️⃣ 1️⃣ 2️⃣ 3️⃣
+red, rato: ❤️ 🔴 🟥 🌹 🍎
+yellow, pahelo: 💛 🟡 🟨 🌻
+green, hariyo: 💚 🟢 🟩 🌿
+blue, nilo: 💙 🔵 🟦 🩵 🔷
+purple, pyaji: 💜 🟣 🟪 😈
+pink, gulabi: 🩷 🌸 💗 🦩
+brown, khairo: 🤎 🟤 🟫 🐻
+black, kalo: 🖤 ⚫️ ⬛️ 🏴 🐈‍⬛
+white, seto: 🤍 ⚪️ ⬜️ 🏳️ 🕊️
+grey, gray: 🩶 🐘
+pride, lgbt, gay: 🏳️‍🌈 🌈
+trans, transgender: 🏳️‍⚧️ ⚧️
+pirate: 🏴‍☠️ 🦜 ☠️
+flag, jhanda: 🏁 🚩 🏳️ 🏴
+red flag: 🚩
+nepal, nepali: 🇳🇵 🏔️ 🙏
+india, bharat, hindi: 🇮🇳
+usa, us, america, american, states: 🇺🇸 🗽 🦅
+uk, britain, british: 🇬🇧
+england, english: 🏴󠁧󠁢󠁥󠁮󠁧󠁿 🇬🇧
+uae, dubai: 🇦🇪
+australia, aussie: 🇦🇺 🦘 🐨
+japan, japanese: 🇯🇵 🗾 🗼 🍣
+korea, korean: 🇰🇷
+china, chinese: 🇨🇳 🥡 🐉
+qatar, doha: 🇶🇦
+germany, german: 🇩🇪
+france, french, paris: 🇫🇷 🗼 🥐
+spain, spanish: 🇪🇸
+turkey: 🦃 🇹🇷
+tibet: 🏔️ 🪷
+europe, eu: 🇪🇺 🌍"""
 }

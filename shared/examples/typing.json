@@ -172,6 +172,8 @@
     {"call": "normalizedKey", "in": {"key": ""}, "out": null},
     {"call": "normalizedKey", "in": {"key": "sk-aaaaaaaaaaaaaaaaa"}, "out": "sk-aaaaaaaaaaaaaaaaa"},
     {"call": "normalizedKey", "in": {"key": "sk-aaaaaaaaaaaaaaaa"}, "out": null},
+    {"call": "normalizedKey", "in": {"key": "sk-proj-abcdef​ghijklmnop"}, "out": null},
+    {"call": "normalizedKey", "in": {"key": "sk-proj-abcdef ghijklmnop"}, "out": null},
     {"call": "maskedKey", "in": {"key": "sk-proj-example-not-a-key-0042"}, "out": "sk-…0042"}
   ]
 }

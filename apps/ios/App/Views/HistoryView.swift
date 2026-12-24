@@ -59,7 +59,7 @@ struct HistoryView: View {
     private func row(_ r: DictationRecord) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(summary(r)).lineLimit(2)
-            Text(Strings.History.row(when: r.createdAt.formatted(date: .abbreviated, time: .shortened),
+            Text(Strings.History.row(date: r.createdAt.formatted(date: .abbreviated, time: .shortened),
                                      seconds: Int(r.duration.rounded())))
                 .font(.caption).foregroundStyle(.secondary)
         }

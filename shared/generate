@@ -41,11 +41,11 @@ def swift_block(text, indent):
     return '"""\n' + "\n".join((indent + line).rstrip() if not line.strip() else indent + line for line in lines) + f'\n{indent}"""'
 
 
-def kotlin_block(text, indent):
-    """One quoted line per line of text: raw strings would need `$` tricks."""
-    lines = text.split("\n")
-    quoted = [kotlin_text(line + ("\n" if i < len(lines) - 1 else "")) for i, line in enumerate(lines)]
-    return (" +\n" + indent).join(quoted)
+def kotlin_block(text):
+    """A raw string, not indented. Joining hundreds of lines with + would be too much for the compiler."""
+    if '"""' in text or "$" in text:
+        raise Problem('a long text contains """ or $')
+    return f'"""{text}"""'
 
 
 def capitalized(name):
@@ -166,6 +166,12 @@ def kotlin_file(source, body, imports=()):
     return "\n".join(lines + [f"import {i}" for i in imports] + ([""] if imports else []) + body) + "\n"
 
 
+def public(groups):
+    """Kotlin's libraries say what is public on every line."""
+    starts = ("val ", "const ", "fun ")
+    return [(group, ["public " + line if line.startswith(starts) else line for line in lines]) for group, lines in groups]
+
+
 def nested(kind, name, groups):
     out = [f"{kind} {name} {{"]
     for i, (group, lines) in enumerate(groups):
@@ -210,9 +216,9 @@ def design_files():
     source = "shared/design"
     return {
         SWIFT / "Design.swift": swift_file(source, nested("public enum", "Design", swift), ["CoreGraphics", "Foundation"]),
-        KOTLIN / "Design.kt": kotlin_file(source, nested("object", "Design", kotlin), ["com.bivav.micdrop.core.ThemeColor"]),
+        KOTLIN / "Design.kt": kotlin_file(source, nested("public object", "Design", public(kotlin)), ["com.bivav.micdrop.core.ThemeColor"]),
         SWIFT / "Strings.swift": swift_file(source, nested("public enum", "Strings", strings("ios"))),
-        KOTLIN / "Strings.kt": kotlin_file(source, nested("object", "Strings", strings("android"))),
+        KOTLIN / "Strings.kt": kotlin_file(source, nested("public object", "Strings", public(strings("android")))),
     }
 
 
@@ -237,7 +243,7 @@ def data_files():
     def kotlin_texts(name, values):
         body = [f"internal object {name} {{"]
         for key, text in values.items():
-            body += [f"    const val {key}: String =", f"        {kotlin_block(text, '            ')}"]
+            body += [f"    const val {key}: String = {kotlin_block(text)}"]
         return body + ["}"]
 
     def swift_list(values):
