@@ -15,9 +15,14 @@ There is no server. The app talks straight to OpenAI with your own API key.
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/keyboard-dark.png" width="230" alt="MicDrop's keyboard in dark mode, with Fix and the mic above the keys"><br>The keyboard</td>
-    <td align="center"><img src="docs/images/listening.png" width="230" alt="The voice screen while listening: a moving wave, a cross and a tick"><br>Say it</td>
-    <td align="center"><img src="docs/images/done.png" width="230" alt="The finished message in the chat, with buttons for other styles"><br>It's typed</td>
+    <th colspan="2">iPhone</th>
+    <th colspan="2">Android</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/iphone/keyboard.png" width="180" alt="MicDrop's keyboard with word suggestions, Fix and the mic, on iPhone"><br>The keyboard</td>
+    <td align="center"><img src="docs/images/iphone/done.png" width="180" alt="The finished message in the chat, with buttons for other styles, on iPhone"><br>Say it, and it's typed</td>
+    <td align="center"><img src="docs/images/android/keyboard.png" width="180" alt="MicDrop's keyboard with word suggestions, Fix and the mic, on Android"><br>The keyboard</td>
+    <td align="center"><img src="docs/images/android/done.png" width="180" alt="The finished message in the chat, with buttons for other styles, on Android"><br>Say it, and it's typed</td>
   </tr>
 </table>
 
@@ -25,11 +30,18 @@ There is no server. The app talks straight to OpenAI with your own API key.
 
 Speak Nepali the way you talk to friends, English words and all. It types it the way you'd text it.
 
+You say: *"timi k gardai, aaja dinner jaane ho"*
+
 <table>
   <tr>
-    <td align="center"><img src="docs/images/nepali-listening.png" width="230" alt="The voice screen listening, over a chat in Nepali"><br>You say: <i>"timi k gardai, aaja<br>dinner jaane ho"</i></td>
-    <td align="center"><img src="docs/images/nepali-english-letters.png" width="230" alt="The message typed in Nepali with English letters"><br>It types English letters,<br>the way you text</td>
-    <td align="center"><img src="docs/images/nepali-devanagari.png" width="230" alt="The same message typed in Devanagari, with dinner left in English"><br>End with <i>"in Nepali"</i><br>for Devanagari</td>
+    <th colspan="2">iPhone</th>
+    <th colspan="2">Android</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/iphone/nepali-english-letters.png" width="180" alt="The message typed in Nepali with English letters, on iPhone"><br>In English letters,<br>the way you text</td>
+    <td align="center"><img src="docs/images/iphone/nepali-devanagari.png" width="180" alt="The same message typed in Devanagari, with dinner left in English, on iPhone"><br>End with <i>"in Nepali"</i><br>for Devanagari</td>
+    <td align="center"><img src="docs/images/android/nepali-english-letters.png" width="180" alt="The message typed in Nepali with English letters, on Android"><br>In English letters,<br>the way you text</td>
+    <td align="center"><img src="docs/images/android/nepali-devanagari.png" width="180" alt="The same message typed in Devanagari, with dinner left in English, on Android"><br>End with <i>"in Nepali"</i><br>for Devanagari</td>
   </tr>
 </table>
 
@@ -68,7 +80,7 @@ spend limit on the key.
 2. Open MicDrop and follow its Setup list: turn the keyboard on, switch to it, allow the microphone, and enter your OpenAI
    key.
 
-   <img src="docs/images/setup-android.png" width="230" alt="The Setup list on Android: add keyboard, switch to MicDrop, allow microphone, add OpenAI key">
+   <img src="docs/images/android/setup.png" width="200" alt="The Setup list with everything ticked, on Android">
 
 Android warns that a keyboard can read what you type. It says so about every keyboard that didn't come with the phone. See
 [Privacy](#privacy) for what MicDrop does with it.
@@ -99,7 +111,7 @@ Android warns that a keyboard can read what you type. It says so about every key
 4. Open MicDrop on the phone and follow its Setup list: add the keyboard, allow Full Access and the microphone, and
    enter your OpenAI key.
 
-   <img src="docs/images/setup.png" width="230" alt="The Setup list: add keyboard, allow Full Access, allow microphone, add OpenAI key">
+   <img src="docs/images/iphone/setup.png" width="200" alt="The Setup list with everything ticked, on iPhone">
 
 ### Keep it running on a free account
 
@@ -121,9 +133,16 @@ Choose MicDrop in any app: hold 🌐 on an iPhone, or tap the keyboard symbol at
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/listening.png" width="230" alt="Listening"><br>1. Tap the mic, wait for 2 · 1, and talk</td>
-    <td align="center"><img src="docs/images/writing.png" width="230" alt="Writing"><br>2. Tap ✓ and it writes</td>
-    <td align="center"><img src="docs/images/done.png" width="230" alt="Done"><br>3. Send it, or tap another style</td>
+    <th>iPhone</th>
+    <td align="center"><img src="docs/images/iphone/listening.png" width="200" alt="The voice screen while listening: a moving wave, a cross and a tick, on iPhone"><br>1. Tap the mic, wait<br>for 2 · 1, and talk</td>
+    <td align="center"><img src="docs/images/iphone/writing.png" width="200" alt="The voice screen while it writes the message, on iPhone"><br>2. Tap ✓ and<br>it writes</td>
+    <td align="center"><img src="docs/images/iphone/done.png" width="200" alt="The finished message in the chat, with buttons for other styles, on iPhone"><br>3. Send it, or tap<br>another style</td>
+  </tr>
+  <tr>
+    <th>Android</th>
+    <td align="center"><img src="docs/images/android/listening.png" width="200" alt="The voice screen while listening: a moving wave, a cross and a tick, on Android"><br>1. Tap the mic, wait<br>for 2 · 1, and talk</td>
+    <td align="center"><img src="docs/images/android/writing.png" width="200" alt="The voice screen while it writes the message, on Android"><br>2. Tap ✓ and<br>it writes</td>
+    <td align="center"><img src="docs/images/android/done.png" width="200" alt="The finished message in the chat, with buttons for other styles, on Android"><br>3. Send it, or tap<br>another style</td>
   </tr>
 </table>
 
@@ -142,9 +161,14 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/swipe.png" width="230" alt="A finger's trail from S to O to N, with soon as the first guess"><br>Swipe a word</td>
-    <td align="center"><img src="docs/images/fix-before.png" width="230" alt="A message with two typos and the Fix button"><br>Tap Fix…</td>
-    <td align="center"><img src="docs/images/fix-after.png" width="230" alt="The same message corrected, with Undo in place of Fix"><br>…and Undo if you don't like it</td>
+    <th colspan="2">iPhone</th>
+    <th colspan="2">Android</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/iphone/swipe.png" width="180" alt="A finger's trail from S to O to N, with soon as the first guess, on iPhone"><br>Swipe a word</td>
+    <td align="center"><img src="docs/images/iphone/emoji.png" width="180" alt="The emoji panel with its categories, on iPhone"><br>Emoji</td>
+    <td align="center"><img src="docs/images/android/swipe.png" width="180" alt="A finger's trail from S to O to N, with soon as the first guess, on Android"><br>Swipe a word</td>
+    <td align="center"><img src="docs/images/android/emoji.png" width="180" alt="The emoji panel with its categories, on Android"><br>Emoji</td>
   </tr>
 </table>
 
@@ -155,21 +179,49 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/emoji.png" width="230" alt="The emoji panel in dark mode, with recents and categories"><br>Emoji</td>
-    <td align="center"><img src="docs/images/settings.png" width="230" alt="Settings: cleanup level, recording length, swipe typing and learned words"><br>Settings</td>
+    <th colspan="2">iPhone</th>
+    <th colspan="2">Android</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/iphone/fix-before.png" width="180" alt="A message with two typos and the Fix button, on iPhone"><br>Tap Fix…</td>
+    <td align="center"><img src="docs/images/iphone/fix-after.png" width="180" alt="The same message corrected, with Undo in place of Fix, on iPhone"><br>…and Undo if you<br>don't like it</td>
+    <td align="center"><img src="docs/images/android/fix-before.png" width="180" alt="A message with two typos and the Fix button, on Android"><br>Tap Fix…</td>
+    <td align="center"><img src="docs/images/android/fix-after.png" width="180" alt="The same message corrected, with Undo in place of Fix, on Android"><br>…and Undo if you<br>don't like it</td>
   </tr>
 </table>
 
-And on Android:
+### History and settings
 
 <table>
   <tr>
-    <td align="center"><img src="docs/images/android-keyboard.png" width="280" alt="MicDrop's keyboard on Android, with suggestions, Fix and the mic"><br>The keyboard</td>
-    <td align="center"><img src="docs/images/android-listening.png" width="280" alt="The voice screen on Android: the same wave, cross and tick"><br>Listening</td>
+    <th colspan="2">iPhone</th>
+    <th colspan="2">Android</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/iphone/history.png" width="180" alt="History: a list of earlier dictations, on iPhone"><br>History</td>
+    <td align="center"><img src="docs/images/iphone/settings.png" width="180" alt="Settings: cleanup level, recording length, swipe typing and learned words, on iPhone"><br>Settings</td>
+    <td align="center"><img src="docs/images/android/history.png" width="180" alt="History: a list of earlier dictations, on Android"><br>History</td>
+    <td align="center"><img src="docs/images/android/settings.png" width="180" alt="Settings: cleanup level, recording length, swipe typing and learned words, on Android"><br>Settings</td>
   </tr>
 </table>
 
-<sub>Most pictures were taken in the iPhone simulator, with example messages and results. Android looks nearly the same.</sub>
+### Light mode
+
+MicDrop follows your phone's light or dark setting.
+
+<table>
+  <tr>
+    <th>iPhone</th>
+    <th>Android</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/iphone/light.png" width="200" alt="The same keyboard in light mode, on iPhone"><br>Light</td>
+    <td align="center"><img src="docs/images/android/light.png" width="200" alt="The same keyboard in light mode, on Android"><br>Light</td>
+  </tr>
+</table>
+
+<sub>The pictures come from the iPhone simulator and the Android emulator, with example messages and results. The iPhone ones
+were taken on iOS 18, so tabs and switches in the app can look a little different on yours.</sub>
 
 ## What each phone does
 
