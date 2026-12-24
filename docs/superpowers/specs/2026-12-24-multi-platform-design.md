@@ -125,7 +125,8 @@ to keep it free of Android.
   Jetpack Compose.
 - **Look:** from `shared/design/`: the same layout, black-and-white theme, wave and star as on the iPhone.
 - **Recording:** inside the keyboard, straight to a file. Ogg/Opus is the first choice, because a
-  recording cut short stays usable; stage 1 confirms that OpenAI's accepted formats and Android 10 both allow it. The app's
+  recording cut short stays usable; stage 1 confirms that OpenAI's accepted formats and Android 10 both allow it. (Some
+  Android 10 systems turned out to have no Opus encoder. There it records WAV, which also stays usable.) The app's
   setup screen asks for the microphone. Recording stops when the keyboard closes, and what was said is kept.
 - **Suggestions:** the iPhone uses Apple's spell checker, which Android lacks. Here completions and typo fixes come from
   the 50,000-word list plus learned words, so results can differ. If that proves as good as Apple's, the iPhone switches to

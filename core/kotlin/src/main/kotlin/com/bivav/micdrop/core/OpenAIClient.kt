@@ -71,10 +71,17 @@ public class OpenAIClient(
             .addFormDataPart("model", transcriptionModel)
             .addFormDataPart("response_format", "json")
             .addFormDataPart("prompt", Prompts.transcription)
-            .addFormDataPart("file", "audio." + if ("ogg" in mimeType) "ogg" else "m4a", audio.asRequestBody(mimeType.toMediaType()))
+            .addFormDataPart("file", "audio.${ending(mimeType)}", audio.asRequestBody(mimeType.toMediaType()))
             .build()
         val reply = send(request("audio/transcriptions").post(body), transcriptionTimeout(audio.length()))
         return decode<Transcription>(reply)?.text?.trimmed() ?: throw DictationError.EmptyResponse
+    }
+
+    /** OpenAI goes by the name of the file. */
+    private fun ending(mimeType: String) = when {
+        "ogg" in mimeType -> "ogg"
+        "wav" in mimeType -> "wav"
+        else -> "m4a"
     }
 
     /** @throws DictationError */

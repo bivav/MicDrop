@@ -14,6 +14,7 @@ import okhttp3.Protocol
 import okhttp3.Response
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
+import okio.ByteString.Companion.encodeUtf8
 
 /** Runs the tests on the real app, with only OpenAI pretended. */
 class PretendRunner : AndroidJUnitRunner() {
@@ -49,7 +50,7 @@ object PretendOpenAI : Interceptor {
         val body = when {
             path.endsWith("transcriptions") -> {
                 val sent = Buffer().also { request.body!!.writeTo(it) }
-                recordings += if (sent.indexOf(okio.ByteString.of(*"OggS".encodeToByteArray())) >= 0) "OggS" else "?"
+                recordings += listOf("OggS", "RIFF").find { sent.indexOf(it.encodeUtf8()) >= 0 } ?: "?"
                 """{"text":"$transcript"}"""
             }
             path.endsWith("completions") -> """{"choices":[{"message":{"content":"$answer"}}]}"""

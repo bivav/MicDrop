@@ -2,14 +2,21 @@ package com.bivav.micdrop
 
 import android.os.SystemClock
 import android.app.UiAutomation
+import android.media.MediaExtractor
+import android.media.MediaFormat
 import com.bivav.micdrop.TryActivity.Box
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.LearnedWordsStore
 import com.bivav.micdrop.core.generated.Strings
+import com.bivav.micdrop.keyboard.MicRecorder
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 
 /** The real keyboard in a real app on a real Android, with its microphone. Only OpenAI is pretended. */
@@ -45,7 +52,7 @@ class KeyboardTest {
         SystemClock.sleep(3500)
         phone.tap(Strings.Voice.finish)
         phone.assertText("Hello there.")
-        assertEquals(listOf("OggS"), PretendOpenAI.recordings.toList())
+        assertEquals(listOf(if (MicRecorder.makesOpus) "OggS" else "RIFF"), PretendOpenAI.recordings.toList())
         phone.eventually({ "history: ${phone.history}" }) { phone.history.singleOrNull()?.status == DictationRecord.Status.DONE }
         // Said again as it was, without another recording.
         phone.tap(Strings.Level.raw)
@@ -55,6 +62,25 @@ class KeyboardTest {
         phone.eventually({ "typed “${phone.text(Box.MESSAGE)}”" }) { phone.text(Box.MESSAGE).startsWith("so um hello there") && phone.text(Box.MESSAGE).endsWith("a") }
     }
 
+    /** What phones without Opus use. */
+    @Test fun recordsWithoutOpus() = runBlocking {
+        phone.open(Box.MESSAGE)
+        val file = File(app.directory, "sound.wav")
+        val recorder = MicRecorder(app, Dispatchers.IO, usesOpus = false)
+        assertEquals("audio/wav", recorder.mimeType)
+        val recording = recorder.start(file) {}
+        delay(1500)
+        fun seconds() = MediaExtractor().run {
+            setDataSource(file.path)
+            assertEquals(1, trackCount)
+            (getTrackFormat(0).getLong(MediaFormat.KEY_DURATION) / 1e6).also { release() }
+        }
+        assertTrue(seconds() > 0.5, "usable while it still records")
+        recording.stop()
+        recording.stop() // does nothing
+        assertTrue(seconds() in 1.0..3.0, "${seconds()} s")
+    }
+
     /** Android decides for each app whether it may hear anything. */
     @Test fun dictatesIntoAnotherApp() {
         phone.openOtherApp()
@@ -62,7 +88,7 @@ class KeyboardTest {
         SystemClock.sleep(3500)
         phone.tap(Strings.Voice.finish)
         phone.eventually({ "the other app has “${phone.otherAppText()}”" }) { phone.otherAppText() == "Hello there." }
-        assertEquals(listOf("OggS"), PretendOpenAI.recordings.toList())
+        assertEquals(listOf(if (MicRecorder.makesOpus) "OggS" else "RIFF"), PretendOpenAI.recordings.toList())
     }
 
     @Test fun typesAtOnceAfterTheVoiceScreen() {
