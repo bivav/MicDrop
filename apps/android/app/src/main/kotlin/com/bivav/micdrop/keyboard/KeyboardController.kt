@@ -1,0 +1,222 @@
+package com.bivav.micdrop.keyboard
+
+import com.bivav.micdrop.core.AppSettings
+import com.bivav.micdrop.core.DictationPipeline
+import com.bivav.micdrop.core.EmojiHistory
+import com.bivav.micdrop.core.EmojiHistoryStore
+import com.bivav.micdrop.core.EmojiTone
+import com.bivav.micdrop.core.HistoryStore
+import com.bivav.micdrop.core.LearnedWordsStore
+import com.bivav.micdrop.core.OpenAIClient
+import com.bivav.micdrop.core.SettingsStore
+import com.bivav.micdrop.core.SwipeWords
+import com.bivav.micdrop.core.generated.Strings
+import java.io.File
+import java.io.IOException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** What the keyboard needs from the phone. */
+class Phone(
+    /** Where the app keeps its files. */
+    val directory: File,
+    val recorder: Recorder,
+    val feedback: Feedback,
+    val client: OpenAIClient,
+    val words: SwipeWords,
+    val hasKey: () -> Boolean,
+    val hasMicrophone: () -> Boolean,
+    /** Milliseconds on a clock that never jumps. */
+    val uptime: () -> Long,
+)
+
+/**
+ * What the keyboard does. The views call it and show [state]. It knows nothing of Android, so its tests run on a
+ * computer. Everything happens on the main thread; only files, OpenAI and looking up words don't.
+ */
+class KeyboardController(private val phone: Phone, private val scope: CoroutineScope, files: CoroutineDispatcher, background: CoroutineDispatcher) {
+    val state = KeyboardState()
+    private val feedback = phone.feedback
+    private val settings = SettingsStore(phone.directory)
+    private val emojiStore = EmojiHistoryStore(phone.directory)
+    private val words = WordSuggester(phone.words, LearnedWordsStore(phone.directory), background)
+    private val history = HistoryStore(File(phone.directory, HISTORY_FOLDER))
+    private val box = TextBox(scope)
+    val typing = Typing(box, state, words, scope, background, feedback, phone.uptime)
+    val dictation = Dictation(
+        box, state, typing, words, phone.recorder, history, settings,
+        pipeline = { DictationPipeline(phone.client, history, it) },
+        scope = scope, files = files, uptime = phone.uptime,
+    )
+    private val fixing = Fixing(box, state, typing, phone.client, scope, dictation::show)
+
+    var emojiHistory = EmojiHistory()
+        private set
+
+    init {
+        typing.onEdit = {
+            dictation.endRestyle()
+            fixing.cancel()
+        }
+        dictation.onStart = fixing::cancel
+        box.onChange = { textChanged(wasLearning = box.kind.learns) }
+    }
+
+    // The keyboard and the text box
+
+    /** The keyboard came up. */
+    fun opened() {
+        val now = settings.load()
+        useSettings(now)
+        typing.swiping.isOn = now.swipeTyping
+        emojiHistory = emojiStore.load()
+        checkSetup()
+        dictation.opened()
+        scope.launch {
+            words.refresh() // the app may have cleared them
+            typing.swiping.prepare()
+        }
+        if (phone.hasKey()) scope.launch { phone.client.warmUp() }
+    }
+
+    /** It went away. */
+    fun closed() {
+        state.screen.value = Screen.KEYS
+        dictation.closed()
+        fixing.cancel()
+        typing.close()
+    }
+
+    /** The user is in a text box. [isSame]: the app started the same one afresh. */
+    fun openBox(connection: Connection?, kind: BoxKind, isSame: Boolean, start: Int, end: Int) {
+        val wasLearning = box.kind.learns
+        if (!isSame) state.keys.value = state.keys.value.copy(page = if (kind.isNumeric) 1 else 0)
+        box.open(connection, kind, isSame, start, end)
+        state.keys.value = state.keys.value.copy(returnLabel = kind.returnLabel, returnIsPrimary = kind.returnIsPrimary)
+        textChanged(wasLearning)
+        checkSetup()
+    }
+
+    fun closeBox() {
+        val wasLearning = box.kind.learns
+        typing.stopDeleting()
+        box.close()
+        textChanged(wasLearning)
+    }
+
+    fun cursorMoved(oldStart: Int, start: Int, end: Int) = box.cursorMoved(oldStart, start, end)
+
+    private fun textChanged(wasLearning: Boolean) {
+        dictation.textChanged()
+        fixing.textChanged()
+        typing.textChanged(wasLearning)
+    }
+
+    /** Turns the mic off, with the reason, while something it needs is missing. */
+    private fun checkSetup() {
+        val status = state.status.value
+        if (status.isBusy) return // never interrupts a dictation
+        val missing = when {
+            box.kind.isPassword -> Strings.Message.privateBox
+            !phone.hasKey() -> Strings.Message.addKey
+            !phone.hasMicrophone() -> Strings.Message.allowMicrophone
+            else -> null
+        }
+        if (missing != null) state.status.value = status.copy(mic = Mic.NeedsSetup(missing))
+        else if (status.mic is Mic.NeedsSetup) state.status.value = status.copy(mic = Mic.Idle)
+    }
+
+    fun showGlobe(shows: Boolean) {
+        state.keys.value = state.keys.value.copy(showsGlobe = shows)
+    }
+
+    // Keys
+
+    fun returnKey() {
+        when {
+            state.screen.value == Screen.EMOJI_SEARCH -> closeEmojiSearch()
+            box.kind.returnActs -> {
+                typing.onEdit()
+                box.pressReturn()
+            }
+            else -> typing.newLine()
+        }
+    }
+
+    /** ✦: the next cleanup level. It is read when a dictation ends, so it can still change while talking. */
+    fun nextLevel() {
+        if (state.status.value.hasCustomPrompt) return
+        feedback.button()
+        ignoringFullStorage { useSettings(settings.update { it.copy(cleanupLevel = it.cleanupLevel.next) }) }
+    }
+
+    private fun useSettings(settings: AppSettings) {
+        state.status.value = state.status.value.copy(level = settings.cleanupLevel, hasCustomPrompt = settings.hasCustomPrompt)
+    }
+
+    // Fix
+
+    fun fix() {
+        feedback.button()
+        if (state.status.value.restyle?.pending == null) dictation.endRestyle()
+        fixing.fix()
+    }
+
+    fun undoFix() {
+        feedback.button()
+        fixing.undo()
+    }
+
+    // Emoji
+
+    fun showEmoji() = go(Screen.EMOJI)
+
+    /** ABC on the emoji panel. */
+    fun hideEmoji() {
+        go(Screen.KEYS)
+        typing.showPage(0)
+    }
+
+    fun searchEmoji() = go(Screen.EMOJI_SEARCH)
+
+    fun closeEmojiSearch() {
+        if (state.screen.value == Screen.EMOJI_SEARCH) go(Screen.EMOJI)
+    }
+
+    private fun go(screen: Screen) {
+        val searchChanges = (state.screen.value == Screen.EMOJI_SEARCH) != (screen == Screen.EMOJI_SEARCH)
+        state.screen.value = screen
+        if (searchChanges) typing.searchChanged()
+    }
+
+    /** Always into the app, while searching too. */
+    fun typeEmoji(emoji: String) {
+        typing.insert(emoji)
+        if (!box.kind.isPrivate) saveEmoji(emojiHistory.using(emoji))
+    }
+
+    /** Picked from the skin tones: typed, and remembered for this emoji. */
+    fun typeEmoji(base: String, tone: EmojiTone?) {
+        if (!box.kind.isPrivate) saveEmoji(emojiHistory.withTone(tone, base))
+        typeEmoji(tone?.apply(base) ?: base)
+    }
+
+    private fun saveEmoji(changed: EmojiHistory) {
+        emojiHistory = changed
+        ignoringFullStorage { emojiStore.save(changed) }
+    }
+
+    private inline fun ignoringFullStorage(save: () -> Unit) {
+        try {
+            save()
+        } catch (_: IOException) {
+            // It stays as it was.
+        }
+    }
+
+    companion object {
+        /** Inside the app's folder. */
+        const val HISTORY_FOLDER = "history"
+    }
+}

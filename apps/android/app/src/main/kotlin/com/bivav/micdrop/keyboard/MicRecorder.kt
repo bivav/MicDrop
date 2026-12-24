@@ -1,0 +1,176 @@
+package com.bivav.micdrop.keyboard
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.media.AudioFormat
+import android.media.AudioManager
+import android.media.AudioRecord
+import android.media.AudioRecordingConfiguration
+import android.media.MediaCodecList
+import android.media.MediaFormat
+import android.media.MediaRecorder
+import android.os.Build
+import com.bivav.micdrop.core.WavFile
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.Executor
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.math.abs
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
+
+/**
+ * Records speech as Opus in an Ogg file. Some phones with Android 10 can't make Opus: there it is WAV, which needs nothing
+ * but is eight times as big. Both are complete at any moment: a crash loses at most the last second.
+ */
+class MicRecorder(private val context: Context, private val files: CoroutineDispatcher, private val usesOpus: Boolean = makesOpus) : Recorder {
+    override val mimeType get() = if (usesOpus) "audio/ogg" else "audio/wav"
+
+    /** Everything about the microphone is said on the main thread. */
+    private val main: Executor = context.mainExecutor
+
+    override suspend fun start(file: File, onStopped: () -> Unit): Recording = withContext(files) {
+        if (usesOpus) startOpus(file, onStopped) else startWav(file, onStopped)
+    }
+
+    /** Android doesn't stop a recording when a call or another app takes the microphone: it goes on in silence. */
+    private fun whenSilenced(onStopped: () -> Unit) = object : AudioManager.AudioRecordingCallback() {
+        override fun onRecordingConfigChanged(configs: List<AudioRecordingConfiguration>) {
+            if (configs.any { it.isClientSilenced }) onStopped()
+        }
+    }
+
+    private fun startOpus(file: File, onStopped: () -> Unit): Recording {
+        val recorder = newRecorder()
+        try {
+            recorder.setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
+            recorder.setOutputFormat(MediaRecorder.OutputFormat.OGG)
+            recorder.setAudioEncoder(MediaRecorder.AudioEncoder.OPUS)
+            recorder.setAudioSamplingRate(48_000)
+            recorder.setAudioChannels(1)
+            recorder.setAudioEncodingBitRate(32_000) // plenty for speech, and quick to send
+            recorder.setOutputFile(file)
+            recorder.setOnErrorListener { _, _, _ -> main.execute(onStopped) }
+            recorder.prepare()
+            recorder.registerAudioRecordingCallback(main, whenSilenced(onStopped))
+            recorder.start()
+        } catch (error: RuntimeException) { // what Android throws when the microphone is taken or not allowed
+            recorder.release()
+            throw IOException(error)
+        } catch (error: IOException) {
+            recorder.release()
+            throw error
+        }
+        return Running(recorder)
+    }
+
+    private fun newRecorder() =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()
+
+    private inner class Running(private val recorder: MediaRecorder) : Recording {
+        private var isOver = false
+
+        override suspend fun level(): Float = withContext(files) {
+            synchronized(this@Running) {
+                if (isOver) 0f else recorder.maxAmplitude / 32_768f * PEAK_TO_AVERAGE
+            }
+        }
+
+        override suspend fun stop() = withContext(files) {
+            synchronized(this@Running) {
+                if (isOver) return@synchronized
+                isOver = true
+                try {
+                    recorder.stop()
+                } catch (_: RuntimeException) {
+                    // Nothing was recorded yet. The file is too small to be used.
+                }
+                recorder.release()
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission") // asked for before every dictation, and refused below without it
+    private fun startWav(file: File, onStopped: () -> Unit): Recording {
+        val smallest = AudioRecord.getMinBufferSize(WAV_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        if (smallest <= 0) throw IOException("No microphone")
+        val microphone = try {
+            AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, WAV_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(smallest, WAV_RATE * 2))
+        } catch (error: IllegalArgumentException) {
+            throw IOException(error)
+        }
+        try {
+            if (microphone.state != AudioRecord.STATE_INITIALIZED) throw IOException("The microphone is taken or not allowed")
+            microphone.registerAudioRecordingCallback(main, whenSilenced(onStopped))
+            microphone.startRecording()
+            if (microphone.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IOException("The microphone is taken")
+            return RunningWav(microphone, WavFile(file, WAV_RATE)) { main.execute(onStopped) }.apply { start() }
+        } catch (error: IllegalStateException) {
+            microphone.release()
+            throw IOException(error)
+        } catch (error: IOException) {
+            microphone.release()
+            throw error
+        }
+    }
+
+    private inner class RunningWav(private val microphone: AudioRecord, private val wav: WavFile, private val failed: () -> Unit) : Recording {
+        private val loudest = AtomicInteger()
+        @Volatile private var isOver = false
+        private val listening = Thread(::listen, "microphone")
+
+        fun start() = listening.start()
+
+        private fun listen() {
+            val samples = ShortArray(WAV_RATE / 10)
+            try {
+                while (!isOver) {
+                    val count = microphone.read(samples, 0, samples.size)
+                    if (count < 0) throw IOException("The microphone stopped: $count")
+                    wav.write(samples, count)
+                    val peak = (0 until count).maxOfOrNull { abs(samples[it].toInt()) } ?: 0
+                    loudest.accumulateAndGet(peak, ::maxOf)
+                }
+            } catch (_: IOException) { // also when the storage is full
+                if (!isOver) failed()
+            }
+        }
+
+        override suspend fun level(): Float = loudest.getAndSet(0) / 32_768f * PEAK_TO_AVERAGE
+
+        override suspend fun stop() = withContext(files) {
+            synchronized(this@RunningWav) {
+                if (isOver) return@synchronized
+                isOver = true // the last tenth of a second is still written
+                listening.join(500)
+                try {
+                    microphone.stop() // wakes it up, should it still wait for sound
+                } catch (_: IllegalStateException) {
+                    // It had stopped by itself.
+                }
+                listening.join()
+                microphone.release()
+                try {
+                    wav.close()
+                } catch (_: IOException) {
+                    // Everything heard is already in the file.
+                }
+            }
+        }
+    }
+
+    companion object {
+        /** Asked once: it can't change. */
+        val makesOpus by lazy {
+            MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { codec ->
+                codec.isEncoder && codec.supportedTypes.any { it.equals(MediaFormat.MIMETYPE_AUDIO_OPUS, ignoreCase = true) }
+            }
+        }
+
+        /** Plenty for speech. */
+        private const val WAV_RATE = 16_000
+
+        /** Android gives the loudest moment. Speech is on average about 10 dB below it, which is what iPhone gives. */
+        private const val PEAK_TO_AVERAGE = 0.32f
+    }
+}

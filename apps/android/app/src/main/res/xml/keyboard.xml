@@ -1,0 +1,5 @@
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.bivav.micdrop.app.MainActivity"
+    android:supportsSwitchingToNextInputMethod="true">
+    <subtype android:imeSubtypeMode="keyboard" android:isAsciiCapable="true" />
+</input-method>

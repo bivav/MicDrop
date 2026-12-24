@@ -1,0 +1,652 @@
+{
+  "about": "Every feature and where each app stands: done (with the tests or pictures that prove it), byHand (done, but only a person can check it, and how), missing (why, or its issue), different (why). Checked by tools/parity/check.py. Titles are headings in the feature's page.",
+  "apps": {
+    "ios": "iPhone",
+    "android": "Android"
+  },
+  "features": {
+    "dictation.start": {
+      "page": "dictation.md",
+      "title": "Start and finish",
+      "ios": {
+        "done": [
+          "DictationPipelineTests: happyPathInsertsCleanedAndDeletesAudio",
+          "picture: voice-listening",
+          "picture: voice-countdown"
+        ]
+      },
+      "android": {
+        "done": [
+          "DictationTest: tap, talk, tap",
+          "KeyboardTest: dictatesWithTheMicrophone",
+          "picture: voice-listening",
+          "picture: voice-countdown"
+        ]
+      }
+    },
+    "dictation.raw": {
+      "page": "dictation.md",
+      "title": "Raw",
+      "ios": {
+        "done": [
+          "LanguageCommandTests: rawModeOnlyRemovesCommand",
+          "DictationPipelineTests: rawModeSkipsCleanup"
+        ]
+      },
+      "android": {
+        "done": [
+          "DictationTest: holding the mic types what was said",
+          "DictationPipelineTest: rawModeOnlyDropsTheCommand"
+        ]
+      }
+    },
+    "dictation.levels": {
+      "page": "dictation.md",
+      "title": "Levels",
+      "ios": {
+        "done": [
+          "CleanupLevelTests: nextCycles",
+          "DictationPipelineTests: sendsLevelPromptAsSystemMessage"
+        ]
+      },
+      "android": {
+        "done": [
+          "DictationTest: the level can change until the end",
+          "DictationPipelineTest: theSettingsAndTheCommandChooseThePrompt"
+        ]
+      }
+    },
+    "dictation.language": {
+      "page": "dictation.md",
+      "title": "Language",
+      "ios": {
+        "done": [
+          "LanguageCommandTests: commandPicksScriptAndIsNotSent",
+          "SharedExamplesTests: examples"
+        ]
+      },
+      "android": {
+        "done": [
+          "SharedExamplesTest: language"
+        ]
+      }
+    },
+    "dictation.cancel": {
+      "page": "dictation.md",
+      "title": "Cancel",
+      "ios": {
+        "done": [
+          "DictationPipelineTests: cancelledProcessLeavesDeletedRecordDeleted"
+        ]
+      },
+      "android": {
+        "done": [
+          "DictationTest: cancelling while starting, listening or writing leaves nothing behind"
+        ]
+      }
+    },
+    "dictation.right-box": {
+      "page": "dictation.md",
+      "title": "Never in the wrong place",
+      "ios": {
+        "byHand": "Dictate, and switch to another chat while it writes."
+      },
+      "android": {
+        "done": [
+          "DictationTest: never typed into another box",
+          "DictationTest: closing the keyboard keeps what was said, in History",
+          "KeyboardTest: keepsADictationWhenTheBoxChanges"
+        ]
+      }
+    },
+    "dictation.interruptions": {
+      "page": "dictation.md",
+      "title": "Interruptions",
+      "ios": {
+        "done": [
+          "HistoryStoreTests: recoverableIncludesStaleRecordingAndPending"
+        ]
+      },
+      "android": {
+        "done": [
+          "DictationTest: it stops by itself at the longest length",
+          "DictationTest: when the microphone is taken away, what was said is typed, and it says so",
+          "DictationTest: a recording cut off by a crash is finished on the next opening"
+        ]
+      }
+    },
+    "dictation.errors": {
+      "page": "dictation.md",
+      "title": "Errors",
+      "ios": {
+        "done": [
+          "DictationPipelineTests: transcribeNetworkFailureKeepsAudioAndMarksFailed",
+          "DictationPipelineTests: cleanupFailureInsertsRawAndMarksRawOnly",
+          "picture: error"
+        ]
+      },
+      "android": {
+        "done": [
+          "DictationTest: no connection keeps it for later, and it is finished next time",
+          "DictationTest: without a key, the microphone or its permission",
+          "picture: error"
+        ]
+      }
+    },
+    "restyle.offer": {
+      "page": "restyle.md",
+      "title": "Offer",
+      "ios": {
+        "done": [
+          "picture: voice-done",
+          "picture: restyle"
+        ]
+      },
+      "android": {
+        "done": [
+          "DictationTest: styles go away once the text changes or time passes",
+          "picture: voice-done",
+          "picture: restyle"
+        ]
+      }
+    },
+    "restyle.change": {
+      "page": "restyle.md",
+      "title": "Change",
+      "ios": {
+        "done": [
+          "DictationPipelineTests: restyleSendsLevelPromptAndReturnsTrimmedText",
+          "TypingRulesTests: restyleReplacementRecomputesSpacingWhenContextIsComplete"
+        ]
+      },
+      "android": {
+        "done": [
+          "DictationTest: another style replaces the text, and going back asks nothing",
+          "DictationTest: text changed while another style is written stays as the user left it"
+        ]
+      }
+    },
+    "fix.button": {
+      "page": "fix.md",
+      "title": "Button",
+      "ios": {
+        "done": [
+          "picture: fix-offered",
+          "picture: suggestions"
+        ]
+      },
+      "android": {
+        "done": [
+          "picture: fix-offered",
+          "picture: suggestions"
+        ]
+      }
+    },
+    "fix.undo": {
+      "page": "fix.md",
+      "title": "Fix and undo",
+      "ios": {
+        "done": [
+          "ProofreadTests: readsTheWholeMessageFromAnyCursorPosition",
+          "ProofreadTests: plausibilityRejectsRewritesAndReplies",
+          "picture: fix-undo"
+        ]
+      },
+      "android": {
+        "done": [
+          "DictationTest: fix and undo",
+          "DictationTest: what changed meanwhile is left alone",
+          "DictationTest: an answer that isn't a correction is refused",
+          "KeyboardTest: fixesTheMessageAndTakesItBack",
+          "picture: fix-undo"
+        ]
+      }
+    },
+    "typing.keys": {
+      "page": "typing.md",
+      "title": "Keys",
+      "ios": {
+        "done": [
+          "TouchRolloverTests: rolloverKeepsOrderAcrossThreeFingers",
+          "KeyTargetingTests: centreOfAKeyAlwaysTypesIt",
+          "picture: keys-light",
+          "picture: keys-dark",
+          "picture: symbols"
+        ]
+      },
+      "android": {
+        "done": [
+          "SharedExamplesTest: touch",
+          "KeyboardTest: typesWithACapitalAndDeletesWhileHeld",
+          "picture: keys-light",
+          "picture: keys-dark",
+          "picture: symbols"
+        ]
+      }
+    },
+    "typing.shift": {
+      "page": "typing.md",
+      "title": "Shift and capitals",
+      "ios": {
+        "done": [
+          "TypingRulesTests: holdingShiftAtASentenceStartTypesCapitals",
+          "picture: keys-shift"
+        ]
+      },
+      "android": {
+        "done": [
+          "TypingTest: a sentence starts with a capital, and so does the next",
+          "TypingTest: shift, caps lock and holding shift",
+          "picture: keys-shift"
+        ]
+      }
+    },
+    "typing.space": {
+      "page": "typing.md",
+      "title": "Space",
+      "ios": {
+        "done": [
+          "TypingRulesTests: doubleSpaceReplacesAfterWord"
+        ]
+      },
+      "android": {
+        "done": [
+          "TypingTest: two quick spaces end the sentence, two slow ones don't",
+          "TypingTest: a picked suggestion brings its space, which punctuation replaces and space uses"
+        ]
+      }
+    },
+    "typing.delete": {
+      "page": "typing.md",
+      "title": "Delete",
+      "ios": {
+        "byHand": "Hold ⌫ in a long text with emoji."
+      },
+      "android": {
+        "done": [
+          "TypingTest: delete takes whole characters",
+          "TypingTest: holding delete repeats, then takes words, then stops"
+        ]
+      }
+    },
+    "typing.return": {
+      "page": "typing.md",
+      "title": "Return",
+      "ios": {
+        "byHand": "Look at return in a search field and in a message."
+      },
+      "android": {
+        "done": [
+          "TypingTest: return sends where the box says so, and starts a line elsewhere"
+        ]
+      }
+    },
+    "typing.passwords": {
+      "page": "typing.md",
+      "title": "Boxes for passwords",
+      "ios": {
+        "different": "iPhone shows its own keyboard for passwords."
+      },
+      "android": {
+        "done": [
+          "TypingTest: a password is never read, suggested or learned",
+          "KeyboardTest: keepsOutOfPasswords"
+        ]
+      }
+    },
+    "swipe.recognise": {
+      "page": "swipe.md",
+      "title": "Recognise a swipe",
+      "ios": {
+        "done": [
+          "SwipeTests: aQuickSlideIsASwipe",
+          "SwipeTests: aTapThatSlidIsNot"
+        ]
+      },
+      "android": {
+        "done": [
+          "SharedExamplesTest: swipe",
+          "KeyboardTest: swipesWords"
+        ]
+      }
+    },
+    "swipe.guess": {
+      "page": "swipe.md",
+      "title": "Guess the word",
+      "ios": {
+        "done": [
+          "SharedExamplesTests: examples",
+          "SwipeTests: swearWordsAreNeverGuessed"
+        ]
+      },
+      "android": {
+        "done": [
+          "SharedExamplesTest: swipe"
+        ]
+      }
+    },
+    "swipe.type": {
+      "page": "swipe.md",
+      "title": "Type the word",
+      "ios": {
+        "byHand": "Swipe a word, pick another one, then press ⌫."
+      },
+      "android": {
+        "done": [
+          "TypingTest: swiped words get their spaces and capital",
+          "TypingTest: another word can be picked, and delete takes the whole word back"
+        ]
+      }
+    },
+    "suggestions.show": {
+      "page": "suggestions.md",
+      "title": "Show and pick",
+      "ios": {
+        "done": [
+          "picture: suggestions"
+        ]
+      },
+      "android": {
+        "done": [
+          "TypingTest: no suggestions once the cursor moves away or text is selected",
+          "KeyboardTest: picksASuggestion",
+          "picture: suggestions"
+        ]
+      }
+    },
+    "suggestions.source": {
+      "page": "suggestions.md",
+      "title": "Where they come from",
+      "ios": {
+        "done": [
+          "SuggestionTests: completes",
+          "SuggestionTests: learnsTheUsersWords"
+        ]
+      },
+      "android": {
+        "different": "Android has no spell checker like the iPhone's: the 50,000 words for swiping finish and correct words instead.",
+        "done": [
+          "WordCompleterTest: finishesWords",
+          "WordCompleterTest: fixesTypos"
+        ]
+      }
+    },
+    "suggestions.private": {
+      "page": "suggestions.md",
+      "title": "Private boxes",
+      "ios": {
+        "byHand": "Type in the address bar of Safari."
+      },
+      "android": {
+        "done": [
+          "TypingTest: words are learned when the message is sent, but not in private boxes"
+        ]
+      }
+    },
+    "learned-words.learn": {
+      "page": "learned-words.md",
+      "title": "Learn",
+      "ios": {
+        "done": [
+          "SuggestionTests: leavesAnUnfinishedWordOut",
+          "SuggestionTests: staysSmallAndKeepsWhatIsUsed",
+          "SwipeTests: theUsersSpellingBeatsDictations"
+        ]
+      },
+      "android": {
+        "done": [
+          "SharedExamplesTest: words",
+          "TypingTest: half a word isn't learned when moving to another box",
+          "DictationTest: dictated words are learned once settled"
+        ]
+      }
+    },
+    "learned-words.clear": {
+      "page": "learned-words.md",
+      "title": "Clear",
+      "ios": {
+        "done": [
+          "SuggestionTests: storeKeepsAndClears"
+        ]
+      },
+      "android": {
+        "done": [
+          "AppTest: clearsLearnedWords"
+        ]
+      }
+    },
+    "emoji.panel": {
+      "page": "emoji.md",
+      "title": "Panel",
+      "ios": {
+        "done": [
+          "EmojiTests: leavesOutEmojiThisSystemDoesNotKnow",
+          "picture: emoji-panel"
+        ]
+      },
+      "android": {
+        "done": [
+          "KeyboardTest: findsAnEmoji",
+          "picture: emoji-panel"
+        ]
+      }
+    },
+    "emoji.tones": {
+      "page": "emoji.md",
+      "title": "Skin tones",
+      "ios": {
+        "done": [
+          "EmojiTests: remembersTonesAndPersists"
+        ]
+      },
+      "android": {
+        "done": [
+          "SharedExamplesTest: emoji"
+        ]
+      }
+    },
+    "emoji.search": {
+      "page": "emoji.md",
+      "title": "Search",
+      "ios": {
+        "done": [
+          "EmojiSearchTests: everyWordMustMatch",
+          "SharedExamplesTests: examples",
+          "picture: emoji-search",
+          "picture: emoji-search-empty"
+        ]
+      },
+      "android": {
+        "done": [
+          "SharedExamplesTest: emoji",
+          "TypingTest: emoji search types the query, and picked emoji go to the app",
+          "picture: emoji-search",
+          "picture: emoji-search-empty"
+        ]
+      }
+    },
+    "history.list": {
+      "page": "history.md",
+      "title": "List",
+      "ios": {
+        "done": [
+          "HistoryStoreTests: prunesTo200",
+          "HistoryStoreTests: prunesOlderThan30Days",
+          "picture: history",
+          "picture: history-empty"
+        ]
+      },
+      "android": {
+        "done": [
+          "HistoryStoreTest: onlyTheNewest200AreKept",
+          "AppTest: showsAndDeletesHistory",
+          "picture: history",
+          "picture: history-empty"
+        ]
+      }
+    },
+    "history.one": {
+      "page": "history.md",
+      "title": "One dictation",
+      "ios": {
+        "byHand": "Open a dictation and copy it."
+      },
+      "android": {
+        "done": [
+          "AppTest: showsAndDeletesHistory"
+        ]
+      }
+    },
+    "history.retry": {
+      "page": "history.md",
+      "title": "Try again",
+      "ios": {
+        "done": [
+          "DictationPipelineTests: rawOnlyRetryReusesStoredRawAndOnlyRerunsCleanup",
+          "HistoryStoreTests: leaseIsExclusiveUntilExpiry"
+        ]
+      },
+      "android": {
+        "done": [
+          "AppTest: triesAFailedDictationAgain",
+          "HistoryStoreTest: onlyOneCanWorkOnADictation"
+        ]
+      }
+    },
+    "history.backups": {
+      "page": "history.md",
+      "title": "Backups",
+      "ios": {
+        "different": "History and learned words are part of the iPhone's own backups."
+      },
+      "android": {
+        "byHand": "`backup_rules.xml` leaves everything out of backups and moves to a new phone."
+      }
+    },
+    "setup.checklist": {
+      "page": "setup.md",
+      "title": "Checklist",
+      "ios": {
+        "done": [
+          "picture: setup"
+        ]
+      },
+      "android": {
+        "different": "Android asks to turn the keyboard on and to choose it, and has no Full Access.",
+        "done": [
+          "picture: setup"
+        ]
+      }
+    },
+    "setup.privacy": {
+      "page": "setup.md",
+      "title": "Privacy",
+      "ios": {
+        "done": [
+          "picture: setup"
+        ]
+      },
+      "android": {
+        "done": [
+          "picture: setup"
+        ]
+      }
+    },
+    "settings.cleanup": {
+      "page": "settings.md",
+      "title": "Cleanup",
+      "ios": {
+        "done": [
+          "CleanupLevelTests: customPromptOverridesLevel",
+          "picture: settings"
+        ]
+      },
+      "android": {
+        "done": [
+          "AppTest: changesSettings",
+          "picture: settings"
+        ]
+      }
+    },
+    "settings.length": {
+      "page": "settings.md",
+      "title": "Longest recording",
+      "ios": {
+        "done": [
+          "HistoryStoreTests: settingsRoundTripAndDefaults",
+          "picture: settings"
+        ]
+      },
+      "android": {
+        "done": [
+          "AppTest: changesSettings",
+          "picture: settings"
+        ]
+      }
+    },
+    "settings.swipe": {
+      "page": "settings.md",
+      "title": "Swipe typing switch",
+      "ios": {
+        "done": [
+          "picture: settings"
+        ]
+      },
+      "android": {
+        "done": [
+          "AppTest: changesSettings",
+          "TypingTest: no swiping where words don't belong, or when it is off",
+          "picture: settings"
+        ]
+      }
+    },
+    "key.safe": {
+      "page": "key-storage.md",
+      "title": "Keep it safe",
+      "ios": {
+        "done": [
+          "KeychainStoreTests: itemIsThisDeviceOnlyAndNotSynchronizable",
+          "KeychainStoreTests: maskedShowsLastFour"
+        ]
+      },
+      "android": {
+        "done": [
+          "KeyVaultTest: keepsTheKeyEncrypted",
+          "OpenAIClientTest: errorsNeverContainTheKey",
+          "AppTest: checksAGoodKeyWithOpenAI"
+        ]
+      }
+    },
+    "key.check": {
+      "page": "key-storage.md",
+      "title": "Check it",
+      "ios": {
+        "done": [
+          "OpenAIClientTests: aKeyWithoutCreditIsNoticedWhenItIsSaved",
+          "picture: key-entry"
+        ]
+      },
+      "android": {
+        "done": [
+          "OpenAIClientTest: savingAKeyTriesItOut",
+          "AppTest: refusesWhatIsNoKey",
+          "picture: key-entry"
+        ]
+      }
+    },
+    "key.only-openai": {
+      "page": "key-storage.md",
+      "title": "Send it only to OpenAI",
+      "ios": {
+        "done": [
+          "RedirectTests: redirectsAreNotFollowed"
+        ]
+      },
+      "android": {
+        "done": [
+          "OpenAIClientTest: redirectsAreNotFollowed"
+        ]
+      }
+    }
+  }
+}

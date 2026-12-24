@@ -1,0 +1,120 @@
+import SwiftUI
+import XCTest
+import DictationCore
+@testable import MicDrop
+
+/// Draws every scene in `shared/pictures/scenes.json` to `$PICTURES_OUT`. `tools/pictures/compare.py` compares them
+/// with the approved ones. Compiles the keyboard's own sources, with `PICTURES` set so scenes can be staged.
+@MainActor
+final class PicturesTests: XCTestCase {
+    private struct Scenes: Decodable {
+        struct Content: Decodable {
+            struct Entry: Decodable { let text: String; let seconds: Double }
+            let suggestions: [String], error: String, emojiSearch: String, emojiSearchEmpty: String
+            let voiceSeconds: Int, history: [Entry]
+        }
+        let keyboard: [String], app: [String], content: Content
+    }
+
+    private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "../../..")
+    private var window: UIWindow!
+    private var scenes: Scenes!
+    private var output: URL!
+
+    override func setUp() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        output = URL(fileURLWithPath: environment["PICTURES_OUT"] ?? NSTemporaryDirectory() + "pictures")
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        scenes = try JSONDecoder().decode(
+            Scenes.self, from: Data(contentsOf: Self.root.appending(path: "shared/pictures/scenes.json")))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        window = UIWindow(windowScene: scene)
+        window.windowLevel = .alert
+    }
+
+    func testKeyboard() async throws {
+        for name in scenes.keyboard {
+            let controller = KeyboardViewController()
+            let panel = UIViewController()
+            // Stands in for the panel iOS draws behind the keys.
+            panel.view.backgroundColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(white: 0.17, alpha: 1)
+                : UIColor(red: 0.82, green: 0.83, blue: 0.85, alpha: 1) }
+            panel.addChild(controller)
+            controller.view.frame = CGRect(x: 0, y: 0, width: 393, height: KeyboardTheme.totalHeight)
+            panel.view.addSubview(controller.view)
+            controller.didMove(toParent: panel)
+            show(panel, size: controller.view.frame.size, dark: name.hasSuffix("-dark"))
+            try await settle()
+            controller.stage(name, suggestions: scenes.content.suggestions, error: scenes.content.error,
+                             search: name == "emoji-search" ? scenes.content.emojiSearch : scenes.content.emojiSearchEmpty,
+                             seconds: scenes.content.voiceSeconds)
+            try await settle()
+            try save(name)
+        }
+    }
+
+    func testApp() async throws {
+        let store = try XCTUnwrap(HistoryStore.shared(), "sign the app to run locally, so it has its App Group")
+        for name in scenes.app {
+            let model = AppModel()
+            try store.clear()
+            let view: AnyView
+            switch name {
+            case "setup", "setup-dark":
+                model.keyboardEnabled = true
+                model.fullAccess = true
+                view = AnyView(OnboardingView())
+            case "history", "history-empty":
+                if name == "history" { try fill(store) }
+                view = AnyView(HistoryView())
+            case "settings": view = AnyView(SettingsView())
+            case "key-entry": view = AnyView(NavigationStack { APIKeyView() })
+            default: return XCTFail("no such scene: \(name)")
+            }
+            let controller = UIHostingController(rootView: view.tint(AppTheme.accent).environment(model))
+            show(controller, size: CGSize(width: 393, height: 852), dark: name.hasSuffix("-dark"))
+            try await settle()
+            try save(name)
+        }
+        try store.clear()
+    }
+
+    /// Fixed dates, so the rows always read the same.
+    private func fill(_ store: HistoryStore) throws {
+        let noon = Date(timeIntervalSince1970: 1_797_940_800)
+        for (i, entry) in scenes.content.history.reversed().enumerated() {
+            var record = try store.begin(mimeType: "audio/mp4", rawMode: false, now: noon + Double(i) * 3600)
+            record.cleaned = entry.text
+            record.raw = entry.text
+            record.duration = entry.seconds
+            record.status = .done
+            try store.update(record)
+        }
+    }
+
+    private func show(_ controller: UIViewController, size: CGSize, dark: Bool) {
+        window.overrideUserInterfaceStyle = dark ? .dark : .light
+        window.frame = CGRect(origin: .zero, size: size)
+        window.rootViewController = controller
+        window.isHidden = false
+        window.layoutIfNeeded()
+    }
+
+    private func settle() async throws { try await Task.sleep(for: .seconds(0.9)) }
+
+    private func save(_ name: String) throws {
+        func still(_ layer: CALayer) {
+            layer.removeAllAnimations()
+            layer.sublayers?.forEach(still)
+        }
+        still(window.layer)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        format.opaque = true
+        format.preferredRange = .standard
+        let image = UIGraphicsImageRenderer(bounds: window.bounds, format: format).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        try XCTUnwrap(image.pngData()).write(to: output.appending(path: name + ".png"))
+    }
+}

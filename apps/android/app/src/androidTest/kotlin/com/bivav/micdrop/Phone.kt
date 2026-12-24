@@ -1,0 +1,221 @@
+package com.bivav.micdrop
+
+import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.Intent
+import android.graphics.Point
+import android.graphics.PointF
+import android.graphics.Rect
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.WindowManager
+import android.view.inspector.WindowInspector
+import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
+import androidx.test.platform.app.InstrumentationRegistry
+import com.bivav.micdrop.TryActivity.Box
+import com.bivav.micdrop.core.HistoryStore
+import kotlin.test.assertEquals
+import kotlin.test.fail
+import org.junit.rules.ExternalResource
+
+/** A phone that uses the MicDrop keyboard, in [TryActivity]. Presses keys on the screen, like a finger. */
+class Phone : ExternalResource() {
+    private val automation get() = instrumentation.uiAutomation
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private lateinit var activity: TryActivity
+    private var previousKeyboard = ""
+    private var hasOpened = false
+    private var isInOtherApp = false
+
+    override fun before() {
+        PretendOpenAI.reset()
+        app.directory.listFiles()?.forEach { it.deleteRecursively() }
+        app.vault.save(PretendOpenAI.KEY)
+        val name = app.packageName
+        automation.serviceInfo = automation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
+        automation.grantRuntimePermission(name, android.Manifest.permission.RECORD_AUDIO)
+        previousKeyboard = shell("settings get secure default_input_method").trim()
+        shell("settings put secure show_ime_with_hard_keyboard 1")
+        shell("ime enable $KEYBOARD")
+        shell("ime set $KEYBOARD")
+        val open = Intent(app, TryActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        activity = instrumentation.startActivitySync(open) as TryActivity
+    }
+
+    override fun after() {
+        automation.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE)
+        onScreen { finish() }
+        if (isInOtherApp) shell("input keyevent HOME")
+        SystemClock.sleep(500)
+        if (previousKeyboard.contains('/')) shell("ime set $previousKeyboard")
+    }
+
+    fun shell(command: String): String =
+        ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(command)).use { it.readBytes().decodeToString() }
+
+    fun turn(rotation: Int) {
+        automation.setRotation(rotation)
+        SystemClock.sleep(1500)
+    }
+
+    /** Not ActivityScenario.onActivity: that waits until nothing moves, and the waves always do. */
+    private fun onScreen(act: TryActivity.() -> Unit) = instrumentation.runOnMainSync { activity.act() }
+
+    // The app
+
+    /** Taps a box, and waits for the keyboard. */
+    fun open(box: Box) {
+        ask(box)
+        // Every run starts the app again, and Android makes a keyboard that stopped wait before it starts it again.
+        if (!hasOpened) eventually({ "the keyboard doesn't start" }, within = 30_000) {
+            shows("space") || run { SystemClock.sleep(500); ask(box); false }
+        }
+        hasOpened = true
+        find("space")
+        waitForItsPlace()
+    }
+
+    /** Another app, with one box. What is in it is read from the screen. */
+    fun openOtherApp() {
+        val test = InstrumentationRegistry.getInstrumentation().context.packageName
+        shell("am start -W -f 0x10008000 -n $test/com.bivav.micdrop.test.OtherAppActivity")
+        isInOtherApp = true
+        eventually({ "the keyboard doesn't start in another app" }, within = 30_000) { shows("space") }
+        waitForItsPlace()
+    }
+
+    /**
+     * The keyboard slides in from below, or from the side together with an app that opens, and Android says where the keys
+     * are meanwhile. On a busy computer that takes seconds. It has to stay in its place for a moment, in case the slide has
+     * yet to begin.
+     */
+    private fun waitForItsPlace() {
+        var isAt: Point? = null
+        var willBe: Point? = null
+        var since = 0L
+        eventually({ "the keyboard is at $isAt and not at $willBe" }, within = 15_000) {
+            isAt = automation.windows.find { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }?.root
+                ?.let { shown -> Rect().also(shown::getBoundsInScreen).run { Point(left, top) } }
+            instrumentation.runOnMainSync {
+                val keyboard = WindowInspector.getGlobalWindowViews()
+                    .find { (it.layoutParams as? WindowManager.LayoutParams)?.type == WindowManager.LayoutParams.TYPE_INPUT_METHOD }
+                willBe = keyboard?.let { IntArray(2).also(it::getLocationOnScreen) }?.let { (x, y) -> Point(x, y) }
+            }
+            if (isAt == null || isAt != willBe) since = 0 else if (since == 0L) since = SystemClock.uptimeMillis()
+            since > 0 && SystemClock.uptimeMillis() - since > 400
+        }
+    }
+
+    fun otherAppText(): String {
+        fun box(node: AccessibilityNodeInfo): AccessibilityNodeInfo? =
+            if (node.isEditable) node else (0 until node.childCount).firstNotNullOfOrNull { i -> node.getChild(i)?.let(::box) }
+        return automation.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+            .firstNotNullOfOrNull { window -> window.root?.let(::box) }?.text?.toString().orEmpty()
+    }
+
+    private fun ask(box: Box) = onScreen {
+        val view = boxes.getValue(box)
+        view.requestFocus()
+        getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(view, 0)
+    }
+
+    fun text(box: Box): String {
+        var text = ""
+        onScreen { text = boxes.getValue(box).text.toString() }
+        return text
+    }
+
+    fun assertText(expected: String, box: Box = Box.MESSAGE) = eventually({ "expected “$expected”, but it is “${text(box)}”" }) { text(box) == expected }
+
+    val history get() = HistoryStore(java.io.File(app.directory, "history")).all()
+
+    // The keyboard
+
+    private fun nodes(): List<AccessibilityNodeInfo> {
+        val found = ArrayList<AccessibilityNodeInfo>()
+        fun add(node: AccessibilityNodeInfo) {
+            found += node
+            for (i in 0 until node.childCount) node.getChild(i)?.let(::add)
+        }
+        automation.windows.filter { it.type == AccessibilityWindowInfo.TYPE_INPUT_METHOD }.forEach { window -> window.root?.let(::add) }
+        return found
+    }
+
+    private fun node(name: String) = nodes().find { it.isVisibleToUser && (it.contentDescription?.toString() ?: it.text?.toString()) == name }
+
+    fun shows(name: String) = node(name) != null
+
+    /** Where the key or button with this name is, as TalkBack says it. */
+    fun find(name: String): PointF = find(name, name)
+
+    /** A letter can turn into its capital, or back, while it is looked for. */
+    private fun findLetter(letter: Char) = if (letter == ' ') find("space") else find("$letter", letter.uppercase())
+
+    private fun find(name: String, otherName: String): PointF {
+        var found: AccessibilityNodeInfo? = null
+        eventually({ "no “$name” on the keyboard, only ${nodes().mapNotNull { it.contentDescription ?: it.text }}" }) {
+            found = node(name) ?: node(otherName)
+            found != null
+        }
+        return Rect().also(found!!::getBoundsInScreen).run { PointF(exactCenterX(), exactCenterY()) }
+    }
+
+    fun isEnabled(name: String) = node(name)?.isEnabled == true
+
+    fun tap(name: String, hold: Long = 40) = tap(find(name), hold)
+
+    fun tap(at: PointF, hold: Long = 40) {
+        val down = SystemClock.uptimeMillis()
+        touch(down, MotionEvent.ACTION_DOWN, at)
+        SystemClock.sleep(hold)
+        touch(down, MotionEvent.ACTION_UP, at)
+    }
+
+    /** Presses the letters, which are found once: looking takes longer than typing. */
+    fun type(word: String) {
+        val keys = HashMap<Char, PointF>()
+        for (letter in word) {
+            tap(keys.getOrPut(letter) { findLetter(letter) }, 30)
+            SystemClock.sleep(60)
+        }
+    }
+
+    /** Slides over the letters of [word] at a normal speed. */
+    fun swipe(word: String) {
+        val points = word.map(::findLetter)
+        val down = SystemClock.uptimeMillis()
+        touch(down, MotionEvent.ACTION_DOWN, points.first())
+        for ((from, to) in points.zipWithNext()) for (step in 1..12) {
+            SystemClock.sleep(9)
+            val share = step / 12f
+            touch(down, MotionEvent.ACTION_MOVE, PointF(from.x + (to.x - from.x) * share, from.y + (to.y - from.y) * share))
+        }
+        touch(down, MotionEvent.ACTION_UP, points.last())
+    }
+
+    private fun touch(down: Long, action: Int, at: PointF) {
+        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, at.x, at.y, 0)
+        event.source = InputDevice.SOURCE_TOUCHSCREEN
+        automation.injectInputEvent(event, true)
+        event.recycle()
+    }
+
+    fun eventually(problem: () -> String, within: Long = 6000, isTrue: () -> Boolean) {
+        val end = SystemClock.uptimeMillis() + within
+        while (!isTrue()) {
+            if (SystemClock.uptimeMillis() > end) fail(problem())
+            SystemClock.sleep(50)
+        }
+    }
+
+    fun assertStays(expected: String, box: Box, milliseconds: Long) {
+        SystemClock.sleep(milliseconds)
+        assertEquals(expected, text(box))
+    }
+
+    private companion object {
+        val KEYBOARD get() = "${app.packageName}/com.bivav.micdrop.keyboard.MicDropService"
+    }
+}

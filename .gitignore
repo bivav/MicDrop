@@ -1,7 +1,15 @@
 .DS_Store
 .build/
-DictationKeyboard/Local.xcconfig
+apps/ios/Local.xcconfig
 xcuserdata/
 DerivedData/
-DictationKeyboard/Tools/prompt-eval/results-*.md
+tools/prompt-eval/results-*.md
 .swiftpm/
+core/kotlin/build/
+apps/android/**/build/
+apps/android/.gradle/
+apps/android/.kotlin/
+apps/android/local.properties
+*.jks
+*.keystore
+__pycache__/

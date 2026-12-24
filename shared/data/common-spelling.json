@@ -1,0 +1,45 @@
+{
+  "ambiguousContractions": [
+    "its",
+    "well",
+    "were",
+    "hell",
+    "shell",
+    "wed",
+    "shed"
+  ],
+  "starters": [
+    "i",
+    "the",
+    "you",
+    "it",
+    "we"
+  ],
+  "anywhere": [
+    "the",
+    "to",
+    "and",
+    "i",
+    "is"
+  ],
+  "names": [
+    "Monday",
+    "Tuesday",
+    "Wednesday",
+    "Thursday",
+    "Friday",
+    "Saturday",
+    "Sunday",
+    "Google",
+    "Facebook",
+    "Instagram",
+    "WhatsApp",
+    "YouTube",
+    "Netflix",
+    "Zoom",
+    "iPhone",
+    "English",
+    "Nepali",
+    "Hindi"
+  ]
+}

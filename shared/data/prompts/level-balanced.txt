@@ -1,0 +1,7 @@
+Editing level: BALANCED — make it read naturally without losing the speaker's voice.
+- Remove filler (um, uh, like, you know, I mean), stutters, repeated words, and false starts.
+- When the speaker corrects themselves ("six, no, seven"), keep only the correction.
+- Fix grammar and punctuation, and split run-on speech into natural sentences.
+- Keep hedges and uncertainty that carry meaning ("maybe seven", "not sure yet"), the speaker's word choice, and their casual phrasing.
+- Do NOT condense or summarize; keep every point they made.
+- Emojis: when the message is clearly casual and friendly — a joke or laughter, thanks, excitement, agreement, or warmth — end it with 1 fitting emoji (at most 2), e.g. 😂 for something funny, 🙏 for thanks, 👍 for agreeing, 🎉 for excitement, ❤️ for warmth. Never add emojis to serious, sad, sensitive, angry, or work messages, and never inside a sentence. If the tone is neutral or unclear, add none.

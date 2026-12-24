@@ -1,0 +1,211 @@
+package com.bivav.micdrop
+
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.ContextThemeWrapper
+import android.view.PixelCopy
+import android.view.View
+import android.widget.FrameLayout
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.test.core.app.ActivityScenario
+import com.bivav.micdrop.app.AppModel
+import com.bivav.micdrop.app.HistoryScreen
+import com.bivav.micdrop.app.KeyContent
+import com.bivav.micdrop.app.MicDropTheme
+import com.bivav.micdrop.app.PhoneSettings
+import com.bivav.micdrop.app.SettingsScreen
+import com.bivav.micdrop.app.SetupScreen
+import com.bivav.micdrop.core.AppSettings
+import com.bivav.micdrop.core.DictationRecord
+import com.bivav.micdrop.core.ShiftState
+import com.bivav.micdrop.keyboard.Feedback
+import com.bivav.micdrop.keyboard.Fix
+import com.bivav.micdrop.keyboard.KeyboardController
+import com.bivav.micdrop.keyboard.KeyboardState
+import com.bivav.micdrop.keyboard.KeyboardView
+import com.bivav.micdrop.keyboard.Mic
+import com.bivav.micdrop.keyboard.MicRecorder
+import com.bivav.micdrop.keyboard.Restyle
+import com.bivav.micdrop.keyboard.Screen
+import com.bivav.micdrop.keyboard.Status
+import com.bivav.micdrop.keyboard.Style
+import com.bivav.micdrop.keyboard.TextBox
+import java.io.File
+import java.util.Locale
+import java.util.TimeZone
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Draws every scene in shared/pictures/scenes.json, as big as the iPhone's: 393 dp wide, two pixels each.
+ * tools/pictures/android.sh fetches them.
+ */
+class PicturesTest {
+    private val scenes = JSONObject(testAssets("scenes.json"))
+    private val content = scenes.getJSONObject("content")
+    private val output = File(app.filesDir, "pictures").apply { mkdirs() }
+    private lateinit var activity: ActivityScenario<TryActivity>
+
+    @BeforeTest fun open() {
+        app.directory.listFiles()?.forEach { it.deleteRecursively() }
+        Locale.setDefault(Locale.US)
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        activity = ActivityScenario.launch(TryActivity::class.java)
+    }
+
+    @AfterTest fun close() = activity.close()
+
+    @Test fun keyboard() {
+        for (name in scenes.getJSONArray("keyboard").strings()) {
+            draw(name, 335) { context ->
+                val controller = KeyboardController(
+                    com.bivav.micdrop.keyboard.Phone(app.directory, MicRecorder(app, Dispatchers.IO), Silent, app.client, app.words, { true }, { true }, SystemClock::uptimeMillis),
+                    app.scope, Dispatchers.IO, Dispatchers.Default,
+                )
+                stage(name, controller.state)
+                KeyboardView(context, controller, app.emoji::contains, {}, {}, Silent).apply { holdWave(2.0) }
+            }
+        }
+    }
+
+    private fun stage(name: String, state: KeyboardState) {
+        val written = Restyle("", "", Style.BALANCED)
+        fun status(status: Status) = run { state.status.value = status }
+        fun search(query: String) {
+            state.emojiQuery.value = content.getString(query)
+            state.screen.value = Screen.EMOJI_SEARCH
+        }
+        when (name) {
+            "keys-light", "keys-dark" -> Unit
+            "keys-shift" -> state.keys.value = state.keys.value.copy(shift = ShiftState.ONCE)
+            "symbols" -> state.keys.value = state.keys.value.copy(page = 1)
+            "symbols-more" -> state.keys.value = state.keys.value.copy(page = 2)
+            "suggestions" -> {
+                status(Status(isTyping = true))
+                state.suggestions.value = content.getJSONArray("suggestions").strings()
+            }
+            "fix-offered" -> status(Status(canFix = true))
+            "fix-undo" -> status(Status(fix = Fix.Undo("", "", TextBox.Place(0, "", ""))))
+            "restyle" -> status(Status(restyle = written))
+            "error" -> status(Status(mic = Mic.Message(content.getString("error"))))
+            "voice-countdown" -> status(Status(isStarting = true, countdown = 2))
+            "voice-listening", "voice-listening-dark" -> {
+                state.levels.value = List(KeyboardState.LEVELS) { 0.08f }
+                status(Status(mic = Mic.Recording(content.getInt("voiceSeconds"), isRaw = false)))
+            }
+            "voice-writing" -> status(Status(mic = Mic.Processing))
+            "voice-done" -> status(Status(restyle = written))
+            "emoji-panel" -> state.screen.value = Screen.EMOJI
+            "emoji-search" -> search("emojiSearch")
+            "emoji-search-empty" -> search("emojiSearchEmpty")
+            else -> error("no such scene: $name")
+        }
+        if (name.startsWith("voice")) state.screen.value = Screen.VOICE
+    }
+
+    @Test fun app() {
+        val phone = PhoneSettings({}, {}, {})
+        for (name in scenes.getJSONArray("app").strings()) {
+            compose(name) {
+                when (name) {
+                    "setup", "setup-dark" -> SetupScreen(AppModel.Setup(isTurnedOn = true, isChosen = true), phone) {}
+                    "history" -> HistoryScreen(records(), {}, {}, {})
+                    "history-empty" -> HistoryScreen(emptyList(), {}, {}, {})
+                    "settings" -> SettingsScreen(AppSettings(), {}, 0, {}, {})
+                    "key-entry" -> KeyContent(null, { error("not here") }, { error("not here") }, {})
+                    else -> error("no such scene: $name")
+                }
+            }
+        }
+    }
+
+    /** Fixed dates, so the rows always read the same. */
+    private fun records(): List<DictationRecord> {
+        val entries = content.getJSONArray("history")
+        return List(entries.length()) { i ->
+            val entry = entries.getJSONObject(i)
+            val text = entry.getString("text")
+            val hours = entries.length() - 1 - i
+            DictationRecord("$i", 1_797_940_800_000 + hours * 3_600_000, entry.getDouble("seconds"), text, text, DictationRecord.Status.DONE, mimeType = "audio/ogg")
+        }
+    }
+
+    // Drawing
+
+    private fun compose(name: String, screen: @Composable () -> Unit) = draw(name, 852) { context ->
+        ComposeView(context).apply {
+            setContent {
+                CompositionLocalProvider(LocalConfiguration provides context.resources.configuration, LocalDensity provides Density(SCALE.toFloat())) {
+                    MicDropTheme(screen)
+                }
+            }
+        }
+    }
+
+    private fun draw(name: String, height: Int, make: (ContextThemeWrapper) -> View) {
+        lateinit var frame: FrameLayout
+        activity.onActivity {
+            val isDark = name.endsWith("-dark")
+            val configuration = Configuration(it.resources.configuration).apply {
+                densityDpi = 160 * SCALE
+                fontScale = 1f
+                uiMode = uiMode and Configuration.UI_MODE_NIGHT_MASK.inv() or if (isDark) Configuration.UI_MODE_NIGHT_YES else Configuration.UI_MODE_NIGHT_NO
+            }
+            val context = ContextThemeWrapper(it, R.style.AppTheme).apply { applyOverrideConfiguration(configuration) }
+            WindowCompat.setDecorFitsSystemWindows(it.window, false)
+            frame = FrameLayout(it)
+            ViewCompat.setOnApplyWindowInsetsListener(frame) { _, _ -> WindowInsetsCompat.CONSUMED }
+            frame.addView(make(context), FrameLayout.LayoutParams(WIDTH * SCALE, height * SCALE).apply { topMargin = 160 })
+            it.setContentView(frame)
+        }
+        SystemClock.sleep(700)
+        val picture = Bitmap.createBitmap(WIDTH * SCALE, height * SCALE, Bitmap.Config.ARGB_8888)
+        val done = CountDownLatch(1)
+        var result = -1
+        activity.onActivity {
+            val at = IntArray(2).also(frame.getChildAt(0)::getLocationInWindow)
+            val area = android.graphics.Rect(at[0], at[1], at[0] + picture.width, at[1] + picture.height)
+            PixelCopy.request(it.window, area, picture, { copied ->
+                result = copied
+                done.countDown()
+            }, Handler(Looper.getMainLooper()))
+        }
+        assertTrue(done.await(5, TimeUnit.SECONDS))
+        assertEquals(PixelCopy.SUCCESS, result)
+        File(output, "$name.png").outputStream().use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    private object Silent : Feedback {
+        override fun key() = Unit
+        override fun button() = Unit
+    }
+
+    private fun JSONArray.strings() = List(length(), ::getString)
+
+    private companion object {
+        const val WIDTH = 393
+        const val SCALE = 2
+    }
+}
+
+private fun testAssets(name: String) =
+    androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().context.assets.open(name).use { it.readBytes().decodeToString() }

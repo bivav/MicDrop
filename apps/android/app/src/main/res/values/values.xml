@@ -1,0 +1,8 @@
+<resources>
+    <!-- Every text and colour is in shared/design. These are only what Android reads before the app runs. -->
+    <string name="app_name" translatable="false">MicDrop</string>
+    <color name="window">#F2F2F5</color>
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window</item>
+    </style>
+</resources>

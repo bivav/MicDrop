@@ -1,0 +1,192 @@
+import Foundation
+
+/// Words and word pairs the user has typed or dictated, with how often. Kept on the phone only (see `LearnedWordsStore`).
+public struct LearnedWords: Codable, Equatable, Sendable {
+    public static let maxWords = 3000
+    public static let maxPairs = 6000
+    /// Uses before a word iOS doesn't know is suggested, so a one-off typo never is.
+    public static let minUsesWhenUnknown = 2
+
+    struct Entry: Codable, Equatable, Sendable {
+        /// As the user mostly writes it (Asha, iPhone, thik).
+        var text: String
+        var uses: Int
+        /// How many of those were dictated: someone else's spelling, and maybe misheard.
+        var heard: Int?
+        /// The message it was last used in: the oldest go first when the list is full.
+        var last: Int
+        /// How often it was written without capitals, and with which ones. Not counted: a sentence's first capital.
+        /// Nil for words learned before these were counted, when `text` was just the latest one.
+        var plain: Int?
+        var capitals: [String: Int]?
+
+        var typed: Int { uses - (heard ?? 0) }
+        var capitalUses: Int { capitals?.values.reduce(0, +) ?? 0 }
+
+        func knowing(_ list: SwipeWords, key: String) -> Entry {
+            let isClear = (text == key ? plain ?? 0 : capitalUses) >= 2
+            if isClear, !text.isShouted { return self }
+            guard let usual = list.written(key), !isClear || !usual.isShouted else { return self }
+            var entry = self
+            entry.text = usual
+            return entry
+        }
+    }
+
+    /// Lowercased word → entry.
+    private(set) var words: [String: Entry] = [:]
+    /// "previous next", lowercased → entry (`text` is the next word).
+    private(set) var pairs: [String: Entry] = [:]
+    private var messages = 0
+
+    public init() {}
+
+    public var count: Int { words.count }
+
+    /// Learns from a finished message (or part of one). `isComplete` is false when it may stop mid-word.
+    /// A dictated message counts each word once, so what was misheard twice in it still isn't trusted.
+    public mutating func learn(_ message: String, isComplete: Bool, isDictated: Bool = false) {
+        messages += 1
+        var seen: Set<String> = []
+        for line in message.split(whereSeparator: \.isNewline) {
+            var tokens = line.split(whereSeparator: \.isWhitespace)
+            if !isComplete, line.endIndex == message.endIndex, line.last?.isLetter == true { tokens.removeLast() }
+            var previous: String?
+            for token in tokens {
+                guard let word = Words.word(in: token), word.count <= 30 else { previous = nil; continue }
+                let text = Words.plain(word), key = text.lowercased()
+                // Dictation can also write Devanagari, which these keys can't.
+                if isDictated, !key.utf8.allSatisfy({ 97...122 ~= $0 || $0 == 0x27 }) { previous = nil; continue }
+                if !isDictated || seen.insert(key).inserted {
+                    noteSpelling(text, of: key, startsSentence: previous == nil, isDictated)
+                }
+                if let previous, !isDictated || seen.insert("\(previous) \(key)").inserted {
+                    let pair = "\(previous) \(key)"
+                    pairs[pair] = used(pairs[pair], text: key, isDictated)
+                }
+                previous = Words.endsSentence(token) ? nil : key
+            }
+        }
+        Self.trim(&words, to: Self.maxWords)
+        Self.trim(&pairs, to: Self.maxPairs)
+    }
+
+    private func used(_ old: Entry?, text: String, _ isDictated: Bool) -> Entry {
+        Entry(text: old?.text ?? text, uses: (old?.uses ?? 0) + 1,
+              heard: isDictated ? (old?.heard ?? 0) + 1 : old?.heard, last: messages,
+              plain: old?.plain, capitals: old?.capitals)
+    }
+
+    /// Counts how the word was written: one "Birthday" must not outweigh many a "birthday".
+    private mutating func noteSpelling(_ text: String, of key: String, startsSentence: Bool, _ isDictated: Bool) {
+        let old = words[key]
+        var entry = used(old, text: key, isDictated)
+        defer { words[key] = entry }
+        if let old, old.plain == nil {
+            entry.plain = old.text == key ? 1 : 0
+            entry.capitals = old.text == key ? nil : [old.text: 1]
+        }
+        entry.plain = entry.plain ?? 0
+        // Typed capitals win over dictated ones.
+        if isDictated, let old, old.typed > 0 { return }
+        // A sentence's first word is capitalized for the sentence, not for itself.
+        if startsSentence, text != key, text.dropFirst() == key.dropFirst() { return }
+        if !isDictated, let old, old.typed == 0 { (entry.plain, entry.capitals) = (0, nil) }
+        if text == key { entry.plain! += 1 } else { entry.capitals = (entry.capitals ?? [:]).merging([text: 1], uniquingKeysWith: +) }
+        // As often with a capital as without: it can do without. KTM and Ktm as often: the quieter one.
+        let capitals = entry.capitals?.max { ($0.value, $1.key.isShouted ? 1 : 0, $0.key) < ($1.value, $0.key.isShouted ? 1 : 0, $1.key) }
+        entry.text = capitals.map { entry.capitalUses > entry.plain! ? $0.key : key } ?? key
+    }
+
+    /// These words with the usual spelling of those in `list`, unless the user clearly has their own: written that way
+    /// twice, and not just shouted.
+    public func knowing(_ list: SwipeWords) -> LearnedWords {
+        var result = self
+        result.words = Dictionary(uniqueKeysWithValues: words.map { ($0.key, $0.value.knowing(list, key: $0.key)) })
+        return result
+    }
+
+    /// Without words only dictation writes that way: once the user types "cha", dictation's "chha" is gone. The two
+    /// are one swipe, and would be offered side by side.
+    public func inTheUsersSpelling() -> LearnedWords {
+        guard words.values.contains(where: { $0.heard != nil }) else { return self }
+        /// The keys it takes, a double letter being one.
+        func path(_ word: String) -> [UInt8] {
+            word.utf8.reduce(into: []) { if $1 != 0x27, $1 != $0.last { $0.append($1) } }
+        }
+        let typed = Set(words.filter { $0.value.typed >= Self.minUsesWhenUnknown }.map { path($0.key) })
+        let others = Set(words.filter { $0.value.typed == 0 && CommonWords.rank[$0.key] == nil && typed.contains(path($0.key)) }.keys)
+        guard !others.isEmpty else { return self }
+        var result = self
+        result.words = words.filter { !others.contains($0.key) }
+        result.pairs = pairs.filter { !$0.key.split(separator: " ").contains { others.contains(String($0)) } }
+        return result
+    }
+
+    /// Drops the least used (then oldest) down to 90% of `limit`, so it doesn't run on every message.
+    private static func trim(_ entries: inout [String: Entry], to limit: Int) {
+        guard entries.count > limit else { return }
+        let keep = entries.sorted { ($0.value.uses, $0.value.last) > ($1.value.uses, $1.value.last) }.prefix(limit * 9 / 10)
+        entries = Dictionary(uniqueKeysWithValues: keep.map { ($0.key, $0.value) })
+    }
+
+    // MARK: - Lookup (lowercased words)
+
+    func uses(of word: String) -> Int { words[word]?.uses ?? 0 }
+    func uses(of word: String, after previous: String?) -> Int { previous.flatMap { pairs["\($0) \(word)"]?.uses } ?? 0 }
+    func text(for word: String) -> String? { words[word]?.text }
+
+    /// Words that go on from `prefix`, used often enough to trust.
+    func completions(of prefix: String) -> [String] {
+        words.filter { $0.value.uses >= Self.minUsesWhenUnknown && $0.key.count > prefix.count && $0.key.hasPrefix(prefix) }
+            .map(\.key)
+    }
+
+    /// Words typed after `previous`, most used first.
+    func next(after previous: String) -> [String] {
+        let prefix = "\(previous) "
+        return pairs.filter { $0.key.hasPrefix(prefix) }
+            .sorted { ($0.value.uses, $0.value.last) > ($1.value.uses, $1.value.last) }
+            .map(\.value.text)
+    }
+}
+
+private extension String {
+    /// All capitals.
+    var isShouted: Bool { count > 1 && self == uppercased() }
+}
+
+/// `LearnedWords` in the App Group, readable only while the phone is unlocked.
+public struct LearnedWordsStore: Sendable {
+    private let url: URL
+    /// Only tests change this: a Mac with a locked screen can't write protected files either.
+    var writing: Data.WritingOptions = [.atomic, .completeFileProtection]
+
+    public init(directory: URL) { url = directory.appendingPathComponent("learned-words.json") }
+
+    /// Nil when the App Group is unavailable (no Full Access).
+    public static func shared() -> LearnedWordsStore? {
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppSettings.appGroupID)
+            .map(LearnedWordsStore.init(directory:))
+    }
+
+    /// Empty when nothing is stored; throws when the file is there but can't be read now (the phone is locked).
+    public func load() throws -> LearnedWords {
+        guard FileManager.default.fileExists(atPath: url.path) else { return LearnedWords() }
+        let data = try Data(contentsOf: url)
+        return (try? JSONDecoder().decode(LearnedWords.self, from: data)) ?? LearnedWords()
+    }
+
+    /// Adds a message to what is on disk now, so words cleared in the app stay cleared.
+    public func learn(_ message: String, isComplete: Bool, isDictated: Bool = false) throws -> LearnedWords {
+        var learned = try load()
+        learned.learn(message, isComplete: isComplete, isDictated: isDictated)
+        try JSONEncoder().encode(learned).write(to: url, options: writing)
+        return learned
+    }
+
+    public func clear() throws {
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        try FileManager.default.removeItem(at: url)
+    }
+}

@@ -1,0 +1,74 @@
+package com.bivav.micdrop
+
+import android.app.Application
+import android.content.Context
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.runner.AndroidJUnitRunner
+import com.bivav.micdrop.core.OpenAIClient
+import java.io.File
+import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
+import okhttp3.Interceptor
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import okio.Buffer
+import okio.ByteString.Companion.encodeUtf8
+
+/** Runs the tests on the real app, with only OpenAI pretended. */
+class PretendRunner : AndroidJUnitRunner() {
+    override fun newApplication(loader: ClassLoader, name: String, context: Context): Application =
+        super.newApplication(loader, PretendApplication::class.java.name, context)
+}
+
+class PretendApplication : MicDropApplication() {
+    /** Not the folder and key of someone who also uses this build. */
+    override val directory: File get() = File(noBackupFilesDir, "test").apply { mkdirs() }
+    override val vault by lazy { KeyVault(directory, "test-key") }
+    override val client by lazy { OpenAIClient(OkHttpClient.Builder().addInterceptor(PretendOpenAI).build()) { vault.read() } }
+}
+
+/** Answers every request on the phone. None leaves it. */
+object PretendOpenAI : Interceptor {
+    @Volatile var transcript = "so um hello there"
+    @Volatile var answer = "Hello there."
+    @Volatile var isOffline = false
+
+    /** How long it thinks. */
+    @Volatile var takes = 0L
+
+    /** What the recordings sent to it begin with. */
+    val recordings = CopyOnWriteArrayList<String>()
+
+    override fun intercept(chain: Interceptor.Chain): Response {
+        val request = chain.request()
+        val path = request.url.encodedPath
+        check(request.header("Authorization") == "Bearer $KEY" || path.endsWith("/models")) { "Wrong key" }
+        if (isOffline) throw IOException("No connection")
+        Thread.sleep(takes)
+        val body = when {
+            path.endsWith("transcriptions") -> {
+                val sent = Buffer().also { request.body!!.writeTo(it) }
+                recordings += listOf("OggS", "RIFF").find { sent.indexOf(it.encodeUtf8()) >= 0 } ?: "?"
+                """{"text":"$transcript"}"""
+            }
+            path.endsWith("completions") -> """{"choices":[{"message":{"content":"$answer"}}]}"""
+            else -> "{}"
+        }
+        return Response.Builder().request(request).protocol(Protocol.HTTP_1_1).code(200).message("").body(body.toResponseBody()).build()
+    }
+
+    fun reset() {
+        transcript = "so um hello there"
+        answer = "Hello there."
+        isOffline = false
+        takes = 0
+        recordings.clear()
+    }
+
+    /** Looks like a key and is none. */
+    const val KEY = "sk-test-000000000000000000000000000000000000"
+}
+
+val app get() = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MicDropApplication

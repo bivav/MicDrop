@@ -1,0 +1,14 @@
+name: An idea
+description: Something MicDrop could do, or do better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: why
+    attributes:
+      label: What are you trying to do, and what gets in the way?
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: What should MicDrop do?
+      description: Both apps get the same features. Say so if it only makes sense on one phone.

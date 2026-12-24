@@ -1,0 +1,24 @@
+package com.bivav.micdrop.keyboard
+
+import java.io.File
+import java.io.IOException
+
+/** The microphone. */
+interface Recorder {
+    val mimeType: String
+
+    /**
+     * Records into [file], which holds what was said so far at any moment. [onStopped]: Android took the microphone away
+     * (a call, or another app), and nothing more is heard.
+     * @throws IOException when the microphone can't be used
+     */
+    suspend fun start(file: File, onStopped: () -> Unit): Recording
+}
+
+interface Recording {
+    /** How loud it was since the last time this was asked, 0 to 1. */
+    suspend fun level(): Float
+
+    /** Returns once the file is complete. */
+    suspend fun stop()
+}
