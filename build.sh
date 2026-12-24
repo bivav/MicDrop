@@ -6,6 +6,7 @@ set -uo pipefail
 cd "${0:A:h}"
 [[ $# -le 1 && ${1:---ios} == (--ios|--android) ]] || { echo "usage: ./build.sh [--ios|--android]"; exit 2; }
 only=${1:-}
+source tools/android-env.zsh
 logs=$PWD/.build/logs; mkdir -p "$logs" .build/apps
 
 # step <name> <command…>: says how it went, and shows the end of its log when it failed.
@@ -42,7 +43,7 @@ android_app() {
 android() {
     step "Android logic" gradle :core:test &&
     step "Android app" android_app || return 1
-    local adb=${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb serial
+    local adb=$ANDROID_HOME/platform-tools/adb serial
     local phones=(${(f)"$("$adb" devices 2>/dev/null | awk '$2 == "device" {print $1}')"})
     if (( ! $#phones )); then
         echo "– Android on a phone: skipped, no emulator or phone is connected"

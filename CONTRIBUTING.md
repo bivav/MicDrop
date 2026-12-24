@@ -5,8 +5,8 @@ Thank you for helping. MicDrop has an app for each phone, and they stay the same
 
 ## Set up
 
-- **Both apps:** a Mac with Xcode 26 or later, a JDK 17, and the Android SDK (Android Studio installs it). Set `JAVA_HOME`
-  to the JDK, and `ANDROID_HOME` if the SDK isn't in `~/Library/Android/sdk`.
+- **Both apps:** a Mac with Xcode 26 or later, a JDK 17, and the Android SDK (Android Studio installs it). The
+  scripts find both in their usual places on a Mac. Elsewhere, set `JAVA_HOME` and `ANDROID_HOME`.
 - **Android only:** Linux works too. The checks on GitHub cover the iPhone.
 - Python 3.11 or later and zsh, which a Mac has. No Python packages are needed.
 

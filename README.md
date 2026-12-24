@@ -61,6 +61,7 @@ spend limit on the key.
    ```bash
    git clone https://github.com/bivav/MicDrop.git
    cd MicDrop/apps/android
+   export ANDROID_HOME=~/Library/Android/sdk   # on Linux: ~/Android/Sdk
    ./gradlew installDebug
    ```
 

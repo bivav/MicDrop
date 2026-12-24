@@ -3,7 +3,8 @@
 # They use a separate app (MicDrop's debug build) with its own folder and a pretend OpenAI, and never cost money.
 set -euo pipefail
 root=${0:A:h:h}
-adb=(${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb)
+source "$root/tools/android-env.zsh"
+adb=($ANDROID_HOME/platform-tools/adb)
 [[ -n ${1:-} ]] && adb+=(-s "$1")
 id=com.bivav.micdrop.debug
 apks=$root/apps/android/app/build/outputs/apk

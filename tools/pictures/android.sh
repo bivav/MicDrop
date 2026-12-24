@@ -4,7 +4,8 @@
 set -euo pipefail
 out=${1:?usage: android.sh <folder> [serial]}; mkdir -p "$out"; out=${out:A}
 root=${0:A:h:h:h}
-adb=(${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb)
+source "$root/tools/android-env.zsh"
+adb=($ANDROID_HOME/platform-tools/adb)
 [[ -n ${2:-} ]] && adb+=(-s "$2")
 id=com.bivav.micdrop.debug
 apks=$root/apps/android/app/build/outputs/apk
