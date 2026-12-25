@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -99,7 +100,7 @@ private class EmojiAdapter(private val look: Look, private val cellWidth: () -> 
  * ```
  *  Smileys & People
  *  😀 😁 😂 …  five rows, scrolling sideways through recents and every category
- *  ABC  🔍 🕘 ☺ 🐾 🍴 ⚽ 🚗 💡 ♥ ⚑  ⌫
+ *  ABC  🔍 📋 🕘 ☺ 🐾 🍴 ⚽ 🚗 💡 ♥ ⚑  ⌫
  * ```
  * Holding an emoji that has skin tones offers them, and remembers the choice. Exists only while open.
  */
@@ -164,6 +165,7 @@ class EmojiPanelView(private val look: Look, private val controller: KeyboardCon
         setTextColor(look.color(Design.Color.text))
     }
     private val search = barButton(R.drawable.ic_search, Strings.Emoji.search) { controller.searchEmoji() }
+    private val clipboard = barButton(R.drawable.ic_clipboard, Strings.Clipboard.title) { controller.clips.show() }
     private val categories = sections.map { section ->
         barButton(section.icon, section.title) {
             dismissTones()
@@ -191,8 +193,17 @@ class EmojiPanelView(private val look: Look, private val controller: KeyboardCon
         setBackgroundColor(look.color(Design.Color.panel))
         adapter.emoji = shown()
         grid.adapter = adapter
-        for (view in listOf(title, grid, letters, search) + categories + delete) addView(view)
+        for (view in listOf(title, grid, letters, search, clipboard) + categories + delete) addView(view)
         select(sections.first())
+        refresh()
+    }
+
+    /** No clipboard in password boxes. While a copied text is edited, the emoji go into it, and there is no other place to go. */
+    fun refresh() {
+        val isEditing = controller.state.draft.value != null
+        search.isShown(!isEditing)
+        clipboard.isShown(!isEditing && !controller.state.status.value.isPassword)
+        requestLayout()
     }
 
     /** In the tone last picked. Recent ones exactly as they were typed. */
@@ -240,7 +251,7 @@ class EmojiPanelView(private val look: Look, private val controller: KeyboardCon
         val side = (w / 10f * 1.25f).toInt()
         place(letters, 0, bar, side, h)
         place(delete, w - side, bar, w, h)
-        val buttons = listOf(search) + categories
+        val buttons = (listOf(search, clipboard) + categories).filter { it.isVisible }
         val slot = (w - 2f * side) / buttons.size
         for ((i, button) in buttons.withIndex()) place(button, (side + i * slot).toInt(), bar, (side + (i + 1) * slot).toInt(), h)
         tones?.let { place(it, 0, 0, w, h) }

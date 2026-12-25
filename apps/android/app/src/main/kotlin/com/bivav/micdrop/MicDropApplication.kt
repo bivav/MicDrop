@@ -3,6 +3,7 @@ package com.bivav.micdrop
 import android.app.Application
 import android.graphics.Paint
 import com.bivav.micdrop.app.AppModel
+import com.bivav.micdrop.core.ClipboardStore
 import com.bivav.micdrop.core.EmojiCategory
 import com.bivav.micdrop.core.HistoryStore
 import com.bivav.micdrop.core.LearnedWordsStore
@@ -10,6 +11,7 @@ import com.bivav.micdrop.core.OpenAIClient
 import com.bivav.micdrop.core.SettingsStore
 import com.bivav.micdrop.core.SwipeWords
 import com.bivav.micdrop.keyboard.KeyboardController
+import com.bivav.micdrop.keyboard.PhoneClipboard
 import java.io.File
 import java.io.FileInputStream
 import java.nio.channels.FileChannel
@@ -29,6 +31,9 @@ open class MicDropApplication : Application() {
     val history by lazy { HistoryStore(File(directory, KeyboardController.HISTORY_FOLDER)) }
     val settings by lazy { SettingsStore(directory) }
     val learnedWords by lazy { LearnedWordsStore(directory) }
+
+    val clipStore by lazy { ClipboardStore(directory) }
+    val clipboard: PhoneClipboard by lazy { AndroidClipboard(this) }
 
     val model by lazy { AppModel(this) }
 

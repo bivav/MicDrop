@@ -1,5 +1,6 @@
 package com.bivav.micdrop
 
+import android.os.Build
 import android.os.SystemClock
 import android.app.UiAutomation
 import android.media.MediaExtractor
@@ -11,6 +12,7 @@ import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.keyboard.MicRecorder
 import java.io.File
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -148,6 +150,11 @@ class KeyboardTest {
         phone.assertText("secretly", Box.PASSWORD)
         assertTrue(phone.shows(Strings.Message.privateBox))
         assertFalse(phone.isEnabled(Strings.Voice.dictate))
+        assertFalse(phone.shows(Strings.Clipboard.title))
+        phone.tap(Strings.Key.emoji)
+        phone.find(Strings.Emoji.search)
+        assertFalse(phone.shows(Strings.Clipboard.title))
+        phone.tap(Strings.Key.letters)
         phone.open(Box.MESSAGE)
         SystemClock.sleep(500)
         assertEquals(0, LearnedWordsStore(app.directory).load().count)
@@ -170,6 +177,104 @@ class KeyboardTest {
         phone.eventually({ "typed “${phone.text(Box.MESSAGE)}”" }) { phone.text(Box.MESSAGE).endsWith("a", ignoreCase = true) }
     }
 
+    private fun keepCopies() = app.settings.update { it.copy(keepsClipboard = true) }
+    private fun assertKept(vararg texts: String) = phone.eventually({ "kept ${keptCopies.clips.map { it.text }}" }) { keptCopies.recent.map { it.text } == texts.toList() }
+
+    /** Android only lets the keyboard in use do this, and says nothing about it to the user. */
+    @Test fun keepsWhatAnotherAppCopiesWhileTheKeyboardIsClosed() {
+        keepCopies()
+        phone.openOtherApp()
+        phone.type("hello")
+        phone.eventually({ "the other app has “${phone.otherAppText()}”" }) { phone.otherAppText() == "Hello" }
+        phone.hideKeyboard()
+        phone.copyInOtherApp()
+        assertKept("Hello")
+        SystemClock.sleep(2000)
+        assertEquals(emptyList(), phone.messages.filter { "clipboard" in it })
+        // Android 12 and later would have said so: it does when another app pastes.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        phone.copyAndWait("more")
+        phone.pasteInOtherApp()
+        phone.eventually({ "Android only said ${phone.messages}" }) { phone.messages.any { "clipboard" in it } }
+    }
+
+    @Test fun keepsNoSecretsAndNothingUntilItIsTurnedOn() {
+        copy("before")
+        phone.open(Box.MESSAGE)
+        phone.tap(Strings.Clipboard.title)
+        phone.find(Strings.Clipboard.off)
+        assertTrue(keptCopies.clips.isEmpty())
+        phone.tap(Strings.Clipboard.turnOn)
+        phone.find("before")
+        phone.copyAndWait("hunter2", isSecret = true)
+        phone.copyAndWait("after")
+        phone.find("after")
+        assertKept("after", "before")
+        phone.tap(Strings.Clipboard.close)
+        phone.find("space")
+    }
+
+    @Test fun typesAndChangesWhatWasCopied() {
+        keepCopies()
+        phone.open(Box.MESSAGE)
+        phone.copyAndWait("one two")
+        phone.copyAndWait("three")
+        phone.tap(Strings.Clipboard.title)
+        phone.tap("one two")
+        phone.assertText("one two")
+        phone.tap(Strings.Clipboard.title)
+        phone.tap("three", hold = Design.Time.clipHold + 300)
+        phone.tap(Strings.Clipboard.favourite)
+        phone.find(Strings.Clipboard.favourites)
+        phone.tap("one two", hold = Design.Time.clipHold + 300)
+        phone.tap(Strings.Clipboard.edit)
+        phone.find("x")
+        phone.waitForItsPlace()
+        phone.type("x")
+        // Far to the left of the text: the cursor goes to its start.
+        phone.tap(phone.leftOf("one twox"))
+        phone.type("y")
+        phone.find("Yone twox")
+        phone.tap(Strings.Clipboard.save)
+        assertKept("Yone twox")
+        phone.find(Strings.Clipboard.clear)
+        phone.waitForItsPlace()
+        phone.tap(Strings.Clipboard.clear)
+        phone.find(Strings.Clipboard.clearQuestion)
+        phone.tap(Strings.Clipboard.cancel)
+        assertKept("Yone twox")
+        phone.tap("Yone twox", hold = Design.Time.clipHold + 300)
+        phone.tap(Strings.Clipboard.delete)
+        assertKept()
+        assertEquals(listOf("three"), keptCopies.favourites.map { it.text })
+        phone.assertText("one two")
+        phone.tap(Strings.Clipboard.close)
+        phone.find("space")
+    }
+
+    /** All the keys stay, and the keyboard is one row taller. */
+    @Test fun growsWhileEditing() {
+        keepCopies()
+        phone.open(Box.MESSAGE)
+        phone.copyAndWait("one")
+        val before = phone.keyboardHeight
+        phone.tap(Strings.Clipboard.title)
+        phone.tap("one", hold = Design.Time.clipHold + 300)
+        phone.tap(Strings.Clipboard.edit)
+        phone.find("1")
+        phone.eventually({ "from $before to ${phone.keyboardHeight}" }) { abs(phone.keyboardHeight - before - Design.Size.keyRow) <= 1 }
+        phone.waitForItsPlace()
+        // An emoji goes into the text, too.
+        phone.tap(Strings.Key.emoji)
+        phone.tap("😀")
+        phone.tap(Strings.Key.letters)
+        phone.find("one😀")
+        phone.tap(Strings.Clipboard.cancel)
+        phone.eventually({ "still ${phone.keyboardHeight}" }) { abs(phone.keyboardHeight - before) <= 1 }
+        assertKept("one")
+        assertEquals("", phone.text(Box.MESSAGE))
+    }
+
     @Test fun worksOnItsSide() {
         phone.open(Box.MESSAGE)
         phone.type("one ")
@@ -177,7 +282,23 @@ class KeyboardTest {
         phone.open(Box.SEARCH)
         phone.type("two")
         phone.assertText("two", Box.SEARCH)
+        phone.tap(Strings.Key.emoji)
+        phone.tap(Strings.Clipboard.title)
+        phone.tap(Strings.Clipboard.turnOn)
+        phone.copyAndWait("copied")
+        phone.tap("copied", hold = Design.Time.clipHold + 300)
+        phone.tap(Strings.Clipboard.edit)
+        phone.find("x")
+        phone.waitForItsPlace()
+        phone.type("xx")
+        phone.find("copiedxx")
+        // Turning the phone keeps what was typed.
         phone.turn(UiAutomation.ROTATION_FREEZE_0)
+        phone.find("copiedxx")
+        phone.tap(Strings.Clipboard.cancel)
+        phone.find(Strings.Clipboard.close)
+        phone.waitForItsPlace()
+        phone.tap(Strings.Clipboard.close)
         phone.open(Box.EMAIL)
         phone.type("three")
         phone.assertText("three", Box.EMAIL)

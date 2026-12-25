@@ -57,6 +57,9 @@ class KeyGridView(
     private val typing get() = controller.typing
     private var shown = controller.state.keys.value
     private var isSearching = false
+
+    /** The keys type into a copied text. Return only starts a line there. */
+    private var isEditing = false
     private var keys: List<Key> = emptyList()
     private var frames: List<Rect> = emptyList()
 
@@ -88,6 +91,7 @@ class KeyGridView(
         val changesKeys = now.page != old.page || now.showsGlobe != old.showsGlobe || searching != isSearching
         shown = now
         isSearching = searching
+        isEditing = controller.state.draft.value != null
         if (changesKeys) rebuild()
         spoken.invalidateRoot()
         invalidate()
@@ -378,9 +382,9 @@ class KeyGridView(
             Key.Space -> Face(Strings.Key.space, fill = Fill.CHARACTER, color = look.color(Design.Color.secondaryText), spoken = Strings.Key.space)
             Key.Period -> Face(".", isCharacter = true, fill = Fill.CHARACTER, color = ink, spoken = Strings.Key.period)
             Key.Return -> {
-                val isPrimary = shown.returnIsPrimary && !isSearching
+                val isPrimary = shown.returnIsPrimary && !isSearching && !isEditing
                 Face(icon = R.drawable.ic_enter, fill = if (isPrimary) Fill.PRIMARY else Fill.SPECIAL, color = if (isPrimary) onAccent else ink,
-                    spoken = if (isSearching) Strings.Key.backToEmoji else shown.returnLabel)
+                    spoken = if (isSearching) Strings.Key.backToEmoji else if (isEditing) Strings.Key.returnKey else shown.returnLabel)
             }
         }
     }

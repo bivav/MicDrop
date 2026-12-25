@@ -674,7 +674,13 @@
         "missing": "being built."
       },
       "android": {
-        "missing": "being built."
+        "done": [
+          "SharedExamplesTest: clipboard",
+          "ClipboardStoreTest: eachCopyIsTakenOnce",
+          "ClipboardStoreTest: aFileThatCannotBeReadIsLeftAlone",
+          "ClipsTest: every copy is kept, exactly as it is",
+          "KeyboardTest: keepsWhatAnotherAppCopiesWhileTheKeyboardIsClosed"
+        ]
       },
       "mac": {
         "missing": "being built."
@@ -687,7 +693,15 @@
         "missing": "being built."
       },
       "android": {
-        "missing": "being built."
+        "done": [
+          "StoredFilesTest: theClipboardIsOffUntilItIsTurnedOn",
+          "ClipsTest: nothing is read while it is off",
+          "ClipsTest: turning it on in the panel keeps what is on the clipboard now",
+          "ClipsTest: turning it off keeps what is there",
+          "AppTest: turnsTheClipboardOnAndClearsIt",
+          "picture: clipboard-off",
+          "picture: settings"
+        ]
       },
       "mac": {
         "missing": "being built."
@@ -700,7 +714,15 @@
         "missing": "being built."
       },
       "android": {
-        "missing": "being built."
+        "done": [
+          "ClipsTest: a tap types it as it is, and the letters come back",
+          "ClipsTest: it teaches nothing, and what is typed around it is learned",
+          "ClipsTest: favourites first, and clearing leaves them",
+          "KeyboardTest: typesAndChangesWhatWasCopied",
+          "picture: clipboard",
+          "picture: clipboard-dark",
+          "picture: clipboard-empty"
+        ]
       },
       "mac": {
         "missing": "being built."
@@ -713,7 +735,12 @@
         "missing": "being built."
       },
       "android": {
-        "missing": "being built."
+        "done": [
+          "SharedExamplesTest: clipboard",
+          "ClipsTest: one that was edited stays in its place",
+          "KeyboardTest: typesAndChangesWhatWasCopied",
+          "picture: clipboard-hold"
+        ]
       },
       "mac": {
         "missing": "being built."
@@ -726,7 +753,15 @@
         "missing": "being built."
       },
       "android": {
-        "missing": "being built."
+        "done": [
+          "ClipsTest: the keys type into the text and nowhere else",
+          "ClipsTest: capitals, two spaces and deleting work as in an app",
+          "ClipsTest: cancelling or closing the keyboard leaves it as it was",
+          "ClipsTest: only text worth keeping can be saved",
+          "KeyboardTest: growsWhileEditing",
+          "KeyboardTest: worksOnItsSide",
+          "picture: clipboard-edit"
+        ]
       },
       "mac": {
         "missing": "being built."
@@ -739,7 +774,13 @@
         "missing": "being built."
       },
       "android": {
-        "missing": "being built."
+        "done": [
+          "ClipsTest: secrets and pictures are not kept",
+          "ClipsTest: password boxes have none, and close it",
+          "KeyboardTest: keepsNoSecretsAndNothingUntilItIsTurnedOn",
+          "KeyboardTest: keepsOutOfPasswords"
+        ],
+        "byHand": "`clips.json` is in `noBackupFilesDir`, and `backup_rules.xml` leaves everything out of backups."
       },
       "mac": {
         "missing": "being built."
@@ -752,7 +793,12 @@
         "missing": "being built."
       },
       "android": {
-        "missing": "being built."
+        "done": [
+          "ClipsTest: the button hides when its room is needed",
+          "KeyboardTest: worksOnItsSide",
+          "picture: keys-light",
+          "picture: emoji-panel"
+        ]
       },
       "mac": {
         "missing": "being built."

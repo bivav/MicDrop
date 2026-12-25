@@ -109,12 +109,30 @@ class PretendRecorder(private val uptime: () -> Long) : Recorder {
     }
 }
 
+/** What was copied, in any app. */
+class PretendClipboard : PhoneClipboard {
+    var copied: String? = null
+    var isSecret = false
+    private var copies = 0
+    var reads = 0
+    override val marker: String? get() = if (copies == 0) null else "$copies"
+    override fun text(): String? = copied.takeIf { !isSecret }.also { reads++ }
+
+    fun put(text: String?, secret: Boolean = false) {
+        copied = text
+        isSecret = secret
+        copies++
+    }
+}
+
 /** Everything a keyboard needs, pretended, with time that passes at once. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: File) {
     private val dispatcher = StandardTestDispatcher(scope.testScheduler)
     val uptime: () -> Long = { scope.testScheduler.currentTime + 1_000_000 }
     val recorder = PretendRecorder(uptime)
+    val clipboard = PretendClipboard()
+    private val began = System.currentTimeMillis()
     var key: String? = "sk-test"
     var hasMicrophone = true
 
@@ -157,6 +175,7 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
             folder, recorder, feedback,
             OpenAIClient(OkHttpClient.Builder().dispatcher(Dispatcher(AtOnce)).addInterceptor(openAI).build()) { key },
             list, hasKey = { key != null }, hasMicrophone = { hasMicrophone }, uptime,
+            clipboard, now = { began + scope.testScheduler.currentTime },
         ),
         scope.backgroundScope, dispatcher, dispatcher,
     )
@@ -165,6 +184,8 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
     val mic get() = shown.mic
     val screen get() = controller.state.screen.value
     val suggestions get() = controller.state.suggestions.value
+    val copied get() = controller.state.copied.value
+    val draft get() = controller.state.draft.value
     val history get() = HistoryStore(File(folder, KeyboardController.HISTORY_FOLDER))
     val learned get() = LearnedWordsStore(folder).load()
 
@@ -199,6 +220,13 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
         SettingsStore(folder).update(change)
         controller.opened()
         pass(1)
+    }
+
+    /** An app copies [text]. Null: a picture. */
+    fun copy(text: String?, secret: Boolean = false) {
+        clipboard.put(text, secret)
+        controller.clips.noticed()
+        pass(10)
     }
 
     fun pass(milliseconds: Long) {

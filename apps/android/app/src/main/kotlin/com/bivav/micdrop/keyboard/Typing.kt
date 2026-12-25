@@ -46,12 +46,18 @@ class Typing(
     private var suggested: TypingContext? = null
 
     private val isSearching get() = state.screen.value == Screen.EMOJI_SEARCH
+    private var draft
+        get() = state.draft.value
+        set(value) { state.draft.value = value }
     private var keys
         get() = state.keys.value
         set(value) { state.keys.value = value }
 
     /** What key targeting judges the next tap by. */
-    val textBeforeCursor: String get() = if (isSearching) state.emojiQuery.value else box.before
+    val textBeforeCursor: String get() = if (isSearching) state.emojiQuery.value else textBefore
+
+    /** Before the cursor, wherever the keys type to. */
+    private val textBefore: String get() = draft?.before ?: box.before
 
     // Letters
 
@@ -66,8 +72,13 @@ class Typing(
         }
     }
 
-    /** Types into the app, also while searching emoji. */
+    /** Types into the app, also while searching emoji. Or into the copied text that is being edited. */
     fun insert(text: String) {
+        draft?.let {
+            draft = it.typing(text)
+            lastSpaceTap = null
+            return shiftAfterCharacter()
+        }
         onEdit()
         // Punctuation goes right after the picked word, in place of its space.
         if (endsWithAutoSpace && text in AFTER_WORD && box.replaceBefore(" ", text)) {
@@ -78,6 +89,15 @@ class Typing(
         }
         lastSpaceTap = null
         shiftAfterCharacter()
+    }
+
+    /** Puts a copied text there exactly as it is. It wasn't typed by hand, so it teaches nothing. */
+    fun paste(text: String) {
+        onEdit()
+        resetRun()
+        box.insert(text)
+        updateCanFix()
+        updateCapitals()
     }
 
     /** The text now ends in a character that never starts a sentence, so there is no need to look at it. */
@@ -93,6 +113,7 @@ class Typing(
             keys = keys.copy(page = 0)
             return
         }
+        draft?.let { return spaceInDraft(it) }
         onEdit()
         val now = uptime()
         val last = lastSpaceTap
@@ -115,11 +136,25 @@ class Typing(
         updateCapitals()
     }
 
+    private fun spaceInDraft(draft: Draft) {
+        val now = uptime()
+        val isSecond = lastSpaceTap?.let { now - it < Design.Time.doubleSpace } == true && TypingRules.doubleSpaceReplacement(draft.before)
+        this.draft = if (isSecond) draft.typing(". ", replacing = 1) else draft.typing(" ")
+        lastSpaceTap = if (isSecond) null else now
+        keys = keys.copy(page = 0)
+        updateCapitals()
+    }
+
     /** Starts a line. What else return can do (send, search) is up to [KeyboardController.returnKey]. */
     fun newLine() {
-        onEdit()
-        box.insert("\n")
-        note("\n")
+        val draft = draft
+        if (draft != null) {
+            this.draft = draft.typing("\n")
+        } else {
+            onEdit()
+            box.insert("\n")
+            note("\n")
+        }
         lastSpaceTap = null
         updateCapitals()
     }
@@ -131,6 +166,7 @@ class Typing(
             state.emojiQuery.value = state.emojiQuery.value.let { it.dropLast(lengthToDelete(it)) }
             return
         }
+        draft?.let { return deleteInDraft(it, lengthToDelete(it.before)) }
         if (swiping.takeBack()) return
         onEdit()
         note("", deleting = box.deleteBackward())
@@ -143,10 +179,22 @@ class Typing(
             state.emojiQuery.value = withoutLastWord(state.emojiQuery.value)
             return
         }
+        draft?.let { return deleteInDraft(it, it.before.length - withoutLastWord(it.before).length) }
         onEdit()
         val word = box.before.substring(withoutLastWord(box.before).length)
         if (word.isEmpty() || !box.replaceBefore(word, "")) return backspace()
         note("", deleting = word)
+        lastSpaceTap = null
+        updateCapitals()
+    }
+
+    private fun deleteInDraft(draft: Draft, length: Int) {
+        this.draft = draft.typing("", replacing = length)
+        cursorMovedInDraft()
+    }
+
+    /** After a tap in the copied text that is being edited, too. */
+    fun cursorMovedInDraft() {
         lastSpaceTap = null
         updateCapitals()
     }
@@ -173,7 +221,11 @@ class Typing(
     }
 
     private val hasTextToDelete: Boolean
-        get() = if (isSearching) state.emojiQuery.value.isNotEmpty() else !box.isReadable || box.before.isNotEmpty()
+        get() = when {
+            isSearching -> state.emojiQuery.value.isNotEmpty()
+            draft != null -> textBefore.isNotEmpty()
+            else -> !box.isReadable || box.before.isNotEmpty()
+        }
 
     // Shift and pages
 
@@ -205,7 +257,7 @@ class Typing(
 
     fun updateCapitals() {
         if (isSearching || keys.shift == ShiftState.LOCKED || shiftIsHeld) return
-        val starts = box.kind.capitalizes && TypingRules.shouldAutoCapitalize(box.before)
+        val starts = (draft != null || box.kind.capitalizes) && TypingRules.shouldAutoCapitalize(textBefore)
         keys = keys.copy(shift = if (starts) ShiftState.ONCE else ShiftState.OFF)
     }
 
@@ -217,8 +269,8 @@ class Typing(
         return if (startsSentence) ShiftState.ONCE else TypingRules.shiftBeforeCharacter(keys.shift, shiftIsHeld)
     }
 
-    /** Emoji search opened or closed: the keys now type somewhere else, so nothing carries over. */
-    fun searchChanged() {
+    /** Emoji search or editing a copied text began or ended: the keys now type somewhere else, so nothing carries over. */
+    fun targetChanged() {
         stopDeleting()
         state.emojiQuery.value = ""
         lastSpaceTap = null

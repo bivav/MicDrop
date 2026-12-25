@@ -11,6 +11,8 @@ public data class AppSettings(
     val maxRecordingSeconds: Int = 120,
     /** Sliding across the letters of a word types it. */
     val swipeTyping: Boolean = true,
+    /** Text that is copied is kept in [ClipboardStore]. */
+    val keepsClipboard: Boolean = false,
 ) {
     public val hasCustomPrompt: Boolean get() = customPrompt.isNotBlank()
 

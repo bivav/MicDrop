@@ -1,6 +1,7 @@
 package com.bivav.micdrop.keyboard
 
 import android.Manifest
+import android.content.ClipboardManager
 import android.content.pm.PackageManager
 import android.inputmethodservice.InputMethodService
 import android.media.AudioManager
@@ -30,13 +31,18 @@ class MicDropService : InputMethodService(), Feedback {
                 hasKey = { app.vault.hasKey },
                 hasMicrophone = { checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
                 uptime = SystemClock::uptimeMillis,
+                clipboard = app.clipboard,
             ),
             scope = app.scope, files = Dispatchers.IO, background = Dispatchers.Default,
         )
     }
 
+    /** Android runs this service, and so tells it of copies, also while the keyboard isn't on the screen. */
+    private val copied = ClipboardManager.OnPrimaryClipChangedListener { controller.clips.noticed() }
+
     override fun onCreate() {
         super.onCreate()
+        getSystemService(ClipboardManager::class.java).addPrimaryClipChangedListener(copied)
         app.scope.launch(Dispatchers.Default) { app.emoji } // so that the emoji panel opens at once
     }
 
@@ -84,6 +90,7 @@ class MicDropService : InputMethodService(), Feedback {
     }
 
     override fun onDestroy() {
+        getSystemService(ClipboardManager::class.java).removePrimaryClipChangedListener(copied)
         controller.closed()
         super.onDestroy()
     }

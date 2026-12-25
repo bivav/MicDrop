@@ -1,6 +1,7 @@
 package com.bivav.micdrop.keyboard
 
 import com.bivav.micdrop.core.AppSettings
+import com.bivav.micdrop.core.ClipboardStore
 import com.bivav.micdrop.core.DictationPipeline
 import com.bivav.micdrop.core.EmojiHistory
 import com.bivav.micdrop.core.EmojiHistoryStore
@@ -29,6 +30,9 @@ class Phone(
     val hasMicrophone: () -> Boolean,
     /** Milliseconds on a clock that never jumps. */
     val uptime: () -> Long,
+    val clipboard: PhoneClipboard,
+    /** Milliseconds since 1970. */
+    val now: () -> Long = System::currentTimeMillis,
 )
 
 /**
@@ -47,9 +51,13 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     val dictation = Dictation(
         box, state, typing, words, phone.recorder, history, settings,
         pipeline = { DictationPipeline(phone.client, history, it) },
-        scope = scope, files = files, uptime = phone.uptime,
+        scope = scope, files = files, uptime = phone.uptime, now = phone.now,
     )
     private val fixing = Fixing(box, state, typing, phone.client, scope, dictation::show)
+    private val clipStore = ClipboardStore(phone.directory)
+    val clips = Clips(
+        state, typing, Copies(phone.clipboard, settings, clipStore, phone.now), settings, clipStore, scope, files, phone.now, go = ::go,
+    )
 
     var emojiHistory = EmojiHistory()
         private set
@@ -71,6 +79,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         useSettings(now)
         typing.swiping.isOn = now.swipeTyping
         emojiHistory = emojiStore.load()
+        clips.opened(now.keepsClipboard)
         checkSetup()
         dictation.opened()
         scope.launch {
@@ -82,6 +91,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
 
     /** It went away. */
     fun closed() {
+        clips.closed()
         state.screen.value = Screen.KEYS
         dictation.closed()
         fixing.cancel()
@@ -91,10 +101,12 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     /** The user is in a text box. [isSame]: the app started the same one afresh. */
     fun openBox(connection: Connection?, kind: BoxKind, isSame: Boolean, start: Int, end: Int) {
         val wasLearning = box.kind.learns
-        if (!isSame) state.keys.value = state.keys.value.copy(page = if (kind.isNumeric) 1 else 0)
+        if (!isSame && state.draft.value == null) state.keys.value = state.keys.value.copy(page = if (kind.isNumeric) 1 else 0)
         box.open(connection, kind, isSame, start, end)
         state.keys.value = state.keys.value.copy(returnLabel = kind.returnLabel, returnIsPrimary = kind.returnIsPrimary)
         textChanged(wasLearning)
+        state.status.value = state.status.value.copy(isPassword = kind.isPassword)
+        if (kind.isPassword) clips.leave()
         checkSetup()
     }
 
@@ -136,6 +148,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     fun returnKey() {
         when {
             state.screen.value == Screen.EMOJI_SEARCH -> closeEmojiSearch()
+            state.draft.value != null -> typing.newLine()
             box.kind.returnActs -> {
                 typing.onEdit()
                 box.pressReturn()
@@ -174,7 +187,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
 
     /** ABC on the emoji panel. */
     fun hideEmoji() {
-        go(Screen.KEYS)
+        go(if (state.draft.value == null) Screen.KEYS else Screen.CLIPBOARD_EDIT)
         typing.showPage(0)
     }
 
@@ -187,10 +200,10 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     private fun go(screen: Screen) {
         val searchChanges = (state.screen.value == Screen.EMOJI_SEARCH) != (screen == Screen.EMOJI_SEARCH)
         state.screen.value = screen
-        if (searchChanges) typing.searchChanged()
+        if (searchChanges) typing.targetChanged()
     }
 
-    /** Always into the app, while searching too. */
+    /** Into the app, while searching too, or into the copied text that is being edited. */
     fun typeEmoji(emoji: String) {
         typing.insert(emoji)
         if (!box.kind.isPrivate) saveEmoji(emojiHistory.using(emoji))
