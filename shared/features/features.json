@@ -164,9 +164,12 @@
       },
       "mac": {
         "done": [
-          "MicDropMacTests: theTimeLimitFinishesInsteadOfDropping"
+          "MicDropMacTests: theTimeLimitFinishesInsteadOfDropping",
+          "InterruptedTests: aRecordingCanBeReadWithoutBeingClosed",
+          "InterruptedTests: itWaitsOnTheCard",
+          "InterruptedTests: tryingAgainGivesItsWords"
         ],
-        "missing": "a recording is lost when the app is closed while it listens ([issue 7](https://github.com/bivav/MicDrop/issues/7))."
+        "different": "What was interrupted waits on the card for a click."
       }
     },
     "dictation.errors": {

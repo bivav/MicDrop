@@ -384,7 +384,7 @@ struct CardTests {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("micdrop-test-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
         let history = HistoryStore(directory: AppController.keptHere(folder))
-        _ = try history.begin(mimeType: "audio/mp4", rawMode: false)
+        _ = try history.begin(mimeType: Recorder.mimeType, rawMode: false)
         #expect(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)
     }
 
@@ -505,7 +505,7 @@ struct PretendServerTests {
             }
         }
         func dictate(server: URL) async throws -> (UUID, MacOutcome) {
-            let record = try history.begin(mimeType: "audio/mp4", rawMode: false)
+            let record = try history.begin(mimeType: Recorder.mimeType, rawMode: false)
             try history.appendAudio(try Data(contentsOf: URL(fileURLWithPath: env["MICDROP_TEST_AUDIO"]!)), to: record.id)
             let client = OpenAIClient(secrets: SelfTest.FakeKey(), baseURL: server)
             return (record.id, await pipeline(client).process(record.id))

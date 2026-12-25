@@ -73,15 +73,16 @@ enum Batch {
         var lines: [String] = []
         for together in [false, true, true] {
             let recorder = Recorder(), ear = LiveEar(), log = Log(), start = Date()
+            let file = FileManager.default.temporaryDirectory.appendingPathComponent("micdrop-\(UUID().uuidString).aac")
             let ready: Double = await withCheckedContinuation { done in
-                recorder.start { ok in done.resume(returning: ok ? Date().timeIntervalSince(start) : -1) }
+                recorder.start(into: file) { ok in done.resume(returning: ok ? Date().timeIntervalSince(start) : -1) }
                 if together { ear.start { log.add("\(Date().timeIntervalSince(start)) \($0.count) \($0.contains { $0 != 0 } ? 1 : 0)") } }
             }
             try? await Task.sleep(for: .seconds(1.5))
             ear.stop()
             let took = Date().timeIntervalSince(start)
             let clip: Clip? = await withCheckedContinuation { done in recorder.stop { done.resume(returning: $0) } }
-            if let clip { try? FileManager.default.removeItem(at: clip.url) }
+            try? FileManager.default.removeItem(at: file)
             let pieces = log.lines.map { $0.split(separator: " ").compactMap { Double($0) } }, bytes = pieces.reduce(0) { $0 + $1[1] }
             lines.append(String(format: "recording ready after %.2f s, %.2f s recorded", ready, clip?.seconds ?? -1)
                 + (together ? String(format: "; live sound from %.2f s, %.2f s of it in %.2f s, not silent: ", pieces.first?[0] ?? -1, bytes / 2 / LiveWords.rate, took) + "\(pieces.contains { $0[2] == 1 })" : " (alone)"))

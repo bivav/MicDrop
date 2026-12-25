@@ -57,6 +57,9 @@ The Mac app isn't a keyboard. It types into whatever app is in front, and shows 
 - A click on the mic in the menu bar, or opening the app again, shows the settings, the shortcut and History on one card. A
   click elsewhere closes it, and so do ⌘Q and ⌘W. The shortcut goes on working.
 - **Always write in English** translates everything that is said.
+- What is said is in History's own file from the first moment. When MicDrop is closed while it listens (a crash, or the Mac
+  restarts), the recording is on the card the next time it opens, as "Not typed yet", and **Try again** copies its words. After
+  a crash the last second or two can be missing.
 - History can be turned off. Then what was said is deleted once it is typed or copied.
 
 ## Clipboard on the Mac

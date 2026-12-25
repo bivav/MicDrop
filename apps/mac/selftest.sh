@@ -22,8 +22,8 @@ if [ "${1:-}" = "look" ] || [ "${1:-}" = "mic" ]; then
   sleep 1; [ -n "$WAS" ] && open "$INSTALLED"; cat "$T/report.txt"; echo; exit
 fi
 say -o "$T/said.aiff" "um so let's meet on Tuesday, no, Wednesday at six"
-afconvert -f m4af -d aac -b 64000 -c 1 "$T/said.aiff" "$T/said.m4a"
-ENVS=(--env "MICDROP_SELFTEST=$T/report.txt" --env "MICDROP_TEST_AUDIO=$T/said.m4a")
+afconvert -f adts -d aac -b 64000 -c 1 "$T/said.aiff" "$T/said.aac"
+ENVS=(--env "MICDROP_SELFTEST=$T/report.txt" --env "MICDROP_TEST_AUDIO=$T/said.aac")
 case "${1:-}" in password|clipboard) ENVS+=(--env "MICDROP_TEST_ONLY=$1") ;; esac
 if [ "${1:-}" != "live" ]; then
   python3 -I tools/pretend_openai.py "$T/port" & SERVER=$!

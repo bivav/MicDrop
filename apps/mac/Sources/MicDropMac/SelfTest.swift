@@ -76,6 +76,7 @@ struct SelfTest {
                 // Tap, talk, tap
                 press(119, down: true); await pause(0.08); press(119, down: false); await pause(0.9)
                 note("tap keeps listening", app.note.model.state == .listening && app.note.model.locked)
+                note("what is said is in History from the start", app.history.all().first?.status == .recording)
                 note("Mochi is on the screen meanwhile", app.pointer.isOnScreen && !app.note.isOnScreen)
                 note("a tap shows no words yet", app.note.model.heard.isEmpty)
                 note("the pointer is Mochi", app.pointer.isShown && MochiPointer.arrowIsVisible == false)
@@ -106,10 +107,10 @@ struct SelfTest {
                     note("a click on the icon ends the talking, and the words are typed", await wait(8) { text.string.count > long } && !app.watcher.machine.isListening && !app.card.model.isOpen)
                     await pause(Typer.pasteTime + 0.3)
                     // Esc drops it
-                    let before = text.string
+                    let before = text.string, kept = app.history.all().count
                     press(119, down: true); await pause(0.08); press(119, down: false); await pause(0.5)
                     esc(app); await pause(1.5)
-                    note("Esc drops it", text.string == before && !app.watcher.machine.isListening)
+                    note("Esc drops it", text.string == before && !app.watcher.machine.isListening && app.history.all().count == kept)
                     // Shift+End still belongs to the app in front
                     text.setSelectedRange(NSRange(location: 0, length: 0))
                     press(119, down: true, flags: .maskShift); press(119, down: false, flags: .maskShift); await pause(0.4)

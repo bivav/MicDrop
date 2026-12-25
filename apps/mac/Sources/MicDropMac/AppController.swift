@@ -38,6 +38,8 @@ final class AppController: NSObject, NSApplicationDelegate {
     private var wasReady: Bool
     private var pickLimit: Timer?
     private var live: LiveTyping?
+    /// What is being recorded. It is in History from the start, so it is still there after a crash.
+    private var recording: DictationRecord?
     /// Where the cursor was when the talking started.
     private var start: Task<Place?, Never>?
 
@@ -99,6 +101,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         recorder.testAudio = test?.audio
         setup.onChange = { [weak self] in self?.permissionsChanged() }
         try? history.prune(now: Date())
+        history.keepInterrupted()
         connect(card.model)
         card.onOpen = { [weak self] in self?.setup.refresh(); self?.showHistory(); self?.clipboard.look(); self?.showClips(); self?.card.model.paused = IsSecureEventInputEnabled() }
         card.onClose = { [weak self] in self?.stopPicking() }
@@ -112,7 +115,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         if !login { note.show(.message(MacText.Card.title(key: choices.shortcut.name), good: true), for: 5) }
     }
 
-    func applicationWillTerminate(_ notification: Notification) { pointer.hide() }
+    func applicationWillTerminate(_ notification: Notification) { pointer.hide(); recorder.close() }
 
     /// Opening the app again, from anywhere, opens the card.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { NSApp.hide(nil); openCard(); return false }
@@ -254,6 +257,12 @@ final class AppController: NSObject, NSApplicationDelegate {
             openCard()
             return
         }
+        guard let record = try? history.begin(mimeType: Recorder.mimeType, rawMode: false) else {
+            watcher.abort()
+            settle(.message(MacText.Note.cannotSave, good: false))
+            return
+        }
+        recording = record
         talk += 1
         let mine = talk
         card.close()
@@ -265,9 +274,11 @@ final class AppController: NSObject, NSApplicationDelegate {
         limit = Timer.scheduledTimer(withTimeInterval: Self.longest, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.watcher.timeUp() }
         }
-        recorder.start { [weak self] ok in
+        recorder.start(into: history.audioURL(for: record.id)) { [weak self] ok in
             guard let self, self.talk == mine, self.watcher.machine.isListening else { return }
             guard ok else {
+                self.recording = nil
+                try? self.history.delete(id: record.id)
                 self.stopLive()
                 self.watcher.abort()
                 self.limit?.invalidate()
@@ -303,20 +314,19 @@ final class AppController: NSObject, NSApplicationDelegate {
         setIcon()
         let target = whereItGoes()
         note.show(.writing)
+        let recording = recording
+        self.recording = nil
         recorder.stop { [weak self] clip in
-            guard let self else { return }
+            guard let self, var record = recording else { return }
             guard let clip, clip.seconds >= 0.3 else {
-                if let clip { try? FileManager.default.removeItem(at: clip.url) }
+                try? self.history.delete(id: record.id)
                 held?.stop()
                 self.settle(nil)
                 return
             }
             if !MochiPointer.drops { self.play("Pop") } // else it is heard when it lands
-            defer { try? FileManager.default.removeItem(at: clip.url) }
-            guard clip.peak > -55 else { held?.stop(); self.settle(.message(MacText.Note.silent, good: false)); return }
+            guard clip.peak > -55 else { try? self.history.delete(id: record.id); held?.stop(); self.settle(.message(MacText.Note.silent, good: false)); return }
             do {
-                var record = try self.history.begin(mimeType: "audio/mp4", rawMode: false)
-                try self.history.appendAudio(try Data(contentsOf: clip.url), to: record.id)
                 record.duration = clip.seconds
                 record.status = .pending
                 try self.history.update(record)
@@ -339,7 +349,9 @@ final class AppController: NSObject, NSApplicationDelegate {
         let typed = live?.hasTyped == true
         stopLive()
         setIcon()
-        recorder.stop { clip in if let clip { try? FileManager.default.removeItem(at: clip.url) } }
+        let dropped = recording?.id
+        recording = nil
+        recorder.stop { [history] _ in if let dropped { try? history.delete(id: dropped) } }
         settle(.message(typed ? MacText.Note.stopped : MacText.Note.dropped, good: true), seconds: 1)
     }
 

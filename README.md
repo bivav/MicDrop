@@ -268,7 +268,7 @@ for an app that notices a key and types in other apps. Holding End costs about 1
 <!-- features -->
 | Feature | iPhone | Android | Mac |
 |---|---|---|---|
-| [Dictation](shared/features/dictation.md) | ✓ | ✓ | Partly<sup>1</sup> <sup>2</sup> <sup>3</sup> <sup>4</sup> <sup>5</sup> <sup>6</sup> |
+| [Dictation](shared/features/dictation.md) | ✓ | ✓ | ✓<sup>1</sup> <sup>2</sup> <sup>3</sup> <sup>4</sup> <sup>5</sup> <sup>6</sup> |
 | [Other styles](shared/features/restyle.md) | ✓ | ✓ | Different<sup>7</sup> |
 | [Fix](shared/features/fix.md) | ✓ | ✓ | Different<sup>8</sup> |
 | [Typing](shared/features/typing.md) | ✓<sup>9</sup> | ✓ | Different<sup>10</sup> |
@@ -288,7 +288,7 @@ for an app that notices a key and types in other apps. Holding End costs about 1
 3. **Mac, Dictation: levels.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
 4. **Mac, Dictation: language.** Always English letters: “in Nepali” at the end is typed as words. A switch translates everything into English.
 5. **Mac, Dictation: never in the wrong place.** The words are copied too, not only kept in History. When an app doesn't say which box has the cursor, only the app is checked.
-6. **Mac, Dictation: interruptions.** Not yet: a recording is lost when the app is closed while it listens ([issue 7](https://github.com/bivav/MicDrop/issues/7)).
+6. **Mac, Dictation: interruptions.** What was interrupted waits on the card for a click.
 7. **Mac, Other styles.** Say it instead: “Mic drop, make this shorter.”
 8. **Mac, Fix.** Say “Mic drop, fix it”. ⌘Z brings the old text back.
 9. **iPhone, Typing: boxes for passwords.** iPhone shows its own keyboard for passwords.
