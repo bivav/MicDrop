@@ -19,7 +19,10 @@
       "android": {
         "done": [
           "DictationTest: tap, talk, tap",
+          "DictationTest: a double tap on the mic doesn't finish",
+          "DictationTest: with a slow microphone, it doesn't look as if it listens and can't be finished",
           "KeyboardTest: dictatesWithTheMicrophone",
+          "KeyboardTest: aDoubleTapOnTheMicKeepsListening",
           "picture: voice-listening",
           "picture: voice-starting"
         ]
