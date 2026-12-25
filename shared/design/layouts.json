@@ -2,7 +2,6 @@
   "about": "The keyboard's pages, top row first. Text stands for one key per character. Keys without a width share what is left of their row.",
   "pages": {
     "letters": [
-      ["1234567890"],
       ["qwertyuiop"],
       ["asdfghjkl"],
       [{"key": "shift"}, "zxcvbnm", {"key": "backspace"}],
@@ -10,19 +9,17 @@
     ],
     "symbols": [
       ["1234567890"],
-      ["[]{}#%^*+="],
       ["-/:;()$&@\""],
       [{"page": "moreSymbols", "label": "#+="}, ".,?!'", {"key": "backspace"}],
       [{"page": "letters", "label": "ABC"}, {"key": "globe"}, {"key": "emoji"}, {"key": "space"}, {"key": "return"}]
     ],
     "moreSymbols": [
-      ["1234567890"],
+      ["[]{}#%^*+="],
       ["_\\|~<>€£¥•"],
-      ["`°§©®™¢±…·"],
-      [{"page": "symbols", "label": "123"}, ".,?!'", {"key": "backspace"}],
+      [{"page": "symbols", "label": "123"}, "`°.,?!'", {"key": "backspace"}],
       [{"page": "letters", "label": "ABC"}, {"key": "globe"}, {"key": "emoji"}, {"key": "space"}, {"key": "return"}]
     ]
   },
   "widths": {"shift": 1.5, "backspace": 1.5, "page": 1.25, "globe": 1.25, "emoji": 1.25, "period": 1, "return": 1.5},
-  "insetRows": {"letters": [2]}
+  "insetRows": {"letters": [1]}
 }

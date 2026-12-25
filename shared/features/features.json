@@ -667,6 +667,198 @@
         ]
       }
     },
+    "clipboard.keep": {
+      "page": "clipboard.md",
+      "title": "Keep what is copied",
+      "ios": {
+        "done": [
+          "SharedExamplesTests: examples",
+          "ClipboardStoreTests: oldOnesAreGoneFromTheDiskToo",
+          "CopyReaderTests: eachCopyIsReadOnce",
+          "CopyReaderTests: theSameCountAfterARestartIsAnotherCopy",
+          "ClipboardTests: testKeepsTheLastCopyWhenItOpensAndEveryOneMeanwhile"
+        ]
+      },
+      "android": {
+        "done": [
+          "SharedExamplesTest: clipboard",
+          "ClipboardStoreTest: eachCopyIsTakenOnce",
+          "ClipboardStoreTest: aFileThatCannotBeReadIsLeftAlone",
+          "ClipsTest: every copy is kept, exactly as it is",
+          "KeyboardTest: keepsWhatAnotherAppCopiesWhileTheKeyboardIsClosed"
+        ]
+      },
+      "mac": {
+        "done": [
+          "ClipboardTests: itKeepsWhatIsCopied",
+          "ClipboardTests: aDeletedOneDoesNotComeBack"
+        ]
+      }
+    },
+    "clipboard.switch": {
+      "page": "clipboard.md",
+      "title": "Turn it on",
+      "ios": {
+        "done": [
+          "ClipboardStoreTests: itIsOffUntilItIsTurnedOn",
+          "ClipboardTests: testNothingIsReadWhileItIsOff",
+          "ClipboardTests: testTurningItOnKeepsWhatIsThereNow",
+          "ClipboardTests: testTurningItOffKeepsWhatIsThere",
+          "ClipboardTests: testSaysWhenACopyCouldNotBeRead",
+          "picture: clipboard-off",
+          "picture: settings"
+        ]
+      },
+      "android": {
+        "done": [
+          "StoredFilesTest: theClipboardIsOffUntilItIsTurnedOn",
+          "ClipsTest: nothing is read while it is off",
+          "ClipsTest: turning it on in the panel keeps what is on the clipboard now",
+          "ClipsTest: turning it off keeps what is there",
+          "AppTest: turnsTheClipboardOnAndClearsIt",
+          "picture: clipboard-off",
+          "picture: settings"
+        ]
+      },
+      "mac": {
+        "done": [
+          "ClipboardTests: itIsOffUntilItIsTurnedOn",
+          "ClipboardTests: nothingIsKeptWhileItIsOff"
+        ],
+        "different": "The switch is with the list. macOS says whether it asks first, so then nothing is read."
+      }
+    },
+    "clipboard.panel": {
+      "page": "clipboard.md",
+      "title": "Panel",
+      "ios": {
+        "done": [
+          "ClipboardTests: testATapTypesItExactlyAndGoesBackToTheLetters",
+          "ClipboardTests: testItTeachesNothing",
+          "ClipboardTests: testHoldsOnlyTheStartOfLongTexts",
+          "ClipboardTests: testLeavingThePanelIsNoAnswer",
+          "picture: clipboard",
+          "picture: clipboard-dark",
+          "picture: clipboard-empty"
+        ]
+      },
+      "android": {
+        "done": [
+          "ClipsTest: a tap types it as it is, and the letters come back",
+          "ClipsTest: it teaches nothing, and what is typed around it is learned",
+          "ClipsTest: favourites first, and clearing leaves them",
+          "KeyboardTest: typesAndChangesWhatWasCopied",
+          "picture: clipboard",
+          "picture: clipboard-dark",
+          "picture: clipboard-empty"
+        ]
+      },
+      "mac": {
+        "byHand": "Press ⌃⌘V in any app and click a text. `apps/mac/selftest.sh clipboard` does it too.",
+        "different": "One list on the card, opened with ⌃⌘V or from the menu bar."
+      }
+    },
+    "clipboard.change": {
+      "page": "clipboard.md",
+      "title": "Favourites, edit and delete",
+      "ios": {
+        "done": [
+          "SharedExamplesTests: examples",
+          "ClipboardTests: testFavouritesDeleteAndClear",
+          "picture: clipboard-hold"
+        ]
+      },
+      "android": {
+        "done": [
+          "SharedExamplesTest: clipboard",
+          "ClipsTest: one that was edited stays in its place",
+          "KeyboardTest: typesAndChangesWhatWasCopied",
+          "picture: clipboard-hold"
+        ]
+      },
+      "mac": {
+        "done": [
+          "ClipboardTests: editingInTheCard"
+        ],
+        "different": "The star and the pencil show under the pointer, and a right-click offers the rest."
+      }
+    },
+    "clipboard.edit": {
+      "page": "clipboard.md",
+      "title": "Edit in the keyboard",
+      "ios": {
+        "done": [
+          "ClipDraftTests: theCursorIsNeverInsideACharacter",
+          "ClipboardTests: testTheKeysTypeIntoTheTextAndNowhereElse",
+          "ClipboardTests: testTheCursorMoves",
+          "ClipboardTests: testClosingLeavesItAsItWas",
+          "ClipboardTests: testOnlySpaceIsNotSaved",
+          "picture: clipboard-edit"
+        ]
+      },
+      "android": {
+        "done": [
+          "ClipsTest: the keys type into the text and nowhere else",
+          "ClipsTest: capitals, two spaces and deleting work as in an app",
+          "ClipsTest: cancelling or closing the keyboard leaves it as it was",
+          "ClipsTest: only text worth keeping can be saved",
+          "KeyboardTest: growsWhileEditing",
+          "KeyboardTest: worksOnItsSide",
+          "picture: clipboard-edit"
+        ]
+      },
+      "mac": {
+        "different": "It has no keys of its own. The text is edited on the card."
+      }
+    },
+    "clipboard.private": {
+      "page": "clipboard.md",
+      "title": "Private",
+      "ios": {
+        "done": [
+          "ClipboardStoreTests: itStaysOutOfBackups",
+          "ClipboardTests: testNothingIsReadWithoutFullAccess",
+          "ClipboardTests: testPasswordBoxesHaveNoneAndCloseIt",
+          "ClipboardTests: testAPasswordBoxEndsItWithoutSaving"
+        ]
+      },
+      "android": {
+        "done": [
+          "ClipsTest: secrets and pictures are not kept",
+          "ClipsTest: password boxes have none, and close it",
+          "KeyboardTest: keepsNoSecretsAndNothingUntilItIsTurnedOn",
+          "KeyboardTest: keepsOutOfPasswords"
+        ],
+        "byHand": "`clips.json` is in `noBackupFilesDir`, and `backup_rules.xml` leaves everything out of backups."
+      },
+      "mac": {
+        "done": [
+          "ClipboardTests: whatIsMarkedAsSecretIsNotKept"
+        ]
+      }
+    },
+    "clipboard.button": {
+      "page": "clipboard.md",
+      "title": "Button in the strip",
+      "ios": {
+        "done": [
+          "ClipboardTests: testTheButtonHidesWhenItsRoomIsNeeded",
+          "picture: keys-light",
+          "picture: emoji-panel"
+        ]
+      },
+      "android": {
+        "done": [
+          "ClipsTest: the button hides when its room is needed",
+          "KeyboardTest: worksOnItsSide",
+          "picture: keys-light",
+          "picture: emoji-panel"
+        ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard. The button is on the card."
+      }
+    },
     "setup.checklist": {
       "page": "setup.md",
       "title": "Checklist",
@@ -764,6 +956,25 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      }
+    },
+    "settings.clipboard": {
+      "page": "settings.md",
+      "title": "Clipboard switch",
+      "ios": {
+        "done": [
+          "ClipboardTests: testTurningItOffKeepsWhatIsThere",
+          "picture: settings"
+        ]
+      },
+      "android": {
+        "done": [
+          "AppTest: turnsTheClipboardOnAndClearsIt",
+          "picture: settings"
+        ]
+      },
+      "mac": {
+        "different": "The switch is with the list on the card."
       }
     },
     "key.safe": {
@@ -923,6 +1134,23 @@
         "done": [
           "MicDropMacTests: thePromptFollowsThem",
           "MicDropMacTests: historyIsOnUntilItIsTurnedOff"
+        ]
+      }
+    },
+    "mac.clipboard": {
+      "page": "mac.md",
+      "title": "Clipboard on the Mac",
+      "ios": {
+        "different": "Only the Mac app has this."
+      },
+      "android": {
+        "different": "Only the Mac app has this."
+      },
+      "mac": {
+        "done": [
+          "ClipboardTests: theShortcutIsOnlyTakenWhenItIsOn",
+          "ClipboardTests: whatMicDropPutsThereIsNotKept",
+          "ClipboardTests: filesAreNotText"
         ]
       }
     }

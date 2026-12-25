@@ -44,7 +44,7 @@ public enum Design {
         public static let strip: CGFloat = 45
         /// From one row of keys to the next.
         public static let keyRow: CGFloat = 58
-        public static let keyRows: CGFloat = 5
+        public static let keyRows: CGFloat = 4
         public static let keyCorner: CGFloat = 7
         public static let keyGapHorizontal: CGFloat = 4
         public static let keyGapVertical: CGFloat = 10
@@ -58,6 +58,8 @@ public enum Design {
         public static let trail: CGFloat = 6
         public static let stripPadding: CGFloat = 10
         public static let stripGap: CGFloat = 6
+        /// Between the clipboard, Fix and the mic.
+        public static let stripButtonGap: CGFloat = 8
         /// The mic, and the height of Fix and Undo beside it.
         public static let stripMic: CGFloat = 40
         public static let stripMicSymbol: CGFloat = 17
@@ -83,7 +85,7 @@ public enum Design {
         public static let voiceKeyText: CGFloat = 14
         public static let voiceReturnWidth: CGFloat = 88
         public static let emojiText: CGFloat = 31
-        public static let emojiRows: CGFloat = 5
+        public static let emojiRows: CGFloat = 4
         /// The part of a column at the edge shows that it scrolls.
         public static let emojiColumns: CGFloat = 8.4
         public static let emojiTitle: CGFloat = 24
@@ -91,6 +93,18 @@ public enum Design {
         public static let emojiBar: CGFloat = 48
         public static let emojiBarSymbol: CGFloat = 16
         public static let emojiInset: CGFloat = 6
+        public static let clipText: CGFloat = 14
+        public static let clipLines: CGFloat = 3
+        public static let clipGap: CGFloat = 6
+        public static let clipPadding: CGFloat = 10
+        public static let clipCorner: CGFloat = 10
+        /// Every item, so the columns line up.
+        public static let clipHeight: CGFloat = 72
+        public static let clipStar: CGFloat = 12
+        public static let clipTitleText: CGFloat = 13
+        /// The field an item is edited in: the strip and one more row of keys.
+        public static let clipEditor: CGFloat = 103
+        public static let clipEditorText: CGFloat = 17
     }
 
     public enum Opacity {
@@ -122,6 +136,8 @@ public enum Design {
         public static let restyleOffer: TimeInterval = 30
         /// Anything shorter is dropped without asking OpenAI.
         public static let shortestRecording: TimeInterval = 0.3
+        /// Holding a copied text this long offers what can be done with it.
+        public static let clipHold: TimeInterval = 0.4
         /// Holding an emoji this long offers skin tones.
         public static let emojiHold: TimeInterval = 0.35
         public static let trailLength: TimeInterval = 0.35
@@ -136,7 +152,6 @@ public enum Design {
 
     public enum Layout {
         public static let letters: [[String]] = [
-            ["=1", "=2", "=3", "=4", "=5", "=6", "=7", "=8", "=9", "=0"],
             ["=q", "=w", "=e", "=r", "=t", "=y", "=u", "=i", "=o", "=p"],
             ["=a", "=s", "=d", "=f", "=g", "=h", "=j", "=k", "=l"],
             ["shift", "=z", "=x", "=c", "=v", "=b", "=n", "=m", "backspace"],
@@ -144,20 +159,18 @@ public enum Design {
         ]
         public static let symbols: [[String]] = [
             ["=1", "=2", "=3", "=4", "=5", "=6", "=7", "=8", "=9", "=0"],
-            ["=[", "=]", "={", "=}", "=#", "=%", "=^", "=*", "=+", "=="],
             ["=-", "=/", "=:", "=;", "=(", "=)", "=$", "=&", "=@", "=\""],
             ["page:moreSymbols:#+=", "=.", "=,", "=?", "=!", "='", "backspace"],
             ["page:letters:ABC", "globe", "emoji", "space", "return"],
         ]
         public static let moreSymbols: [[String]] = [
-            ["=1", "=2", "=3", "=4", "=5", "=6", "=7", "=8", "=9", "=0"],
+            ["=[", "=]", "={", "=}", "=#", "=%", "=^", "=*", "=+", "=="],
             ["=_", "=\\", "=|", "=~", "=<", "=>", "=€", "=£", "=¥", "=•"],
-            ["=`", "=°", "=§", "=©", "=®", "=™", "=¢", "=±", "=…", "=·"],
-            ["page:symbols:123", "=.", "=,", "=?", "=!", "='", "backspace"],
+            ["page:symbols:123", "=`", "=°", "=.", "=,", "=?", "=!", "='", "backspace"],
             ["page:letters:ABC", "globe", "emoji", "space", "return"],
         ]
         public static let widths: [String: CGFloat] = ["shift": 1.5, "backspace": 1.5, "page": 1.25, "globe": 1.25, "emoji": 1.25, "period": 1, "return": 1.5]
         /// Rows moved in by half a key on each side.
-        public static let insetRows: [String: Set<Int>] = ["letters": [2]]
+        public static let insetRows: [String: Set<Int>] = ["letters": [1]]
     }
 }

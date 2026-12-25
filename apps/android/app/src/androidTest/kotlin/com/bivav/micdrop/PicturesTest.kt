@@ -20,6 +20,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import com.bivav.micdrop.app.AppModel
+import com.bivav.micdrop.app.ClipboardSettings
 import com.bivav.micdrop.app.HistoryScreen
 import com.bivav.micdrop.app.KeyContent
 import com.bivav.micdrop.app.MicDropTheme
@@ -27,8 +28,13 @@ import com.bivav.micdrop.app.PhoneSettings
 import com.bivav.micdrop.app.SettingsScreen
 import com.bivav.micdrop.app.SetupScreen
 import com.bivav.micdrop.core.AppSettings
+import com.bivav.micdrop.core.Clip
+import com.bivav.micdrop.core.ClipList
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.ShiftState
+import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.keyboard.Copied
+import com.bivav.micdrop.keyboard.Draft
 import com.bivav.micdrop.keyboard.Feedback
 import com.bivav.micdrop.keyboard.Fix
 import com.bivav.micdrop.keyboard.KeyboardController
@@ -76,9 +82,12 @@ class PicturesTest {
 
     @Test fun keyboard() {
         for (name in scenes.getJSONArray("keyboard").strings()) {
-            draw(name, 335) { context ->
+            val rows = Design.Size.keyRows + if (name == "clipboard-edit" || name.startsWith("emoji-search")) 1 else 0
+            val height = (Design.Size.strip + rows * Design.Size.keyRow).toInt()
+            val hold = { view: View -> if (name == "clipboard-hold") (view as KeyboardView).holdClip(favourites.size) } // the first recent one
+            draw(name, height, hold) { context ->
                 val controller = KeyboardController(
-                    com.bivav.micdrop.keyboard.Phone(app.directory, MicRecorder(app, Dispatchers.IO), Silent, app.client, app.words, { true }, { true }, SystemClock::uptimeMillis),
+                    com.bivav.micdrop.keyboard.Phone(app.directory, MicRecorder(app, Dispatchers.IO), Silent, app.client, app.words, { true }, { true }, SystemClock::uptimeMillis, app.clipboard),
                     app.scope, Dispatchers.IO, Dispatchers.Default,
                 )
                 stage(name, controller.state)
@@ -86,6 +95,12 @@ class PicturesTest {
             }
         }
     }
+
+    private val favourites = content.getJSONArray("clipboardFavourites").strings()
+    private val copied = ClipList(
+        favourites.mapIndexed { i, text -> Clip("favourite $i", text, copiedAt = 0, favouriteSince = 100L - i) } +
+            content.getJSONArray("clipboardRecent").strings().mapIndexed { i, text -> Clip("recent $i", text, copiedAt = 100L - i) },
+    )
 
     private fun stage(name: String, state: KeyboardState) {
         val written = Restyle("", "", Style.BALANCED)
@@ -117,8 +132,16 @@ class PicturesTest {
             "emoji-panel" -> state.screen.value = Screen.EMOJI
             "emoji-search" -> search("emojiSearch")
             "emoji-search-empty" -> search("emojiSearchEmpty")
+            "clipboard", "clipboard-dark", "clipboard-hold" -> state.copied.value = Copied(isOn = true, copied)
+            "clipboard-edit" -> {
+                state.draft.value = Draft("", content.getString("clipboardEdit"))
+                state.screen.value = Screen.CLIPBOARD_EDIT
+            }
+            "clipboard-off" -> state.copied.value = Copied(isOn = false, ClipList())
+            "clipboard-empty" -> state.copied.value = Copied(isOn = true, ClipList())
             else -> error("no such scene: $name")
         }
+        if (name.startsWith("clipboard") && name != "clipboard-edit") state.screen.value = Screen.CLIPBOARD
         if (name.startsWith("voice")) state.screen.value = Screen.VOICE
     }
 
@@ -130,7 +153,7 @@ class PicturesTest {
                     "setup", "setup-dark" -> SetupScreen(AppModel.Setup(isTurnedOn = true, isChosen = true), phone) {}
                     "history" -> HistoryScreen(records(), {}, {}, {})
                     "history-empty" -> HistoryScreen(emptyList(), {}, {}, {})
-                    "settings" -> SettingsScreen(AppSettings(), {}, 0, {}, {})
+                    "settings" -> SettingsScreen(AppSettings(), {}, 0, {}, ClipboardSettings(canClear = false, {}, {}), {})
                     "key-entry" -> KeyContent(null, { error("not here") }, { error("not here") }, {})
                     else -> error("no such scene: $name")
                 }
@@ -161,7 +184,7 @@ class PicturesTest {
         }
     }
 
-    private fun draw(name: String, height: Int, make: (ContextThemeWrapper) -> View) {
+    private fun draw(name: String, height: Int, act: (View) -> Unit = {}, make: (ContextThemeWrapper) -> View) {
         lateinit var frame: FrameLayout
         activity.onActivity {
             val isDark = name.endsWith("-dark")
@@ -177,7 +200,9 @@ class PicturesTest {
             frame.addView(make(context), FrameLayout.LayoutParams(WIDTH * SCALE, height * SCALE).apply { topMargin = 160 })
             it.setContentView(frame)
         }
-        SystemClock.sleep(700)
+        SystemClock.sleep(300)
+        activity.onActivity { act(frame.getChildAt(0)) }
+        SystemClock.sleep(400)
         val picture = Bitmap.createBitmap(WIDTH * SCALE, height * SCALE, Bitmap.Config.ARGB_8888)
         val done = CountDownLatch(1)
         var result = -1

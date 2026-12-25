@@ -27,7 +27,6 @@ public object Strings {
     }
 
     public object Strip {
-        public const val hint: String = "Tap mic · hold for raw"
         public const val processing: String = "Processing…"
         public const val fix: String = "Fix"
         public const val fixing: String = "Fixing…"
@@ -85,6 +84,27 @@ public object Strings {
         public const val search: String = "Search emoji"
         public const val closeSearch: String = "Close emoji search"
         public const val none: String = "No emoji found"
+    }
+
+    public object Clipboard {
+        public const val title: String = "Clipboard"
+        public const val close: String = "Close the clipboard"
+        public const val favourites: String = "Favourites"
+        public const val recent: String = "Recent"
+        public const val empty: String = "Text you copy will be here."
+        public const val off: String = "Keep what you copy?"
+        public const val offHint: String = "Text you copy stays on this phone, so you can use it again. It is never sent to OpenAI."
+        public const val turnOn: String = "Turn on"
+        public const val typeHint: String = "Types it. Hold for more"
+        public const val favourite: String = "Favourite"
+        public const val unfavourite: String = "Not a favourite"
+        public const val edit: String = "Edit"
+        public const val delete: String = "Delete"
+        public const val field: String = "Copied text"
+        public const val save: String = "Save"
+        public const val cancel: String = "Cancel"
+        public const val clear: String = "Clear"
+        public const val clearQuestion: String = "Delete all but the favourites?"
     }
 
     public object Message {
@@ -191,6 +211,7 @@ public object Strings {
         public const val customIsOn: String = "Your custom prompt is on, so this level isn't used."
         public const val customPrompt: String = "Custom prompt (advanced)"
         public const val customPromptHint: String = "Leave empty to use the level above."
+        public const val rawHint: String = "Hold the mic to type your words exactly as they were heard."
         public const val clear: String = "Clear"
         public const val maxLength: String = "Max recording length"
         public const val length: String = "Length"
@@ -198,6 +219,10 @@ public object Strings {
         public const val swipe: String = "Swipe typing"
         public const val swipeSwitch: String = "Swipe to type"
         public const val swipeHint: String = "Slide across the letters of a word, then lift."
+        public const val clipboard: String = "Clipboard"
+        public const val clipboardSwitch: String = "Keep what I copy"
+        public fun clipboardHint(count: Int): String = "The last ${count} texts, for 30 days, on this phone only. What an app marks as secret isn't kept."
+        public const val clearClipboard: String = "Clear all but the favourites"
         public const val suggestions: String = "Word suggestions"
         public const val oneWordLearned: String = "1 word learned"
         public fun wordsLearned(count: Int): String = "${count} words learned"

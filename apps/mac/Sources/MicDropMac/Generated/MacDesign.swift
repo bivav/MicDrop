@@ -45,6 +45,15 @@ enum MacText {
         static let turnOff = "Turn off MicDrop"
     }
 
+    enum Clipboard {
+        static let offHint = "Text you copy stays on this Mac, so you can use it again. It is never sent to OpenAI."
+        static func about(count: Int) -> String { "The last \(count) texts, for 30 days. What an app marks as secret isn't kept." }
+        static let shortcut = "⌃⌘V opens this from any app."
+        static let typeHint = "Click to type it. Right-click for more"
+        static let clearHint = "Delete all but the favourites"
+        static let notAllowed = "To keep copies, allow MicDrop in Paste from Other Apps."
+    }
+
     enum Settings {
         static let english = "Always write in English"
         static let shorten = "Shorten what I say"

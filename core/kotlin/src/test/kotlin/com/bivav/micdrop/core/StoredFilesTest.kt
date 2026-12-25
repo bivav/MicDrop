@@ -18,6 +18,14 @@ class StoredFilesTest {
         assertEquals(AppSettings(), store.load())
     }
 
+    @Test fun theClipboardIsOffUntilItIsTurnedOn() {
+        // A file from before there was one.
+        File(folder, "settings.json").writeText("""{"swipeTyping":false}""")
+        assertEquals(AppSettings(swipeTyping = false, keepsClipboard = false), SettingsStore(folder).load())
+        SettingsStore(folder).update { it.copy(keepsClipboard = true) }
+        assertEquals(AppSettings(swipeTyping = false, keepsClipboard = true), SettingsStore(folder).load())
+    }
+
     @Test fun learnedWords() {
         val store = LearnedWordsStore(folder)
         repeat(2) { store.learn("timi k gardai ", isComplete = true) }

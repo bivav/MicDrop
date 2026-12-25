@@ -1,9 +1,13 @@
 package com.bivav.micdrop
 
 import android.app.Application
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
+import android.os.PersistableBundle
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnitRunner
+import com.bivav.micdrop.core.ClipboardStore
 import com.bivav.micdrop.core.OpenAIClient
 import java.io.File
 import java.io.IOException
@@ -70,5 +74,14 @@ object PretendOpenAI : Interceptor {
     /** Looks like a key and is none. */
     const val KEY = "sk-test-000000000000000000000000000000000000"
 }
+
+/** Copies [text] in MicDrop, as someone else's app would. */
+fun copy(text: String, isSecret: Boolean = false) {
+    val clip = ClipData.newPlainText("", text)
+    if (isSecret) clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+    InstrumentationRegistry.getInstrumentation().runOnMainSync { app.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip) }
+}
+
+val keptCopies get() = ClipboardStore(app.directory).list(System.currentTimeMillis())
 
 val app get() = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as MicDropApplication

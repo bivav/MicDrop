@@ -14,6 +14,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.view.ViewCompat
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -37,8 +38,9 @@ private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 /** One emoji. Empty ones fill up the last column of a category. */
 @SuppressLint("ViewConstructor")
 private class EmojiCell(look: Look) : View(look.context) {
+    private val largest = look.px(Design.Size.emojiText * 0.9f) // Android's emoji fill more of their box
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = look.px(Design.Size.emojiText * 0.9f) // Android's emoji fill more of their box
+        textSize = largest
         textAlign = Paint.Align.CENTER
     }
     private val pressedFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.color(Design.Color.keyPressed) }
@@ -62,6 +64,11 @@ private class EmojiCell(look: Look) : View(look.context) {
     override fun setPressed(pressed: Boolean) {
         super.setPressed(pressed)
         fillColor = if (pressed && isEnabled) pressedFill.color else 0
+    }
+
+    /** Smaller where the rows are low, with the phone on its side. */
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        paint.textSize = minOf(largest, h * 0.72f)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -98,8 +105,8 @@ private class EmojiAdapter(private val look: Look, private val cellWidth: () -> 
  *
  * ```
  *  Smileys & People
- *  😀 😁 😂 …  five rows, scrolling sideways through recents and every category
- *  ABC  🔍 🕘 ☺ 🐾 🍴 ⚽ 🚗 💡 ♥ ⚑  ⌫
+ *  😀 😁 😂 …  four rows, scrolling sideways through recents and every category
+ *  ABC  🔍 📋 🕘 ☺ 🐾 🍴 ⚽ 🚗 💡 ♥ ⚑  ⌫
  * ```
  * Holding an emoji that has skin tones offers them, and remembers the choice. Exists only while open.
  */
@@ -164,6 +171,7 @@ class EmojiPanelView(private val look: Look, private val controller: KeyboardCon
         setTextColor(look.color(Design.Color.text))
     }
     private val search = barButton(R.drawable.ic_search, Strings.Emoji.search) { controller.searchEmoji() }
+    private val clipboard = barButton(R.drawable.ic_clipboard, Strings.Clipboard.title) { controller.clips.show() }
     private val categories = sections.map { section ->
         barButton(section.icon, section.title) {
             dismissTones()
@@ -191,8 +199,17 @@ class EmojiPanelView(private val look: Look, private val controller: KeyboardCon
         setBackgroundColor(look.color(Design.Color.panel))
         adapter.emoji = shown()
         grid.adapter = adapter
-        for (view in listOf(title, grid, letters, search) + categories + delete) addView(view)
+        for (view in listOf(title, grid, letters, search, clipboard) + categories + delete) addView(view)
         select(sections.first())
+        refresh()
+    }
+
+    /** No clipboard in password boxes. While a copied text is edited, the emoji go into it, and there is no other place to go. */
+    fun refresh() {
+        val isEditing = controller.state.draft.value != null
+        search.isShown(!isEditing)
+        clipboard.isShown(!isEditing && !controller.state.status.value.isPassword)
+        requestLayout()
     }
 
     /** In the tone last picked. Recent ones exactly as they were typed. */
@@ -240,7 +257,7 @@ class EmojiPanelView(private val look: Look, private val controller: KeyboardCon
         val side = (w / 10f * 1.25f).toInt()
         place(letters, 0, bar, side, h)
         place(delete, w - side, bar, w, h)
-        val buttons = listOf(search) + categories
+        val buttons = (listOf(search, clipboard) + categories).filter { it.isVisible }
         val slot = (w - 2f * side) / buttons.size
         for ((i, button) in buttons.withIndex()) place(button, (side + i * slot).toInt(), bar, (side + (i + 1) * slot).toInt(), h)
         tones?.let { place(it, 0, 0, w, h) }
@@ -406,7 +423,7 @@ private class TonePicker(private val look: Look, options: List<String>, private 
 }
 
 /**
- * Emoji search: the query in place of the strip, and a row of results in place of the numbers. The letters below type
+ * Emoji search: the query in place of the strip, and a row of results below it. The letters below type
  * the query. Exists only while open.
  */
 @SuppressLint("ViewConstructor")

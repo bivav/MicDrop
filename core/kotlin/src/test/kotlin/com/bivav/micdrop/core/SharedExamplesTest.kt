@@ -29,7 +29,7 @@ internal val wordList: SwipeWords by lazy { SwipeWords.read(ByteBuffer.wrap(File
 class SharedExamplesTest {
     @Test fun everyFileIsRun() {
         val files = File(shared, "examples").list()!!.filter { it.endsWith(".json") }.toSet()
-        assertEquals(setOf("typing", "language", "touch", "words", "swipe", "emoji", "openai").map { "$it.json" }.toSet(), files)
+        assertEquals(setOf("typing", "language", "touch", "words", "swipe", "emoji", "openai", "clipboard").map { "$it.json" }.toSet(), files)
     }
 
     @Test fun typing() = run("typing")
@@ -39,6 +39,7 @@ class SharedExamplesTest {
     @Test fun swipe() = run("swipe")
     @Test fun emoji() = run("emoji")
     @Test fun openai() = run("openai")
+    @Test fun clipboard() = run("clipboard")
 
     private fun run(file: String) {
         val cases = Json.parseToJsonElement(File(shared, "examples/$file.json").readText()).jsonObject["cases"]!!.jsonArray
@@ -116,7 +117,7 @@ class SharedExamplesTest {
     }
 
     private fun others(call: String, i: Input): Any? {
-        val rows = Layouts.rows(i.number("page").toInt()).drop(i.number("skip").toInt())
+        val rows = Layouts.rows(i.number("page").toInt())
         fun frames() = Layouts.frames(rows, i.number("page").toInt(), i.number("width").toFloat(), i.number("height").toFloat(), 4f, 10f)
         return when (call) {
             "keyFrames" -> rows.flatten().zip(frames()).map { (key, r) -> listOf(name(key), r.left, r.top, r.width, r.height) }
@@ -150,8 +151,33 @@ class SharedExamplesTest {
             "refusal" -> refusal(OpenAIClient.refusal(i.number("status").toInt(), i.text("body")))
             "chatRequest" -> Json.parseToJsonElement(OpenAIClient.chatBody("m", i.text("system"), i.text("user"), i.number("length").toInt()))
             "chatReply" -> OpenAIClient.reply(i.text("body")) ?: None
+            "clips" -> clips(i.list("steps").map { Input(it.jsonObject) })
             else -> fail("unknown call $call")
         }
+    }
+
+    private fun clips(steps: List<Input>): Map<String, Any?> {
+        val start = 1_800_000_000_000
+        var list = ClipList()
+        var now = start
+        fun id(text: String) = list.clips.find { it.text == text }?.id.orEmpty()
+        for (step in steps) {
+            now = maxOf(now + 1000, start + step.number("day").toLong() * 86_400_000)
+            step.optionalText("copy")?.let { list = list.adding(it, now) }
+            for (n in 1..step.number("copyMany").toInt()) {
+                now += 1000
+                list = list.adding("copy $n", now)
+            }
+            step.optionalNumber("copyLength")?.let { list = list.adding("a".repeat(it.toInt()), now) }
+            step.optionalText("favourite")?.let { list = list.withFavourite(id(it), true, now) }
+            step.optionalText("unfavourite")?.let { list = list.withFavourite(id(it), false, now) }
+            step.optionalText("edit")?.let { list = list.editing(id(it), step.text("to")) }
+            step.optionalText("delete")?.let { list = list.without(id(it)) }
+            if (step.bool("clear")) list = list.cleared()
+        }
+        fun short(clips: List<Clip>) = clips.map { if (it.text.length > 40) "${it.text.length} long" else it.text }
+        val recent = short(list.recent)
+        return mapOf("favourites" to short(list.favourites), "count" to recent.size, "recent" to recent.take(4), "last" to recent.lastOrNull())
     }
 
     private fun refusal(error: DictationError) = when (error) {

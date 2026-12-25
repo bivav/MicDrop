@@ -18,9 +18,14 @@ import com.bivav.micdrop.core.generated.Strings
 private const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
 private const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
 
-/** Above the keys: suggestions while typing, otherwise what the mic is doing. Then Fix or Undo, and the mic. */
+/**
+ * Above the keys: suggestions while typing, otherwise what the mic is doing. Then the clipboard, Fix or Undo, and the mic.
+ * Over the clipboard panel: the way back, its name, the bin ([askToClear]) and the mic.
+ */
 @SuppressLint("ViewConstructor")
-class StripView(private val look: Look, private val controller: KeyboardController, feedback: Feedback) : LinearLayout(look.context) {
+class StripView(
+    private val look: Look, private val controller: KeyboardController, feedback: Feedback, askToClear: () -> Unit,
+) : LinearLayout(look.context) {
     private val suggestions = SuggestionBar(look, controller.typing::pickSuggestion)
     private val styles = StyleChips(look, controller, feedback)
     private val cancel = PressButton(context, press = feedback::button, tap = { controller.dictation.closeVoice() }).apply {
@@ -28,6 +33,12 @@ class StripView(private val look: Look, private val controller: KeyboardControll
         contentDescription = Strings.Voice.cancel
         setPadding(look.round(13f), 0, look.round(13f), 0)
     }
+    private val back = PressButton(context, press = feedback::button, tap = { controller.clips.hide() }).apply {
+        setImageDrawable(look.icon(R.drawable.ic_back, look.color(Design.Color.text)))
+        contentDescription = Strings.Clipboard.close
+        setPadding(look.round(11f), 0, look.round(11f), 0)
+    }
+    private val title = look.stripTitle(Strings.Clipboard.title)
     private val level = TextButton(context, controller::nextLevel).apply {
         setTextDp(Design.Size.stripText)
         typeface = Look.semibold
@@ -43,6 +54,8 @@ class StripView(private val look: Look, private val controller: KeyboardControll
         gravity = Gravity.CENTER_VERTICAL
     }
     private val spinner = ProgressBar(context).apply { indeterminateTintList = ColorStateList.valueOf(look.color(Design.Color.accent)) }
+    private val clipboard = circle(R.drawable.ic_clipboard, Strings.Clipboard.title, feedback) { controller.clips.show() }
+    private val bin = circle(R.drawable.ic_bin, Strings.Clipboard.clear, feedback, askToClear)
     private val side = TextButton(context) { if (controller.state.status.value.fix is Fix.Undo) controller.undoFix() else controller.fix() }.apply {
         setTextDp(Design.Size.stripButtonText)
         typeface = Look.semibold
@@ -66,47 +79,70 @@ class StripView(private val look: Look, private val controller: KeyboardControll
         gravity = Gravity.CENTER_VERTICAL
         setPadding(look.round(Design.Size.stripPadding), 0, look.round(Design.Size.stripPadding), 0)
         val gap = look.round(Design.Size.stripGap)
+        val buttonGap = look.round(Design.Size.stripButtonGap)
         val button = look.round(Design.Size.stripMic)
         addView(cancel, LayoutParams(look.round(Design.Size.touchTarget), MATCH))
+        addView(back, LayoutParams(look.round(Design.Size.touchTarget), MATCH))
+        addView(title, LayoutParams(0, MATCH, 1f))
         addView(level, LayoutParams(WRAP, MATCH).apply { marginEnd = look.round(8f) })
         addView(suggestions, LayoutParams(0, MATCH, 1f))
         addView(styles, LayoutParams(0, MATCH, 1f))
         addView(message, LayoutParams(0, MATCH, 1f))
         addView(spinner, LayoutParams(look.round(18f), look.round(18f)).apply { marginEnd = gap })
-        addView(side, LayoutParams(WRAP, MATCH).apply { marginStart = gap })
-        addView(mic, LayoutParams(button, button).apply { marginStart = gap })
+        addView(clipboard, LayoutParams(button, MATCH))
+        addView(bin, LayoutParams(button, MATCH))
+        addView(side, LayoutParams(WRAP, MATCH).apply { marginStart = buttonGap })
+        addView(mic, LayoutParams(button, button).apply { marginStart = buttonGap })
         refresh()
+    }
+
+    private fun circle(icon: Int, name: String, feedback: Feedback, tap: () -> Unit) = PressButton(context, press = feedback::button, tap = { tap() }).apply {
+        val side = (Design.Size.stripMic - Design.Size.stripMicSymbol - 5) / 2 // the drawing has a margin of its own
+        val above = (Design.Size.strip - Design.Size.stripMic) / 2
+        setPadding(look.round(side), look.round(side + above), look.round(side), look.round(side + above))
+        setImageDrawable(look.icon(icon, look.color(Design.Color.accent)))
+        background = look.pill(look.color(Design.Color.accent, Design.Opacity.sideButton), margin = above)
+        contentDescription = name
     }
 
     fun refresh() {
         val status = controller.state.status.value
-        val suggests = controller.state.showsSuggestions
+        val hasPanel = controller.state.screen.value == Screen.CLIPBOARD
+        val suggests = controller.state.showsSuggestions && !hasPanel
+        val restyle = status.restyle.takeIf { !hasPanel }
         val mic = status.mic
         val isIdle = mic == Mic.Idle && !status.isBusy
-        val fix = status.fix.takeIf { isIdle && status.restyle == null }
+        val fix = status.fix.takeIf { isIdle && restyle == null }
         suggestions.isShown(suggests)
-        styles.isShown(isIdle && !suggests && status.restyle != null)
-        status.restyle?.let(styles::show)
+        styles.isShown(isIdle && !suggests && restyle != null)
+        restyle?.let(styles::show)
         cancel.isShown(status.isBusy)
-        level.isShown(isIdle && !suggests && status.restyle == null)
+        back.isShown(hasPanel && !status.isBusy)
+        level.isShown(isIdle && !suggests && !hasPanel && restyle == null)
         level.text = Strings.Level.pill(status.levelTitle)
         level.contentDescription = Strings.Level.spoken(status.levelTitle)
         level.setSpokenHint(if (status.hasCustomPrompt) Strings.Level.customHint else Strings.Level.switchHint)
 
-        message.isShown(!suggests && !(isIdle && status.restyle != null))
-        message.text = when {
+        val words = when {
             mic is Mic.NeedsSetup -> mic.message
             mic is Mic.Message -> mic.text
             status.isBusy -> Strings.Strip.processing
             fix == Fix.Fixing -> Strings.Strip.fixing
-            fix != null -> ""
-            else -> Strings.Strip.hint
+            else -> "" // room between the two sides
         }
+        message.text = words
+        message.isShown(!suggests && !(isIdle && restyle != null) && !(hasPanel && words.isEmpty()))
+        title.isShown(hasPanel && words.isEmpty())
         message.gravity = Gravity.CENTER_VERTICAL or if (fix == Fix.Fixing) Gravity.END else Gravity.START
         spinner.isShown(fix == Fix.Fixing)
 
+        clipboard.isShown(controller.state.offersClipboard && !hasPanel)
+        bin.isShown(hasPanel)
+        bin.isEnabled = controller.state.copied.value.list?.recent?.isNotEmpty() == true
+        bin.alpha = if (bin.isEnabled) 1f else Design.Opacity.disabledMic
+
         // Always in the same place, dimmer while there is nothing to fix.
-        side.isShown(fix != Fix.Fixing && !status.isBusy && (mic !is Mic.NeedsSetup || suggests))
+        side.isShown(!hasPanel && fix != Fix.Fixing && !status.isBusy && (mic !is Mic.NeedsSetup || suggests))
         val undoes = fix is Fix.Undo
         val isOn = undoes || status.canFix && mic == Mic.Idle && status.restyle?.pending == null
         side.text = if (undoes) Strings.Strip.undo else Strings.Strip.fix

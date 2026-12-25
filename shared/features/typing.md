@@ -2,8 +2,8 @@
 
 ## Keys
 
-- Five rows, 335 high: numbers, three rows of letters, and 123 · emoji · space · full stop · return. The layouts are in
-  `shared/design/layouts.json`.
+- Four rows, 277 high with the strip: three rows of letters, and 123 · emoji · space · full stop · return. The numbers are behind
+  123, and rarer signs behind #+= there. The layouts are in `shared/design/layouts.json`.
 - A letter is typed when the finger lifts, on the key it is over then. A bubble shows it above the finger.
 - When a second finger lands, the first one's letter is typed first, so fast typing keeps its order.
 - A tap in a gap or near an edge goes to the likelier letter, going by the one before. A tap well inside a key always types

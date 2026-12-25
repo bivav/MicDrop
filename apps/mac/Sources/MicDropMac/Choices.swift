@@ -63,6 +63,8 @@ final class ChoiceStore: ObservableObject {
     }
     /// Off: what you say is forgotten once it is typed.
     @Published var savesHistory: Bool { didSet { if savesHistory != oldValue { defaults?.set(savesHistory, forKey: "saveHistory") } } }
+    /// On: text that is copied is kept, see `shared/features/clipboard.md`.
+    @Published var keepsClipboard: Bool { didSet { if keepsClipboard != oldValue { defaults?.set(keepsClipboard, forKey: "keepsClipboard") } } }
     private let defaults: UserDefaults?
 
     /// `nil` keeps nothing, for the self-test.
@@ -70,6 +72,7 @@ final class ChoiceStore: ObservableObject {
         self.defaults = defaults
         shortcut = (defaults?.data(forKey: "shortcut")).flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) } ?? .end
         savesHistory = defaults?.object(forKey: "saveHistory") as? Bool ?? true
+        keepsClipboard = defaults?.bool(forKey: "keepsClipboard") ?? false
         now = Choices(english: defaults?.bool(forKey: "alwaysEnglish") ?? false,
                       shortening: defaults?.string(forKey: "shortening").flatMap(Shortening.init) ?? .off)
     }

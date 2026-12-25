@@ -24,7 +24,6 @@ public enum Strings {
     }
 
     public enum Strip {
-        public static let hint = "Tap mic · hold for raw"
         public static let processing = "Processing…"
         public static let fix = "Fix"
         public static let fixing = "Fixing…"
@@ -85,6 +84,28 @@ public enum Strings {
         public static let search = "Search emoji"
         public static let closeSearch = "Close emoji search"
         public static let none = "No emoji found"
+    }
+
+    public enum Clipboard {
+        public static let title = "Clipboard"
+        public static let close = "Close the clipboard"
+        public static let favourites = "Favourites"
+        public static let recent = "Recent"
+        public static let empty = "Text you copy will be here."
+        public static let off = "Keep what you copy?"
+        public static let offHint = "Text you copy stays on this iPhone, so you can use it again. It is never sent to OpenAI."
+        public static let turnOn = "Turn on"
+        public static let notAllowed = "To keep copies, set Paste from Other Apps to Allow in Settings > Apps > MicDrop."
+        public static let typeHint = "Types it. Hold for more"
+        public static let favourite = "Favourite"
+        public static let unfavourite = "Not a favourite"
+        public static let edit = "Edit"
+        public static let delete = "Delete"
+        public static let field = "Copied text"
+        public static let save = "Save"
+        public static let cancel = "Cancel"
+        public static let clear = "Clear"
+        public static let clearQuestion = "Delete all but the favourites?"
     }
 
     public enum Message {
@@ -188,6 +209,7 @@ public enum Strings {
         public static let customIsOn = "Your custom prompt is on, so this level isn't used."
         public static let customPrompt = "Custom prompt (advanced)"
         public static let customPromptHint = "Leave empty to use the level above."
+        public static let rawHint = "Hold the mic to type your words exactly as they were heard."
         public static let clear = "Clear"
         public static let maxLength = "Max recording length"
         public static let length = "Length"
@@ -195,6 +217,10 @@ public enum Strings {
         public static let swipe = "Swipe typing"
         public static let swipeSwitch = "Swipe to type"
         public static let swipeHint = "Slide across the letters of a word, then lift."
+        public static let clipboard = "Clipboard"
+        public static let clipboardSwitch = "Keep what I copy"
+        public static func clipboardHint(count: Int) -> String { "The last \(count) texts, for 30 days, on this iPhone only. A password you copy is kept too, until you delete it." }
+        public static let clearClipboard = "Clear all but the favourites"
         public static let suggestions = "Word suggestions"
         public static let oneWordLearned = "1 word learned"
         public static func wordsLearned(count: Int) -> String { "\(count) words learned" }

@@ -80,6 +80,13 @@ public enum TypingRules {
         return prev.isLetter || prev.isNumber
     }
 
+    /// Characters to delete for "delete word": trailing whitespace, then the run of non-whitespace before it.
+    public static func wordDeletionCount(before: String?) -> Int {
+        guard let before else { return 0 }
+        let word = before.reversed().drop(while: \.isWhitespace)
+        return before.count - word.drop { !$0.isWhitespace }.count
+    }
+
     /// Shift transition on a tap; a double-tap locks shift regardless of current state.
     public static func nextShift(after tap: ShiftState, doubleTap: Bool) -> ShiftState {
         if doubleTap { return .locked }

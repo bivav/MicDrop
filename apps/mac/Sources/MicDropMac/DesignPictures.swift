@@ -65,7 +65,17 @@ final class DesignPictures: NSObject, NSApplicationDelegate {
             await shoot("6-search")
             model.resetCard(); setup.micAllowed = false
             await shoot("7-setup")
-            setup.pretendReady(); model.isOpen = false
+            setup.pretendReady(); model.showsClips = true
+            await shoot("8-clipboard-off")
+            choices.keepsClipboard = true
+            await shoot("8-clipboard-empty")
+            model.clips = Self.clips
+            await shoot("8-clipboard")
+            model.edit(Self.clips.recent[0])
+            await shoot("8-clipboard-edit")
+            model.stopEditing(); model.clipsAllowed = false
+            await shoot("8-clipboard-asks")
+            model.resetCard(); model.clipsAllowed = true; model.clips = ClipList(); choices.keepsClipboard = false; model.isOpen = false
             window.orderOut(nil)
         }
     }
@@ -118,6 +128,16 @@ final class DesignPictures: NSObject, NSApplicationDelegate {
         runs.forEach { $0.waitUntilExit() }
         print("gone:", !pointer.isOnScreen)
     }
+
+    private static let clips: ClipList = {
+        var list = ClipList(), now = Date()
+        for text in ["Order 48213", "Timi k gardai?", "Thanks, I'll get back to you today.", "https://example.com/menu", "12 Example Street, Kathmandu",
+                     "Meeting moved to 3 pm on Friday, in the small room next to the kitchen. Bring the numbers from last month, and a printed copy for Sam"] {
+            now += 1; list.add(text, now: now)
+        }
+        for clip in list.recent where clip.text.hasPrefix("Thanks") || clip.text.hasPrefix("12") { now += 1; list.setFavourite(clip.id, true, now: now) }
+        return list
+    }()
 
     private struct Mochi: NSViewRepresentable {
         let level: Double

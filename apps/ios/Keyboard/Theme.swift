@@ -33,11 +33,10 @@ enum KeyboardTheme {
     // MARK: Metrics
 
     static let stripHeight = Design.Size.strip
-    /// Row pitch: every page has 5 rows (number row + 3 rows + bottom row), like SwiftKey.
+    /// Row pitch: every page has as many rows.
     static let rowHeight = Design.Size.keyRow
-    static let keyRows = Design.Size.keyRows
-    /// 335 pt in all.
-    static let totalHeight = stripHeight + keyRows * rowHeight
+    static let keysHeight = Design.Size.keyRows * rowHeight
+    static let totalHeight = stripHeight + keysHeight
     static let keyCornerRadius = Design.Size.keyCorner
     static let horizontalGap = Design.Size.keyGapHorizontal
     static let verticalGap = Design.Size.keyGapVertical
@@ -61,4 +60,14 @@ extension Color {
     static let keyboardOnAccent = Design.Color.onAccent.color
     /// Round buttons and pills on the voice screen: the same fill as a character key.
     static let keyboardKey = Color(uiColor: KeyboardTheme.characterKey)
+}
+
+extension UIScrollView {
+    /// iOS blurs what is near the edge of a scroll view, and moves it out of the way of bars. Nothing is over the edges here.
+    func keepsEdgesClear() {
+        contentInsetAdjustmentBehavior = .never
+        if #available(iOS 26, *) { // the pictures are drawn on an older one
+            for edge in [topEdgeEffect, bottomEdgeEffect, leftEdgeEffect, rightEdgeEffect] { edge.isHidden = true }
+        }
+    }
 }

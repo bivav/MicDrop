@@ -14,7 +14,8 @@ import kotlin.math.roundToInt
 
 /**
  * The whole keyboard: the strip above the keys, and what stands in for them (the voice screen, the emoji panel, emoji
- * search). Follows the state of [controller].
+ * search, the clipboard). Emoji search and a copied text that is edited stand in place of the strip and make the keyboard
+ * one row taller, so that all the keys stay. Follows the state of [controller].
  */
 @SuppressLint("ViewConstructor")
 class KeyboardView(
@@ -26,16 +27,18 @@ class KeyboardView(
     private val feedback: Feedback = context as Feedback,
 ) : ViewGroup(context) {
     private val look = Look(context)
-    private val strip = StripView(look, controller, feedback)
+    private val strip = StripView(look, controller, feedback) { (panel as? ClipboardPanelView)?.ask() }
     private val grid = KeyGridView(look, controller, feedback, switchKeyboard, chooseKeyboard)
     private val voice = VoiceView(look, controller, feedback).apply { isShown(false) }
 
-    /** The emoji panel or emoji search, while it is open. */
-    private var emoji: View? = null
+    /** The emoji panel, emoji search or the clipboard, while it is open. */
+    private var panel: View? = null
+    private var editor: ClipEditorView? = null
     private var screen = Screen.KEYS
 
     /** Android's own bar below the keyboard. */
-    private var bottomInset = 0
+    var bottomInset = 0
+        private set
 
     init {
         setBackgroundColor(look.color(Design.Color.panel))
@@ -52,6 +55,7 @@ class KeyboardView(
             insets
         }
         follow()
+        showEditor()
         show(controller.state.screen.value, moves = false)
     }
 
@@ -65,9 +69,15 @@ class KeyboardView(
         state.status.onChange = {
             strip.refresh()
             voice.refresh()
+            (panel as? EmojiPanelView)?.refresh()
         }
         state.suggestions.onChange = strip::showSuggestions
-        state.emojiQuery.onChange = { (emoji as? EmojiSearchView)?.refresh() }
+        state.emojiQuery.onChange = { (panel as? EmojiSearchView)?.refresh() }
+        state.copied.onChange = {
+            strip.refresh()
+            (panel as? ClipboardPanelView)?.refresh()
+        }
+        state.draft.onChange = { showEditor() }
         state.levels.onChange = voice::showLevels
         state.screen.onChange = { show(it, moves = isAttachedToWindow && Look.moves) }
         strip.showSuggestions(state.suggestions.value)
@@ -84,25 +94,38 @@ class KeyboardView(
 
     /** For pictures. */
     fun holdWave(seconds: Double) = voice.holdWave(seconds)
+    fun holdClip(place: Int) = (panel as ClipboardPanelView).holdItem(place)
+
+    private fun showEditor() {
+        val isEditing = controller.state.draft.value != null
+        if (isEditing == (editor != null)) {
+            editor?.refresh()
+            return
+        }
+        editor?.let(::removeView)
+        editor = if (isEditing) ClipEditorView(look, controller, feedback).also { addView(it, indexOfChild(grid)) } else null
+        strip.visibility = if (isEditing) INVISIBLE else VISIBLE
+        requestLayout()
+    }
 
     private fun show(now: Screen, moves: Boolean) {
         val before = screen
         screen = now
         strip.refresh()
         if ((before == Screen.VOICE) != (now == Screen.VOICE) || !moves) showVoice(now == Screen.VOICE, moves)
-        val opensEmoji = now == Screen.EMOJI || now == Screen.EMOJI_SEARCH
         if (before != now || !moves) {
             grid.cancelTouches()
-            emoji?.let(::removeView)
-            emoji = when (now) {
+            panel?.let(::removeView)
+            panel = when (now) {
                 Screen.EMOJI -> EmojiPanelView(look, controller, feedback, isKnownEmoji)
                 Screen.EMOJI_SEARCH -> EmojiSearchView(look, controller, feedback, isKnownEmoji)
-                else -> null
+                Screen.CLIPBOARD -> ClipboardPanelView(look, controller, feedback)
+                Screen.KEYS, Screen.VOICE, Screen.CLIPBOARD_EDIT -> null
             }?.also { addView(it, indexOfChild(grid)) } // below the keys, so that their bubbles rise over the results
-            if (opensEmoji && moves) emoji?.apply { alpha = 0f }?.animate()?.alpha(1f)?.setDuration(150)
+            if (moves) panel?.apply { alpha = 0f }?.animate()?.alpha(1f)?.setDuration(150)
         }
-        grid.isShown(now != Screen.EMOJI)
-        strip.visibility = if (now == Screen.EMOJI_SEARCH) INVISIBLE else VISIBLE
+        grid.isShown(now != Screen.EMOJI && now != Screen.CLIPBOARD)
+        strip.visibility = if (now == Screen.EMOJI_SEARCH || editor != null) INVISIBLE else VISIBLE
         grid.refresh()
     }
 
@@ -136,29 +159,36 @@ class KeyboardView(
 
     // Layout
 
+    /** What is in place of the strip, one row taller than that. */
+    private val tallStrip get() = editor ?: panel as? EmojiSearchView
+
     private val designHeight = Design.Size.strip + Design.Size.keyRows * Design.Size.keyRow
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        // On its side a phone is hardly taller than the keyboard: leave room for the app.
-        val height = minOf(look.px(designHeight), resources.displayMetrics.heightPixels * 0.62f).roundToInt()
+        // On its side a phone is hardly taller than the keyboard: leave room for the app, also with one row more.
+        val height = minOf(look.px(designHeight), resources.displayMetrics.heightPixels * 0.52f).roundToInt()
         val strip = look.round(Design.Size.strip)
         fun measure(view: View, h: Int) = view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
+        val keys = height - strip
+        val row = (keys / Design.Size.keyRows).roundToInt()
         measure(this.strip, strip)
-        measure(grid, height - strip)
+        measure(grid, keys)
         measure(voice, height)
-        emoji?.let { measure(it, if (it is EmojiSearchView) strip + searchRow(height - strip) else height - strip) }
-        setMeasuredDimension(width, height + bottomInset)
+        val tall = tallStrip
+        panel?.let { if (it != tall) measure(it, keys) }
+        tall?.let { measure(it, strip + row) }
+        setMeasuredDimension(width, height + bottomInset + if (tall == null) 0 else row)
     }
 
-    private fun searchRow(keys: Int) = (keys / Design.Size.keyRows).roundToInt()
-
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        val top = strip.measuredHeight
+        val tall = tallStrip
+        val top = (tall ?: strip).measuredHeight
         fun place(view: View, y: Int) = view.layout(0, y, view.measuredWidth, y + view.measuredHeight)
         place(strip, 0)
         place(grid, top)
         place(voice, 0)
-        emoji?.let { place(it, if (it is EmojiSearchView) 0 else top) }
+        panel?.let { place(it, if (it == tall) 0 else top) }
+        editor?.let { place(it, 0) }
     }
 }

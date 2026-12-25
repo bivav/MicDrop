@@ -3,7 +3,8 @@
   "keyboard": [
     "keys-light", "keys-dark", "keys-shift", "symbols", "symbols-more", "suggestions", "fix-offered", "fix-undo",
     "restyle", "error", "voice-starting", "voice-listening", "voice-listening-dark", "voice-writing", "voice-done",
-    "emoji-panel", "emoji-search", "emoji-search-empty"
+    "emoji-panel", "emoji-search", "emoji-search-empty",
+    "clipboard", "clipboard-dark", "clipboard-hold", "clipboard-edit", "clipboard-off", "clipboard-empty"
   ],
   "app": ["setup", "setup-dark", "history", "history-empty", "settings", "key-entry"],
   "content": {
@@ -12,6 +13,9 @@
     "emojiSearch": "party",
     "emojiSearchEmpty": "zzzz",
     "voiceSeconds": 7,
+    "clipboardFavourites": ["12 Example Street, Kathmandu", "Thanks, I'll get back to you today."],
+    "clipboardRecent": ["Meeting moved to 3 pm on Friday", "https://example.com/menu", "Timi k gardai?", "Order 48213"],
+    "clipboardEdit": "Meeting moved to 4 pm on Friday",
     "history": [
       {"text": "Running late, be there in 10 minutes 🙏", "seconds": 4},
       {"text": "Timi k gardai? Bholi bhetne?", "seconds": 3},

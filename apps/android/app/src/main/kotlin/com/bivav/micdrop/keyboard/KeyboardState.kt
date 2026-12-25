@@ -27,6 +27,11 @@ class KeyboardState {
     /** What is typed in emoji search. It never reaches the app, the suggestions or the learned words. */
     val emojiQuery = Observed("")
 
+    val copied = Observed(Copied())
+
+    /** The copied text that is being edited, if any. What is typed in it reaches nothing else either. */
+    val draft = Observed<Draft?>(null)
+
     /** The last loudness values, 0 to 1, oldest first. */
     val levels = Observed(List(LEVELS) { 0f })
 
@@ -36,13 +41,20 @@ class KeyboardState {
             isTyping && restyle == null && fix == null && (mic == Mic.Idle || mic is Mic.NeedsSetup) && screen.value == Screen.KEYS
         }
 
+    /** The strip has room for the clipboard button: nothing else needs it. */
+    val offersClipboard: Boolean
+        get() = with(status.value) { mic == Mic.Idle && !isBusy && restyle == null && fix == null && !isPassword } && !showsSuggestions
+
     companion object {
         const val LEVELS = 12
     }
 }
 
-/** What stands in for the keys, if anything. Emoji search keeps the letters, which then type the query. */
-enum class Screen { KEYS, VOICE, EMOJI, EMOJI_SEARCH }
+/**
+ * What stands in for the keys, if anything. Emoji search and editing a copied text keep the letters, which then type into
+ * those. While editing, the emoji panel can stand in for the letters.
+ */
+enum class Screen { KEYS, VOICE, EMOJI, EMOJI_SEARCH, CLIPBOARD, CLIPBOARD_EDIT }
 
 data class Keys(
     /** 0 letters, 1 symbols, 2 more symbols. */
@@ -111,6 +123,8 @@ data class Status(
     /** Something was typed in this box and is still there. */
     val isTyping: Boolean = false,
     val restyle: Restyle? = null,
+    /** The cursor is in a password box. */
+    val isPassword: Boolean = false,
 ) {
     /** A dictation is under way. */
     val isBusy: Boolean get() = isStarting || mic is Mic.Recording || mic == Mic.Processing

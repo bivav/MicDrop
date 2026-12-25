@@ -21,7 +21,6 @@
     "restyleHint": "Rewrites the last dictation in this style"
   },
   "strip": {
-    "hint": "Tap mic · hold for raw",
     "processing": "Processing…",
     "fix": "Fix",
     "fixing": "Fixing…",
@@ -80,6 +79,34 @@
     "search": "Search emoji",
     "closeSearch": "Close emoji search",
     "none": "No emoji found"
+  },
+  "clipboard": {
+    "title": "Clipboard",
+    "close": "Close the clipboard",
+    "favourites": "Favourites",
+    "recent": "Recent",
+    "empty": "Text you copy will be here.",
+    "off": "Keep what you copy?",
+    "offHint": {
+      "ios": "Text you copy stays on this iPhone, so you can use it again. It is never sent to OpenAI.",
+      "android": "Text you copy stays on this phone, so you can use it again. It is never sent to OpenAI.",
+      "why": "device name"
+    },
+    "turnOn": "Turn on",
+    "notAllowed": {
+      "ios": "To keep copies, set Paste from Other Apps to Allow in Settings > Apps > MicDrop.",
+      "why": "Android doesn't ask a keyboard about the clipboard"
+    },
+    "typeHint": "Types it. Hold for more",
+    "favourite": "Favourite",
+    "unfavourite": "Not a favourite",
+    "edit": "Edit",
+    "delete": "Delete",
+    "field": "Copied text",
+    "save": "Save",
+    "cancel": "Cancel",
+    "clear": "Clear",
+    "clearQuestion": "Delete all but the favourites?"
   },
   "message": {
     "fullAccessOff": {"ios": "Turn on Full Access in Settings", "why": "Android has no Full Access"},
@@ -200,6 +227,7 @@
     "customIsOn": "Your custom prompt is on, so this level isn't used.",
     "customPrompt": "Custom prompt (advanced)",
     "customPromptHint": "Leave empty to use the level above.",
+    "rawHint": "Hold the mic to type your words exactly as they were heard.",
     "clear": "Clear",
     "maxLength": "Max recording length",
     "length": "Length",
@@ -207,6 +235,14 @@
     "swipe": "Swipe typing",
     "swipeSwitch": "Swipe to type",
     "swipeHint": "Slide across the letters of a word, then lift.",
+    "clipboard": "Clipboard",
+    "clipboardSwitch": "Keep what I copy",
+    "clipboardHint": {
+      "ios": "The last {count:int} texts, for 30 days, on this iPhone only. A password you copy is kept too, until you delete it.",
+      "android": "The last {count:int} texts, for 30 days, on this phone only. What an app marks as secret isn't kept.",
+      "why": "iPhone doesn't say what is secret"
+    },
+    "clearClipboard": "Clear all but the favourites",
     "suggestions": "Word suggestions",
     "oneWordLearned": "1 word learned",
     "wordsLearned": "{count:int} words learned",

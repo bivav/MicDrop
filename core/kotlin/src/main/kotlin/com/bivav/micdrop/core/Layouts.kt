@@ -46,7 +46,7 @@ public data class Rect(val left: Float, val top: Float, val width: Float, val he
     public fun contains(p: Point): Boolean = p.x >= left && p.x < right && p.y >= top && p.y < bottom
 }
 
-/** The keyboard pages of `shared/design/layouts.json`, five rows each, so every page's keys are the same size. */
+/** The keyboard pages of `shared/design/layouts.json`, with as many rows each, so every page's keys are the same size. */
 public object Layouts {
     private val names = listOf("letters", "symbols", "moreSymbols")
     private val pages = listOf(Design.Layout.letters, Design.Layout.symbols, Design.Layout.moreSymbols)
@@ -56,17 +56,16 @@ public object Layouts {
 
     /**
      * Where the keys of one page go in [width] by [height]: rows of equal height, gaps split evenly around each key.
-     * The a–l row is moved in by half a key on each side. Emoji search leaves out the top row.
+     * The a–l row is moved in by half a key on each side.
      */
     public fun frames(rows: List<List<Key>>, page: Int, width: Float, height: Float, hGap: Float, vGap: Float): List<Rect> {
         if (rows.isEmpty() || width <= 0) return emptyList()
         val unit = width / 10
         val rowHeight = height / rows.size
-        val leftOut = rows(page).size - rows.size
         val insetRows = names.getOrNull(page)?.let { Design.Layout.insetRows[it] }.orEmpty()
         val frames = ArrayList<Rect>()
         rows.forEachIndexed { r, row ->
-            val inset = if (r + leftOut in insetRows) unit / 2 else 0f
+            val inset = if (r in insetRows) unit / 2 else 0f
             val available = width - 2 * inset
             val fixed = row.sumOf { (it.units ?: 0f).toDouble() }.toFloat() * unit
             val flexible = row.count { it.units == null }

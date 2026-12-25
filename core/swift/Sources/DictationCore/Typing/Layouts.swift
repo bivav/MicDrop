@@ -16,8 +16,7 @@ public enum Key: Hashable, Sendable {
     case returnKey
 }
 
-/// The three keyboard pages of `shared/design/layouts.json`, five rows each like SwiftKey (number row on top), so every
-/// page's keys are the same size.
+/// The three keyboard pages of `shared/design/layouts.json`, with as many rows each, so every page's keys are the same size.
 public enum Layouts {
     private static let names = ["letters", "symbols", "moreSymbols"]
     private static let pages = [Design.Layout.letters, Design.Layout.symbols, Design.Layout.moreSymbols]
@@ -66,16 +65,15 @@ extension Key {
 
 extension Layouts {
     /// Key rects for one page laid out in `size` (rows of equal height; gaps split evenly around each key).
-    /// The a–l row is inset by half a key on each side, like the system keyboard. Emoji search leaves out the top row.
+    /// The a–l row is inset by half a key on each side, like the system keyboard.
     public static func frames(rows: [[Key]], page: Int, in size: CGSize, hGap: CGFloat, vGap: CGFloat) -> [CGRect] {
         guard !rows.isEmpty, size.width > 0 else { return [] }
         let unit = size.width / 10
         let rowHeight = size.height / CGFloat(rows.count)
-        let leftOut = Self.rows(page: page).count - rows.count
         let insetRows = names.indices.contains(page) ? Design.Layout.insetRows[names[page]] ?? [] : []
         var frames: [CGRect] = []
         for (r, row) in rows.enumerated() {
-            let inset = insetRows.contains(r + leftOut) ? unit / 2 : 0
+            let inset = insetRows.contains(r) ? unit / 2 : 0
             let available = size.width - 2 * inset
             let fixed = row.compactMap(\.fixedUnits).reduce(0, +) * unit
             let flexibleCount = CGFloat(row.filter { $0.fixedUnits == nil }.count)

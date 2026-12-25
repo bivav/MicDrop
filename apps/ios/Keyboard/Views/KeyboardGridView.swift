@@ -31,7 +31,7 @@ final class KeyboardGridView: UIView {
         var showsGlobe: Bool
         var returnLabel: String
         var returnIsPrimary: Bool
-        /// Emoji search: its results stand where the number row was, and return goes back to the emoji panel.
+        /// Emoji search: return goes back to the emoji panel.
         var isSearching: Bool
     }
 
@@ -58,8 +58,6 @@ final class KeyboardGridView: UIView {
     private var shown: Snapshot?
     private var laidOutSize: CGSize = .zero
     private var needsKeyLayout = true
-    /// Height given up at the top while searching emoji. Touches there go to the results behind this view.
-    private var topInset: CGFloat = 0
 
     init(model: KeyboardModel) {
         self.model = model
@@ -161,14 +159,15 @@ final class KeyboardGridView: UIView {
 
     /// Re-reads the model's key state and updates only what changed. Called whenever the model reports a change.
     func refresh() {
-        let isSearching = model.emojiMode == .search
+        let isSearching = model.mode == .emojiSearch
+        let isEditing = model.draft != nil // return makes a line there, whatever it does in the app
         let now = Snapshot(page: model.page, shift: model.shift, showsGlobe: model.showsGlobe,
-                           returnLabel: isSearching ? Strings.Key.backToEmoji : model.returnLabel,
-                           returnIsPrimary: !isSearching && model.returnIsPrimary, isSearching: isSearching)
+                           returnLabel: isSearching ? Strings.Key.backToEmoji : isEditing ? Strings.Key.returnKey : model.returnLabel,
+                           returnIsPrimary: !isSearching && !isEditing && model.returnIsPrimary, isSearching: isSearching)
         guard now != shown else { return }
         let old = shown
         shown = now
-        if old?.page != now.page || old?.showsGlobe != now.showsGlobe || old?.isSearching != now.isSearching {
+        if old?.page != now.page || old?.showsGlobe != now.showsGlobe {
             rebuildKeys(for: now, announce: old != nil)
         }
         for (i, key) in keys.enumerated() { caps[i].configure(key: key, face: face(for: key, in: now)) }
@@ -177,7 +176,6 @@ final class KeyboardGridView: UIView {
 
     private func rebuildKeys(for state: Snapshot, announce: Bool) {
         rows = Layouts.rows(page: state.page).map { row in state.showsGlobe ? row : row.filter { $0 != .globe } }
-        if state.isSearching { rows.removeFirst() }
         keys = rows.flatMap { $0 }
         keyCharacters = keys.map { key in
             guard case .character(let c) = key, c.count == 1 else { return nil }
@@ -234,11 +232,8 @@ final class KeyboardGridView: UIView {
         guard needsKeyLayout || bounds.size != laidOutSize else { return }
         needsKeyLayout = false
         laidOutSize = bounds.size
-        topInset = shown?.isSearching == true ? bounds.height / KeyboardTheme.keyRows : 0
-        keyFrames = Layouts.frames(rows: rows, page: shown?.page ?? 0,
-                                   in: CGSize(width: bounds.width, height: bounds.height - topInset),
+        keyFrames = Layouts.frames(rows: rows, page: shown?.page ?? 0, in: bounds.size,
                                    hGap: KeyboardTheme.horizontalGap, vGap: KeyboardTheme.verticalGap)
-            .map { $0.offsetBy(dx: 0, dy: topInset) }
         for (i, frame) in keyFrames.enumerated() {
             caps[i].frame = frame
             // The globe button covers the whole cell (gaps included) so the system menu gets those touches.
@@ -262,10 +257,6 @@ final class KeyboardGridView: UIView {
     }
 
     // MARK: - Touches
-
-    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        point.y >= topInset && super.point(inside: point, with: event)
-    }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches.sorted(by: { $0.timestamp < $1.timestamp }) {

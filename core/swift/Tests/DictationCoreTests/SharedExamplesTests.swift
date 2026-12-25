@@ -8,7 +8,7 @@ import Testing
 struct SharedExamplesTests {
     private static let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .appending(path: "../../../../shared/examples").standardizedFileURL
-    static let files = ["typing", "language", "touch", "words", "swipe", "emoji", "openai"]
+    static let files = ["typing", "language", "touch", "words", "swipe", "emoji", "openai", "clipboard"]
 
     @Test func everyFileIsRun() throws {
         let found = try FileManager.default.contentsOfDirectory(atPath: Self.folder.path).filter { $0.hasSuffix(".json") }
@@ -51,7 +51,7 @@ struct SharedExamplesTests {
     }
 
     private static func run(_ call: String, _ i: Input) throws -> Any? {
-        try typing(call, i) ?? language(call, i) ?? touch(call, i) ?? words(call, i) ?? emoji(call, i) ?? openAI(call, i)
+        try typing(call, i) ?? language(call, i) ?? touch(call, i) ?? words(call, i) ?? emoji(call, i) ?? openAI(call, i) ?? clipboard(call, i)
     }
 
     private static func orNull(_ value: Any?) -> Any { value ?? NSNull() }
@@ -98,6 +98,28 @@ struct SharedExamplesTests {
         }
     }
 
+    // MARK: - Clipboard
+
+    private static func clipboard(_ call: String, _ i: Input) -> Any? {
+        guard call == "clips" else { return nil }
+        var list = ClipList(), now = Date(timeIntervalSince1970: 1_800_000_000)
+        func id(_ text: String) -> UUID { list.clips.first { $0.text == text }?.id ?? UUID() }
+        for step in i.inputs("steps") {
+            now = max(now + 1, Date(timeIntervalSince1970: 1_800_000_000 + step.number("day") * 86_400))
+            if let text = step.optionalText("copy") { list.add(text, now: now) }
+            for n in 0..<Int(step.number("copyMany")) { now += 1; list.add("copy \(n + 1)", now: now) }
+            if let length = step.optionalNumber("copyLength") { list.add(String(repeating: "a", count: Int(length)), now: now) }
+            if let text = step.optionalText("favourite") { list.setFavourite(id(text), true, now: now) }
+            if let text = step.optionalText("unfavourite") { list.setFavourite(id(text), false, now: now) }
+            if let text = step.optionalText("edit") { list.edit(id(text), to: step.text("to")) }
+            if let text = step.optionalText("delete") { list.delete(id(text)) }
+            if step.bool("clear") { list.clear() }
+        }
+        func short(_ clips: [Clip]) -> [String] { clips.map { $0.text.count > 40 ? "\($0.text.count) long" : $0.text } }
+        let recent = short(list.recent)
+        return ["favourites": short(list.favourites), "count": recent.count, "recent": Array(recent.prefix(4)), "last": orNull(recent.last)]
+    }
+
     // MARK: - Language and prompts
 
     private static func language(_ call: String, _ i: Input) -> Any? {
@@ -138,7 +160,7 @@ struct SharedExamplesTests {
         let page = Int(i.number("page"))
         let size = CGSize(width: i.number("width"), height: i.number("height"))
         func layout() -> (keys: [Key], frames: [CGRect]) {
-            let rows = Layouts.rows(page: page).dropFirst(Int(i.number("skip"))).map { $0 }
+            let rows = Layouts.rows(page: page)
             return (rows.flatMap { $0 }, Layouts.frames(rows: rows, page: page, in: size, hGap: 4, vGap: 10))
         }
         switch call {

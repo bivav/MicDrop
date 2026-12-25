@@ -1,22 +1,34 @@
 package com.bivav.micdrop
 
+import android.accessibilityservice.AccessibilityService
 import android.accessibilityservice.AccessibilityServiceInfo
+import android.content.ClipboardManager
 import android.content.Intent
 import android.graphics.Point
 import android.graphics.PointF
 import android.graphics.Rect
+import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.inspector.WindowInspector
+import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.core.view.children
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bivav.micdrop.TryActivity.Box
 import com.bivav.micdrop.core.HistoryStore
+import com.bivav.micdrop.keyboard.KeyboardView
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.fail
 import org.junit.rules.ExternalResource
 
@@ -42,9 +54,15 @@ class Phone : ExternalResource() {
         shell("ime set $KEYBOARD")
         val open = Intent(app, TryActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         activity = instrumentation.startActivitySync(open) as TryActivity
+        onScreen { getSystemService(ClipboardManager::class.java).clearPrimaryClip() }
+        messages.clear()
+        automation.setOnAccessibilityEventListener {
+            if (it.eventType == AccessibilityEvent.TYPE_NOTIFICATION_STATE_CHANGED) messages += it.text.joinToString()
+        }
     }
 
     override fun after() {
+        automation.setOnAccessibilityEventListener(null)
         automation.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE)
         onScreen { finish() }
         if (isInOtherApp) shell("input keyevent HOME")
@@ -91,7 +109,7 @@ class Phone : ExternalResource() {
      * are meanwhile. On a busy computer that takes seconds. It has to stay in its place for a moment, in case the slide has
      * yet to begin.
      */
-    private fun waitForItsPlace() {
+    fun waitForItsPlace() {
         var isAt: Point? = null
         var willBe: Point? = null
         var since = 0L
@@ -108,11 +126,40 @@ class Phone : ExternalResource() {
         }
     }
 
-    fun otherAppText(): String {
+    private fun otherAppBox(): AccessibilityNodeInfo? {
         fun box(node: AccessibilityNodeInfo): AccessibilityNodeInfo? =
             if (node.isEditable) node else (0 until node.childCount).firstNotNullOfOrNull { i -> node.getChild(i)?.let(::box) }
         return automation.windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-            .firstNotNullOfOrNull { window -> window.root?.let(::box) }?.text?.toString().orEmpty()
+            .firstNotNullOfOrNull { window -> window.root?.let(::box) }
+    }
+
+    fun otherAppText(): String = otherAppBox()?.text?.toString().orEmpty()
+
+    /** Selects everything in its box and copies it there. */
+    fun copyInOtherApp() {
+        val box = checkNotNull(otherAppBox())
+        val everything = Bundle().apply {
+            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_START_INT, 0)
+            putInt(AccessibilityNodeInfo.ACTION_ARGUMENT_SELECTION_END_INT, box.text.length)
+        }
+        assertTrue(box.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, everything), "can't select")
+        assertTrue(box.performAction(AccessibilityNodeInfo.ACTION_COPY), "can't copy")
+    }
+
+    fun pasteInOtherApp() = assertTrue(checkNotNull(otherAppBox()).performAction(AccessibilityNodeInfo.ACTION_PASTE), "can't paste")
+
+    /** What Android showed for a moment, such as that an app read the clipboard. */
+    val messages = CopyOnWriteArrayList<String>()
+
+    /** Copies [text], and waits until MicDrop looked at it: a newer copy takes its place. */
+    fun copyAndWait(text: String, isSecret: Boolean = false) {
+        copy(text, isSecret)
+        eventually({ "it doesn't notice “$text”" }) { app.clipboard.marker?.let(app.clipStore::isNew) == false }
+    }
+
+    fun hideKeyboard() {
+        automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK)
+        eventually({ "the keyboard stays" }) { nodes().isEmpty() }
     }
 
     private fun ask(box: Box) = onScreen {
@@ -160,6 +207,40 @@ class Phone : ExternalResource() {
             found != null
         }
         return Rect().also(found!!::getBoundsInScreen).run { PointF(exactCenterX(), exactCenterY()) }
+    }
+
+    /** Inside the text's own view, before its first letter. */
+    fun leftOf(name: String): PointF {
+        val middle = find(name)
+        return Rect().also(node(name)!!::getBoundsInScreen).run { PointF(left + 5f, minOf(middle.y, top + 50f)) }
+    }
+
+    private fun <V : View> View.first(kind: Class<V>): V? =
+        if (kind.isInstance(this)) kind.cast(this) else (this as? ViewGroup)?.children?.firstNotNullOfOrNull { it.first(kind) }
+
+    private fun <V : View> inKeyboard(kind: Class<V>, read: (V) -> Unit) = instrumentation.runOnMainSync {
+        WindowInspector.getGlobalWindowViews().firstNotNullOfOrNull { it.first(KeyboardView::class.java) }?.first(kind)?.let(read)
+    }
+
+    /** In dp, without Android's own bar below. */
+    val keyboardHeight: Float
+        get() {
+            var height = 0f
+            inKeyboard(KeyboardView::class.java) { height = (it.height - it.bottomInset) / it.resources.displayMetrics.density }
+            return height
+        }
+
+    /** The lines on the screen of the text that is edited. Null when one of them is cut off. */
+    fun linesInEditor(): IntRange? {
+        var lines: IntRange? = null
+        inKeyboard(ScrollView::class.java) { scroll ->
+            val layout = (scroll.getChildAt(0) as TextView).layout
+            val top = scroll.scrollY
+            val bottom = top + scroll.height - scroll.paddingTop - scroll.paddingBottom
+            val shown = (0 until layout.lineCount).filter { layout.getLineBottom(it) > top && layout.getLineTop(it) < bottom }
+            if (shown.isNotEmpty() && layout.getLineTop(shown.first()) == top && layout.getLineBottom(shown.last()) == bottom) lines = shown.first()..shown.last()
+        }
+        return lines
     }
 
     fun isEnabled(name: String) = node(name)?.isEnabled == true

@@ -16,6 +16,7 @@ import com.bivav.micdrop.core.DictationError
 import com.bivav.micdrop.core.DictationPipeline
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.generated.Strings
+import com.bivav.micdrop.keyboard.Copies
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -45,7 +46,12 @@ class AppModel(private val app: MicDropApplication) {
     /** Dictations that are being tried again here. */
     var retrying by mutableStateOf(emptySet<String>())
         private set
+
+    /** Something copied is kept that isn't a favourite. */
+    var canClearClipboard by mutableStateOf(false)
+        private set
     private var askedForMicrophone = false
+    private val copies by lazy { Copies(app.clipboard, app.settings, app.clipStore) }
 
     /** Saves in the order of the changes, so that an older one never wins. */
     private val oneByOne = Dispatchers.IO.limitedParallelism(1)
@@ -67,6 +73,7 @@ class AppModel(private val app: MicDropApplication) {
             readKey()
             settings = withContext(Dispatchers.IO) { app.settings.load() }
             learnedCount = withContext(Dispatchers.IO) { app.learnedWords.load().count }
+            readClipboard()
             readHistory()
         }
     }
@@ -81,6 +88,27 @@ class AppModel(private val app: MicDropApplication) {
     fun change(change: (AppSettings) -> AppSettings) {
         settings = change(settings) // at once, so that a slider follows the finger
         app.scope.launch(oneByOne) { ignoringFullStorage { app.settings.update(change) } }
+    }
+
+    /** Turned on, it keeps what is on the clipboard now. */
+    fun keepClipboard(isOn: Boolean) {
+        change { it.copy(keepsClipboard = isOn) }
+        app.scope.launch {
+            withContext(oneByOne) { copies.look() }
+            readClipboard()
+        }
+    }
+
+    /** All but the favourites. */
+    fun clearClipboard() {
+        app.scope.launch {
+            withContext(oneByOne) { ignoringFullStorage { app.clipStore.change(System.currentTimeMillis()) { it.cleared() } } }
+            readClipboard()
+        }
+    }
+
+    private suspend fun readClipboard() {
+        canClearClipboard = withContext(oneByOne) { app.clipStore.list(System.currentTimeMillis()).recent.isNotEmpty() }
     }
 
     fun clearLearnedWords() {

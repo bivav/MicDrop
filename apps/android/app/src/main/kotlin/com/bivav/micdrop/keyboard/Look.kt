@@ -22,7 +22,9 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.DrawableRes
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
 import com.bivav.micdrop.core.ThemeColor
+import com.bivav.micdrop.core.generated.Design
 import kotlin.math.roundToInt
 
 /** The shared design (`Design`, from shared/design) on this screen: its colours, light or dark, and its sizes in pixels. */
@@ -47,6 +49,22 @@ class Look(val context: Context) {
         return object : InsetDrawable(shape, 0, round(margin), 0, round(margin)) {
             override fun getPadding(padding: Rect) = false // the view keeps its own
         }
+    }
+
+    fun rounded(color: Int, corner: Float): Drawable = GradientDrawable().apply {
+        cornerRadius = px(corner)
+        setColor(color)
+    }
+
+    /** The name of what stands in for the keys. */
+    fun stripTitle(name: String) = TextView(context).apply {
+        text = name
+        setTextDp(Design.Size.suggestionText)
+        typeface = semibold
+        setTextColor(color(Design.Color.text))
+        gravity = Gravity.CENTER_VERTICAL
+        maxLines = 1
+        ViewCompat.setAccessibilityHeading(this, true)
     }
 
     companion object {

@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.sp
 import com.bivav.micdrop.R
 import com.bivav.micdrop.core.AppSettings
 import com.bivav.micdrop.core.CleanupLevel
+import com.bivav.micdrop.core.ClipList
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.HistoryStore
 import com.bivav.micdrop.core.generated.Design
@@ -135,7 +136,8 @@ fun AppScreens(model: AppModel, phone: PhoneSettings) {
                 tab == Tab.SETUP -> SetupScreen(model.setup, phone) { entersKey = true }
                 tab == Tab.HISTORY && opened != null -> DictationScreen(opened, opened.id in model.retrying, { model.startRetrying(opened.id) }) { dictation = null }
                 tab == Tab.HISTORY -> HistoryScreen(model.history, { dictation = it }, model::delete, model::clearHistory)
-                else -> SettingsScreen(model.settings, model::change, model.learnedCount, model::clearLearnedWords) { entersKey = true }
+                else -> SettingsScreen(model.settings, model::change, model.learnedCount, model::clearLearnedWords,
+                    ClipboardSettings(model.canClearClipboard, model::keepClipboard, model::clearClipboard)) { entersKey = true }
             }
         }
     }
@@ -374,9 +376,16 @@ private fun copy(context: Context, text: String) {
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
 }
 
+/** [keep] turns it on or off, [clear] leaves the favourites. */
+class ClipboardSettings(val canClear: Boolean, val keep: (Boolean) -> Unit, val clear: () -> Unit)
+
 @Composable
-fun SettingsScreen(settings: AppSettings, change: ((AppSettings) -> AppSettings) -> Unit, learnedCount: Int, clearLearned: () -> Unit, manageKey: () -> Unit) {
+fun SettingsScreen(
+    settings: AppSettings, change: ((AppSettings) -> AppSettings) -> Unit, learnedCount: Int, clearLearned: () -> Unit,
+    clipboard: ClipboardSettings, manageKey: () -> Unit,
+) {
     var asksToClear by rememberSaveable { mutableStateOf(false) }
+    var asksToClearClipboard by rememberSaveable { mutableStateOf(false) }
     CardScreen(Strings.Settings.title) {
         item { CleanupCard(settings, change) }
         item {
@@ -398,19 +407,14 @@ fun SettingsScreen(settings: AppSettings, change: ((AppSettings) -> AppSettings)
         }
         item {
             Card(Strings.Settings.swipe) {
-                Row(
-                    Modifier.toggleable(settings.swipeTyping, role = Role.Switch) { isOn -> change { it.copy(swipeTyping = isOn) } }
-                        .padding(horizontal = 16.dp, vertical = 12.dp),
-                    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
-                        Text(Strings.Settings.swipeSwitch)
-                        Note(Strings.Settings.swipeHint)
-                    }
-                    Switch(settings.swipeTyping, onCheckedChange = null, colors = SwitchDefaults.colors(
-                        checkedTrackColor = Design.Color.switchOn.shown, checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
-                    ))
-                }
+                SwitchRow(Strings.Settings.swipeSwitch, Strings.Settings.swipeHint, settings.swipeTyping) { isOn -> change { it.copy(swipeTyping = isOn) } }
+            }
+        }
+        item {
+            Card(Strings.Settings.clipboard) {
+                SwitchRow(Strings.Settings.clipboardSwitch, Strings.Settings.clipboardHint(ClipList.MAX_RECENT), settings.keepsClipboard, clipboard.keep)
+                Line()
+                ButtonRow(Strings.Settings.clearClipboard, clipboard.canClear, isDestructive = true) { asksToClearClipboard = true }
             }
         }
         item {
@@ -426,6 +430,24 @@ fun SettingsScreen(settings: AppSettings, change: ((AppSettings) -> AppSettings)
         item { Card(Strings.Settings.key) { OpenRow(Strings.Settings.manageKey, tap = manageKey) } }
     }
     if (asksToClear) Question(Strings.Settings.clearLearnedQuestion, null, Strings.Settings.clearLearned, clearLearned) { asksToClear = false }
+    if (asksToClearClipboard) {
+        Question(Strings.Clipboard.clearQuestion, null, Strings.Clipboard.clear, clipboard.clear) { asksToClearClipboard = false }
+    }
+}
+
+/** A switch with what it does below its name. */
+@Composable
+private fun SwitchRow(title: String, hint: String, isOn: Boolean, turn: (Boolean) -> Unit) = Row(
+    Modifier.toggleable(isOn, role = Role.Switch, onValueChange = turn).padding(horizontal = 16.dp, vertical = 12.dp),
+    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+) {
+    Column(Modifier.weight(1f), Arrangement.spacedBy(4.dp)) {
+        Text(title)
+        Note(hint)
+    }
+    Switch(isOn, onCheckedChange = null, colors = SwitchDefaults.colors(
+        checkedTrackColor = Design.Color.switchOn.shown, checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
+    ))
 }
 
 @Composable
@@ -451,6 +473,7 @@ private fun CleanupCard(settings: AppSettings, change: ((AppSettings) -> AppSett
         }
         Note(settings.cleanupLevel.summary)
         if (settings.hasCustomPrompt) Note(Strings.Settings.customIsOn)
+        Note(Strings.Settings.rawHint)
     }
     Line()
     var isOpen by rememberSaveable { mutableStateOf(false) }

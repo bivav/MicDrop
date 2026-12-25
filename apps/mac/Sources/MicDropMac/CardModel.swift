@@ -57,6 +57,13 @@ final class CardModel: ObservableObject {
     /// The text the last order replaced.
     @Published var replaced: String?
 
+    /// The clipboard, in the place of the settings and what was said.
+    @Published var showsClips = false
+    @Published var clips = ClipList()
+    @Published var clipsAllowed = true
+    @Published private(set) var editing: UUID?
+    @Published var draft = ""
+
     @Published var picking = false
     @Published var pickNote: String?
 
@@ -66,10 +73,28 @@ final class CardModel: ObservableObject {
     var clear: () -> Void = {}
     var retry: (UUID) -> Void = { _ in }
     var turnOff: () -> Void = {}
+    var typeClip: (String) -> Void = { _ in }
+    var saveClip: (UUID, String) -> Void = { _, _ in }
+    var favourClip: (UUID, Bool) -> Void = { _, _ in }
+    var deleteClip: (UUID) -> Void = { _ in }
+    var clearClips: () -> Void = {}
+    var allowClips: () -> Void = {}
     /// The search box needs the keyboard.
     var takeKeyboard: () -> Void = {}
 
     var found: [Entry] { entries.filter { $0.matches(search) } }
 
-    func resetCard() { searching = false; search = ""; changingKey = false }
+    func resetCard() { searching = false; search = ""; changingKey = false; showsClips = false; stopEditing() }
+
+    var canSave: Bool { ClipList.isWorthKeeping(draft) }
+
+    func edit(_ clip: DictationCore.Clip) { draft = clip.text; editing = clip.id; takeKeyboard() }
+
+    func saveEdit() {
+        guard let editing, canSave else { return }
+        saveClip(editing, draft)
+        stopEditing()
+    }
+
+    func stopEditing() { editing = nil; draft = "" }
 }

@@ -1,6 +1,7 @@
 package com.bivav.micdrop
 
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -10,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
@@ -102,10 +104,32 @@ class AppTest {
         assertEquals("200", app.settings.load().customPrompt)
     }
 
+    @Test fun turnsTheClipboardOnAndClearsIt() {
+        open()
+        copy("copied before")
+        screen.onNodeWithText(Strings.Settings.title).performClick()
+        screen.onNodeWithText(Strings.Settings.clearClipboard).performScrollTo().assertIsNotEnabled()
+        assertTrue(keptCopies.clips.isEmpty())
+        screen.onNodeWithText(Strings.Settings.clipboardSwitch).performScrollTo().performClick()
+        waitWhile { keptCopies.recent.map { it.text } != listOf("copied before") }
+        assertTrue(app.settings.load().keepsClipboard)
+        app.clipStore.change(1) { it.adding("a favourite", 1).run { withFavourite(clips.last().id, true, 1) } }
+        waitForButton(Strings.Settings.clearClipboard)
+        screen.onNodeWithText(Strings.Settings.clearClipboard).performScrollTo().performClick()
+        waitFor(Strings.Clipboard.clearQuestion)
+        screen.onNodeWithText(Strings.Clipboard.clear).performClick()
+        waitWhile { keptCopies.clips.map { it.text } != listOf("a favourite") }
+        // Off again: what is there stays, and nothing new comes.
+        screen.onNodeWithText(Strings.Settings.clipboardSwitch).performClick()
+        waitWhile { app.settings.load().keepsClipboard }
+        assertEquals(listOf("a favourite"), keptCopies.clips.map { it.text })
+    }
+
     @Test fun clearsLearnedWords() {
         LearnedWordsStore(app.directory).learn("timi k gardai", isComplete = true)
         open()
         screen.onNodeWithText(Strings.Settings.title).performClick()
+        screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(Strings.Settings.clearLearned))
         waitFor(Strings.Settings.wordsLearned(3))
         screen.onNodeWithText(Strings.Settings.clearLearned).performScrollTo().performClick()
         waitFor(Strings.Settings.clearLearnedQuestion)
