@@ -22,11 +22,11 @@ private const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
  * ```
  *   (✕)            ✦ Light            (✓)     ✕ drops it · the pill changes the style · ✓ writes it
  *
- *    ～～～～～～ 2 · 1, then the waves ～～～～～～
+ *    ～～～～～～～～～～～～～～～～～～～～～～
  *                     0:07
  * ```
- * Once it is written, ✕ becomes ⌨ and ✓ the mic, and the styles and space · return · ⌫ appear below. The waves are a
- * mic too: tap to dictate or finish, hold for raw.
+ * Until the microphone listens, the waves rest, no time shows and ✓ is dimmed. Once it is written, ✕ becomes ⌨ and ✓ the
+ * mic, and the styles and space · return · ⌫ appear below. The waves are a mic too: tap to dictate or finish, hold for raw.
  */
 @SuppressLint("ViewConstructor")
 class VoiceView(private val look: Look, private val controller: KeyboardController, private val feedback: Feedback) : LinearLayout(look.context) {
@@ -35,7 +35,7 @@ class VoiceView(private val look: Look, private val controller: KeyboardControll
     override fun dispatchTouchEvent(event: MotionEvent) = (takesTouches || event.actionMasked != MotionEvent.ACTION_DOWN) && super.dispatchTouchEvent(event)
 
     private val dictation get() = controller.dictation
-    private val close = PressButton(context, press = feedback::button, tap = dictation::closeVoice).apply {
+    private val close = PressButton(context, press = feedback::button, tap = { dictation.closeVoice() }).apply {
         background = look.pill(look.color(Design.Color.key))
         round(17f)
     }
@@ -51,14 +51,6 @@ class VoiceView(private val look: Look, private val controller: KeyboardControll
         setPadding(look.round(18f), 0, look.round(18f), 0)
     }
     private val wave = WaveView(look)
-    private val count = TextView(context).apply {
-        setTextDp(Design.Size.voiceCount)
-        typeface = android.graphics.Typeface.create(android.graphics.Typeface.SANS_SERIF, 200, false)
-        setTextColor(look.color(Design.Color.text))
-        gravity = Gravity.CENTER
-        includeFontPadding = false
-        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-    }
     private val message = TextView(context).apply {
         setTextDp(Design.Size.voiceStatusText)
         typeface = Look.medium
@@ -149,7 +141,7 @@ class VoiceView(private val look: Look, private val controller: KeyboardControll
         main.contentDescription = if (isBusy) Strings.Voice.finish else Strings.Voice.dictate
         main.setSpokenHint(if (isBusy) Strings.Voice.finishHint else Strings.Voice.startHint)
         val isMicOn = mic !is Mic.NeedsSetup && !isWriting
-        main.isEnabled = isMicOn && status.countdown == null
+        main.isEnabled = isMicOn && !status.isStarting
         main.alpha = if (main.isEnabled) 1f else if (isWriting) 0.85f else 0.35f
         area.isEnabled = isMicOn
 
@@ -159,16 +151,6 @@ class VoiceView(private val look: Look, private val controller: KeyboardControll
         level.isEnabled = !isWriting && (mic as? Mic.Recording)?.isRaw != true
         level.alpha = if (isWriting) 0.5f else 1f
 
-        count.isShown(status.countdown != null)
-        val digit = status.countdown?.toString().orEmpty()
-        if (digit.isNotEmpty() && digit != count.text.toString() && Look.moves && isAttachedToWindow) {
-            count.scaleX = 1.35f
-            count.scaleY = 1.35f
-            count.alpha = 0f
-            count.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(220).start()
-        }
-        count.text = digit
-        wave.visibility = if (status.countdown == null) View.VISIBLE else View.INVISIBLE
         wave.phase = if (isWriting) WaveView.Phase.WRITING else if (isListening) WaveView.Phase.LISTENING else WaveView.Phase.RESTING
         message.text = when (mic) {
             is Mic.Recording -> clock(mic.seconds).let { if (mic.isRaw) Strings.Voice.rawTime(it) else it }
@@ -198,7 +180,7 @@ class VoiceView(private val look: Look, private val controller: KeyboardControll
 
     private fun clock(seconds: Int) = "${seconds / 60}:${(seconds % 60).toString().padStart(2, '0')}"
 
-    /** The count, then the waves, with the time or a message below. */
+    /** The waves, with the time or a message below. */
     private inner class Area : FrameLayout(look.context) {
         private val presses = Presses(
             this, press = feedback::button, release = {}, holdAfter = Design.Time.holdForRaw,
@@ -212,10 +194,7 @@ class VoiceView(private val look: Look, private val controller: KeyboardControll
         init {
             isClickable = true
             val inside = LinearLayout(context).apply { orientation = VERTICAL }
-            val stage = FrameLayout(context).apply {
-                addView(wave, LayoutParams(MATCH, MATCH, Gravity.CENTER))
-                addView(count, LayoutParams(MATCH, MATCH))
-            }
+            val stage = FrameLayout(context).apply { addView(wave, LayoutParams(MATCH, MATCH, Gravity.CENTER)) }
             inside.addView(stage, LayoutParams(MATCH, 0, 1f))
             inside.addView(message, LayoutParams(MATCH, WRAP).apply { topMargin = look.round(2f) })
             addView(inside, FrameLayout.LayoutParams(MATCH, MATCH))

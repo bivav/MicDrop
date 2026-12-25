@@ -66,10 +66,6 @@ final class KeyboardModel {
     }
 
     var mic: MicState = .idle
-    /// The "2 · 1" shown over the start of a dictation; nil once the waves show. The recorder starts on the tap,
-    /// not after the count, so it covers the mic's warm-up without adding a wait; it stays on 1 until the
-    /// recorder is really running, so the waves always mean "listening".
-    private(set) var countdown: Int?
     /// The voice screen replaces the keys: entered when a dictation starts, left with ✕ (or ⌨ when idle).
     private(set) var voiceMode = false {
         didSet {
@@ -139,8 +135,6 @@ final class KeyboardModel {
     private static let stopTimeout: Duration = .seconds(5)
     /// Recordings shorter than this, or with less audio than `minAudioBytes`, are dropped without any API call.
     private static let minRecordingDuration = Design.Time.shortestRecording
-    /// How long each number of the "2 · 1" count shows.
-    private static let countdownBeat: Duration = .seconds(Design.Time.countBeat)
     private static let minAudioBytes = 1024
     /// Record IDs being recorded or processed in this process, so recovery never runs a record twice.
     private static var claimed: Set<UUID> = []
@@ -159,12 +153,13 @@ final class KeyboardModel {
     @ObservationIgnored private var pendingStop: Task<TimeInterval?, Never>?
     /// The record being transcribed/cleaned (set between stop and outcome).
     @ObservationIgnored private var currentRecordID: UUID?
-    /// From the mic tap until the recorder runs.
-    private var isStarting = false
+    /// From the mic tap until the recorder runs. The voice screen shows it, so it never looks like listening before it is.
+    private(set) var isStarting = false
+    /// When the mic was tapped (or held) to start, so a double tap isn't taken for "done".
+    @ObservationIgnored private var startedAt = ContinuousClock.now
     /// Changes when a start is cancelled, so the abandoned start cleans up after itself.
     @ObservationIgnored private var startToken = UUID()
     @ObservationIgnored private var startTask: Task<Void, Never>?
-    @ObservationIgnored private var countdownTask: Task<Void, Never>?
     @ObservationIgnored private var recordingStartedAt = Date()
     @ObservationIgnored private var timerTask: Task<Void, Never>?
     @ObservationIgnored private var chipTask: Task<Void, Never>?
@@ -635,37 +630,16 @@ final class KeyboardModel {
         }
     }
 
-    /// A second tap during the count is a double tap on the mic, not "done".
+    /// The second tap of a double tap on the mic is not "done".
     private func finishRecording() {
-        guard countdown == nil else { return }
+        guard MicTap.finishes(at: .now, startedAt: startedAt) else { return }
         stopAndProcess()
-    }
-
-    private func startCountdown() {
-        countdownTask?.cancel()
-        countdown = 2
-        countdownTask = Task { [weak self] in
-            do {
-                try await Task.sleep(for: Self.countdownBeat)
-                self?.countdown = 1
-                try await Task.sleep(for: Self.countdownBeat)
-                while self?.isStarting == true { try await Task.sleep(for: .milliseconds(30)) }
-            } catch { return }
-            self?.countdown = nil
-        }
-    }
-
-    private func endCountdown() {
-        countdownTask?.cancel()
-        countdownTask = nil
-        countdown = nil
     }
 
     /// Abandons a dictation whose recorder is still starting; the next start waits for it to be stopped.
     private func cancelStart() {
         startToken = UUID()
         isStarting = false
-        endCountdown()
         detachRecorder()
         let starting = startTask
         startTask = nil
@@ -677,7 +651,9 @@ final class KeyboardModel {
 
     private func startRecording(raw: Bool) {
         guard !isStarting, recordingID == nil, let history else { return }
+        startedAt = .now
         chipTask?.cancel()
+        if case .error = mic { mic = .idle } // an earlier message doesn't stay over the new dictation
         clearRestyle()
         cancelProofread()
         let record: DictationRecord
@@ -695,7 +671,6 @@ final class KeyboardModel {
         let startSession = session
         dictationDocument = proxy?.fieldID
         recorderFailed = false
-        startCountdown()
 
         startTask = Task {
             defer { if token == startToken { isStarting = false } }
@@ -716,7 +691,6 @@ final class KeyboardModel {
                 try await recorder.start()
             } catch {
                 guard token == startToken else { return discard(record) }
-                endCountdown()
                 detachRecorder()
                 discard(record)
                 showChip(Strings.Message.microphoneUnavailable, for: 3)
@@ -777,7 +751,6 @@ final class KeyboardModel {
 
     private func stopAndProcess() {
         guard let id = recordingID, let history else { return }
-        endCountdown()
         recordingID = nil
         currentRecordID = id
         timerTask?.cancel()
@@ -869,7 +842,6 @@ final class KeyboardModel {
             cancelStart()
             return
         }
-        endCountdown()
         dictationToken = UUID() // a response that races in is dropped by the token check
         timerTask?.cancel()
         timerTask = nil
@@ -1582,9 +1554,8 @@ extension KeyboardModel {
         case "fix-undo": proofread = .undo(original: "", fixed: "", at: FieldPlace(documentID: nil, before: "", after: ""))
         case "restyle": restyle = RestyleState(raw: "", inserted: "", selected: .level(.balanced), documentID: nil)
         case "error": mic = .error(error)
-        case "voice-countdown":
+        case "voice-starting":
             isStarting = true
-            countdown = 2
             voiceMode = true
         case "voice-listening", "voice-listening-dark":
             levels = Array(repeating: 0.08, count: Self.levelCount)

@@ -7,6 +7,7 @@ import android.media.MediaFormat
 import com.bivav.micdrop.TryActivity.Box
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.LearnedWordsStore
+import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.keyboard.MicRecorder
 import java.io.File
@@ -60,6 +61,21 @@ class KeyboardTest {
         phone.tap(Strings.Voice.showKeyboard)
         phone.type("a")
         phone.eventually({ "typed “${phone.text(Box.MESSAGE)}”" }) { phone.text(Box.MESSAGE).startsWith("so um hello there") && phone.text(Box.MESSAGE).endsWith("a") }
+    }
+
+    /** The mic and ✓ are in the same place. The second tap comes late, as when the phone is busy opening the voice screen. */
+    @Test fun aDoubleTapOnTheMicKeepsListening() {
+        phone.open(Box.MESSAGE)
+        val mic = phone.find(Strings.Voice.dictate)
+        val touched = SystemClock.uptimeMillis()
+        phone.lateTap(mic, touchedAt = touched)
+        phone.eventually({ "it doesn't listen" }) { phone.isEnabled(Strings.Voice.finish) }
+        SystemClock.sleep(Design.Time.doubleTapMic)
+        phone.lateTap(mic, touchedAt = touched + 200)
+        SystemClock.sleep(3000)
+        assertTrue(phone.isEnabled(Strings.Voice.finish))
+        phone.tap(Strings.Voice.finish)
+        phone.assertText("Hello there.")
     }
 
     /** What phones without Opus use. */
