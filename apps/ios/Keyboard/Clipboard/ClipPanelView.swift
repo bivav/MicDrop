@@ -123,19 +123,9 @@ final class ClipPanelView: UIView {
     // MARK: - Hold
 
     @objc private func held(_ gesture: UILongPressGestureRecognizer) {
-        switch gesture.state {
-        case .began:
-            guard let path = collection.indexPathForItem(at: gesture.location(in: collection)) else { return }
-            model.keyFeedback()
-            openMenu(at: path)
-        case .changed:
-            (bubble as? ClipMenu)?.track(gesture.location(in: self))
-        case .ended:
-            // Slid onto a choice and let go: picked. Let go without sliding: it stays open for a tap.
-            (bubble as? ClipMenu)?.finishTracking()
-        default:
-            break
-        }
+        guard gesture.state == .began, let path = collection.indexPathForItem(at: gesture.location(in: collection)) else { return }
+        model.keyFeedback()
+        openMenu(at: path)
     }
 
     private func openMenu(at path: IndexPath) {
@@ -389,16 +379,13 @@ private final class ClipNoticeView: UIView {
     }
 }
 
-/// The same above the texts, as a card.
+/// The same above the texts.
 private final class ClipNoticeCell: UICollectionViewCell {
     static let reuseID = "notice"
     let notice = ClipNoticeView()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        contentView.backgroundColor = KeyboardTheme.characterKey
-        contentView.layer.cornerRadius = Design.Size.clipCorner
-        contentView.layer.cornerCurve = .continuous
         contentView.addSubview(notice)
     }
 
@@ -551,7 +538,6 @@ private final class ClipMenu: ClipBubble {
     /// Nil when it was closed without one.
     private let onPick: (Choice?) -> Void
     private let options: [ClipMenuOption]
-    private var highlighted: Int?
 
     init(for item: Clips.Item, cell: CGRect, onPick: @escaping (Choice?) -> Void) {
         self.onPick = onPick
@@ -578,16 +564,6 @@ private final class ClipMenu: ClipBubble {
     }
 
     private func option(at point: CGPoint) -> Int? { options.firstIndex { $0.frame.contains(point) } }
-
-    /// The finger that held the item, sliding.
-    func track(_ point: CGPoint) {
-        highlighted = option(at: convert(point, to: bubble))
-        for (i, option) in options.enumerated() {
-            option.backgroundColor = i == highlighted ? KeyboardTheme.secondaryText.withAlphaComponent(Design.Opacity.divider) : .clear
-        }
-    }
-
-    func finishTracking() { if let highlighted { onPick(Choice.allCases[highlighted]) } }
 }
 
 private final class ClipMenuOption: UIView {
@@ -598,8 +574,6 @@ private final class ClipMenuOption: UIView {
 
     init(title: String, symbol: String) {
         super.init(frame: .zero)
-        layer.cornerRadius = Design.Size.clipCorner
-        layer.cornerCurve = .continuous
         icon.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: Design.Size.emojiBarSymbol, weight: .medium))
         icon.tintColor = KeyboardTheme.text
         icon.contentMode = .center

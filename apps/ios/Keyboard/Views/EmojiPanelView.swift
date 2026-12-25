@@ -32,7 +32,7 @@ final class EmojiPanelView: UIView {
     private let layout = UICollectionViewFlowLayout()
     private let collection: UICollectionView
     private let lettersButton = UIButton(type: .custom)
-    /// The clipboard and search. Neither is there while a copied text is edited: search needs the place of its field.
+    /// Search and the clipboard. Neither is there while a copied text is edited: search needs the place of its field.
     private var otherButtons: [UIButton] = []
     private let deleteButton = RepeatDeleteButton()
     private var categoryButtons: [UIButton] = []
@@ -81,8 +81,8 @@ final class EmojiPanelView: UIView {
         addSubview(lettersButton)
 
         if model.draft == nil {
-            if model.hasClipboard { addButton("clipboard", label: Strings.Clipboard.title) { $0.openClipboard() } }
             addButton("magnifyingglass", label: Strings.Emoji.search) { $0.searchEmoji() }
+            if model.hasClipboard { addButton("clipboard", label: Strings.Clipboard.title) { $0.openClipboard() } }
         }
 
         for (i, section) in sections.enumerated() {
