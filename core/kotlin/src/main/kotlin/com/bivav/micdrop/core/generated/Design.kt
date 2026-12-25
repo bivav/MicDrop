@@ -45,7 +45,7 @@ public object Design {
         public const val strip: Float = 45f
         /** From one row of keys to the next. */
         public const val keyRow: Float = 58f
-        public const val keyRows: Float = 5f
+        public const val keyRows: Float = 4f
         public const val keyCorner: Float = 7f
         public const val keyGapHorizontal: Float = 4f
         public const val keyGapVertical: Float = 10f
@@ -86,7 +86,7 @@ public object Design {
         public const val voiceKeyText: Float = 14f
         public const val voiceReturnWidth: Float = 88f
         public const val emojiText: Float = 31f
-        public const val emojiRows: Float = 5f
+        public const val emojiRows: Float = 4f
         /** The part of a column at the edge shows that it scrolls. */
         public const val emojiColumns: Float = 8.4f
         public const val emojiTitle: Float = 24f
@@ -154,7 +154,6 @@ public object Design {
 
     public object Layout {
         public val letters: List<List<String>> = listOf(
-            listOf("=1", "=2", "=3", "=4", "=5", "=6", "=7", "=8", "=9", "=0"),
             listOf("=q", "=w", "=e", "=r", "=t", "=y", "=u", "=i", "=o", "=p"),
             listOf("=a", "=s", "=d", "=f", "=g", "=h", "=j", "=k", "=l"),
             listOf("shift", "=z", "=x", "=c", "=v", "=b", "=n", "=m", "backspace"),
@@ -162,20 +161,18 @@ public object Design {
         )
         public val symbols: List<List<String>> = listOf(
             listOf("=1", "=2", "=3", "=4", "=5", "=6", "=7", "=8", "=9", "=0"),
-            listOf("=[", "=]", "={", "=}", "=#", "=%", "=^", "=*", "=+", "=="),
             listOf("=-", "=/", "=:", "=;", "=(", "=)", "=\$", "=&", "=@", "=\""),
             listOf("page:moreSymbols:#+=", "=.", "=,", "=?", "=!", "='", "backspace"),
             listOf("page:letters:ABC", "globe", "emoji", "space", "return"),
         )
         public val moreSymbols: List<List<String>> = listOf(
-            listOf("=1", "=2", "=3", "=4", "=5", "=6", "=7", "=8", "=9", "=0"),
+            listOf("=[", "=]", "={", "=}", "=#", "=%", "=^", "=*", "=+", "=="),
             listOf("=_", "=\\", "=|", "=~", "=<", "=>", "=€", "=£", "=¥", "=•"),
-            listOf("=`", "=°", "=§", "=©", "=®", "=™", "=¢", "=±", "=…", "=·"),
-            listOf("page:symbols:123", "=.", "=,", "=?", "=!", "='", "backspace"),
+            listOf("page:symbols:123", "=`", "=°", "=.", "=,", "=?", "=!", "='", "backspace"),
             listOf("page:letters:ABC", "globe", "emoji", "space", "return"),
         )
         public val widths: Map<String, Float> = mapOf("shift" to 1.5f, "backspace" to 1.5f, "page" to 1.25f, "globe" to 1.25f, "emoji" to 1.25f, "period" to 1.0f, "return" to 1.5f)
         /** Rows moved in by half a key on each side. */
-        public val insetRows: Map<String, Set<Int>> = mapOf("letters" to setOf(2))
+        public val insetRows: Map<String, Set<Int>> = mapOf("letters" to setOf(1))
     }
 }

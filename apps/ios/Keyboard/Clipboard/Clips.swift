@@ -183,9 +183,9 @@ final class Clips {
         }
         #endif
         let store = store
-        Self.files.async {
+        Self.files.async { [weak self] in
             let shown = Shown(store?.list() ?? ClipList())
-            Task { @MainActor [weak self] in
+            Task { @MainActor in
                 guard let self, self.isOpen else { return }
                 self.shown = shown
                 self.onChange?()

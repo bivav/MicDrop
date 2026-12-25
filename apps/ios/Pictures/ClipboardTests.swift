@@ -312,6 +312,36 @@ final class ClipboardTests: XCTestCase {
         XCTAssertEqual(recent, ["one", "other"])
     }
 
+    /// Two whole lines, as far from the top of the field as from its bottom.
+    func testTheFieldShowsWholeLines() async throws {
+        try await edit("one\ntwo\nthree\nfour")
+        let editor = ClipEditorView(model: model)
+        editor.frame = CGRect(x: 0, y: 0, width: 393, height: Design.Size.clipEditor)
+        editor.layoutIfNeeded()
+        let text = try XCTUnwrap(scrollViews(in: editor).first as? UITextView), field = try XCTUnwrap(text.superview)
+        let line = try XCTUnwrap(text.font).lineHeight
+        XCTAssertEqual(text.frame.minY, field.bounds.height - text.frame.maxY, accuracy: 0.01)
+        XCTAssertEqual(text.frame.minY, Design.Size.clipGap, accuracy: 1)
+        XCTAssertEqual(text.bounds.height, 2 * line, accuracy: 1)
+        XCTAssertEqual(text.contentOffset.y, 2 * line, accuracy: 1) // the cursor is at the end
+    }
+
+    /// iOS 26 blurs what is near the edge of a scroll view.
+    func testNothingIsBlurred() async throws {
+        guard #available(iOS 26, *) else { throw XCTSkip("needs iOS 26") }
+        try await edit("one")
+        let views = [ClipEditorView(model: model), ClipPanelView(model: model), EmojiPanelView(model: model), EmojiSearchView(model: model)]
+            .flatMap(scrollViews)
+        XCTAssertEqual(views.count, 4)
+        for view in views {
+            XCTAssertTrue([view.topEdgeEffect, view.bottomEdgeEffect, view.leftEdgeEffect, view.rightEdgeEffect].allSatisfy(\.isHidden))
+        }
+    }
+
+    private func scrollViews(in view: UIView) -> [UIScrollView] {
+        view.subviews.flatMap { ($0 as? UIScrollView).map { [$0] } ?? scrollViews(in: $0) }
+    }
+
     func testOnlySpaceIsNotSaved() async throws {
         try await edit("a")
         model.backspace()

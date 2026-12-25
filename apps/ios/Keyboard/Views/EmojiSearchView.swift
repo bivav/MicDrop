@@ -1,7 +1,7 @@
 import DictationCore
 import UIKit
 
-/// Emoji search: the query in place of the strip, and one row of results in place of the number row.
+/// Emoji search: the query in place of the strip, and one row of results below it.
 ///
 /// ```
 ///  🔍 heart|                    ✕
@@ -68,6 +68,7 @@ final class EmojiSearchView: UIView {
         addSubview(closeButton)
 
         collection.backgroundColor = .clear
+        collection.keepsEdgesClear()
         collection.showsHorizontalScrollIndicator = false
         collection.delaysContentTouches = false
         collection.register(EmojiCell.self, forCellWithReuseIdentifier: EmojiCell.reuseID)

@@ -5,7 +5,7 @@ import UIKit
 ///
 /// ```
 ///  Smileys & People
-///  😀 😁 😂 …  five rows, scrolling sideways through recents and every category
+///  😀 😁 😂 …  four rows, scrolling sideways through recents and every category
 ///  ABC  📋 🔍 🕘 ☺ 🐾 🍴 ⚽ 🚗 💡 ♥ ⚑  ⌫
 /// ```
 /// Tap to type; hold an emoji that has skin tones to pick one (remembered for that emoji).
@@ -60,6 +60,7 @@ final class EmojiPanelView: UIView {
         addSubview(titleLabel)
 
         collection.backgroundColor = .clear
+        collection.keepsEdgesClear()
         collection.showsHorizontalScrollIndicator = false
         collection.delaysContentTouches = false
         collection.register(EmojiCell.self, forCellWithReuseIdentifier: EmojiCell.reuseID)

@@ -38,7 +38,7 @@ final class ClipPanelView: UIView {
         backgroundColor = KeyboardTheme.background
 
         collection.backgroundColor = .clear
-        collection.contentInsetAdjustmentBehavior = .never
+        collection.keepsEdgesClear()
         collection.alwaysBounceVertical = true
         collection.delaysContentTouches = false
         collection.register(ClipCell.self, forCellWithReuseIdentifier: ClipCell.reuseID)

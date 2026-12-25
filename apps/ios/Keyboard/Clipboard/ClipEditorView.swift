@@ -11,6 +11,7 @@ import UIKit
 /// the keys type into `KeyboardModel.draft`.
 final class ClipEditorView: UIView {
     private let model: KeyboardModel
+    private let field = UIView()
     private let textView = UITextView()
     private let caret = CaretView()
     private let title = UILabel()
@@ -24,18 +25,19 @@ final class ClipEditorView: UIView {
 
         textView.isEditable = false
         textView.isSelectable = false
-        textView.contentInsetAdjustmentBehavior = .never
-        textView.backgroundColor = KeyboardTheme.characterKey
+        textView.keepsEdgesClear()
+        textView.backgroundColor = .clear
         textView.textColor = KeyboardTheme.text
         textView.font = .systemFont(ofSize: Design.Size.clipEditorText)
-        textView.layer.cornerRadius = Design.Size.clipCorner
-        textView.layer.cornerCurve = .continuous
-        textView.textContainerInset = UIEdgeInsets(top: Design.Size.clipPadding, left: Design.Size.clipPadding,
-                                                   bottom: Design.Size.clipPadding, right: Design.Size.clipPadding)
+        textView.textContainerInset = UIEdgeInsets(top: 0, left: Design.Size.clipPadding, bottom: 0, right: Design.Size.clipPadding)
         textView.textContainer.lineFragmentPadding = CaretView.width
         textView.accessibilityLabel = Strings.Clipboard.field
-        textView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
-        addSubview(textView)
+        field.backgroundColor = KeyboardTheme.characterKey
+        field.layer.cornerRadius = Design.Size.clipCorner
+        field.layer.cornerCurve = .continuous
+        field.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
+        field.addSubview(textView)
+        addSubview(field)
         textView.addSubview(caret)
 
         style(saveButton, symbol: "checkmark", tint: KeyboardTheme.onAccent, fill: KeyboardTheme.accent, label: Strings.Clipboard.save) {
@@ -93,7 +95,7 @@ final class ClipEditorView: UIView {
         let place = textView.caretRect(for: position)
         guard place.minY.isFinite, place.height.isFinite else { return }
         caret.frame = CGRect(x: place.minX, y: place.minY, width: CaretView.width, height: place.height)
-        textView.scrollRectToVisible(caret.frame.insetBy(dx: 0, dy: -Design.Size.clipPadding), animated: false)
+        textView.scrollRectToVisible(caret.frame, animated: false)
     }
 
     @objc private func tapped(_ gesture: UITapGestureRecognizer) {
@@ -110,9 +112,13 @@ final class ClipEditorView: UIView {
         saveButton.frame = CGRect(x: bounds.width - edge - side, y: (strip - side) / 2, width: side, height: side)
         let x = cancelButton.frame.maxX + Design.Size.stripButtonGap
         title.frame = CGRect(x: x, y: 0, width: saveButton.frame.minX - Design.Size.stripButtonGap - x, height: strip)
-        let field = CGRect(x: edge, y: strip, width: bounds.width - 2 * edge, height: bounds.height - strip - Design.Size.clipGap)
-        guard textView.frame != field else { return }
-        textView.frame = field
+        field.frame = CGRect(x: edge, y: strip, width: bounds.width - 2 * edge, height: bounds.height - strip - Design.Size.clipGap)
+        // Whole lines, with the same room above and below: a line that is cut off is hard to read.
+        let line = textView.font?.lineHeight ?? 1, room = field.bounds.height - 2 * Design.Size.clipGap
+        let height = min(field.bounds.height, max(1, (room / line).rounded()) * line)
+        let text = CGRect(x: 0, y: (field.bounds.height - height) / 2, width: field.bounds.width, height: height)
+        guard textView.frame != text else { return }
+        textView.frame = text
         placeCaret()
     }
 }

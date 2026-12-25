@@ -178,12 +178,15 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         UIAccessibility.post(notification: .screenChanged, argument: on ? voice : grid)
     }
 
-    /// Keys ↔ the emoji panel or the clipboard, in the same place, ↔ emoji search, which covers the strip and the number
-    /// row and keeps the letters. They exist only while open (see `EmojiPanelView`).
+    /// Keys ↔ the emoji panel or the clipboard, in the same place, ↔ emoji search, which is in place of the strip.
+    /// They exist only while open (see `EmojiPanelView`).
     private func modeChanged(_ mode: KeyboardModel.Mode) {
         guard let grid, let strip, let model else { return }
         panel?.removeFromSuperview()
         panel = nil
+        // One row taller for what is above the keys, so that all of them stay.
+        setStripHeight(model.draft != nil ? Design.Size.clipEditor
+            : mode == .emojiSearch ? KeyboardTheme.stripHeight + KeyboardTheme.rowHeight : KeyboardTheme.stripHeight)
         showEditor(model.draft != nil)
         model.onEmojiQueryChange = nil
         grid.cancelAllTouches()
@@ -207,17 +210,19 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         case .emojiSearch:
             let search = EmojiSearchView(model: model)
             model.onEmojiQueryChange = { [weak search] in search?.queryChanged() }
-            show(search, from: view.topAnchor, to: grid.topAnchor, extending: KeyboardTheme.rowHeight)
+            show(search, from: view.topAnchor, to: grid.topAnchor)
             focus = search.initialFocus
         }
         UIAccessibility.post(notification: .screenChanged, argument: focus)
     }
 
-    /// The keyboard is one row taller meanwhile, so that all the keys stay.
+    private func setStripHeight(_ new: CGFloat) {
+        stripHeight?.constant = new
+        height?.constant = new + KeyboardTheme.keysHeight
+    }
+
     private func showEditor(_ shows: Bool) {
         guard shows != (editor != nil), let grid, let strip, let model else { return }
-        stripHeight?.constant = shows ? Design.Size.clipEditor : KeyboardTheme.stripHeight
-        height?.constant = KeyboardTheme.totalHeight + (stripHeight?.constant ?? 0) - KeyboardTheme.stripHeight
         editor?.removeFromSuperview()
         editor = nil
         guard shows else { return }
@@ -234,8 +239,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     }
 
     /// Behind the grid, so the popups of the top letter row rise over the search results. (The panels hide the grid.)
-    private func show(_ panel: UIView, from top: NSLayoutYAxisAnchor, to bottom: NSLayoutYAxisAnchor,
-                      extending extra: CGFloat = 0) {
+    private func show(_ panel: UIView, from top: NSLayoutYAxisAnchor, to bottom: NSLayoutYAxisAnchor) {
         guard let grid else { return }
         panel.translatesAutoresizingMaskIntoConstraints = false
         view.insertSubview(panel, belowSubview: grid)
@@ -243,7 +247,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
             panel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             panel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             panel.topAnchor.constraint(equalTo: top),
-            panel.bottomAnchor.constraint(equalTo: bottom, constant: extra),
+            panel.bottomAnchor.constraint(equalTo: bottom),
         ])
         self.panel = panel
         panel.alpha = 0
