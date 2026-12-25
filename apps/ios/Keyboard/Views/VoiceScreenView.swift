@@ -6,7 +6,7 @@ import SwiftUI
 /// ```
 ///   (✕)            ✦ Light            (✓)     ✕ drops it · tap the pill to change the style · ✓ writes it
 ///
-///    ～～～～～～ 2 · 1, then the waves ～～～～～～
+///    ～～～～～～～～～ the waves ～～～～～～～～～
 ///                     0:07
 /// ```
 /// Once written, ✕ becomes ⌨ and ✓ the mic, and the re-style chips and space / return / ⌫ appear below.
@@ -85,7 +85,7 @@ struct VoiceScreenView: View {
             raw ? Strings.Voice.rawTime(time: Self.clock(seconds)) : Self.clock(seconds)
         case .processing: Strings.Voice.writing
         case .needsSetup(let message), .error(let message): message
-        case .idle where isBusy: " " // the count is showing
+        case .idle where isBusy: " " // starting: no time until it listens
         case .idle: model.restyle == nil ? Strings.Voice.hint : Strings.Voice.done
         }
     }
@@ -134,7 +134,7 @@ struct VoiceScreenView: View {
         .accessibilityHint(isBusy ? Strings.Voice.finishHint : Strings.Voice.startHint)
     }
 
-    private var primaryEnabled: Bool { micEnabled && model.countdown == nil }
+    private var primaryEnabled: Bool { micEnabled && !model.isStarting }
 
     @ViewBuilder private var middleRow: some View {
         if model.mic == .idle, let state = model.restyle {
@@ -251,27 +251,13 @@ struct VoiceScreenView: View {
         }
     }
 
-    /// The count, then the waves, with the time (or a hint) below. The whole area is a mic: tap to dictate, tap
+    /// The waves, with the time (or a hint) below. The whole area is a mic: tap to dictate, tap
     /// again to finish; hold for a raw dictation.
     private var voiceArea: some View {
         VStack(spacing: 2) {
-            ZStack {
-                StrandsWave(voice: amplitude, phase: wavePhase, paused: !model.voiceMode || reduceMotion)
-                    .frame(maxWidth: .infinity, maxHeight: Design.Size.voiceWave)
-                    .opacity(model.countdown == nil ? 1 : 0)
-                if let count = model.countdown {
-                    Text("\(count)")
-                        .font(.system(size: Design.Size.voiceCount, weight: .thin, design: .rounded))
-                        .foregroundStyle(Color.keyboardText)
-                        .id(count)
-                        .transition(reduceMotion ? .opacity : .asymmetric(
-                            insertion: .scale(scale: 1.35).combined(with: .opacity),
-                            removal: .scale(scale: 0.7).combined(with: .opacity)))
-                        .accessibilityHidden(true)
-                }
-            }
-            .frame(maxHeight: .infinity)
-            .animation(.easeOut(duration: 0.22), value: model.countdown)
+            StrandsWave(voice: amplitude, phase: wavePhase, paused: !model.voiceMode || reduceMotion)
+                .frame(maxWidth: .infinity, maxHeight: Design.Size.voiceWave)
+                .frame(maxHeight: .infinity)
             Text(statusText)
                 .font(.system(size: Design.Size.voiceStatusText, weight: .medium).monospacedDigit())
                 .foregroundStyle(Color.keyboardSecondary)

@@ -11,6 +11,7 @@
       "ios": {
         "done": [
           "DictationPipelineTests: happyPathInsertsCleanedAndDeletesAudio",
+          "MicTapTests: secondTapOfADoubleTapDoesNotFinish",
           "picture: voice-listening",
           "picture: voice-starting"
         ]
