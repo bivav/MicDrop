@@ -83,7 +83,9 @@ final class KeyWatcher {
             return true
         }
         if type == .keyDown, !isRepeat { joined() }
-        if let onClipboard, type == .keyDown, !isRepeat, held == [.maskControl, .maskCommand], !machine.isListening, KeyLayout.key(for: "v").map(Int64.init) == key {
+        let isForTalking = key == shortcut.key && held.rawValue == shortcut.modifiers
+        if let onClipboard, type == .keyDown, !isRepeat, held == [.maskControl, .maskCommand], !isForTalking, !machine.isListening,
+           KeyLayout.key(for: "v").map(Int64.init) == key {
             swallowed.insert(key)
             DispatchQueue.main.async { onClipboard() }
             return true

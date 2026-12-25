@@ -141,6 +141,10 @@ struct ClipboardTests {
         #expect(press(true, held) && press(false, [])) // ⌃⌘ was let go first
         try await Task.sleep(for: .milliseconds(50))
         #expect(opened == 1)
+        watcher.shortcut = Shortcut(key: Int64(key), modifiers: held.rawValue) // picked for talking: that comes first
+        #expect(press(true, held) && watcher.machine.isListening && press(false, held))
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(opened == 1)
     }
 
     @Test func editingInTheCard() {
