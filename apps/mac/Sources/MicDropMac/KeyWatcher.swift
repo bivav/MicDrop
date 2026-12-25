@@ -14,6 +14,8 @@ final class KeyWatcher {
     var onAction: ((PressMachine.Action) -> Void)?
     /// Set while a new shortcut is being picked: it gets every key, and no app does.
     var onPick: ((Shortcut.Pick) -> Void)? { didSet { lone = nil } }
+    /// ⌃⌘V opens the clipboard. Nil while it is off: then the key belongs to the app in front.
+    var onClipboard: (() -> Void)?
     private var tap: CFMachPort?
     private var isOurs = false
     private var escIsOurs = false
@@ -81,6 +83,11 @@ final class KeyWatcher {
             return true
         }
         if type == .keyDown, !isRepeat { joined() }
+        if let onClipboard, type == .keyDown, !isRepeat, held == [.maskControl, .maskCommand], !machine.isListening, KeyLayout.key(for: "v").map(Int64.init) == key {
+            swallowed.insert(key)
+            DispatchQueue.main.async { onClipboard() }
+            return true
+        }
 
         if key == shortcut.key {
             if type == .keyUp {

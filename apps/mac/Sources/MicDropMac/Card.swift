@@ -39,8 +39,9 @@ final class Card {
     }
 
     /// Under the mic in the menu bar when that is on the screen you are on, or else at the bottom of the screen.
-    func open(under icon: NSRect?) {
+    func open(under icon: NSRect?, clips: Bool = false) {
         guard !model.isOpen else { return }
+        model.showsClips = clips
         away?.cancel()
         place(under: icon)
         onOpen()

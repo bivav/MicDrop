@@ -35,6 +35,8 @@ struct SelfTest {
     let browser: pid_t?
     /// ./selftest.sh password: only the password box, and what comes after it.
     let onlyPassword = ProcessInfo.processInfo.environment["MICDROP_TEST_ONLY"] == "password"
+    /// ./selftest.sh clipboard: only ⌃⌘V, and typing what was copied.
+    let onlyClipboard = ProcessInfo.processInfo.environment["MICDROP_TEST_ONLY"] == "clipboard"
     var setup: TestSetup { TestSetup(folder: folder, audio: audio, server: server, fakeKey: server == nil ? nil : FakeKey(), run: run) }
 
     init?() {
@@ -69,7 +71,8 @@ struct SelfTest {
             note("End key can be used", app.watcher.isRunning)
             note("test window is in front", NSApp.isActive)
             if app.watcher.isRunning, NSApp.isActive {
-                if !onlyPassword {
+                if !onlyPassword { await tryClipboard(app, text, note) }
+                if !onlyPassword, !onlyClipboard {
                 // Tap, talk, tap
                 press(119, down: true); await pause(0.08); press(119, down: false); await pause(0.9)
                 note("tap keeps listening", app.note.model.state == .listening && app.note.model.locked)
@@ -161,10 +164,10 @@ struct SelfTest {
                 }
                 note("the clipboard is given back", NSPasteboard.general.string(forType: .string) == clipboard)
                 }
-                if server != nil, let browser, gate.isOpen() { await tryBrowser(browser, app, note) }
+                if server != nil, !onlyClipboard, let browser, gate.isOpen() { await tryBrowser(browser, app, note) }
                 if !gate.stopped { bringToFront(ProcessInfo.processInfo.processIdentifier); window.makeKeyAndOrderFront(nil); _ = await wait(2) { NSApp.isActive } }
                 note("test window is in front again", NSApp.isActive && window.isKeyWindow)
-                if server != nil, !onlyPassword { await tryShortcuts(app, text, note) }
+                if server != nil, !onlyPassword, !onlyClipboard { await tryShortcuts(app, text, note) }
                 app.openCard(); await pause(0.6)
                 note("the card opens", app.card.model.isOpen && app.card.frame.height > 150, "\(app.card.frame.size)")
                 note("and leaves the keyboard with the app in front", window.isKeyWindow)
@@ -175,7 +178,7 @@ struct SelfTest {
                 note("⌘Q closes the card", !app.card.model.isOpen)
                 let kept = app.history.all().count
                 app.openCard(); await pause(0.3); app.card.model.clear(); await pause(0.9)
-                note("Clear deletes the history", kept > 0 && app.history.all().isEmpty && app.card.model.entries.isEmpty && !app.card.model.leaving, "\(kept) before")
+                note("Clear deletes the history", (kept > 0 || onlyClipboard) && app.history.all().isEmpty && app.card.model.entries.isEmpty && !app.card.model.leaving, "\(kept) before")
                 app.card.close(); await pause(0.3)
                 gate.pid = nil // whatever is in front now: this one is dropped, so nothing is typed
                 press(119, down: true); await pause(0.08); press(119, down: false); await pause(0.6)
@@ -193,6 +196,49 @@ struct SelfTest {
             try? FileManager.default.removeItem(at: folder)
             NSApp.terminate(nil)
         }
+    }
+
+    /// ⌃⌘V opens the list, and a click types one of them. What is on the real clipboard is never kept.
+    private func tryClipboard(_ app: AppController, _ text: NSTextView, _ note: @MainActor (String, Bool, String) -> Void) async {
+        guard let v = KeyLayout.key(for: "v") else { note("the keyboard has a V", false, ""); return }
+        func shortcut() async {
+            let held: CGEventFlags = [.maskControl, .maskCommand]
+            press(v, down: true, flags: held); press(v, down: false, flags: held); await pause(0.5)
+        }
+        let mine = NSPasteboard.general.string(forType: .string)
+        app.typer.put(" ") // ours, so turning it on keeps nothing
+        app.choices.keepsClipboard = true
+        await pause(Typer.pasteTime + 0.8)
+        note("macOS lets it read copies", app.clipboard.isAllowed, "\(NSPasteboard.general.accessBehavior.rawValue)")
+        note("its own pastes aren't kept", app.clips.list().clips.isEmpty, "\(app.clips.list().clips.count) kept")
+        try? app.clips.change { $0.add("copied, once\nand again", now: Date()) }
+        text.string = "word"; text.setSelectedRange(NSRange(location: 4, length: 0))
+        await shortcut()
+        note("⌃⌘V opens the clipboard", app.card.model.isOpen && app.card.model.showsClips && app.card.model.clips.recent.count == 1, "\(app.card.model.clips.clips.count) shown")
+        note("and types nothing", text.string == "word", text.string)
+        await shortcut()
+        note("⌃⌘V closes it again", !app.card.model.isOpen, "")
+        await shortcut()
+        if let clip = app.card.model.clips.recent.first { app.card.model.typeClip(clip.text) }
+        _ = await wait(3) { text.string != "word" }
+        note("a click types it exactly as it was copied", text.string == "wordcopied, once\nand again", text.string)
+        note("and closes the card", !app.card.model.isOpen, "")
+        await pause(Typer.pasteTime + 0.5)
+        text.string = ""
+        await shortcut()
+        if let clip = app.card.model.clips.recent.first {
+            app.card.model.edit(clip); await pause(0.4)
+            note("editing takes the keyboard", app.card.hasKeyboard, "")
+            app.card.model.draft = "edited"; app.card.model.saveEdit(); await pause(0.3)
+            note("the edit is saved", app.clips.list().recent.map(\.text) == ["edited"] && app.card.model.editing == nil, "")
+            app.card.model.typeClip("edited")
+        }
+        _ = await wait(3) { !text.string.isEmpty }
+        note("after an edit it still lands in the box", text.string == "edited", text.string)
+        await pause(Typer.pasteTime + 0.8)
+        note("the clipboard is given back, and not kept", NSPasteboard.general.string(forType: .string) == mine && app.clips.list().clips.count == 1, "\(app.clips.list().clips.count) kept")
+        app.choices.keepsClipboard = false
+        text.string = ""
     }
 
     /// Picks other keys as the shortcut, with real presses, and uses them.

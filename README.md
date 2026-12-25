@@ -265,11 +265,11 @@ for an app that notices a key and types in other apps. Holding End costs about 1
 | [Learned words](shared/features/learned-words.md) | ✓ | ✓ | Different<sup>10</sup> |
 | [Emoji](shared/features/emoji.md) | ✓ | ✓ | Different<sup>10</sup> |
 | [History](shared/features/history.md) | ✓<sup>12</sup> | ✓ | ✓<sup>13</sup> <sup>14</sup> |
-| [Clipboard](shared/features/clipboard.md) | Not yet<sup>15</sup> <sup>16</sup> <sup>17</sup> <sup>18</sup> <sup>19</sup> <sup>20</sup> <sup>21</sup> | Not yet<sup>22</sup> <sup>23</sup> <sup>24</sup> <sup>25</sup> <sup>26</sup> <sup>27</sup> <sup>28</sup> | Not yet<sup>29</sup> <sup>30</sup> <sup>31</sup> <sup>32</sup> <sup>33</sup> <sup>34</sup> <sup>35</sup> |
-| [Setup](shared/features/setup.md) | ✓ | ✓<sup>36</sup> | ✓<sup>37</sup> |
-| [Settings](shared/features/settings.md) | ✓ | ✓ | ✓<sup>38</sup> <sup>39</sup> <sup>40</sup> |
-| [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ | ✓<sup>41</sup> |
-| [Only on a Mac](shared/features/mac.md) | Different<sup>42</sup> | Different<sup>43</sup> | ✓ |
+| [Clipboard](shared/features/clipboard.md) | Not yet<sup>15</sup> <sup>16</sup> <sup>17</sup> <sup>18</sup> <sup>19</sup> <sup>20</sup> <sup>21</sup> | Not yet<sup>22</sup> <sup>23</sup> <sup>24</sup> <sup>25</sup> <sup>26</sup> <sup>27</sup> <sup>28</sup> | ✓<sup>29</sup> <sup>30</sup> <sup>31</sup> <sup>32</sup> <sup>33</sup> |
+| [Setup](shared/features/setup.md) | ✓ | ✓<sup>34</sup> | ✓<sup>35</sup> |
+| [Settings](shared/features/settings.md) | Partly<sup>36</sup> | Partly<sup>37</sup> | ✓<sup>38</sup> <sup>39</sup> <sup>40</sup> <sup>41</sup> |
+| [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ | ✓<sup>42</sup> |
+| [Only on a Mac](shared/features/mac.md) | Different<sup>43</sup> | Different<sup>44</sup> | ✓ |
 
 1. **Mac, Dictation: start and finish.** A key starts and ends it, and the pointer shows that it listens. There is no voice screen, and a second tap always ends it.
 2. **Mac, Dictation: raw.** Holding the key types the words while they are said.
@@ -299,21 +299,22 @@ for an app that notices a key and types in other apps. Holding End costs about 1
 26. **Android, Clipboard: edit in the keyboard.** Not yet: being built.
 27. **Android, Clipboard: private.** Not yet: being built.
 28. **Android, Clipboard: button in the strip.** Not yet: being built.
-29. **Mac, Clipboard: keep what is copied.** Not yet: being built.
-30. **Mac, Clipboard: turn it on.** Not yet: being built.
-31. **Mac, Clipboard: panel.** Not yet: being built.
-32. **Mac, Clipboard: favourites, edit and delete.** Not yet: being built.
-33. **Mac, Clipboard: edit in the keyboard.** Not yet: being built.
-34. **Mac, Clipboard: private.** Not yet: being built.
-35. **Mac, Clipboard: button in the strip.** Not yet: being built.
-36. **Android, Setup: checklist.** Android asks to turn the keyboard on and to choose it, and has no Full Access.
-37. **Mac, Setup: checklist.** A Mac asks for the microphone and for Accessibility, which the shortcut and the typing need.
+29. **Mac, Clipboard: turn it on.** The switch is with the list. macOS says whether it asks first, so then nothing is read.
+30. **Mac, Clipboard: panel.** One list on the card, opened with ⌃⌘V or from the menu bar.
+31. **Mac, Clipboard: favourites, edit and delete.** The star and the pencil show under the pointer, and a right-click offers the rest.
+32. **Mac, Clipboard: edit in the keyboard.** It has no keys of its own. The text is edited on the card.
+33. **Mac, Clipboard: button in the strip.** It isn't a keyboard. The button is on the card.
+34. **Android, Setup: checklist.** Android asks to turn the keyboard on and to choose it, and has no Full Access.
+35. **Mac, Setup: checklist.** A Mac asks for the microphone and for Accessibility, which the shortcut and the typing need.
+36. **iPhone, Settings: clipboard switch.** Not yet: being built.
+37. **Android, Settings: clipboard switch.** Not yet: being built.
 38. **Mac, Settings: cleanup.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
 39. **Mac, Settings: longest recording.** Always ten minutes.
 40. **Mac, Settings: swipe typing switch.** It isn't a keyboard.
-41. **Mac, The OpenAI key: keep it safe.** It is in the login keychain, which is part of the Mac's own backups.
-42. **iPhone, Only on a Mac.** Only the Mac app has this.
-43. **Android, Only on a Mac.** Only the Mac app has this.
+41. **Mac, Settings: clipboard switch.** The switch is with the list on the card.
+42. **Mac, The OpenAI key: keep it safe.** It is in the login keychain, which is part of the Mac's own backups.
+43. **iPhone, Only on a Mac.** Only the Mac app has this.
+44. **Android, Only on a Mac.** Only the Mac app has this.
 <!-- /features -->
 
 ## Privacy
