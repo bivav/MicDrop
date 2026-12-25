@@ -1,3 +1,4 @@
+import DictationCore
 import SwiftUI
 
 /// The card is one pane of Liquid Glass with a hairline of light around it. It is the only glass there is: everything on
@@ -30,6 +31,8 @@ struct CardWindow: View {
         .animation(still ? .easeOut(duration: 0.15) : .smooth(duration: 0.26), value: model.isOpen)
         .animation(.smooth(duration: 0.24), value: model.searching)
         .animation(.smooth(duration: 0.24), value: model.changingKey)
+        .animation(.smooth(duration: 0.24), value: model.showsClips)
+        .animation(.smooth(duration: 0.24), value: model.editing)
         .animation(.smooth(duration: 0.24), value: setup.isReady)
         .animation(.smooth(duration: 0.24), value: model.entries)
     }
@@ -77,27 +80,35 @@ struct CardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             top.padding(.horizontal, 20).padding(.top, 17).padding(.bottom, 14)
-            if !model.searching {
-                if setup.isReady, !model.changingKey { settings } else { SetupRows(model: setup, onlyKey: setup.isReady) }
-            }
-            if !model.searching {
-                Divider().padding(.horizontal, 20)
-                row(MacText.Settings.history) {
-                    if !model.entries.isEmpty { ClearLink(clear: model.clear).transition(.opacity) }
-                    Toggle(MacText.Settings.history, isOn: $choices.savesHistory).labelsHidden().toggleStyle(FlatSwitch())
-                }
-                    .padding(.horizontal, 20).padding(.top, 11)
-            }
-            said
+            if model.showsClips { ClipsView(model: model, choices: choices) } else { main }
         }
         .font(.system(size: 13.5))
+    }
+
+    @ViewBuilder private var main: some View {
+        if !model.searching {
+            if setup.isReady, !model.changingKey { settings } else { SetupRows(model: setup, onlyKey: setup.isReady) }
+        }
+        if !model.searching {
+            Divider().padding(.horizontal, 20)
+            row(MacText.Settings.history) {
+                if !model.entries.isEmpty { ClearLink(clear: model.clear).transition(.opacity) }
+                Toggle(MacText.Settings.history, isOn: $choices.savesHistory).labelsHidden().toggleStyle(FlatSwitch())
+            }
+                .padding(.horizontal, 20).padding(.top, 11)
+        }
+        said
     }
 
     // MARK: Top
 
     private var top: some View {
         HStack(spacing: 14) {
-            if model.searching {
+            if model.showsClips {
+                Text(model.editing == nil ? Strings.Clipboard.title : Strings.Clipboard.edit).font(.system(size: 16, weight: .semibold))
+                Spacer(minLength: 0)
+                if model.editing == nil { Button(Strings.Clipboard.close, systemImage: "xmark") { model.resetCard() } }
+            } else if model.searching {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField(MacText.Card.searchField, text: $model.search).textFieldStyle(.plain).focused($finding)
                     .onExitCommand { model.resetCard() }
@@ -111,6 +122,7 @@ struct CardView: View {
                 if !model.entries.isEmpty {
                     Button(MacText.Card.search, systemImage: "magnifyingglass") { model.searching = true; model.takeKeyboard(); DispatchQueue.main.async { finding = true } }
                 }
+                Button(Strings.Clipboard.title, systemImage: "list.clipboard") { model.showsClips = true }.help(Strings.Clipboard.title)
                 more
             }
         }
@@ -200,7 +212,7 @@ struct CardView: View {
 
 /// A switch that keeps its colour. The system's turns grey here, on and off alike, because the card doesn't take the keyboard.
 /// Flat, as it lies on glass.
-private struct FlatSwitch: ToggleStyle {
+struct FlatSwitch: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         Capsule().fill(configuration.isOn ? AnyShapeStyle(Look.on) : AnyShapeStyle(.tertiary))
             .frame(width: 42, height: 23)
@@ -217,6 +229,8 @@ private struct FlatSwitch: ToggleStyle {
 /// A link that only says "Clear". Under the pointer it becomes a button. The first click asks, and the question runs out by
 /// itself; the second one deletes.
 struct ClearLink: View {
+    var question = MacText.Card.clearQuestion
+    var hint = MacText.Card.clearHint
     var clear: () -> Void
     static let time = 3.0
     private static let red = MacDesign.Color.delete.onMac
@@ -228,7 +242,7 @@ struct ClearLink: View {
         Button {
             if asking { asking = false; clear() } else { left = 1; asking = true }
         } label: {
-            Text(asking ? MacText.Card.clearQuestion : MacText.Card.clear)
+            Text(asking ? question : MacText.Card.clear)
                 .font(.system(size: 12.5, weight: .medium))
                 .foregroundStyle(asking ? AnyShapeStyle(Self.red) : hovering ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
                 .contentTransition(.interpolate)
@@ -254,7 +268,7 @@ struct ClearLink: View {
             try? await Task.sleep(for: .seconds(Self.time))
             if !Task.isCancelled { asking = false }
         }
-        .help(MacText.Card.clearHint)
+        .help(hint)
     }
 }
 

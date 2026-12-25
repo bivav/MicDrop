@@ -2,7 +2,7 @@
 
 ## Panel
 
-- Stands in for the keys. The strip and its mic stay.
+- Stands in for the keys. The strip and its mic stay. The bar below has a clipboard button.
 - Five rows that scroll sideways through recent ones and every category. The bar below goes to a category, and shows which
   one is on the screen. ABC goes back.
 - Recent ones don't move while it is open.

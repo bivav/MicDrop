@@ -8,6 +8,12 @@ final class Typer {
     private var restore: DispatchWorkItem?
     private var ourChange = -1
     private let board: NSPasteboard
+    /// The clipboard is about to change: the last moment to look at what the user copied.
+    var beforeUse: () -> Void = {}
+    /// What is on the clipboard was put there by us, so the user didn't copy it.
+    var isOurs: Bool { board.changeCount == ourChange }
+    /// ⌘C was pressed for an order, and the clipboard isn't given back yet.
+    private(set) var isCopying = false
     /// How long an app gets to read the paste before the clipboard is given back.
     static let pasteTime: TimeInterval = 0.8
 
@@ -28,6 +34,9 @@ final class Typer {
     func copySelection() async -> String? {
         guard KeyLayout.key(for: "c") != nil else { return nil }
         restore?.cancel(); restore = nil
+        beforeUse()
+        isCopying = true
+        defer { isCopying = false }
         if saved == nil || board.changeCount != ourChange { saved = Self.copy(of: board) }
         let before = board.changeCount
         Self.press("c")
@@ -43,6 +52,7 @@ final class Typer {
     /// The paste is marked as temporary, so clipboard managers (Maccy, Raycast) skip it, and stays on this Mac.
     func put(_ text: String) {
         restore?.cancel()
+        beforeUse()
         if saved == nil || board.changeCount != ourChange { saved = Self.copy(of: board) }
         board.prepareForNewContents(with: .currentHostOnly)
         let item = NSPasteboardItem()
@@ -60,8 +70,10 @@ final class Typer {
     /// For the user to paste: stays on the clipboard, of this Mac only.
     func leaveOnClipboard(_ text: String) {
         restore?.cancel(); restore = nil; saved = nil
+        beforeUse()
         board.prepareForNewContents(with: .currentHostOnly)
         board.setString(text, forType: .string)
+        ourChange = board.changeCount
     }
 
     private func giveBack() {
@@ -69,6 +81,7 @@ final class Typer {
         guard let saved, board.changeCount == ourChange else { return } // something new was copied: keep that
         board.clearContents()
         if !saved.isEmpty { board.writeObjects(saved) }
+        ourChange = board.changeCount
     }
 
     private static func copy(of board: NSPasteboard) -> [NSPasteboardItem] {

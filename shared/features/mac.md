@@ -58,3 +58,12 @@ The Mac app isn't a keyboard. It types into whatever app is in front, and shows 
   click elsewhere closes it, and so do ⌘Q and ⌘W. The shortcut goes on working.
 - **Always write in English** translates everything that is said.
 - History can be turned off. Then what was said is deleted once it is typed or copied.
+
+## Clipboard on the Mac
+
+- ⌃⌘V, or the clipboard button on the card, shows what was copied in place of the settings. ⌃⌘V is only taken from other apps
+  while the clipboard is on, and closes the card again.
+- One list, favourites first. A click types the text into the box with the cursor, by the same rules as a dictation: into a
+  password box nothing is typed, and the text is copied. The star and the pencil are next to it, and a right-click has the rest.
+- Every copy is noticed within a second. What MicDrop itself puts on the clipboard isn't kept, and neither are files.
+- macOS can ask before an app reads the clipboard. Then nothing is read, and the card has a button to the place that allows it.

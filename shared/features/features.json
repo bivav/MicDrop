@@ -683,7 +683,10 @@
         "missing": "being built."
       },
       "mac": {
-        "missing": "being built."
+        "done": [
+          "ClipboardTests: itKeepsWhatIsCopied",
+          "ClipboardTests: aDeletedOneDoesNotComeBack"
+        ]
       }
     },
     "clipboard.switch": {
@@ -704,7 +707,11 @@
         "missing": "being built."
       },
       "mac": {
-        "missing": "being built."
+        "done": [
+          "ClipboardTests: itIsOffUntilItIsTurnedOn",
+          "ClipboardTests: nothingIsKeptWhileItIsOff"
+        ],
+        "different": "The switch is with the list. macOS says whether it asks first, so then nothing is read."
       }
     },
     "clipboard.panel": {
@@ -725,7 +732,8 @@
         "missing": "being built."
       },
       "mac": {
-        "missing": "being built."
+        "byHand": "Press ⌃⌘V in any app and click a text. `apps/mac/selftest.sh clipboard` does it too.",
+        "different": "One list on the card, opened with ⌃⌘V or from the menu bar."
       }
     },
     "clipboard.change": {
@@ -742,7 +750,10 @@
         "missing": "being built."
       },
       "mac": {
-        "missing": "being built."
+        "done": [
+          "ClipboardTests: editingInTheCard"
+        ],
+        "different": "The star and the pencil show under the pointer, and a right-click offers the rest."
       }
     },
     "clipboard.edit": {
@@ -762,7 +773,7 @@
         "missing": "being built."
       },
       "mac": {
-        "missing": "being built."
+        "different": "It has no keys of its own. The text is edited on the card."
       }
     },
     "clipboard.private": {
@@ -780,7 +791,9 @@
         "missing": "being built."
       },
       "mac": {
-        "missing": "being built."
+        "done": [
+          "ClipboardTests: whatIsMarkedAsSecretIsNotKept"
+        ]
       }
     },
     "clipboard.button": {
@@ -797,7 +810,7 @@
         "missing": "being built."
       },
       "mac": {
-        "missing": "being built."
+        "different": "It isn't a keyboard. The button is on the card."
       }
     },
     "setup.checklist": {
@@ -897,6 +910,22 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      }
+    },
+    "settings.clipboard": {
+      "page": "settings.md",
+      "title": "Clipboard switch",
+      "ios": {
+        "done": [
+          "ClipboardTests: testTurningItOffKeepsWhatIsThere",
+          "picture: settings"
+        ]
+      },
+      "android": {
+        "missing": "being built."
+      },
+      "mac": {
+        "different": "The switch is with the list on the card."
       }
     },
     "key.safe": {
@@ -1056,6 +1085,23 @@
         "done": [
           "MicDropMacTests: thePromptFollowsThem",
           "MicDropMacTests: historyIsOnUntilItIsTurnedOff"
+        ]
+      }
+    },
+    "mac.clipboard": {
+      "page": "mac.md",
+      "title": "Clipboard on the Mac",
+      "ios": {
+        "different": "Only the Mac app has this."
+      },
+      "android": {
+        "different": "Only the Mac app has this."
+      },
+      "mac": {
+        "done": [
+          "ClipboardTests: theShortcutIsOnlyTakenWhenItIsOn",
+          "ClipboardTests: whatMicDropPutsThereIsNotKept",
+          "ClipboardTests: filesAreNotText"
         ]
       }
     }

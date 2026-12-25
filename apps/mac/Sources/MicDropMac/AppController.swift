@@ -17,6 +17,8 @@ final class AppController: NSObject, NSApplicationDelegate {
     let recorder = Recorder()
     let typer = Typer()
     let history: HistoryStore
+    let clips: ClipboardStore
+    let clipboard: ClipboardWatcher
     let secrets: SecretStore
     let folder: URL
     private let test: TestSetup?
@@ -46,6 +48,8 @@ final class AppController: NSObject, NSApplicationDelegate {
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true,
                                                  attributes: [.posixPermissions: 0o700])
         history = HistoryStore(directory: Self.keptHere(folder.appendingPathComponent("History", isDirectory: true)))
+        clips = ClipboardStore(directory: folder.appendingPathComponent("Clipboard", isDirectory: true))
+        clipboard = ClipboardWatcher(store: clips, typer: typer)
         secrets = test?.fakeKey ?? Self.realKey
         choices = ChoiceStore(defaults: test == nil ? .standard : nil)
         setup = SetupModel(secrets: secrets)
@@ -84,6 +88,8 @@ final class AppController: NSObject, NSApplicationDelegate {
 
         watcher.onAction = { [weak self] in self?.handle($0) }
         choices.$shortcut.sink { [weak self] in self?.watcher.shortcut = $0 }.store(in: &following)
+        clipboard.onChange = { [weak self] in if self?.card.model.isOpen == true { self?.showClips() } }
+        choices.$keepsClipboard.sink { [weak self] in self?.keepClipboard($0) }.store(in: &following)
         note.model.$state.sink { [weak self] state in
             guard state == .starting || state == .listening else { self?.pointer.hide(); return }
             self?.pointer.show()
@@ -94,7 +100,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         setup.onChange = { [weak self] in self?.permissionsChanged() }
         try? history.prune(now: Date())
         connect(card.model)
-        card.onOpen = { [weak self] in self?.setup.refresh(); self?.showHistory(); self?.card.model.paused = IsSecureEventInputEnabled() }
+        card.onOpen = { [weak self] in self?.setup.refresh(); self?.showHistory(); self?.clipboard.look(); self?.showClips(); self?.card.model.paused = IsSecureEventInputEnabled() }
         card.onClose = { [weak self] in self?.stopPicking() }
         permissionsChanged()
         Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
@@ -124,11 +130,48 @@ final class AppController: NSObject, NSApplicationDelegate {
         card.open(under: status?.button?.window?.frame)
     }
 
+    // MARK: Clipboard
+
+    private func keepClipboard(_ on: Bool) {
+        if on { clipboard.start() } else { clipboard.stop() }
+        watcher.onClipboard = on ? { [weak self] in self?.clipboardKey() } : nil
+        showClips()
+    }
+
+    /// ⌃⌘V: opens the clipboard, and closes it again.
+    private func clipboardKey() {
+        if card.model.isOpen {
+            if card.model.showsClips { card.close() } else { card.model.resetCard(); card.model.showsClips = true }
+        } else if !watcher.machine.isListening { card.open(under: status?.button?.window?.frame, clips: true) }
+    }
+
+    private func showClips() {
+        let list = clips.list(), allowed = clipboard.isAllowed
+        if list != card.model.clips { card.model.clips = list }
+        if allowed != card.model.clipsAllowed { card.model.clipsAllowed = allowed }
+    }
+
+    private func change(_ change: (inout ClipList) -> Void) { try? clips.change(change); showClips() }
+
+    /// Into the box with the cursor, exactly as it was copied. The card gives the keyboard back first, when an edit took it.
+    private func typeClip(_ text: String) {
+        let hadKeyboard = card.hasKeyboard
+        card.close()
+        let app = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        Task {
+            if hadKeyboard { try? await Task.sleep(for: .milliseconds(150)) }
+            let place = if let app { await ScreenReader.place(in: app) } else { Place?.none }
+            let ending = await deliver(text, to: place, spaced: false)
+            settle(ending.message, seconds: ending.seconds)
+        }
+    }
+
     private func permissionsChanged() {
         watcher.start()
         setIcon()
         if card.model.isOpen {
             showHistory()
+            showClips()
             let paused = IsSecureEventInputEnabled()
             if card.model.paused != paused { card.model.paused = paused }
         }
@@ -143,6 +186,12 @@ final class AppController: NSObject, NSApplicationDelegate {
         model.clear = { [weak self] in self?.clearHistory() }
         model.retry = { [weak self] id in self?.card.close(); self?.note.show(.writing); self?.write(id, for: nil) } // onto the clipboard
         model.turnOff = { NSApp.terminate(nil) }
+        model.typeClip = { [weak self] in self?.typeClip($0) }
+        model.saveClip = { [weak self] id, text in self?.change { $0.edit(id, to: text) } }
+        model.favourClip = { [weak self] id, on in self?.change { $0.setFavourite(id, on, now: Date()) } }
+        model.deleteClip = { [weak self] id in self?.change { $0.delete(id) } }
+        model.clearClips = { [weak self] in self?.change { $0.clear() } }
+        model.allowClips = { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Pasteboard")!) }
     }
 
     /// Deleted at once; the card shows them leaving.
@@ -371,13 +420,13 @@ final class AppController: NSObject, NSApplicationDelegate {
     private func isOpen(_ place: Place) -> Bool { Place.isOpen(place.app) && !card.hasKeyboard }
 
     /// Never into another box than the one it was said for, and never into a password box.
-    private func deliver(_ text: String, to place: Place?) async -> Ending {
+    private func deliver(_ text: String, to place: Place?, spaced: Bool = true) async -> Ending {
         guard let place, place.app != ProcessInfo.processInfo.processIdentifier || test != nil else { return copy(text) }
         let (landing, needsSpace) = await ScreenReader.landing(for: place)
         guard landing != .copy, isOpen(place) else { return copy(text) }
-        let spaced = needsSpace ? " " + text : text
-        guard landing == .type else { typer.typeAndKeep(spaced); return Self.alsoCopied }
-        typer.type(spaced)
+        let text = spaced && needsSpace ? " " + text : text
+        guard landing == .type else { typer.typeAndKeep(text); return Self.alsoCopied }
+        typer.type(text)
         return Ending()
     }
 

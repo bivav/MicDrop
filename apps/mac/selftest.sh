@@ -6,6 +6,7 @@
 #   ./selftest.sh         with a pretend OpenAI on this Mac: free, the real key is never read
 #   ./selftest.sh live    with the real key, one short sentence (a tiny part of a cent)
 #   ./selftest.sh password    only the password box and what comes after it (10 seconds)
+#   ./selftest.sh clipboard   only ⌃⌘V and typing what was copied (20 seconds)
 #   ./selftest.sh look    what the open apps tell about their text boxes (kinds and lengths, never the text)
 #   ./selftest.sh mic     whether the real microphone gives sound to the recording and to the live words (only counted, 6 seconds)
 set -euo pipefail
@@ -23,7 +24,7 @@ fi
 say -o "$T/said.aiff" "um so let's meet on Tuesday, no, Wednesday at six"
 afconvert -f m4af -d aac -b 64000 -c 1 "$T/said.aiff" "$T/said.m4a"
 ENVS=(--env "MICDROP_SELFTEST=$T/report.txt" --env "MICDROP_TEST_AUDIO=$T/said.m4a")
-[ "${1:-}" = "password" ] && ENVS+=(--env "MICDROP_TEST_ONLY=password")
+case "${1:-}" in password|clipboard) ENVS+=(--env "MICDROP_TEST_ONLY=$1") ;; esac
 if [ "${1:-}" != "live" ]; then
   python3 -I tools/pretend_openai.py "$T/port" & SERVER=$!
   for _ in $(seq 1 40); do [ -s "$T/port" ] && break; sleep 0.1; done

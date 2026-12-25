@@ -35,6 +35,14 @@
       "changeKey": "Change the OpenAI key…",
       "turnOff": "Turn off MicDrop"
     },
+    "clipboard": {
+      "offHint": "Text you copy stays on this Mac, so you can use it again. It is never sent to OpenAI.",
+      "about": "The last {count:int} texts, for 30 days. What an app marks as secret isn't kept.",
+      "shortcut": "⌃⌘V opens this from any app.",
+      "typeHint": "Click to type it. Right-click for more",
+      "clearHint": "Delete all but the favourites",
+      "notAllowed": "To keep copies, allow MicDrop in Paste from Other Apps."
+    },
     "settings": {
       "english": "Always write in English",
       "shorten": "Shorten what I say",

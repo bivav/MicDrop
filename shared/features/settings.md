@@ -2,7 +2,8 @@
 
 ## Cleanup
 
-A slider for the level, with what it does below. A custom prompt replaces the levels, which are then dimmed.
+A slider for the level, with what it does below. A custom prompt replaces the levels, which are then dimmed. Below it, that holding the mic types the
+words as they were heard.
 
 ## Longest recording
 
@@ -11,5 +12,9 @@ A slider for the level, with what it does below. A custom prompt replaces the le
 ## Swipe typing switch
 
 On to begin with.
+
+## Clipboard switch
+
+Off to begin with. Clearing all but the favourites is next to it. See `clipboard.md`.
 
 Every change counts from the next time the keyboard opens, at the latest.
