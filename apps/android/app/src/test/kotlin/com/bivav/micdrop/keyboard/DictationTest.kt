@@ -48,6 +48,19 @@ class DictationTest {
         assertEquals(1, recorder.recordings)
     }
 
+    @Test fun `a double tap that is handled late doesn't finish either`() = bench { box ->
+        val touched = uptime()
+        pass(300) // the phone is busy
+        controller.dictation.tapMic(touched)
+        pass(700)
+        controller.dictation.tapMic(touched + 499)
+        pass(100)
+        assertTrue(recorder.isRecording)
+        controller.dictation.tapMic(touched + 500)
+        assertText("Hello there.", box)
+        assertEquals(0.8, history.all().single().seconds) // since it listens, not since the touch
+    }
+
     @Test fun `every dictation has its own double tap`() = bench { box ->
         dictate()
         controller.dictation.tapMic()
