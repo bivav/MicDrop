@@ -14,17 +14,14 @@ import kotlinx.coroutines.CompletableDeferred
 
 class DictationTest {
     @Test fun `tap, talk, tap`() = bench("Hey.") { box ->
+        val before = shown
         controller.dictation.tapMic()
-        pass(100)
         assertEquals(Screen.VOICE, screen)
-        assertEquals(2, shown.countdown)
+        assertEquals(before.copy(isStarting = true), shown) // nothing says it listens before it does
+        pass(1)
         assertTrue(recorder.isRecording) // from the first moment
-        pass(500)
-        assertEquals(1, shown.countdown)
-        controller.dictation.tapMic() // a double tap isn't "done"
-        pass(500)
-        assertNull(shown.countdown)
-        pass(1500)
+        assertEquals(before.copy(mic = Mic.Recording(0, isRaw = false)), shown)
+        pass(2500)
         assertEquals(Mic.Recording(2, isRaw = false), mic)
         controller.dictation.tapMic()
         pass(10)
@@ -38,20 +35,60 @@ class DictationTest {
         assertEquals(Screen.KEYS, screen)
     }
 
+    @Test fun `a double tap on the mic doesn't finish`() = bench { box ->
+        controller.dictation.tapMic()
+        pass(100)
+        controller.dictation.tapMic()
+        pass(399)
+        controller.dictation.tapMic()
+        pass(1)
+        assertTrue(recorder.isRecording)
+        controller.dictation.tapMic() // half a second after the first one
+        assertText("Hello there.", box)
+        assertEquals(1, recorder.recordings)
+    }
+
+    @Test fun `every dictation has its own double tap`() = bench { box ->
+        dictate()
+        controller.dictation.tapMic()
+        pass(200)
+        controller.dictation.tapMic()
+        pass(2000)
+        assertTrue(recorder.isRecording)
+        controller.dictation.tapMic()
+        assertText("Hello there. Hello there.", box)
+    }
+
     @Test fun `holding the mic types what was said`() = bench { box ->
         dictate(raw = true)
         assertText("so um hello there", box)
         assertEquals(listOf("transcriptions"), asked)
     }
 
-    @Test fun `the 1 stays until the microphone listens`() = bench { box ->
+    @Test fun `holding is raw from the start, and a tap or another hold finishes`() = bench { box ->
+        controller.dictation.holdMic()
+        pass(100)
+        assertEquals(Mic.Recording(0, isRaw = true), mic)
+        controller.dictation.tapMic() // too soon
+        pass(1900)
+        assertEquals(Mic.Recording(2, isRaw = true), mic)
+        controller.dictation.holdMic()
+        assertText("so um hello there", box)
+        assertEquals(listOf("transcriptions"), asked)
+    }
+
+    @Test fun `with a slow microphone, it doesn't look as if it listens and can't be finished`() = bench { box ->
+        val before = shown
         recorder.starts = CompletableDeferred()
         controller.dictation.tapMic()
         pass(5000)
-        assertEquals(1, shown.countdown)
+        controller.dictation.tapMic()
+        controller.dictation.holdMic()
+        pass(1000)
+        assertEquals(before.copy(isStarting = true), shown)
         recorder.starts!!.complete(Unit)
         pass(10)
-        assertNull(shown.countdown)
+        assertEquals(before.copy(mic = Mic.Recording(0, isRaw = false)), shown) // the time starts now
         pass(1000)
         controller.dictation.tapMic()
         assertText("Hello there.", box)

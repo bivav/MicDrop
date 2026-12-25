@@ -107,7 +107,7 @@ class PicturesTest {
             "fix-undo" -> status(Status(fix = Fix.Undo("", "", TextBox.Place(0, "", ""))))
             "restyle" -> status(Status(restyle = written))
             "error" -> status(Status(mic = Mic.Message(content.getString("error"))))
-            "voice-countdown" -> status(Status(isStarting = true, countdown = 2))
+            "voice-starting" -> status(Status(isStarting = true))
             "voice-listening", "voice-listening-dark" -> {
                 state.levels.value = List(KeyboardState.LEVELS) { 0.08f }
                 status(Status(mic = Mic.Recording(content.getInt("voiceSeconds"), isRaw = false)))
