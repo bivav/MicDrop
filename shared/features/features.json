@@ -11,16 +11,20 @@
       "ios": {
         "done": [
           "DictationPipelineTests: happyPathInsertsCleanedAndDeletesAudio",
+          "MicTapTests: secondTapOfADoubleTapDoesNotFinish",
           "picture: voice-listening",
-          "picture: voice-countdown"
+          "picture: voice-starting"
         ]
       },
       "android": {
         "done": [
           "DictationTest: tap, talk, tap",
+          "DictationTest: a double tap on the mic doesn't finish",
+          "DictationTest: with a slow microphone, it doesn't look as if it listens and can't be finished",
           "KeyboardTest: dictatesWithTheMicrophone",
+          "KeyboardTest: aDoubleTapOnTheMicKeepsListening",
           "picture: voice-listening",
-          "picture: voice-countdown"
+          "picture: voice-starting"
         ]
       }
     },

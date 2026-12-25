@@ -173,6 +173,12 @@ class Phone : ExternalResource() {
         touch(down, MotionEvent.ACTION_UP, at)
     }
 
+    /** A quick tap that says when the finger touched, however long the phone takes to handle it. */
+    fun lateTap(at: PointF, touchedAt: Long) {
+        touch(touchedAt, MotionEvent.ACTION_DOWN, at, time = touchedAt)
+        touch(touchedAt, MotionEvent.ACTION_UP, at, time = touchedAt + 40)
+    }
+
     /** Presses the letters, which are found once: looking takes longer than typing. */
     fun type(word: String) {
         val keys = HashMap<Char, PointF>()
@@ -195,8 +201,8 @@ class Phone : ExternalResource() {
         touch(down, MotionEvent.ACTION_UP, points.last())
     }
 
-    private fun touch(down: Long, action: Int, at: PointF) {
-        val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, at.x, at.y, 0)
+    private fun touch(down: Long, action: Int, at: PointF, time: Long = SystemClock.uptimeMillis()) {
+        val event = MotionEvent.obtain(down, time, action, at.x, at.y, 0)
         event.source = InputDevice.SOURCE_TOUCHSCREEN
         automation.injectInputEvent(event, true)
         event.recycle()

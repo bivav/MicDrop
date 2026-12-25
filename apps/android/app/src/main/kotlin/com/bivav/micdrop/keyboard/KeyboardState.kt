@@ -101,10 +101,8 @@ sealed interface Fix {
 
 data class Status(
     val mic: Mic = Mic.Idle,
-    /** From the tap on the mic until it records. */
+    /** From the tap on the mic until it records. Nothing may look as if it listens yet. */
     val isStarting: Boolean = false,
-    /** The 2 · 1 over the start of a dictation. */
-    val countdown: Int? = null,
     val level: CleanupLevel = CleanupLevel.BALANCED,
     val hasCustomPrompt: Boolean = false,
     /** There is something for Fix to work on. */
