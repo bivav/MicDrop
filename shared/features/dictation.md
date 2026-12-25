@@ -4,9 +4,12 @@ Speak, and a clean message appears in the box you were typing in.
 
 ## Start and finish
 
-- Tapping the mic opens the voice screen in place of the keys. It counts **2 · 1** (`countBeat` each) and records from the
-  first number on, so nothing said early is lost. If the microphone isn't ready by then, the 1 stays until it is.
-- While listening, the wave follows the voice and the time shows below it. ✓, the mic or the wave finishes.
+- Tapping or holding the mic opens the voice screen in place of the keys, and starts the recorder at once.
+- Until the microphone really listens, the wave rests, no time shows, and ✓ is dimmed and does nothing. This lasts only as
+  long as the microphone needs. It never looks as if it listens before it does.
+- While listening, the wave follows the voice and the time shows below it, from 0:00. ✓, the mic or the wave finishes.
+- A double tap on the mic doesn't finish: a tap less than `doubleTapMic` after the one that started it is ignored, on ✓, the
+  mic and the wave.
 - While writing, the wave calms down and stars run along it. Then the text goes into the box, with a space before it if it
   follows a word, and the voice screen stays open for another one.
 - Less than `shortestRecording`, or nothing said, types nothing. The first costs nothing either.

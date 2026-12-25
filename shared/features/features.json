@@ -12,7 +12,7 @@
         "done": [
           "DictationPipelineTests: happyPathInsertsCleanedAndDeletesAudio",
           "picture: voice-listening",
-          "picture: voice-countdown"
+          "picture: voice-starting"
         ]
       },
       "android": {
@@ -20,7 +20,7 @@
           "DictationTest: tap, talk, tap",
           "KeyboardTest: dictatesWithTheMicrophone",
           "picture: voice-listening",
-          "picture: voice-countdown"
+          "picture: voice-starting"
         ]
       }
     },

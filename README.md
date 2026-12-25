@@ -134,13 +134,13 @@ Choose MicDrop in any app: hold 🌐 on an iPhone, or tap the keyboard symbol at
 <table>
   <tr>
     <th>iPhone</th>
-    <td align="center"><img src="docs/images/iphone/listening.png" width="200" alt="The voice screen while listening: a moving wave, a cross and a tick, on iPhone"><br>1. Tap the mic, wait<br>for 2 · 1, and talk</td>
+    <td align="center"><img src="docs/images/iphone/listening.png" width="200" alt="The voice screen while listening: a moving wave, a cross and a tick, on iPhone"><br>1. Tap the mic and talk</td>
     <td align="center"><img src="docs/images/iphone/writing.png" width="200" alt="The voice screen while it writes the message, on iPhone"><br>2. Tap ✓ and<br>it writes</td>
     <td align="center"><img src="docs/images/iphone/done.png" width="200" alt="The finished message in the chat, with buttons for other styles, on iPhone"><br>3. Send it, or tap<br>another style</td>
   </tr>
   <tr>
     <th>Android</th>
-    <td align="center"><img src="docs/images/android/listening.png" width="200" alt="The voice screen while listening: a moving wave, a cross and a tick, on Android"><br>1. Tap the mic, wait<br>for 2 · 1, and talk</td>
+    <td align="center"><img src="docs/images/android/listening.png" width="200" alt="The voice screen while listening: a moving wave, a cross and a tick, on Android"><br>1. Tap the mic and talk</td>
     <td align="center"><img src="docs/images/android/writing.png" width="200" alt="The voice screen while it writes the message, on Android"><br>2. Tap ✓ and<br>it writes</td>
     <td align="center"><img src="docs/images/android/done.png" width="200" alt="The finished message in the chat, with buttons for other styles, on Android"><br>3. Send it, or tap<br>another style</td>
   </tr>

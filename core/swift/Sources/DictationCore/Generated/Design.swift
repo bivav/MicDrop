@@ -78,8 +78,6 @@ public enum Design {
         public static let voicePillText: CGFloat = 15
         /// The wave is never taller.
         public static let voiceWave: CGFloat = 170
-        /// The 2 · 1 before listening.
-        public static let voiceCount: CGFloat = 76
         public static let voiceStatusText: CGFloat = 14
         public static let voiceKey: CGFloat = 44
         public static let voiceKeyText: CGFloat = 14
@@ -112,8 +110,8 @@ public enum Design {
     public enum Time {
         /// Holding the mic this long starts a raw dictation.
         public static let holdForRaw: TimeInterval = 0.5
-        /// Each number of the 2 · 1.
-        public static let countBeat: TimeInterval = 0.45
+        /// A tap this soon after the one that started a dictation doesn't finish it.
+        public static let doubleTapMic: TimeInterval = 0.5
         /// Shift and delete act after this, so an edge swipe over them does nothing.
         public static let holdArming: TimeInterval = 0.03
         public static let doubleTapShift: TimeInterval = 0.3

@@ -79,8 +79,6 @@ public object Design {
         public const val voicePillText: Float = 15f
         /** The wave is never taller. */
         public const val voiceWave: Float = 170f
-        /** The 2 · 1 before listening. */
-        public const val voiceCount: Float = 76f
         public const val voiceStatusText: Float = 14f
         public const val voiceKey: Float = 44f
         public const val voiceKeyText: Float = 14f
@@ -114,8 +112,8 @@ public object Design {
         // Milliseconds.
         /** Holding the mic this long starts a raw dictation. */
         public const val holdForRaw: Long = 500L
-        /** Each number of the 2 · 1. */
-        public const val countBeat: Long = 450L
+        /** A tap this soon after the one that started a dictation doesn't finish it. */
+        public const val doubleTapMic: Long = 500L
         /** Shift and delete act after this, so an edge swipe over them does nothing. */
         public const val holdArming: Long = 30L
         public const val doubleTapShift: Long = 300L
