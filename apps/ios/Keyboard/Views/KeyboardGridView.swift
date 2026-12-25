@@ -161,10 +161,11 @@ final class KeyboardGridView: UIView {
 
     /// Re-reads the model's key state and updates only what changed. Called whenever the model reports a change.
     func refresh() {
-        let isSearching = model.emojiMode == .search
+        let isSearching = model.mode == .emojiSearch
+        let isEditing = model.draft != nil // return makes a line there, whatever it does in the app
         let now = Snapshot(page: model.page, shift: model.shift, showsGlobe: model.showsGlobe,
-                           returnLabel: isSearching ? Strings.Key.backToEmoji : model.returnLabel,
-                           returnIsPrimary: !isSearching && model.returnIsPrimary, isSearching: isSearching)
+                           returnLabel: isSearching ? Strings.Key.backToEmoji : isEditing ? Strings.Key.returnKey : model.returnLabel,
+                           returnIsPrimary: !isSearching && !isEditing && model.returnIsPrimary, isSearching: isSearching)
         guard now != shown else { return }
         let old = shown
         shown = now

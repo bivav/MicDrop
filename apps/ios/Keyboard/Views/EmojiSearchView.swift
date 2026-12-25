@@ -1,4 +1,3 @@
-import Accessibility
 import DictationCore
 import UIKit
 
@@ -8,7 +7,7 @@ import UIKit
 ///  🔍 heart|                    ✕
 ///  ❤️ 🩷 🧡 💛 …  scrolling sideways
 /// ```
-/// The letter keys below type the query (see `KeyboardModel.EmojiMode`). Like the panel, this exists only while
+/// The letter keys below type the query (see `KeyboardModel.Mode`). Like the panel, this exists only while
 /// open, and the search index with it.
 final class EmojiSearchView: UIView {
     private static let sideInset = Design.Size.emojiInset
@@ -23,7 +22,7 @@ final class EmojiSearchView: UIView {
     private let field = UIView()
     private let icon = UIImageView()
     private let queryLabel = UILabel()
-    private let caret = UIView()
+    private let caret = CaretView()
     private let closeButton = UIButton(type: .custom)
     private let layout = UICollectionViewFlowLayout()
     private let collection: UICollectionView
@@ -55,8 +54,6 @@ final class EmojiSearchView: UIView {
         queryLabel.font = .systemFont(ofSize: 17)
         queryLabel.lineBreakMode = .byTruncatingHead // the end is where the typing happens
         field.addSubview(queryLabel)
-        caret.backgroundColor = KeyboardTheme.accent
-        caret.layer.cornerRadius = 1
         field.addSubview(caret)
 
         closeButton.setImage(UIImage(systemName: "xmark",
@@ -108,7 +105,7 @@ final class EmojiSearchView: UIView {
         queryLabel.textColor = query.isEmpty ? KeyboardTheme.secondaryText : KeyboardTheme.text
         field.accessibilityValue = query
         setNeedsLayout()
-        blinkCaret()
+        caret.restartBlinking()
         updateResults()
     }
 
@@ -130,24 +127,6 @@ final class EmojiSearchView: UIView {
         results = found
         collection.reloadData()
         collection.contentOffset = .zero
-    }
-
-    /// Solid while typing, then blinking, like the system's. Added again whenever the view comes on screen,
-    /// because layers drop their animations off it.
-    private func blinkCaret() {
-        caret.layer.removeAnimation(forKey: "blink")
-        guard !AccessibilitySettings.prefersNonBlinkingTextInsertionIndicator else { return }
-        let blink = CAKeyframeAnimation(keyPath: "opacity")
-        blink.values = [1, 1, 0, 0, 1]
-        blink.keyTimes = [0, 0.5, 0.6, 0.9, 1]
-        blink.duration = 1.1
-        blink.repeatCount = .infinity
-        caret.layer.add(blink, forKey: "blink")
-    }
-
-    override func didMoveToWindow() {
-        super.didMoveToWindow()
-        if window != nil { blinkCaret() }
     }
 
     // MARK: - Layout
@@ -180,7 +159,7 @@ final class EmojiSearchView: UIView {
         let typed = (query as NSString).size(withAttributes: [.font: queryLabel.font as Any]).width.rounded(.up)
         let width = query.isEmpty ? room : min(room, typed)
         queryLabel.frame = CGRect(x: x + (query.isEmpty ? 3 : 0), y: 0, width: width, height: field.bounds.height)
-        caret.frame = CGRect(x: x + (query.isEmpty ? 0 : width + 1), y: field.bounds.midY - 10, width: 2, height: 20)
+        caret.frame = CGRect(x: x + (query.isEmpty ? 0 : width + 1), y: field.bounds.midY - 10, width: CaretView.width, height: 20)
     }
 }
 

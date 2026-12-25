@@ -6,7 +6,7 @@ import UIKit
 /// ```
 ///  Smileys & People
 ///  😀 😁 😂 …  five rows, scrolling sideways through recents and every category
-///  ABC  🔍 🕘 ☺ 🐾 🍴 ⚽ 🚗 💡 ♥ ⚑  ⌫
+///  ABC  📋 🔍 🕘 ☺ 🐾 🍴 ⚽ 🚗 💡 ♥ ⚑  ⌫
 /// ```
 /// Tap to type; hold an emoji that has skin tones to pick one (remembered for that emoji).
 /// Created when opened and dropped when closed, and drawn by `EmojiRenderer`, to stay inside the keyboard's
@@ -32,7 +32,8 @@ final class EmojiPanelView: UIView {
     private let layout = UICollectionViewFlowLayout()
     private let collection: UICollectionView
     private let lettersButton = UIButton(type: .custom)
-    private let searchButton = UIButton(type: .custom)
+    /// The clipboard and search. Neither is there while a copied text is edited: search needs the place of its field.
+    private var otherButtons: [UIButton] = []
     private let deleteButton = RepeatDeleteButton()
     private var categoryButtons: [UIButton] = []
     private var currentSection = -1
@@ -75,20 +76,14 @@ final class EmojiPanelView: UIView {
         lettersButton.accessibilityLabel = Strings.Key.letters
         lettersButton.addAction(UIAction { [weak self] _ in
             self?.model.keyFeedback(click: true)
-            self?.model.hideEmoji()
+            self?.model.showLetters()
         }, for: .touchUpInside)
         addSubview(lettersButton)
 
-        searchButton.setImage(UIImage(systemName: "magnifyingglass",
-                                      withConfiguration: UIImage.SymbolConfiguration(pointSize: Design.Size.emojiBarSymbol, weight: .medium)),
-                              for: .normal)
-        searchButton.tintColor = KeyboardTheme.text
-        searchButton.accessibilityLabel = Strings.Emoji.search
-        searchButton.addAction(UIAction { [weak self] _ in
-            self?.model.keyFeedback(click: true)
-            self?.model.searchEmoji()
-        }, for: .touchUpInside)
-        addSubview(searchButton)
+        if model.draft == nil {
+            if model.hasClipboard { addButton("clipboard", label: Strings.Clipboard.title) { $0.openClipboard() } }
+            addButton("magnifyingglass", label: Strings.Emoji.search) { $0.searchEmoji() }
+        }
 
         for (i, section) in sections.enumerated() {
             let button = UIButton(type: .custom)
@@ -115,6 +110,22 @@ final class EmojiPanelView: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    private func addButton(_ symbol: String, label: String, action: @escaping (KeyboardModel) -> Void) {
+        let button = UIButton(type: .custom)
+        button.setImage(UIImage(systemName: symbol,
+                                withConfiguration: UIImage.SymbolConfiguration(pointSize: Design.Size.emojiBarSymbol, weight: .medium)),
+                        for: .normal)
+        button.tintColor = KeyboardTheme.text
+        button.accessibilityLabel = label
+        button.addAction(UIAction { [weak model] _ in
+            guard let model else { return }
+            model.keyFeedback(click: true)
+            action(model)
+        }, for: .touchUpInside)
+        otherButtons.append(button)
+        addSubview(button)
+    }
 
     private static func symbol(_ category: EmojiCategory) -> String {
         switch category {
@@ -148,8 +159,9 @@ final class EmojiPanelView: UIView {
         let side = w / 10 * 1.25 // ABC sits exactly where the 123 key was
         lettersButton.frame = CGRect(x: 0, y: barY, width: side, height: Self.barHeight)
         deleteButton.frame = CGRect(x: w - side, y: barY, width: side, height: Self.barHeight)
-        let slot = (w - 2 * side) / CGFloat(categoryButtons.count + 1)
-        for (i, button) in ([searchButton] + categoryButtons).enumerated() {
+        let buttons = otherButtons + categoryButtons
+        let slot = (w - 2 * side) / CGFloat(buttons.count)
+        for (i, button) in buttons.enumerated() {
             button.frame = CGRect(x: side + CGFloat(i) * slot, y: barY, width: slot, height: Self.barHeight)
         }
     }

@@ -9,14 +9,18 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     private var grid: KeyboardGridView?
     private var strip: UIView?
     private var voice: UIView?
-    /// The emoji panel or emoji search, whichever is open.
-    private var emoji: UIView?
+    /// The emoji panel, emoji search or the clipboard, whichever is open.
+    private var panel: UIView?
+    /// Above the keys while a copied text is edited.
+    private var editor: ClipEditorView?
+    private var height: NSLayoutConstraint?
+    private var stripHeight: NSLayoutConstraint?
 
     /// The keyboard's root view is a `UIInputView` that adopts `UIInputViewAudioFeedback`, which is what
     /// lets `UIDevice.playInputClick()` sound (with Full Access and the user's Keyboard Clicks setting).
     override func loadView() {
         let root = KeyboardInputView(frame: .zero, inputViewStyle: .keyboard)
-        root.allowsSelfSizing = true // height comes from the 260 pt @999 constraint below
+        root.allowsSelfSizing = true // height comes from the `height` constraint below
         self.root = root
         inputView = root
         view = root // same object; set explicitly so loadView always leaves a view
@@ -63,7 +67,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         voice.view.backgroundColor = .clear
         voice.safeAreaRegions = []
         voice.view.translatesAutoresizingMaskIntoConstraints = false
-        // Its SwiftUI content must never drive the keyboard's height (the 260 pt constraint decides it).
+        // Its SwiftUI content must never drive the keyboard's height (the `height` constraint decides it).
         voice.sizingOptions = []
         voice.view.setContentHuggingPriority(.defaultLow, for: .vertical)
         voice.view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
@@ -77,16 +81,20 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
 
         model.onKeyStateChange = { [weak self] in self?.keyStateChanged() }
         model.onVoiceModeChange = { [weak self] on in self?.voiceModeChanged(on) }
-        model.onEmojiModeChange = { [weak self] mode in self?.emojiModeChanged(mode) }
+        model.onModeChange = { [weak self] mode in self?.modeChanged(mode) }
+        model.onDraftChange = { [weak self] in self?.editor?.draftChanged() }
 
         let height = view.heightAnchor.constraint(equalToConstant: KeyboardTheme.totalHeight)
         height.priority = UILayoutPriority(999)
+        self.height = height
+        let stripHeight = strip.view.heightAnchor.constraint(equalToConstant: KeyboardTheme.stripHeight)
+        self.stripHeight = stripHeight
         NSLayoutConstraint.activate([
             height,
             strip.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             strip.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             strip.view.topAnchor.constraint(equalTo: view.topAnchor),
-            strip.view.heightAnchor.constraint(equalToConstant: KeyboardTheme.stripHeight),
+            stripHeight,
             grid.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             grid.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             grid.topAnchor.constraint(equalTo: strip.view.bottomAnchor),
@@ -170,26 +178,33 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         UIAccessibility.post(notification: .screenChanged, argument: on ? voice : grid)
     }
 
-    /// Keys ↔ emoji panel, in the same place, ↔ emoji search, which covers the strip and the number row and keeps
-    /// the letters. The panel and search exist only while open (see `EmojiPanelView`).
-    private func emojiModeChanged(_ mode: KeyboardModel.EmojiMode) {
+    /// Keys ↔ the emoji panel or the clipboard, in the same place, ↔ emoji search, which covers the strip and the number
+    /// row and keeps the letters. They exist only while open (see `EmojiPanelView`).
+    private func modeChanged(_ mode: KeyboardModel.Mode) {
         guard let grid, let strip, let model else { return }
-        emoji?.removeFromSuperview()
-        emoji = nil
+        panel?.removeFromSuperview()
+        panel = nil
+        showEditor(model.draft != nil)
         model.onEmojiQueryChange = nil
         grid.cancelAllTouches()
         grid.refresh()
-        grid.isHidden = mode == .panel
-        strip.isHidden = mode == .search
+        grid.isHidden = mode == .emoji || mode == .clipboard
+        strip.isHidden = mode == .emojiSearch || editor != nil
         var focus: UIView = grid
         switch mode {
-        case .off:
+        case .letters:
             break
-        case .panel:
+        case .clipEdit:
+            focus = editor?.initialFocus ?? grid
+        case .clipboard:
+            let panel = ClipPanelView(model: model)
+            show(panel, from: grid.topAnchor, to: grid.bottomAnchor)
+            focus = panel
+        case .emoji:
             let panel = EmojiPanelView(model: model)
             show(panel, from: grid.topAnchor, to: grid.bottomAnchor)
             focus = panel
-        case .search:
+        case .emojiSearch:
             let search = EmojiSearchView(model: model)
             model.onEmojiQueryChange = { [weak search] in search?.queryChanged() }
             show(search, from: view.topAnchor, to: grid.topAnchor, extending: KeyboardTheme.rowHeight)
@@ -198,21 +213,41 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         UIAccessibility.post(notification: .screenChanged, argument: focus)
     }
 
-    /// Behind the grid, so the popups of the top letter row rise over the search results. (The panel hides the grid.)
-    private func show(_ emojiView: UIView, from top: NSLayoutYAxisAnchor, to bottom: NSLayoutYAxisAnchor,
+    /// The keyboard is one row taller meanwhile, so that all the keys stay.
+    private func showEditor(_ shows: Bool) {
+        guard shows != (editor != nil), let grid, let strip, let model else { return }
+        stripHeight?.constant = shows ? Design.Size.clipEditor : KeyboardTheme.stripHeight
+        height?.constant = KeyboardTheme.totalHeight + (stripHeight?.constant ?? 0) - KeyboardTheme.stripHeight
+        editor?.removeFromSuperview()
+        editor = nil
+        guard shows else { return }
+        let editor = ClipEditorView(model: model)
+        editor.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(editor, belowSubview: grid)
+        NSLayoutConstraint.activate([
+            editor.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            editor.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            editor.topAnchor.constraint(equalTo: strip.topAnchor),
+            editor.bottomAnchor.constraint(equalTo: strip.bottomAnchor),
+        ])
+        self.editor = editor
+    }
+
+    /// Behind the grid, so the popups of the top letter row rise over the search results. (The panels hide the grid.)
+    private func show(_ panel: UIView, from top: NSLayoutYAxisAnchor, to bottom: NSLayoutYAxisAnchor,
                       extending extra: CGFloat = 0) {
         guard let grid else { return }
-        emojiView.translatesAutoresizingMaskIntoConstraints = false
-        view.insertSubview(emojiView, belowSubview: grid)
+        panel.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(panel, belowSubview: grid)
         NSLayoutConstraint.activate([
-            emojiView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            emojiView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            emojiView.topAnchor.constraint(equalTo: top),
-            emojiView.bottomAnchor.constraint(equalTo: bottom, constant: extra),
+            panel.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            panel.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            panel.topAnchor.constraint(equalTo: top),
+            panel.bottomAnchor.constraint(equalTo: bottom, constant: extra),
         ])
-        emoji = emojiView
-        emojiView.alpha = 0
-        UIView.animate(withDuration: 0.15, delay: 0, options: .allowUserInteraction) { emojiView.alpha = 1 }
+        self.panel = panel
+        panel.alpha = 0
+        UIView.animate(withDuration: 0.15, delay: 0, options: .allowUserInteraction) { panel.alpha = 1 }
     }
 
     /// Key state changed: relabel the grid.
@@ -234,9 +269,13 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
 
 #if PICTURES
 extension KeyboardViewController {
-    func stage(_ scene: String, suggestions: [String], error: String, search: String, seconds: Int) {
-        model?.stage(scene, suggestions: suggestions, error: error, search: search, seconds: seconds)
+    func stage(_ scene: String, _ content: KeyboardModel.SceneContent) {
+        model?.stage(scene, content)
+        if scene == "clipboard-hold" { (panel as? ClipPanelView)?.stageMenu() }
     }
+
+    /// While a copied text is edited it is taller.
+    var stagedHeight: CGFloat { height?.constant ?? KeyboardTheme.totalHeight }
 }
 #endif
 

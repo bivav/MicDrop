@@ -54,9 +54,9 @@ final class KeyboardModel {
         case undo(original: String, fixed: String, at: FieldPlace)
     }
 
-    /// What stands in for the keys: nothing, the emoji panel, or emoji search, where the letter keys come back but
-    /// type `emojiQuery` instead of text in the app.
-    enum EmojiMode { case off, panel, search }
+    /// What stands in for the keys, if anything. In emoji search and while a copied text is edited the letters are there,
+    /// but type into `emojiQuery` and `draft` instead of the app. While editing, the emoji panel can stand in for them.
+    enum Mode { case letters, emoji, emojiSearch, clipboard, clipEdit }
 
     /// Where the cursor is, as far as the keyboard can tell: the field and the text shown around the cursor.
     struct FieldPlace: Equatable {
@@ -69,23 +69,37 @@ final class KeyboardModel {
     /// The voice screen replaces the keys: entered when a dictation starts, left with ✕ (or ⌨ when idle).
     private(set) var voiceMode = false {
         didSet {
-            if voiceMode { emojiMode = .off }
+            if voiceMode { mode = .letters }
             if oldValue != voiceMode { onVoiceModeChange?(voiceMode) }
         }
     }
-    private(set) var emojiMode = EmojiMode.off {
+    private(set) var mode = Mode.letters {
         didSet {
-            guard oldValue != emojiMode else { return }
-            if oldValue == .search || emojiMode == .search { emojiSearchChanged() }
-            onEmojiModeChange?(emojiMode)
+            guard oldValue != mode else { return }
+            var typesElsewhere = oldValue == .emojiSearch || mode == .emojiSearch
+            if draft != nil, mode != .clipEdit, mode != .emoji {
+                draft = nil // saved, or left as it was
+                typesElsewhere = true
+            }
+            if typesElsewhere { typingTargetChanged() }
+            clips.isOpen = mode == .clipboard
+            onModeChange?(mode)
         }
     }
-    @ObservationIgnored var onEmojiModeChange: (@MainActor (EmojiMode) -> Void)?
+    @ObservationIgnored var onModeChange: (@MainActor (Mode) -> Void)?
     /// What is typed in emoji search. Never reaches the app, the suggestions or the learned words.
     @ObservationIgnored private(set) var emojiQuery = "" {
         didSet { if oldValue != emojiQuery { onEmojiQueryChange?() } }
     }
     @ObservationIgnored var onEmojiQueryChange: (@MainActor () -> Void)?
+    /// The copied text that is being edited, if any. What is typed there reaches nothing else either.
+    @ObservationIgnored private(set) var draft: ClipDraft? {
+        didSet { if oldValue != draft { onDraftChange?() } }
+    }
+    @ObservationIgnored var onDraftChange: (@MainActor () -> Void)?
+    @ObservationIgnored let clips: Clips
+    /// There is no clipboard button in password boxes.
+    private(set) var hasClipboard = true
     @ObservationIgnored private(set) lazy var emojiHistory = EmojiHistory.load(from: UserDefaults.appGroup ?? .standard)
     @ObservationIgnored var onVoiceModeChange: (@MainActor (Bool) -> Void)?
     /// True when enough hand-typed text exists to offer "Fix typos" on the idle strip.
@@ -208,16 +222,19 @@ final class KeyboardModel {
     @ObservationIgnored private var session = 0
     @ObservationIgnored private var isVisible = false
 
-    init(recorder: WebAudioRecorder, history: HistoryStore?) {
+    init(recorder: WebAudioRecorder, history: HistoryStore?, clips: Clips = Clips()) {
         self.recorder = recorder
         self.history = history
+        self.clips = clips
     }
 
     private var proxy: (any UITextDocumentProxy)? { host?.textDocumentProxy }
 
     /// The character just before the cursor (what key targeting judges the next tap by).
     var characterBeforeCursor: Character? {
-        emojiMode == .search ? emojiQuery.last : proxy?.documentContextBeforeInput?.last
+        if mode == .emojiSearch { return emojiQuery.last }
+        if let draft { return draft.before.last }
+        return proxy?.documentContextBeforeInput?.last
     }
 
     // MARK: - Lifecycle (called by the view controller)
@@ -234,6 +251,7 @@ final class KeyboardModel {
         swipeTyping = loaded.swipeTyping
         evaluateSetup()
         textDidChange()
+        clips.opened(hasFullAccess: host?.hasFullAccess == true)
         recoverPending()
     }
 
@@ -251,7 +269,8 @@ final class KeyboardModel {
     func willDisappear() {
         isVisible = false
         voiceMode = false // always reopen on the keys
-        emojiMode = .off
+        mode = .letters
+        clips.closed()
         clearRestyle()
         cancelProofread()
         resetTypedRun()
@@ -277,6 +296,9 @@ final class KeyboardModel {
         // After the reset, which learns from what was typed in the field as it was.
         fieldHoldsWriting = Self.holdsWriting(proxy)
         fieldTakesWords = fieldHoldsWriting && proxy.autocorrectionType != .no
+        let isPassword = Self.isPassword(proxy)
+        if hasClipboard == isPassword { hasClipboard = !isPassword }
+        if isPassword, mode == .clipboard || draft != nil { showLetters(leavingDraft: true) }
         if !isReplacing, case .undo(let original, let fixed, let place) = proofread, place != fieldPlace {
             let now = fieldPlace
             if Date() < undoSettlesBy, now.documentID == place.documentID, !now.before.isEmpty,
@@ -326,7 +348,7 @@ final class KeyboardModel {
     func type(_ s: String) {
         if page == 0 { set(\.shift, TypingRules.shiftBeforeCharacter(shift, shiftHeld: shiftHeld)) }
         let text = (page == 0 && shift != .off) ? s.uppercased() : s
-        if emojiMode == .search {
+        if mode == .emojiSearch {
             emojiQuery += text
             shiftAfterCharacter()
         } else {
@@ -334,8 +356,13 @@ final class KeyboardModel {
         }
     }
 
-    /// Types into the app.
+    /// Types into the app, also while searching emoji, or into the copied text that is being edited.
     private func insert(_ text: String) {
+        if draft != nil {
+            draft?.insert(text)
+            lastSpaceTap = nil
+            return shiftAfterCharacter()
+        }
         guard let proxy, !isReadingMessage else { return }
         clearRestyle()
         if endsWithAutoSpace, ".,?!;:)".contains(text), proxy.documentContextBeforeInput?.last == " " {
@@ -359,14 +386,23 @@ final class KeyboardModel {
     }
 
     func space() {
-        if emojiMode == .search {
+        if mode == .emojiSearch {
             if let last = emojiQuery.last, last != " " { emojiQuery += " " }
             set(\.page, 0)
             return
         }
+        let now = Date()
+        if let before = draft?.before {
+            let isSecond = lastSpaceTap.map { now.timeIntervalSince($0) < Self.doubleSpaceWindow } ?? false
+                && TypingRules.doubleSpaceReplacement(before: before)
+            if isSecond { draft?.deleteBackward() }
+            draft?.insert(isSecond ? ". " : " ")
+            lastSpaceTap = isSecond ? nil : now
+            set(\.page, 0)
+            return updateAutoCapitalization()
+        }
         guard let proxy, !isReadingMessage else { return }
         clearRestyle()
-        let now = Date()
         if endsWithAutoSpace, proxy.documentContextBeforeInput?.last == " " {
             // The picked word already brought its space: this tap is that space.
             endsWithAutoSpace = false
@@ -391,7 +427,8 @@ final class KeyboardModel {
     }
 
     func returnKey() {
-        if emojiMode == .search { return closeEmojiSearch() }
+        if mode == .emojiSearch { return closeEmojiSearch() }
+        if draft != nil { return changeDraft { $0.insert("\n") } }
         guard !isReadingMessage else { return }
         clearRestyle()
         proxy?.insertText("\n")
@@ -401,10 +438,11 @@ final class KeyboardModel {
     }
 
     func backspace() {
-        if emojiMode == .search {
+        if mode == .emojiSearch {
             _ = emojiQuery.popLast()
             return
         }
+        if draft != nil { return changeDraft { $0.deleteBackward() } }
         guard !isReadingMessage, !takeBackSwipe() else { return }
         clearRestyle()
         proxy?.deleteBackward()
@@ -414,13 +452,14 @@ final class KeyboardModel {
     }
 
     func deleteWord() {
-        if emojiMode == .search {
-            emojiQuery.removeLast(Self.wordDeletionCount(before: emojiQuery))
+        if mode == .emojiSearch {
+            emojiQuery.removeLast(TypingRules.wordDeletionCount(before: emojiQuery))
             return
         }
+        if draft != nil { return changeDraft { $0.deleteWord() } }
         guard let proxy, !isReadingMessage else { return }
         clearRestyle()
-        let count = max(1, Self.wordDeletionCount(before: proxy.documentContextBeforeInput))
+        let count = max(1, TypingRules.wordDeletionCount(before: proxy.documentContextBeforeInput))
         for _ in 0..<count { proxy.deleteBackward() }
         noteTyped("", deleting: count)
         lastSpaceTap = nil
@@ -446,7 +485,9 @@ final class KeyboardModel {
     }
 
     private var hasTextToDelete: Bool {
-        emojiMode == .search ? !emojiQuery.isEmpty : proxy?.documentContextBeforeInput != ""
+        if mode == .emojiSearch { return !emojiQuery.isEmpty }
+        if let draft { return !draft.before.isEmpty }
+        return proxy?.documentContextBeforeInput != ""
     }
 
     func backspacePressEnded() {
@@ -485,30 +526,32 @@ final class KeyboardModel {
     // MARK: - Emoji
 
     /// The emoji key; while searching it goes back to the panel.
-    func showEmoji() { emojiMode = .panel }
+    func showEmoji() { mode = .emoji }
 
-    /// ABC on the emoji panel: back to the letters.
-    func hideEmoji() {
-        emojiMode = .off
+    /// ABC on the emoji panel and the clipboard: back to the letters, which may be typing into a copied text.
+    func showLetters() { showLetters(leavingDraft: false) }
+
+    private func showLetters(leavingDraft: Bool) {
+        mode = draft == nil || leavingDraft ? .letters : .clipEdit
         showPage(0)
     }
 
-    /// 🔍 on the emoji panel.
-    func searchEmoji() { emojiMode = .search }
+    /// 🔍 on the emoji panel. Its field would be where a copied text is edited, so not then.
+    func searchEmoji() { if draft == nil { mode = .emojiSearch } }
 
     /// Back to the panel (✕, return).
-    func closeEmojiSearch() { if emojiMode == .search { emojiMode = .panel } }
+    func closeEmojiSearch() { if mode == .emojiSearch { mode = .emoji } }
 
-    /// Search opened or closed: the keys now type somewhere else, so nothing carries over.
-    private func emojiSearchChanged() {
+    /// Emoji search or editing a copied text began or ended: the keys now type somewhere else, so nothing carries over.
+    private func typingTargetChanged() {
         backspacePressEnded() // held through the change, it would delete in the other place
         emojiQuery = ""
         lastSpaceTap = nil
         set(\.page, 0)
-        if emojiMode == .search { set(\.shift, .off) } else { updateAutoCapitalization() }
+        if mode == .emojiSearch { set(\.shift, .off) } else { updateAutoCapitalization() }
     }
 
-    /// Always into the app, while searching too.
+    /// Into the app, while searching too, or into the copied text that is being edited.
     func insertEmoji(_ emoji: String) {
         insert(emoji)
         emojiHistory.used(emoji)
@@ -521,27 +564,71 @@ final class KeyboardModel {
         insertEmoji(emojiHistory.preferred(base))
     }
 
+    // MARK: - Clipboard
+
+    /// The strip has room for its button: nothing else needs it.
+    var offersClipboard: Bool {
+        hasClipboard && mode != .clipboard && mic == .idle && !isStarting && restyle == nil && proofread == nil && !showsSuggestions
+    }
+
+    /// The clipboard button, in the strip and in the bar of the emoji panel.
+    func openClipboard() { if hasClipboard, draft == nil { mode = .clipboard } }
+
+    /// Types a copied text exactly as it is. It wasn't typed by hand, so its words aren't learned.
+    func typeClip(_ id: UUID) {
+        guard let proxy, !isReadingMessage, let text = clips.text(of: id) else { return }
+        clearRestyle()
+        if proofread != nil { cancelProofread() }
+        resetTypedRun()
+        proxy.insertText(text)
+        lastSpaceTap = nil
+        updateCanProofread()
+        showLetters()
+    }
+
+    func editClip(_ id: UUID) {
+        guard mode == .clipboard, let text = clips.text(of: id) else { return }
+        draft = ClipDraft(id: id, text: text)
+        mode = .clipEdit
+        typingTargetChanged()
+    }
+
+    /// ✓
+    func saveDraft() {
+        guard let draft, draft.canBeSaved else { return }
+        clips.edit(draft.id, to: draft.text)
+        closeDraft()
+    }
+
+    /// ✕
+    func closeDraft() { if draft != nil { mode = .clipboard } }
+
+    /// A tap in the text, so many UTF-16 units from its start.
+    func moveDraftCursor(to offset: Int) { if draft != nil { changeDraft { $0.moveCursor(to: offset) } } }
+
+    private func changeDraft(_ change: (inout ClipDraft) -> Void) {
+        guard var changed = draft else { return }
+        change(&changed)
+        draft = changed
+        lastSpaceTap = nil
+        updateAutoCapitalization()
+    }
+
     func attachGlobe(_ button: UIButton) {
         host?.attachInputModeSwitch(to: button)
     }
 
     private func updateAutoCapitalization() {
-        guard let proxy, emojiMode != .search, shift != .locked, !shiftHeld else { return }
+        guard let proxy, mode != .emojiSearch, shift != .locked, !shiftHeld else { return }
+        if let draft {
+            set(\.shift, TypingRules.shouldAutoCapitalize(before: draft.before) ? .once : .off)
+            return
+        }
         if proxy.autocapitalizationType == UITextAutocapitalizationType.none {
             set(\.shift, .off)
             return
         }
         set(\.shift, TypingRules.shouldAutoCapitalize(before: proxy.documentContextBeforeInput) ? .once : .off)
-    }
-
-    /// Characters to delete for "delete word": trailing whitespace, then the run of non-whitespace before it.
-    static func wordDeletionCount(before: String?) -> Int {
-        guard let before else { return 0 }
-        var chars = Array(before)
-        var count = 0
-        while let last = chars.last, last.isWhitespace { chars.removeLast(); count += 1 }
-        while let last = chars.last, !last.isWhitespace { chars.removeLast(); count += 1 }
-        return count
     }
 
     private static func returnLabel(for type: UIReturnKeyType) -> String {
@@ -984,7 +1071,7 @@ final class KeyboardModel {
 
     /// The strip shows suggestions: something is typed, and no message, style chips or Undo needs the space.
     var showsSuggestions: Bool {
-        guard isTyping, emojiMode == .off, !voiceMode, restyle == nil, proofread == nil else { return false }
+        guard isTyping, mode == .letters, !voiceMode, restyle == nil, proofread == nil else { return false }
         return switch mic {
         case .idle, .needsSetup: true
         case .recording, .processing, .error: false
@@ -1086,7 +1173,7 @@ final class KeyboardModel {
 
     /// A finger that starts on a letter now may swipe.
     var canSwipe: Bool {
-        swipeTyping && page == 0 && emojiMode == .off && !voiceMode && fieldHoldsWriting && !isReadingMessage
+        swipeTyping && page == 0 && mode == .letters && !voiceMode && fieldHoldsWriting && !isReadingMessage
             && !UIAccessibility.isVoiceOverRunning && Self.swipeWords != nil
     }
 
@@ -1234,6 +1321,12 @@ final class KeyboardModel {
             .fullStreetAddress, .streetAddressLine1, .streetAddressLine2, .postalCode, .birthdate,
         ]
         return !isPrivate.contains(type)
+    }
+
+    private static func isPassword(_ traits: any UITextDocumentProxy) -> Bool {
+        if traits.isSecureTextEntry == true { return true }
+        let type = traits.textContentType ?? nil
+        return type == .password || type == .newPassword
     }
 
     // MARK: - Fix typos
@@ -1534,8 +1627,14 @@ private extension UITextDocumentProxy {
 
 #if PICTURES
 extension KeyboardModel {
-    /// Puts the keyboard into a scene of `shared/pictures/scenes.json`, without a text field, recorder or network.
-    func stage(_ scene: String, suggestions words: [String], error: String, search: String, seconds: Int) {
+    /// `content` in `shared/pictures/scenes.json`.
+    struct SceneContent: Decodable {
+        let suggestions: [String], error: String, emojiSearch: String, emojiSearchEmpty: String, voiceSeconds: Int
+        let clipboardFavourites: [String], clipboardRecent: [String], clipboardEdit: String
+    }
+
+    /// Puts the keyboard into a scene of `shared/pictures/scenes.json`, without a text field, recorder, clipboard or network.
+    func stage(_ scene: String, _ content: SceneContent) {
         chipTask?.cancel()
         mic = .idle
         cleanupLevel = .balanced
@@ -1549,17 +1648,17 @@ extension KeyboardModel {
         case "symbols-more": page = 2
         case "suggestions":
             isTyping = true
-            suggestions = words
+            suggestions = content.suggestions
         case "fix-offered": canProofread = true
         case "fix-undo": proofread = .undo(original: "", fixed: "", at: FieldPlace(documentID: nil, before: "", after: ""))
         case "restyle": restyle = RestyleState(raw: "", inserted: "", selected: .level(.balanced), documentID: nil)
-        case "error": mic = .error(error)
+        case "error": mic = .error(content.error)
         case "voice-starting":
             isStarting = true
             voiceMode = true
         case "voice-listening", "voice-listening-dark":
             levels = Array(repeating: 0.08, count: Self.levelCount)
-            mic = .recording(seconds: seconds, level: 0.08, raw: false)
+            mic = .recording(seconds: content.voiceSeconds, level: 0.08, raw: false)
             voiceMode = true
         case "voice-writing":
             mic = .processing
@@ -1567,10 +1666,19 @@ extension KeyboardModel {
         case "voice-done":
             restyle = RestyleState(raw: "", inserted: "", selected: .level(.balanced), documentID: nil)
             voiceMode = true
-        case "emoji-panel": emojiMode = .panel
+        case "emoji-panel": mode = .emoji
         case "emoji-search", "emoji-search-empty":
-            emojiMode = .search
-            emojiQuery = search
+            mode = .emojiSearch
+            emojiQuery = scene == "emoji-search" ? content.emojiSearch : content.emojiSearchEmpty
+        case "clipboard", "clipboard-dark", "clipboard-hold":
+            clips.stage(isOn: true, favourites: content.clipboardFavourites, recent: content.clipboardRecent)
+            mode = .clipboard
+        case "clipboard-edit":
+            draft = ClipDraft(id: UUID(), text: content.clipboardEdit)
+            mode = .clipEdit
+        case "clipboard-off", "clipboard-empty":
+            clips.stage(isOn: scene == "clipboard-empty", favourites: [], recent: [])
+            mode = .clipboard
         default: preconditionFailure("no such scene: \(scene)")
         }
         onKeyStateChange?()
