@@ -1,0 +1,27 @@
+{
+  "about": "What the clipboard keeps, and in which order. Every step is a second after the one before it; day moves the clock on.",
+  "cases": [
+    {"call": "clips", "in": {"steps": [{"copy": "one", "day": 0}, {"copy": "two", "day": 0}, {"copy": "three", "day": 0}]}, "out": {"count": 3, "favourites": [], "last": "one", "recent": ["three", "two", "one"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "one", "day": 0}, {"copy": "two", "day": 0}, {"copy": "one", "day": 0}]}, "out": {"count": 2, "favourites": [], "last": "two", "recent": ["one", "two"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "  \n\t ", "day": 0}, {"copy": "", "day": 0}, {"copy": " kept as it is \n", "day": 0}]}, "out": {"count": 1, "favourites": [], "last": " kept as it is \n", "recent": [" kept as it is \n"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "One", "day": 0}, {"copy": "one", "day": 0}, {"copy": "one ", "day": 0}]}, "out": {"count": 3, "favourites": [], "last": "One", "recent": ["one ", "one", "One"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "one", "day": 0}, {"copy": "two", "day": 0}, {"copy": "three", "day": 0}, {"favourite": "one"}, {"favourite": "two"}]}, "out": {"count": 1, "favourites": ["two", "one"], "last": "three", "recent": ["three"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "one", "day": 0}, {"favourite": "one"}, {"copy": "two", "day": 0}, {"copy": "one", "day": 0}]}, "out": {"count": 1, "favourites": ["one"], "last": "two", "recent": ["two"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "one", "day": 0}, {"favourite": "one"}, {"copy": "two", "day": 0}, {"unfavourite": "one"}]}, "out": {"count": 2, "favourites": [], "last": "two", "recent": ["one", "two"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "old", "day": 0}, {"favourite": "old"}, {"copy": "new", "day": 40}]}, "out": {"count": 1, "favourites": ["old"], "last": "new", "recent": ["new"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "old", "day": 0}, {"favourite": "old"}, {"unfavourite": "old", "day": 40}, {"copy": "new", "day": 41}]}, "out": {"count": 2, "favourites": [], "last": "old", "recent": ["new", "old"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "old", "day": 0}, {"copy": "newer", "day": 10}, {"copy": "newest", "day": 31}]}, "out": {"count": 2, "favourites": [], "last": "newer", "recent": ["newest", "newer"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "old", "day": 0}, {"copy": "old", "day": 20}, {"copy": "new", "day": 40}]}, "out": {"count": 2, "favourites": [], "last": "old", "recent": ["new", "old"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "one", "day": 0}, {"copy": "two", "day": 0}, {"copy": "three", "day": 0}, {"edit": "two", "to": "2"}]}, "out": {"count": 3, "favourites": [], "last": "one", "recent": ["three", "2", "one"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "one", "day": 0}, {"copy": "two", "day": 0}, {"copy": "three", "day": 0}, {"edit": "one", "to": "three"}]}, "out": {"count": 2, "favourites": [], "last": "three", "recent": ["two", "three"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "one", "day": 0}, {"favourite": "one"}, {"copy": "two", "day": 0}, {"edit": "two", "to": "one"}]}, "out": {"count": 0, "favourites": ["one"], "last": null, "recent": []}},
+    {"call": "clips", "in": {"steps": [{"copy": "one", "day": 0}, {"edit": "one", "to": "  "}]}, "out": {"count": 1, "favourites": [], "last": "one", "recent": ["one"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "one", "day": 0}, {"favourite": "one"}, {"copy": "two", "day": 0}, {"delete": "one"}]}, "out": {"count": 1, "favourites": [], "last": "two", "recent": ["two"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "one", "day": 0}, {"favourite": "one"}, {"copy": "two", "day": 0}, {"copy": "three", "day": 0}, {"clear": true}]}, "out": {"count": 0, "favourites": ["one"], "last": null, "recent": []}},
+    {"call": "clips", "in": {"steps": [{"copyMany": 105}]}, "out": {"count": 100, "favourites": [], "last": "copy 6", "recent": ["copy 105", "copy 104", "copy 103", "copy 102"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "kept", "day": 0}, {"favourite": "kept"}, {"copyMany": 101}]}, "out": {"count": 100, "favourites": ["kept"], "last": "copy 2", "recent": ["copy 101", "copy 100", "copy 99", "copy 98"]}},
+    {"call": "clips", "in": {"steps": [{"copyLength": 10000}, {"copy": "one", "day": 0}]}, "out": {"count": 2, "favourites": [], "last": "10000 long", "recent": ["one", "10000 long"]}},
+    {"call": "clips", "in": {"steps": [{"copyLength": 10001}, {"copy": "one", "day": 0}]}, "out": {"count": 1, "favourites": [], "last": "one", "recent": ["one"]}},
+    {"call": "clips", "in": {"steps": [{"copy": "नमस्ते, k छ?", "day": 0}, {"copy": "🙏🏽", "day": 0}]}, "out": {"count": 2, "favourites": [], "last": "नमस्ते, k छ?", "recent": ["🙏🏽", "नमस्ते, k छ?"]}}
+  ]
+}

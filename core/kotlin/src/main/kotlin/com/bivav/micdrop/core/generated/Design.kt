@@ -59,6 +59,8 @@ public object Design {
         public const val trail: Float = 6f
         public const val stripPadding: Float = 10f
         public const val stripGap: Float = 6f
+        /** Between the clipboard, Fix and the mic. */
+        public const val stripButtonGap: Float = 8f
         /** The mic, and the height of Fix and Undo beside it. */
         public const val stripMic: Float = 40f
         public const val stripMicSymbol: Float = 17f
@@ -92,6 +94,18 @@ public object Design {
         public const val emojiBar: Float = 48f
         public const val emojiBarSymbol: Float = 16f
         public const val emojiInset: Float = 6f
+        public const val clipText: Float = 14f
+        public const val clipLines: Float = 3f
+        public const val clipGap: Float = 6f
+        public const val clipPadding: Float = 10f
+        public const val clipCorner: Float = 10f
+        /** Every item, so the columns line up. */
+        public const val clipHeight: Float = 72f
+        public const val clipStar: Float = 12f
+        public const val clipTitleText: Float = 13f
+        /** The field an item is edited in: the strip and one more row of keys. */
+        public const val clipEditor: Float = 103f
+        public const val clipEditorText: Float = 17f
     }
 
     public object Opacity {
@@ -124,6 +138,8 @@ public object Design {
         public const val restyleOffer: Long = 30000L
         /** Anything shorter is dropped without asking OpenAI. */
         public const val shortestRecording: Long = 300L
+        /** Holding a copied text this long offers what can be done with it. */
+        public const val clipHold: Long = 400L
         /** Holding an emoji this long offers skin tones. */
         public const val emojiHold: Long = 350L
         public const val trailLength: Long = 350L

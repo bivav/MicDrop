@@ -667,6 +667,97 @@
         ]
       }
     },
+    "clipboard.keep": {
+      "page": "clipboard.md",
+      "title": "Keep what is copied",
+      "ios": {
+        "missing": "being built."
+      },
+      "android": {
+        "missing": "being built."
+      },
+      "mac": {
+        "missing": "being built."
+      }
+    },
+    "clipboard.switch": {
+      "page": "clipboard.md",
+      "title": "Turn it on",
+      "ios": {
+        "missing": "being built."
+      },
+      "android": {
+        "missing": "being built."
+      },
+      "mac": {
+        "missing": "being built."
+      }
+    },
+    "clipboard.panel": {
+      "page": "clipboard.md",
+      "title": "Panel",
+      "ios": {
+        "missing": "being built."
+      },
+      "android": {
+        "missing": "being built."
+      },
+      "mac": {
+        "missing": "being built."
+      }
+    },
+    "clipboard.change": {
+      "page": "clipboard.md",
+      "title": "Favourites, edit and delete",
+      "ios": {
+        "missing": "being built."
+      },
+      "android": {
+        "missing": "being built."
+      },
+      "mac": {
+        "missing": "being built."
+      }
+    },
+    "clipboard.edit": {
+      "page": "clipboard.md",
+      "title": "Edit in the keyboard",
+      "ios": {
+        "missing": "being built."
+      },
+      "android": {
+        "missing": "being built."
+      },
+      "mac": {
+        "missing": "being built."
+      }
+    },
+    "clipboard.private": {
+      "page": "clipboard.md",
+      "title": "Private",
+      "ios": {
+        "missing": "being built."
+      },
+      "android": {
+        "missing": "being built."
+      },
+      "mac": {
+        "missing": "being built."
+      }
+    },
+    "clipboard.button": {
+      "page": "clipboard.md",
+      "title": "Button in the strip",
+      "ios": {
+        "missing": "being built."
+      },
+      "android": {
+        "missing": "being built."
+      },
+      "mac": {
+        "missing": "being built."
+      }
+    },
     "setup.checklist": {
       "page": "setup.md",
       "title": "Checklist",

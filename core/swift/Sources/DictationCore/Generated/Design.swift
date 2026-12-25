@@ -58,6 +58,8 @@ public enum Design {
         public static let trail: CGFloat = 6
         public static let stripPadding: CGFloat = 10
         public static let stripGap: CGFloat = 6
+        /// Between the clipboard, Fix and the mic.
+        public static let stripButtonGap: CGFloat = 8
         /// The mic, and the height of Fix and Undo beside it.
         public static let stripMic: CGFloat = 40
         public static let stripMicSymbol: CGFloat = 17
@@ -91,6 +93,18 @@ public enum Design {
         public static let emojiBar: CGFloat = 48
         public static let emojiBarSymbol: CGFloat = 16
         public static let emojiInset: CGFloat = 6
+        public static let clipText: CGFloat = 14
+        public static let clipLines: CGFloat = 3
+        public static let clipGap: CGFloat = 6
+        public static let clipPadding: CGFloat = 10
+        public static let clipCorner: CGFloat = 10
+        /// Every item, so the columns line up.
+        public static let clipHeight: CGFloat = 72
+        public static let clipStar: CGFloat = 12
+        public static let clipTitleText: CGFloat = 13
+        /// The field an item is edited in: the strip and one more row of keys.
+        public static let clipEditor: CGFloat = 103
+        public static let clipEditorText: CGFloat = 17
     }
 
     public enum Opacity {
@@ -122,6 +136,8 @@ public enum Design {
         public static let restyleOffer: TimeInterval = 30
         /// Anything shorter is dropped without asking OpenAI.
         public static let shortestRecording: TimeInterval = 0.3
+        /// Holding a copied text this long offers what can be done with it.
+        public static let clipHold: TimeInterval = 0.4
         /// Holding an emoji this long offers skin tones.
         public static let emojiHold: TimeInterval = 0.35
         public static let trailLength: TimeInterval = 0.35
