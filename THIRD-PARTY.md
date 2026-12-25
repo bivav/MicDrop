@@ -2,7 +2,7 @@
 
 MicDrop's own code is under the [MIT License](LICENSE).
 
-## In both apps
+## In both phone apps
 
 
 - **`shared/data/swipe-words.bin`**, the words a swipe can become, comes from the English word list
@@ -24,7 +24,7 @@ building a release leaves out:
 OkHttp brings Mozilla's [Public Suffix List](https://publicsuffix.org/list/) along, unchanged, under the
 [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/).
 
-The iPhone app uses nothing but Apple's frameworks.
+The iPhone and the Mac app use nothing but Apple's frameworks.
 
 ## Not included
 

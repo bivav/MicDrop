@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>loading</title>
+<!-- For ./selftest.sh: F8 goes to the next box. The window title tells what is in it, so the test can read it. -->
+<style>body{font:16px system-ui;margin:24px}textarea,div[contenteditable],input{display:block;width:90%;min-height:40px;margin:8px 0;padding:6px;font:inherit;border:1px solid #999}</style>
+<p id="page">Words on a page.</p>
+<textarea id="area"></textarea>
+<div id="rich" contenteditable="true"></div>
+<input id="secret" type="password">
+<script>
+const $ = id => document.getElementById(id)
+const select = (node, from, to) => { const r = document.createRange(); r.setStart(node, from); r.setEnd(node, to); const s = getSelection(); s.removeAllRanges(); s.addRange(r) }
+const area = (text, from, to) => { $('area').value = text; $('area').focus(); $('area').setSelectionRange(from, to) }
+const steps = {
+  'box': () => area('one two\nthree', 13, 13),
+  'part of a box': () => area('one two three', 4, 7),
+  'rich box': () => { $('rich').innerHTML = '<p>one two</p><p>three</p>'; $('rich').focus(); select($('rich').lastChild.firstChild, 5, 5) },
+  'part of a rich box': () => { $('rich').innerHTML = '<p>one two</p><p>three</p>'; $('rich').focus(); select($('rich').firstChild.firstChild, 4, 7) },
+  'page': () => { document.activeElement.blur(); select($('page').firstChild, 0, 5) },
+  'to the clipboard': () => area('one two three', 4, 7),
+  'empty box': () => area('', 0, 0),
+  'password': () => { $('secret').value = 'hidden'; $('secret').focus() },
+  'another box': () => area('', 0, 0), // macOS keeps every key from us while a password box has the cursor
+  // A dictation starts in one of these, and ends in the one after it
+  'other box': () => { $('rich').innerHTML = '<p>other</p>'; $('rich').focus(); select($('rich').firstChild.firstChild, 5, 5) },
+  'first box': () => area('', 0, 0),
+  'second password': () => { $('secret').value = 'hidden'; $('secret').focus() },
+  'last box': () => area('', 0, 0),
+  'no box': () => { document.activeElement.blur(); getSelection().removeAllRanges() },
+}
+let names = Object.keys(steps), at = -1
+addEventListener('keydown', e => { if (e.key === 'F8') { e.preventDefault(); at++; if (names[at]) steps[names[at]]() } })
+setInterval(() => {
+  const show = {area: $('area').value, rich: $('rich').innerText, page: $('page').innerText, secret: $('secret').value}
+  document.title = names[at] === undefined ? 'ready' : names[at] + ' = ' + show[document.activeElement.id || 'page'].replace(/\s+/g, ' ').trim()
+}, 50)
+</script>

@@ -22,8 +22,10 @@ KINDS = {"done": "✓", "byHand": "✓", "missing": "Not yet", "different": "Dif
 TESTS = {
     "ios": ["core/swift/Tests/**/*.swift", "apps/ios/Pictures/*.swift"],
     "android": ["core/kotlin/src/test/**/*.kt", "apps/android/app/src/test/**/*.kt", "apps/android/app/src/androidTest/**/*.kt"],
+    "mac": ["apps/mac/Tests/**/*.swift"],
 }
-SOURCES = ["apps/ios/App/**/*.swift", "apps/ios/Keyboard/**/*.swift", "apps/android/app/src/main/**/*.kt", "apps/android/app/src/main/res/values*/*.xml"]
+SOURCES = ["apps/ios/App/**/*.swift", "apps/ios/Keyboard/**/*.swift", "apps/android/app/src/main/**/*.kt", "apps/android/app/src/main/res/values*/*.xml",
+           "apps/mac/Sources/MicDropMac/*.swift"]
 
 COLOUR = re.compile(r"Color\((?:red|white|hue|\.sRGB|0x)|colorLiteral|\b0x[0-9A-Fa-f]{6,8}\b|Color\.(?:rgb|argb|parseColor)\(")
 # A literal with a letter in it that isn't only a value put into it.
@@ -126,22 +128,32 @@ def table_text(root):
     pages = {}
     for entry in table["features"].values():
         pages.setdefault(entry["page"], []).append(entry)
-    notes = []
+    notes, whole = [], {}  # each note: the app, what it is about, and the reason
     for page, entries in pages.items():
         path = root / "shared/features" / page
         heading = re.search(r"^# (.+)$", path.read_text(encoding="utf-8"), re.M) if path.exists() else None
         title = heading.group(1) if heading else page
         cells = []
         for app, name in apps.items():
+            states = [entry.get(app, {}) for entry in entries]
+            if all(set(state) == {"different"} and state == states[0] for state in states):
+                # One reason for the whole page gets one note, together with other such pages.
+                reason = states[0]["different"]
+                if (app, reason) not in whole:
+                    notes.append((name, [], reason))
+                    whole[app, reason] = len(notes)
+                notes[whole[app, reason] - 1][1].append(title)
+                cells.append(f"Different<sup>{whole[app, reason]}</sup>")
+                continue
             open_points = [(kind, entry) for entry in entries for kind in ("missing", "different") if kind in entry.get(app, {})]
             marks = []
             for kind, entry in open_points:
-                notes.append(f"**{name}, {title}: {entry['title'].lower()}.** {'Not yet: ' if kind == 'missing' else ''}{entry[app][kind]}")
+                notes.append((name, [f"{title}: {entry['title'].lower()}"], f"{'Not yet: ' if kind == 'missing' else ''}{entry[app][kind]}"))
                 marks.append(f"<sup>{len(notes)}</sup>")
             missing = [entry for kind, entry in open_points if kind == "missing"]
             cells.append(("Not yet" if len(missing) == len(entries) else "Partly" if missing else "✓") + " ".join(marks))
         lines.append(f"| [{title}](shared/features/{page}) | {' | '.join(cells)} |")
-    return "\n".join(lines + [""] + [f"{i}. {note}" for i, note in enumerate(notes, 1)])
+    return "\n".join(lines + [""] + [f"{i}. **{name}, {', '.join(about)}.** {reason}" for i, (name, about, reason) in enumerate(notes, 1)])
 
 
 def readme_with_table(root):

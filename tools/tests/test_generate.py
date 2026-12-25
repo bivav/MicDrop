@@ -59,6 +59,16 @@ class ColourTests(unittest.TestCase):
             generate.colour("#FFF")
 
 
+class MacTests(unittest.TestCase):
+    def test_only_the_mac_gets_its_texts_and_colours(self):
+        (path, text), = generate.mac_files().items()
+        self.assertEqual(path, generate.MAC / "MacDesign.swift")
+        self.assertIn('        static func title(key: String) -> String { "Tap \\(key), and talk" }\n', text)
+        self.assertIn("static let voice = ThemeColor(dark: 0x", text)
+        self.assertNotIn("public", text)
+        self.assertNotIn("Tap \\(key)", "".join(generate.design_files().values()))
+
+
 class ProjectTests(unittest.TestCase):
     def test_generated_twice_is_the_same(self):
         self.assertEqual(generate.outputs(), generate.outputs())

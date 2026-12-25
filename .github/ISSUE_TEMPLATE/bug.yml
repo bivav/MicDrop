@@ -9,12 +9,12 @@ body:
     id: phone
     attributes:
       label: Which app?
-      options: [iPhone, Android, Both]
+      options: [iPhone, Android, Both, Mac]
     validations: { required: true }
   - type: input
     id: version
     attributes:
-      label: Phone, its system version, and MicDrop's version
+      label: Phone or Mac, its system version, and MicDrop's version
       placeholder: Pixel 8, Android 16, MicDrop 0.1.0
     validations: { required: true }
   - type: textarea

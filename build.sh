@@ -1,10 +1,10 @@
 #!/bin/zsh
-# Checks, tests and builds MicDrop for every phone: ./build.sh, or ./build.sh --ios / --android for one.
+# Checks, tests and builds MicDrop for every phone and the Mac: ./build.sh, or ./build.sh --ios / --android / --mac for one.
 # On a Mac it also draws the iPhone's screens. With an emulator or phone connected, it draws Android's too and runs the
 # tests that need one. Logs and pictures: .build/. The apps: .build/apps/.
 set -uo pipefail
 cd "${0:A:h}"
-[[ $# -le 1 && ${1:---ios} == (--ios|--android) ]] || { echo "usage: ./build.sh [--ios|--android]"; exit 2; }
+[[ $# -le 1 && ${1:---ios} == (--ios|--android|--mac) ]] || { echo "usage: ./build.sh [--ios|--android|--mac]"; exit 2; }
 only=${1:-}
 source tools/android-env.zsh
 logs=$PWD/.build/logs; mkdir -p "$logs" .build/apps
@@ -35,6 +35,11 @@ ios() {
     step "iPhone pictures" tools/pictures/check.sh ios
 }
 
+mac() {
+    step "Mac tests" apps/mac/test.sh &&
+    step "Mac app" apps/mac/build.sh
+}
+
 gradle() { (cd apps/android && ./gradlew --console=plain "$@"); }
 android_app() {
     gradle :app:lintDebug :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:assembleRelease &&
@@ -62,14 +67,19 @@ android() {
 
 step "Same on every phone" tools/parity/check.py && step "Tools" tool_tests || exit 1
 
-# Each phone's steps wait for nothing from the other's.
+# Each app's steps wait for nothing from another's.
 running=()
-if [[ $only != --android ]]; then
+if [[ -z $only || $only == --ios ]]; then
     if [[ $OSTYPE == darwin* ]]; then ios & running+=($!)
     elif [[ $only == --ios ]]; then echo "The iPhone app needs a Mac."; exit 1
     else echo "– iPhone: skipped, it needs a Mac"; fi
 fi
-if [[ $only != --ios ]]; then android & running+=($!); fi
+if [[ -z $only || $only == --android ]]; then android & running+=($!); fi
+if [[ -z $only || $only == --mac ]]; then
+    if [[ $OSTYPE == darwin* ]] && (( $(sw_vers -productVersion | cut -d. -f1) >= 26 )); then mac & running+=($!)
+    elif [[ $only == --mac ]]; then echo "The Mac app needs a Mac with macOS 26."; exit 1
+    else echo "– Mac: skipped, it needs macOS 26"; fi
+fi
 failed=0
 for job in $running; do wait $job || failed=1; done
 (( failed )) || echo "Everything passed."

@@ -1,12 +1,14 @@
 # Contributing
 
-Thank you for helping. MicDrop has an app for each phone, and they stay the same: a change to a feature is made in both.
+Thank you for helping. MicDrop has an app for each phone, and they stay the same: a change to a feature is made in both. The
+Mac app goes its own way where a Mac is different.
 [AGENTS.md](AGENTS.md) has the short rules, for people and for coding agents.
 
 ## Set up
 
-- **Both apps:** a Mac with Xcode 26 or later, a JDK 17, and the Android SDK (Android Studio installs it). The
+- **All apps:** a Mac with Xcode 26 or later, a JDK 17, and the Android SDK (Android Studio installs it). The
   scripts find both in their usual places on a Mac. Elsewhere, set `JAVA_HOME` and `ANDROID_HOME`.
+- **The Mac app:** macOS 26. [apps/mac/README.md](apps/mac/README.md) has more.
 - **Android only:** Linux works too. GitHub doesn't check the iPhone app, so say in the pull request that you couldn't.
 - Python 3.11 or later and zsh, which a Mac has. No Python packages are needed.
 
@@ -16,9 +18,9 @@ Thank you for helping. MicDrop has an app for each phone, and they stay the same
 ./build.sh
 ```
 
-It checks that the apps are the same, runs every test, and builds both. `--ios` or `--android` does one. With an Android
-emulator running it also tries the real keyboard there. GitHub checks only Android, and the keyboard only on Android 10,
-so run this on a Mac with an Android 16 emulator before pushing. No test needs an OpenAI key or costs money.
+It checks that the apps are the same, runs every test, and builds them. `--ios`, `--android` or `--mac` does one. With an
+Android emulator running it also tries the real keyboard there. GitHub checks only Android, and the keyboard only on Android
+10, so run this on a Mac with an Android 16 emulator before pushing. No test needs an OpenAI key or costs money.
 
 If a screen changed on purpose, look at the new pictures with `tools/pictures/side-by-side.py`, then approve them with
 `tools/pictures/check.sh ios --approve` and `android --approve`.

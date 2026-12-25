@@ -3,6 +3,9 @@
 MicDrop is one product with an app for each phone (`apps/ios`, `apps/android`). They look, read and behave the same. What
 they share is decided once, in `shared/`, and every app follows it.
 
+The Mac app (`apps/mac`) isn't a keyboard, so it has a look and features of its own: `shared/features/mac.md`, with its
+colours and texts in `shared/design/mac.json`. Where a phone's feature has no place on a Mac, `features.json` says why.
+
 ## Changing a feature
 
 1. Read the feature's page in `shared/features/`. Change the page first.
@@ -12,7 +15,7 @@ they share is decided once, in `shared/`, and every app follows it.
    - what the logic should answer: `shared/examples/`
 3. Change **every** app. If one has to wait, say so in `shared/features/features.json` as `missing`, with an issue. If one
    has to differ, use `different`, with the reason.
-4. Run `./build.sh`, then `tools/pictures/side-by-side.py`, and compare the two apps.
+4. Run `./build.sh`, then `tools/pictures/side-by-side.py`, and compare the two phones.
 5. It is finished when the checks pass for every app.
 
 ## Where things are
@@ -39,4 +42,4 @@ After adding or moving Swift files, run `xcodegen generate` in `apps/ios`, and c
 ## Adding an app
 
 Add it to `apps` in `features.json`, and to the lists at the top of `tools/parity/check.py`. The checks then name every
-feature it still needs. A desktop app can use `core/kotlin`, or `core/swift` on a Mac.
+feature it still needs. An app for Windows or Linux can use `core/kotlin`.

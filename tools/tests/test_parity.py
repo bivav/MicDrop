@@ -94,8 +94,22 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual(self.problems(), "")
         self.assertIn("issue 12", (self.root / "README.md").read_text())
 
+    def test_a_page_with_one_reason_gets_one_note(self):
+        self.entry["ios"] = {"different": "No keys there."}
+        self.write("shared/features/keys.md", "# Keys\n\n## Row\n\n## Column\n")
+        rows = [{"page": "keys.md", "title": title, "ios": {"different": "No keys there."}, "android": {"byHand": "Look."}} for title in ("Row", "Column")]
+        table = {"about": "", "apps": {"ios": "iPhone", "android": "Android"}, "features": {"fix.button": self.entry, "keys.row": rows[0], "keys.column": rows[1]}}
+        self.write("shared/features/features.json", json.dumps(table))
+        text = parity.table_text(self.root)
+        self.assertIn("| [Fix](shared/features/fix.md) | Different<sup>1</sup> | ✓ |", text)
+        self.assertIn("| [Keys](shared/features/keys.md) | Different<sup>1</sup> | ✓ |", text)
+        self.assertTrue(text.endswith("\n1. **iPhone, Fix, Keys.** No keys there."))
+        rows[1]["ios"] = {"different": "No columns."}
+        self.write("shared/features/features.json", json.dumps(table))
+        self.assertIn("✓<sup>2</sup> <sup>3</sup>", parity.table_text(self.root))
+
     def test_colours_written_by_hand(self):
-        for app, line in (("ios/App/A.swift", "let c = Color(red: 1, green: 0, blue: 0)"), ("ios/Keyboard/A.swift", "UIColor(white: 0.5, alpha: 1)"),
+        for app, line in (("ios/App/A.swift", "let c = Color(red: 1, green: 0, blue: 0)"), ("mac/Sources/MicDropMac/A.swift", "Color(white: 0.5)"), ("ios/Keyboard/A.swift", "UIColor(white: 0.5, alpha: 1)"),
                           ("android/app/src/main/kotlin/A.kt", "val c = 0xFF112233"), ("android/app/src/main/kotlin/A.kt", 'Color.parseColor("#112233")')):
             self.write(f"apps/{app}", f"// one\n{line}\n")
             found = self.problems()
@@ -105,7 +119,7 @@ class FeatureTests(unittest.TestCase):
             self.assertEqual(self.problems(), "")
 
     def test_texts_written_by_hand(self):
-        for app, line in (("ios/App/A.swift", 'Text("Hello there")'), ("ios/App/A.swift", 'Button("Save", action: save)'),
+        for app, line in (("ios/App/A.swift", 'Text("Hello there")'), ("mac/Sources/MicDropMac/A.swift", 'Toggle("Hello", isOn: $on)'), ("ios/App/A.swift", 'Button("Save", action: save)'),
                           ("android/app/src/main/kotlin/A.kt", 'Text("Hello")'), ("android/app/src/main/kotlin/A.kt", 'text = "Hello"'),
                           ("android/app/src/main/kotlin/A.kt", 'contentDescription = "Close"'),
                           ("android/app/src/main/res/values/a.xml", '<string name="hello">Hello</string>')):

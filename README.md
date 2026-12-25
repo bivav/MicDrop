@@ -13,6 +13,8 @@ leaving that app. Made for people who text in **English, Nepali**, or both in th
 
 There is no server. The app talks straight to OpenAI with your own API key.
 
+There is also a [Mac app](#on-a-mac): press a key, talk, and it's typed in whatever app is in front.
+
 <table>
   <tr>
     <th colspan="2">iPhone</th>
@@ -223,50 +225,95 @@ MicDrop follows your phone's light or dark setting.
 <sub>The pictures come from the iPhone simulator and the Android emulator, with example messages and results. The iPhone ones
 were taken on iOS 18, so tabs and switches in the app can look a little different on yours.</sub>
 
-## What each phone does
+## On a Mac
+
+The Mac app isn't a keyboard. Tap **End** (fn → on a MacBook), talk, and tap it again: the message is typed where your
+cursor is. While you talk, the pointer is Mochi, a small microphone that smiles with your voice. Then it drops.
+
+<img src="docs/images/mac/mochi.png" width="720" alt="Mochi asleep, listening, with more lights in its handle as the voice gets louder, and dropped, on a Mac">
+
+<img src="docs/images/mac/card.png" width="360" alt="The card with the settings, the shortcut and what was said, on a Mac">
+
+- **Hold End** and the words are typed while you say them, just as you said them.
+- **Start with "mic drop"** to change text: *"Mic drop, turn this into bullet points."* It works on what you selected, or on
+  the whole box. ⌘Z brings the old text back.
+- Everything is typed in English letters. **Always write in English** also translates it.
+
+You need macOS 26, and Xcode 26 to build it:
+
+```bash
+git clone https://github.com/bivav/MicDrop.git
+cd MicDrop
+apps/mac/build.sh --install
+open "/Applications/MicDrop for Mac.app"
+```
+
+A card under the mic in the menu bar asks for your OpenAI key, the microphone, and Accessibility. macOS needs the last one
+for an app that notices a key and types in other apps. Holding End costs about 1.7 US cents a minute.
+
+## What each app does
 
 <!-- features -->
-| Feature | iPhone | Android |
-|---|---|---|
-| [Dictation](shared/features/dictation.md) | ✓ | ✓ |
-| [Other styles](shared/features/restyle.md) | ✓ | ✓ |
-| [Fix](shared/features/fix.md) | ✓ | ✓ |
-| [Typing](shared/features/typing.md) | ✓<sup>1</sup> | ✓ |
-| [Swipe typing](shared/features/swipe.md) | ✓ | ✓ |
-| [Suggestions](shared/features/suggestions.md) | ✓ | ✓<sup>2</sup> |
-| [Learned words](shared/features/learned-words.md) | ✓ | ✓ |
-| [Emoji](shared/features/emoji.md) | ✓ | ✓ |
-| [History](shared/features/history.md) | ✓<sup>3</sup> | ✓ |
-| [Setup](shared/features/setup.md) | ✓ | ✓<sup>4</sup> |
-| [Settings](shared/features/settings.md) | ✓ | ✓ |
-| [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ |
+| Feature | iPhone | Android | Mac |
+|---|---|---|---|
+| [Dictation](shared/features/dictation.md) | ✓ | ✓ | Partly<sup>1</sup> <sup>2</sup> <sup>3</sup> <sup>4</sup> <sup>5</sup> <sup>6</sup> |
+| [Other styles](shared/features/restyle.md) | ✓ | ✓ | Different<sup>7</sup> |
+| [Fix](shared/features/fix.md) | ✓ | ✓ | Different<sup>8</sup> |
+| [Typing](shared/features/typing.md) | ✓<sup>9</sup> | ✓ | Different<sup>10</sup> |
+| [Swipe typing](shared/features/swipe.md) | ✓ | ✓ | Different<sup>10</sup> |
+| [Suggestions](shared/features/suggestions.md) | ✓ | ✓<sup>11</sup> | Different<sup>10</sup> |
+| [Learned words](shared/features/learned-words.md) | ✓ | ✓ | Different<sup>10</sup> |
+| [Emoji](shared/features/emoji.md) | ✓ | ✓ | Different<sup>10</sup> |
+| [History](shared/features/history.md) | ✓<sup>12</sup> | ✓ | ✓<sup>13</sup> <sup>14</sup> |
+| [Setup](shared/features/setup.md) | ✓ | ✓<sup>15</sup> | ✓<sup>16</sup> |
+| [Settings](shared/features/settings.md) | ✓ | ✓ | ✓<sup>17</sup> <sup>18</sup> <sup>19</sup> |
+| [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ | ✓<sup>20</sup> |
+| [Only on a Mac](shared/features/mac.md) | Different<sup>21</sup> | Different<sup>22</sup> | ✓ |
 
-1. **iPhone, Typing: boxes for passwords.** iPhone shows its own keyboard for passwords.
-2. **Android, Suggestions: where they come from.** Android has no spell checker like the iPhone's: the 50,000 words for swiping finish and correct words instead.
-3. **iPhone, History: backups.** History and learned words are part of the iPhone's own backups.
-4. **Android, Setup: checklist.** Android asks to turn the keyboard on and to choose it, and has no Full Access.
+1. **Mac, Dictation: start and finish.** A key starts and ends it, and the pointer shows that it listens. There is no voice screen, and a second tap always ends it.
+2. **Mac, Dictation: raw.** Holding the key types the words while they are said.
+3. **Mac, Dictation: levels.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
+4. **Mac, Dictation: language.** Always English letters: “in Nepali” at the end is typed as words. A switch translates everything into English.
+5. **Mac, Dictation: never in the wrong place.** The words are copied too, not only kept in History. When an app doesn't say which box has the cursor, only the app is checked.
+6. **Mac, Dictation: interruptions.** Not yet: a recording is lost when the app is closed while it listens ([issue 7](https://github.com/bivav/MicDrop/issues/7)).
+7. **Mac, Other styles.** Say it instead: “Mic drop, make this shorter.”
+8. **Mac, Fix.** Say “Mic drop, fix it”. ⌘Z brings the old text back.
+9. **iPhone, Typing: boxes for passwords.** iPhone shows its own keyboard for passwords.
+10. **Mac, Typing, Swipe typing, Suggestions, Learned words, Emoji.** It isn't a keyboard.
+11. **Android, Suggestions: where they come from.** Android has no spell checker like the iPhone's: the 50,000 words for swiping finish and correct words instead.
+12. **iPhone, History: backups.** History and learned words are part of the iPhone's own backups.
+13. **Mac, History: list.** It can be searched and turned off, and doesn't show how long each one was.
+14. **Mac, History: try again.** What was interrupted waits for a click.
+15. **Android, Setup: checklist.** Android asks to turn the keyboard on and to choose it, and has no Full Access.
+16. **Mac, Setup: checklist.** A Mac asks for the microphone and for Accessibility, which the shortcut and the typing need.
+17. **Mac, Settings: cleanup.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
+18. **Mac, Settings: longest recording.** Always ten minutes.
+19. **Mac, Settings: swipe typing switch.** It isn't a keyboard.
+20. **Mac, The OpenAI key: keep it safe.** It is in the login keychain, which is part of the Mac's own backups.
+21. **iPhone, Only on a Mac.** Only the Mac app has this.
+22. **Android, Only on a Mac.** Only the Mac app has this.
 <!-- /features -->
 
 ## Privacy
 
-- **Sent to OpenAI:** the audio you dictate and its text, and the message when you tap Fix. What you
-  type or swipe is not sent. When the keyboard opens, it makes an empty request to OpenAI (no key, no text) so that
-  dictation starts faster.
+- **Sent to OpenAI:** the audio you dictate and its text, and the message when you tap Fix. On a Mac also the text that an
+  order ("Mic drop, …") is about. What you type or swipe is not sent. When the keyboard opens, it makes an empty request to
+  OpenAI (no key, no text) so that dictation starts faster.
 - **Your key** is stored encrypted, in the iPhone's Keychain or with a key from Android's Keystore. Only MicDrop can read
-  it, and it can't be moved to another device.
-- **Learned words and History** are kept on the phone. On an iPhone they are part of its normal backups; on Android they
-  are left out of backups. History keeps the last 200 dictations for 30 days, and you can delete one or all of them in
+  it, and it can't be moved to another device. On a Mac it is in the login keychain, which is part of the Mac's backups.
+- **Learned words and History** are kept on the phone. On an iPhone they are part of its normal backups; on Android and
+  the Mac they are left out of backups. History keeps the last 200 dictations for 30 days, and you can delete one or all of them in
   the app.
 - **Passwords:** there is no mic, Fix, suggestions or learning there.
 - **Permissions:** an iPhone needs "Full Access" for the network and the shared Keychain, and Android needs the internet
-  and the microphone. The code is here, so you can check what it does.
+  and the microphone. A Mac needs the microphone and Accessibility. The code is here, so you can check what it does.
 
 ## For developers
 
-`./build.sh` checks, tests and builds both apps (`--ios` or `--android` for one).
+`./build.sh` checks, tests and builds the apps (`--ios`, `--android` or `--mac` for one).
 
-- `shared/`: what both apps have in common: [features](shared/features/), design, texts, words and test examples.
-- `core/swift/` and `core/kotlin/`: logic without UI. `apps/ios/` and `apps/android/`: the apps.
+- `shared/`: what the apps have in common: [features](shared/features/), design, texts, words and test examples.
+- `core/swift/` and `core/kotlin/`: logic without UI. `apps/ios/`, `apps/android/` and [`apps/mac/`](apps/mac/README.md): the apps.
 - [AGENTS.md](AGENTS.md) has the rules that keep the apps the same, and [CONTRIBUTING.md](CONTRIBUTING.md) how to help.
 - Design notes are in `docs/`.
 

@@ -2,7 +2,8 @@
   "about": "Every feature and where each app stands: done (with the tests or pictures that prove it), byHand (done, but only a person can check it, and how), missing (why, or its issue), different (why). Checked by tools/parity/check.py. Titles are headings in the feature's page.",
   "apps": {
     "ios": "iPhone",
-    "android": "Android"
+    "android": "Android",
+    "mac": "Mac"
   },
   "features": {
     "dictation.start": {
@@ -26,6 +27,13 @@
           "picture: voice-listening",
           "picture: voice-starting"
         ]
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: tapListensUntilTheNextPress",
+          "MicDropMacTests: aRecordingBecomesCleanText"
+        ],
+        "different": "A key starts and ends it, and the pointer shows that it listens. There is no voice screen, and a second tap always ends it."
       }
     },
     "dictation.raw": {
@@ -42,6 +50,13 @@
           "DictationTest: holding the mic types what was said",
           "DictationPipelineTest: rawModeOnlyDropsTheCommand"
         ]
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: holdListensUntilLetGo",
+          "MicDropMacTests: wordsComeWhileTheyAreSaid"
+        ],
+        "different": "Holding the key types the words while they are said."
       }
     },
     "dictation.levels": {
@@ -58,6 +73,12 @@
           "DictationTest: the level can change until the end",
           "DictationPipelineTest: theSettingsAndTheCommandChooseThePrompt"
         ]
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: thePromptFollowsThem"
+        ],
+        "different": "Off, Light, Medium and Strong say how much is cut. There is no custom prompt."
       }
     },
     "dictation.language": {
@@ -73,6 +94,15 @@
         "done": [
           "SharedExamplesTest: language"
         ]
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: theLastResortHasOnlyEnglishLetters",
+          "MicDropMacTests: anotherScriptIsStillReadable",
+          "NepaliTests: theWayPeopleText",
+          "NepaliTests: afterATap"
+        ],
+        "different": "Always English letters: “in Nepali” at the end is typed as words. A switch translates everything into English."
       }
     },
     "dictation.cancel": {
@@ -86,6 +116,12 @@
       "android": {
         "done": [
           "DictationTest: cancelling while starting, listening or writing leaves nothing behind"
+        ]
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: escAfterATapDrops",
+          "MicDropMacTests: escWhileHoldingIgnoresLettingGo"
         ]
       }
     },
@@ -101,6 +137,14 @@
           "DictationTest: closing the keyboard keeps what was said, in History",
           "KeyboardTest: keepsADictationWhenTheBoxChanges"
         ]
+      },
+      "mac": {
+        "done": [
+          "PlaceTests: intoTheBoxItStartedIn",
+          "PlaceTests: anotherChatInTheSameBox",
+          "PlaceTests: neverIntoAPasswordBox"
+        ],
+        "different": "The words are copied too, not only kept in History. When an app doesn't say which box has the cursor, only the app is checked."
       }
     },
     "dictation.interruptions": {
@@ -117,6 +161,12 @@
           "DictationTest: when the microphone is taken away, what was said is typed, and it says so",
           "DictationTest: a recording cut off by a crash is finished on the next opening"
         ]
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: theTimeLimitFinishesInsteadOfDropping"
+        ],
+        "missing": "a recording is lost when the app is closed while it listens ([issue 7](https://github.com/bivav/MicDrop/issues/7))."
       }
     },
     "dictation.errors": {
@@ -135,6 +185,12 @@
           "DictationTest: without a key, the microphone or its permission",
           "picture: error"
         ]
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: aRecordingBecomesCleanText",
+          "MicDropMacTests: aBrokenLineIsNoticed"
+        ]
       }
     },
     "restyle.offer": {
@@ -152,6 +208,9 @@
           "picture: voice-done",
           "picture: restyle"
         ]
+      },
+      "mac": {
+        "different": "Say it instead: “Mic drop, make this shorter.”"
       }
     },
     "restyle.change": {
@@ -168,6 +227,9 @@
           "DictationTest: another style replaces the text, and going back asks nothing",
           "DictationTest: text changed while another style is written stays as the user left it"
         ]
+      },
+      "mac": {
+        "different": "Say it instead: “Mic drop, make this shorter.”"
       }
     },
     "fix.button": {
@@ -184,6 +246,9 @@
           "picture: fix-offered",
           "picture: suggestions"
         ]
+      },
+      "mac": {
+        "different": "Say “Mic drop, fix it”. ⌘Z brings the old text back."
       }
     },
     "fix.undo": {
@@ -204,6 +269,9 @@
           "KeyboardTest: fixesTheMessageAndTakesItBack",
           "picture: fix-undo"
         ]
+      },
+      "mac": {
+        "different": "Say “Mic drop, fix it”. ⌘Z brings the old text back."
       }
     },
     "typing.keys": {
@@ -226,6 +294,9 @@
           "picture: keys-dark",
           "picture: symbols"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "typing.shift": {
@@ -243,6 +314,9 @@
           "TypingTest: shift, caps lock and holding shift",
           "picture: keys-shift"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "typing.space": {
@@ -258,6 +332,9 @@
           "TypingTest: two quick spaces end the sentence, two slow ones don't",
           "TypingTest: a picked suggestion brings its space, which punctuation replaces and space uses"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "typing.delete": {
@@ -271,6 +348,9 @@
           "TypingTest: delete takes whole characters",
           "TypingTest: holding delete repeats, then takes words, then stops"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "typing.return": {
@@ -283,6 +363,9 @@
         "done": [
           "TypingTest: return sends where the box says so, and starts a line elsewhere"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "typing.passwords": {
@@ -296,6 +379,9 @@
           "TypingTest: a password is never read, suggested or learned",
           "KeyboardTest: keepsOutOfPasswords"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "swipe.recognise": {
@@ -312,6 +398,9 @@
           "SharedExamplesTest: swipe",
           "KeyboardTest: swipesWords"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "swipe.guess": {
@@ -327,6 +416,9 @@
         "done": [
           "SharedExamplesTest: swipe"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "swipe.type": {
@@ -340,6 +432,9 @@
           "TypingTest: swiped words get their spaces and capital",
           "TypingTest: another word can be picked, and delete takes the whole word back"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "suggestions.show": {
@@ -356,6 +451,9 @@
           "KeyboardTest: picksASuggestion",
           "picture: suggestions"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "suggestions.source": {
@@ -373,6 +471,9 @@
           "WordCompleterTest: finishesWords",
           "WordCompleterTest: fixesTypos"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "suggestions.private": {
@@ -385,6 +486,9 @@
         "done": [
           "TypingTest: words are learned when the message is sent, but not in private boxes"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "learned-words.learn": {
@@ -403,6 +507,9 @@
           "TypingTest: half a word isn't learned when moving to another box",
           "DictationTest: dictated words are learned once settled"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "learned-words.clear": {
@@ -417,6 +524,9 @@
         "done": [
           "AppTest: clearsLearnedWords"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "emoji.panel": {
@@ -433,6 +543,9 @@
           "KeyboardTest: findsAnEmoji",
           "picture: emoji-panel"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "emoji.tones": {
@@ -447,6 +560,9 @@
         "done": [
           "SharedExamplesTest: emoji"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "emoji.search": {
@@ -467,6 +583,9 @@
           "picture: emoji-search",
           "picture: emoji-search-empty"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "history.list": {
@@ -487,6 +606,12 @@
           "picture: history",
           "picture: history-empty"
         ]
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: searchFindsWhatWasSaidAndTyped"
+        ],
+        "different": "It can be searched and turned off, and doesn't show how long each one was."
       }
     },
     "history.one": {
@@ -499,6 +624,9 @@
         "done": [
           "AppTest: showsAndDeletesHistory"
         ]
+      },
+      "mac": {
+        "byHand": "Click a line to copy it, and right-click it for what was heard."
       }
     },
     "history.retry": {
@@ -515,6 +643,13 @@
           "AppTest: triesAFailedDictationAgain",
           "HistoryStoreTest: onlyOneCanWorkOnADictation"
         ]
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: aRecordingBecomesCleanText",
+          "MicDropMacTests: aFailedOneCanBeTriedAgain"
+        ],
+        "different": "What was interrupted waits for a click."
       }
     },
     "history.backups": {
@@ -525,6 +660,11 @@
       },
       "android": {
         "byHand": "`backup_rules.xml` leaves everything out of backups and moves to a new phone."
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: whatWasSaidIsLeftOutOfBackups"
+        ]
       }
     },
     "setup.checklist": {
@@ -540,6 +680,10 @@
         "done": [
           "picture: setup"
         ]
+      },
+      "mac": {
+        "byHand": "Open the app without a key, and follow the list.",
+        "different": "A Mac asks for the microphone and for Accessibility, which the shortcut and the typing need."
       }
     },
     "setup.privacy": {
@@ -554,6 +698,9 @@
         "done": [
           "picture: setup"
         ]
+      },
+      "mac": {
+        "byHand": "Open the app without a key, and read below the list."
       }
     },
     "settings.cleanup": {
@@ -570,6 +717,12 @@
           "AppTest: changesSettings",
           "picture: settings"
         ]
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: theyAreRemembered"
+        ],
+        "different": "Off, Light, Medium and Strong say how much is cut. There is no custom prompt."
       }
     },
     "settings.length": {
@@ -586,6 +739,12 @@
           "AppTest: changesSettings",
           "picture: settings"
         ]
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: theTimeLimitFinishesInsteadOfDropping"
+        ],
+        "different": "Always ten minutes."
       }
     },
     "settings.swipe": {
@@ -602,6 +761,9 @@
           "TypingTest: no swiping where words don't belong, or when it is off",
           "picture: settings"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "key.safe": {
@@ -619,6 +781,10 @@
           "OpenAIClientTest: errorsNeverContainTheKey",
           "AppTest: checksAGoodKeyWithOpenAI"
         ]
+      },
+      "mac": {
+        "byHand": "Save a key. The card shows its last four characters.",
+        "different": "It is in the login keychain, which is part of the Mac's own backups."
       }
     },
     "key.check": {
@@ -636,6 +802,9 @@
           "AppTest: refusesWhatIsNoKey",
           "picture: key-entry"
         ]
+      },
+      "mac": {
+        "byHand": "Save a wrong key, then a right one."
       }
     },
     "key.only-openai": {
@@ -649,6 +818,111 @@
       "android": {
         "done": [
           "OpenAIClientTest: redirectsAreNotFollowed"
+        ]
+      },
+      "mac": {
+        "byHand": "Every request, the live words too, uses `URLSession.openAI`, which follows no redirect."
+      }
+    },
+    "mac.shortcut": {
+      "page": "mac.md",
+      "title": "Shortcut",
+      "ios": {
+        "different": "Only the Mac app has this."
+      },
+      "android": {
+        "different": "Only the Mac app has this."
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: whatCanBePicked",
+          "MicDropMacTests: itIsRemembered",
+          "MicDropMacTests: onlyTheShortcutIsTaken"
+        ],
+        "byHand": "Start talking, click into a password box, and click the mic in the menu bar: it stops."
+      }
+    },
+    "mac.place": {
+      "page": "mac.md",
+      "title": "Where the words go",
+      "ios": {
+        "different": "Only the Mac app has this."
+      },
+      "android": {
+        "different": "Only the Mac app has this."
+      },
+      "mac": {
+        "done": [
+          "PlaceTests: intoTheBoxItStartedIn",
+          "PlaceTests: whenItStartedOutsideABox",
+          "PlaceTests: wordsAreNeverLost"
+        ]
+      }
+    },
+    "mac.live": {
+      "page": "mac.md",
+      "title": "Live typing",
+      "ios": {
+        "different": "Only the Mac app has this."
+      },
+      "android": {
+        "different": "Only the Mac app has this."
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: aWordIsTypedWhenItIsWhole",
+          "MicDropMacTests: wordsComeWhileTheyAreSaid"
+        ]
+      }
+    },
+    "mac.orders": {
+      "page": "mac.md",
+      "title": "Orders",
+      "ios": {
+        "different": "Only the Mac app has this."
+      },
+      "android": {
+        "different": "Only the Mac app has this."
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: micDropAtTheStartIsAnOrder",
+          "MicDropMacTests: theOrderAndTheTextAreSent",
+          "MicDropMacTests: anOrderChangesOnlyWhatItNames",
+          "PlaceTests: neverAnotherLetter"
+        ]
+      }
+    },
+    "mac.mochi": {
+      "page": "mac.md",
+      "title": "Mochi",
+      "ios": {
+        "different": "Only the Mac app has this."
+      },
+      "android": {
+        "different": "Only the Mac app has this."
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: theVoiceMovesItsMouthAndItsLight",
+          "MicDropMacTests: theLightsClimbWithTheVoice",
+          "MicDropMacTests: itLandsOnTheFloor"
+        ]
+      }
+    },
+    "mac.card": {
+      "page": "mac.md",
+      "title": "Card",
+      "ios": {
+        "different": "Only the Mac app has this."
+      },
+      "android": {
+        "different": "Only the Mac app has this."
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: thePromptFollowsThem",
+          "MicDropMacTests: historyIsOnUntilItIsTurnedOff"
         ]
       }
     }
