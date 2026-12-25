@@ -265,9 +265,9 @@ for an app that notices a key and types in other apps. Holding End costs about 1
 | [Learned words](shared/features/learned-words.md) | ✓ | ✓ | Different<sup>10</sup> |
 | [Emoji](shared/features/emoji.md) | ✓ | ✓ | Different<sup>10</sup> |
 | [History](shared/features/history.md) | ✓<sup>12</sup> | ✓ | ✓<sup>13</sup> <sup>14</sup> |
-| [Clipboard](shared/features/clipboard.md) | Not yet<sup>15</sup> <sup>16</sup> <sup>17</sup> <sup>18</sup> <sup>19</sup> <sup>20</sup> <sup>21</sup> | ✓ | Not yet<sup>22</sup> <sup>23</sup> <sup>24</sup> <sup>25</sup> <sup>26</sup> <sup>27</sup> <sup>28</sup> |
-| [Setup](shared/features/setup.md) | ✓ | ✓<sup>29</sup> | ✓<sup>30</sup> |
-| [Settings](shared/features/settings.md) | ✓ | ✓ | ✓<sup>31</sup> <sup>32</sup> <sup>33</sup> |
+| [Clipboard](shared/features/clipboard.md) | Not yet<sup>15</sup> <sup>16</sup> <sup>17</sup> <sup>18</sup> <sup>19</sup> <sup>20</sup> <sup>21</sup> | ✓ | ✓<sup>22</sup> <sup>23</sup> <sup>24</sup> <sup>25</sup> <sup>26</sup> |
+| [Setup](shared/features/setup.md) | ✓ | ✓<sup>27</sup> | ✓<sup>28</sup> |
+| [Settings](shared/features/settings.md) | Partly<sup>29</sup> | ✓ | ✓<sup>30</sup> <sup>31</sup> <sup>32</sup> <sup>33</sup> |
 | [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ | ✓<sup>34</sup> |
 | [Only on a Mac](shared/features/mac.md) | Different<sup>35</sup> | Different<sup>36</sup> | ✓ |
 
@@ -292,18 +292,18 @@ for an app that notices a key and types in other apps. Holding End costs about 1
 19. **iPhone, Clipboard: edit in the keyboard.** Not yet: being built.
 20. **iPhone, Clipboard: private.** Not yet: being built.
 21. **iPhone, Clipboard: button in the strip.** Not yet: being built.
-22. **Mac, Clipboard: keep what is copied.** Not yet: being built.
-23. **Mac, Clipboard: turn it on.** Not yet: being built.
-24. **Mac, Clipboard: panel.** Not yet: being built.
-25. **Mac, Clipboard: favourites, edit and delete.** Not yet: being built.
-26. **Mac, Clipboard: edit in the keyboard.** Not yet: being built.
-27. **Mac, Clipboard: private.** Not yet: being built.
-28. **Mac, Clipboard: button in the strip.** Not yet: being built.
-29. **Android, Setup: checklist.** Android asks to turn the keyboard on and to choose it, and has no Full Access.
-30. **Mac, Setup: checklist.** A Mac asks for the microphone and for Accessibility, which the shortcut and the typing need.
-31. **Mac, Settings: cleanup.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
-32. **Mac, Settings: longest recording.** Always ten minutes.
-33. **Mac, Settings: swipe typing switch.** It isn't a keyboard.
+22. **Mac, Clipboard: turn it on.** The switch is with the list. macOS says whether it asks first, so then nothing is read.
+23. **Mac, Clipboard: panel.** One list on the card, opened with ⌃⌘V or from the menu bar.
+24. **Mac, Clipboard: favourites, edit and delete.** The star and the pencil show under the pointer, and a right-click offers the rest.
+25. **Mac, Clipboard: edit in the keyboard.** It has no keys of its own. The text is edited on the card.
+26. **Mac, Clipboard: button in the strip.** It isn't a keyboard. The button is on the card.
+27. **Android, Setup: checklist.** Android asks to turn the keyboard on and to choose it, and has no Full Access.
+28. **Mac, Setup: checklist.** A Mac asks for the microphone and for Accessibility, which the shortcut and the typing need.
+29. **iPhone, Settings: clipboard switch.** Not yet: being built.
+30. **Mac, Settings: cleanup.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
+31. **Mac, Settings: longest recording.** Always ten minutes.
+32. **Mac, Settings: swipe typing switch.** It isn't a keyboard.
+33. **Mac, Settings: clipboard switch.** The switch is with the list on the card.
 34. **Mac, The OpenAI key: keep it safe.** It is in the login keychain, which is part of the Mac's own backups.
 35. **iPhone, Only on a Mac.** Only the Mac app has this.
 36. **Android, Only on a Mac.** Only the Mac app has this.
