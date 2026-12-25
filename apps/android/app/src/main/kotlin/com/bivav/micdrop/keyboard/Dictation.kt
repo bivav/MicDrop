@@ -47,11 +47,11 @@ class Dictation(
     private inner class Take(val isRaw: Boolean) {
         val box = this@Dictation.box.id
         val visit = this@Dictation.visit
+        val startedAt = uptime()
         var id: String? = null
 
         /** Completed when it is time to stop listening. True when Android ended it. */
         val end = CompletableDeferred<Boolean>()
-        val isListening = Job()
         lateinit var job: Job
     }
 
@@ -99,10 +99,15 @@ class Dictation(
     private fun press(raw: Boolean) {
         when (status.mic) {
             Mic.Idle, is Mic.Message -> start(raw)
-            // A second tap during the count is a double tap on the mic, not "done".
-            is Mic.Recording -> if (status.countdown == null) take?.end?.complete(false)
+            is Mic.Recording -> finish()
             is Mic.NeedsSetup, Mic.Processing -> Unit
         }
+    }
+
+    /** ✓ is where the mic was: the second half of a double tap isn't "done". */
+    private fun finish() {
+        val take = take ?: return
+        if (uptime() - take.startedAt >= Design.Time.doubleTapMic) take.end.complete(false)
     }
 
     private fun start(raw: Boolean) {
@@ -113,8 +118,7 @@ class Dictation(
         onStart()
         val take = Take(raw)
         this.take = take
-        status = status.copy(mic = Mic.Idle, isStarting = true, countdown = 2)
-        count(take)
+        status = status.copy(mic = Mic.Idle, isStarting = true)
         val before = last
         take.job = scope.launch {
             // One that hangs must not block dictating for good.
@@ -122,16 +126,6 @@ class Dictation(
             run(take)
         }
         last = take.job
-    }
-
-    /** 2 · 1. The 1 stays until the microphone listens. */
-    private fun count(take: Take) = scope.launch {
-        fun isCounting() = this@Dictation.take === take && status.countdown != null
-        delay(Design.Time.countBeat)
-        if (isCounting()) status = status.copy(countdown = 1)
-        delay(Design.Time.countBeat)
-        take.isListening.join()
-        if (isCounting()) status = status.copy(countdown = null)
     }
 
     /** Called when a dictation begins: Fix and Undo make way. */
@@ -159,9 +153,8 @@ class Dictation(
             val start = uptime()
             state.levels.value = List(KeyboardState.LEVELS) { 0f }
             status = status.copy(mic = Mic.Recording(0, take.isRaw), isStarting = false)
-            take.isListening.complete()
             val wasCut = listen(take, mic)
-            status = status.copy(mic = Mic.Processing, countdown = null)
+            status = status.copy(mic = Mic.Processing)
             // What was recorded is used even if the end never comes.
             stop(mic)
             recording = null
@@ -173,7 +166,6 @@ class Dictation(
             }
             throw cancelled
         } finally {
-            take.isListening.complete()
             take.id?.let { claimed -= it }
         }
     }
@@ -184,7 +176,7 @@ class Dictation(
         null
     }
 
-    /** Counts 2 · 1, then the seconds, and follows the voice, until the end. True when Android ended it. */
+    /** Counts the seconds and follows the voice, until the end. True when Android ended it. */
     private suspend fun listen(take: Take, recording: Recording): Boolean = coroutineScope {
         val limit = settings.load().maxRecordingSeconds
         val watching = launch {
@@ -259,7 +251,7 @@ class Dictation(
     /** Nothing is typed. */
     private fun fail(take: Take, text: String, time: Long) {
         if (this.take === take) this.take = null
-        if (isOpen) show(text, time) else status = status.copy(mic = Mic.Idle, isStarting = false, countdown = null)
+        if (isOpen) show(text, time) else status = status.copy(mic = Mic.Idle, isStarting = false)
     }
 
     /** Deletes the record and its recording. */
@@ -281,7 +273,7 @@ class Dictation(
         val take = take ?: return
         this.take = null
         take.job.cancel()
-        status = status.copy(mic = Mic.Idle, isStarting = false, countdown = null)
+        status = status.copy(mic = Mic.Idle, isStarting = false)
     }
 
     /** ✕ on the voice screen, or ⌨ when nothing is under way. */
@@ -300,7 +292,7 @@ class Dictation(
     fun show(text: String, time: Long) {
         message?.cancel()
         val shown = Mic.Message(text)
-        status = status.copy(mic = shown, isStarting = false, countdown = null)
+        status = status.copy(mic = shown, isStarting = false)
         message = scope.launch {
             delay(time)
             if (status.mic == shown) status = status.copy(mic = Mic.Idle)

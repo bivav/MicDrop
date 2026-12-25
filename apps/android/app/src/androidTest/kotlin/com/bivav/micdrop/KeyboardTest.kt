@@ -62,6 +62,19 @@ class KeyboardTest {
         phone.eventually({ "typed “${phone.text(Box.MESSAGE)}”" }) { phone.text(Box.MESSAGE).startsWith("so um hello there") && phone.text(Box.MESSAGE).endsWith("a") }
     }
 
+    /** The mic and ✓ are in the same place. */
+    @Test fun aDoubleTapOnTheMicKeepsListening() {
+        phone.open(Box.MESSAGE)
+        val mic = phone.find(Strings.Voice.dictate)
+        phone.tap(mic)
+        SystemClock.sleep(200) // by then it listens
+        phone.tap(mic)
+        SystemClock.sleep(3000)
+        assertTrue(phone.isEnabled(Strings.Voice.finish))
+        phone.tap(Strings.Voice.finish)
+        phone.assertText("Hello there.")
+    }
+
     /** What phones without Opus use. */
     @Test fun recordsWithoutOpus() = runBlocking {
         phone.open(Box.MESSAGE)
