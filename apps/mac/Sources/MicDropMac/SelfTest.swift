@@ -1,3 +1,4 @@
+#if DEBUG || MICDROP_TESTING
 import AppKit
 import Carbon.HIToolbox
 import DictationCore
@@ -5,7 +6,7 @@ import DictationCore
 /// Started by ./selftest.sh. Presses the shortcut for real, "hears" a sound file instead of the microphone, and types only into
 /// its own window. With a pretend server the real key is never read; without one it checks the real key once.
 @MainActor
-struct TestSetup {
+struct SelfTest {
     struct FakeKey: SecretStore {
         func read() throws -> String? { "sk-test-not-a-real-key-000000" }
         func write(_ value: String) throws {}
@@ -34,7 +35,7 @@ struct TestSetup {
     let browser: pid_t?
     /// ./selftest.sh password: only the password box, and what comes after it.
     let onlyPassword = ProcessInfo.processInfo.environment["MICDROP_TEST_ONLY"] == "password"
-    var fakeKey: SecretStore? { server == nil ? nil : FakeKey() }
+    var setup: TestSetup { TestSetup(folder: folder, audio: audio, server: server, fakeKey: server == nil ? nil : FakeKey(), run: run) }
 
     init?() {
         let env = ProcessInfo.processInfo.environment
@@ -94,6 +95,12 @@ struct TestSetup {
                     await pause(0.5)
                     note("letting go types the rest, just as it was said", text.string == afterFirst + " um so let's meet on Tuesday, no, Wednesday at six", String(text.string.dropFirst(afterFirst.count)))
                     note("a space goes between two dictations", text.string.dropFirst(afterFirst.count).hasPrefix(" "))
+                    await pause(Typer.pasteTime + 0.3)
+                    // A click on the mic in the menu bar ends it too
+                    press(119, down: true); await pause(0.08); press(119, down: false); await pause(0.6)
+                    let long = text.string.count
+                    if app.watcher.machine.isListening { app.iconClicked() }
+                    note("a click on the icon ends the talking, and the words are typed", await wait(8) { text.string.count > long } && !app.watcher.machine.isListening && !app.card.model.isOpen)
                     await pause(Typer.pasteTime + 0.3)
                     // Esc drops it
                     let before = text.string
@@ -251,7 +258,7 @@ struct TestSetup {
             }
             guard title().contains(name + " =") else { note("Chrome: \(name)", false, "page didn't move: \(title())"); return }
             await pause(0.3)
-            await say(words)
+            if name == "password" { await tap(); await tap() } else { await say(words) } // there End does nothing, so nothing is heard
             _ = await wait(6) { if case .message = app.note.model.state { return true }; return name == "empty box" && title().contains("[") }
             await pause(0.4)
             let done = title().contains(name + " = " + shows), clip = clipboard.string(forType: .string)
@@ -259,7 +266,7 @@ struct TestSetup {
             note("Chrome: \(name)", done && (copied == nil || clip == copied), title() + (copied == nil ? "" : " | copied \(clip ?? "nothing")"))
             await pause(Typer.pasteTime)
             if name.hasPrefix("part of") {
-                if gate.isOpen() { Typer.press(6) } // ⌘Z
+                if gate.isOpen() { Typer.press("z") }
                 await pause(0.4)
                 note("Chrome: \(name), ⌘Z brings it back", title().contains(name + " = one two"), title())
             }
@@ -275,6 +282,31 @@ struct TestSetup {
         press(119, down: true); await pause(0.08); press(119, down: false); await pause(0.7)
         note("End works again after the password box", app.watcher.machine.isListening && app.note.model.state == .listening, state(app))
         esc(app); await pause(1.3)
+
+        // It starts in one box, and the cursor is in another one when it is written
+        func next(_ name: String) async {
+            press(100, down: true); press(100, down: false)
+            if !(await wait(3, for: { title().contains(name + " =") })) { note("Chrome: \(name)", false, "page didn't move: \(title())") }
+            await pause(0.4)
+        }
+        let words = "Let's meet on Wednesday at 6."
+        clipboard.clearContents()
+        await tap(); await next("other box"); await tap()
+        note("Chrome: not into another box, but copied", await wait(6) { clipboard.string(forType: .string) == words } && title().hasPrefix("other box = other"), title())
+        await pause(0.5); clipboard.clearContents()
+        await next("first box"); await tap(); await next("second password"); await tap()
+        note("in a password box macOS keeps End from us, and it still listens", IsSecureEventInputEnabled() && app.watcher.machine.isListening, state(app))
+        if gate.isOpen(), app.watcher.machine.isListening { app.iconClicked() }
+        note("a click on the icon ends it there", await wait(1) { !app.watcher.machine.isListening }, state(app))
+        note("Chrome: not into the password box, but copied", await wait(6) { clipboard.string(forType: .string) == words } && title().hasPrefix("second password = hidden"), title())
+        await pause(0.5); clipboard.clearContents()
+        // Straight out of a password box, onto the page, Chrome goes on blocking the keys
+        await next("last box"); _ = await wait(4) { !IsSecureEventInputEnabled() }; await next("no box")
+        await tap(); let heard = app.watcher.machine.isListening; await tap()
+        let kept = await wait(6) { clipboard.string(forType: .string) == words }
+        note("without a box the words stay on the clipboard", heard && kept, "heard \(heard), " + title() + ", " + state(app))
+        await pause(Typer.pasteTime + 0.3)
+        clipboard.clearContents(); if let mine { clipboard.setString(mine, forType: .string) }
         if gate.isOpen() { gate.pid = ProcessInfo.processInfo.processIdentifier }
     }
 
@@ -304,6 +336,8 @@ struct TestSetup {
         press(119, down: true); await pause(0.08); press(119, down: false)
     }
 
+    private func tap() async { press(119, down: true); await pause(0.08); press(119, down: false); await pause(0.7) }
+
     private func press(_ key: CGKeyCode, down: Bool, flags: CGEventFlags = []) {
         if down { guard gate.isOpen() else { return }; gate.held.insert(key) } else { guard gate.held.remove(key) != nil else { return } }
         let event = CGEvent(keyboardEventSource: CGEventSource(stateID: .privateState), virtualKey: key, keyDown: down)
@@ -319,3 +353,4 @@ struct TestSetup {
         return done()
     }
 }
+#endif

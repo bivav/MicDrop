@@ -80,6 +80,8 @@ final class Card {
     }
 
     var isOnScreen: Bool { panel.isReallyOnScreen }
+    /// After a click in the search or the key box.
+    var hasKeyboard: Bool { panel.isKeyWindow }
 
     private func place(under icon: NSRect?) {
         guard let screen = NSScreen.withPointer else { return }

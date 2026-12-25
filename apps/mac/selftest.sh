@@ -1,15 +1,18 @@
 #!/bin/bash
-# Check the installed app by itself: presses End and other shortcuts for real and types into its own small window (about a minute).
+# The app checks itself: presses End and other shortcuts for real and types into its own small window (about a minute).
 # Also in a separate, empty Chrome with tools/boxes.html. It stops by itself when another window comes in front.
+# It builds the app with these tests in it, as the one people use doesn't have them, and deletes it at the end. macOS gives it
+# the permissions of the installed app when both are signed with your certificate and have the same MICDROP_ID.
 #   ./selftest.sh         with a pretend OpenAI on this Mac: free, the real key is never read
 #   ./selftest.sh live    with the real key, one short sentence (a tiny part of a cent)
 #   ./selftest.sh password    only the password box and what comes after it (10 seconds)
 #   ./selftest.sh look    what the open apps tell about their text boxes (kinds and lengths, never the text)
 #   ./selftest.sh mic     whether the real microphone gives sound to the recording and to the live words (only counted, 6 seconds)
-# To check a build before installing it: APP="../../.build/apps/MicDrop for Mac.app" ./selftest.sh
 set -euo pipefail
 cd "$(dirname "$0")"
-INSTALLED="/Applications/MicDrop for Mac.app"; APP="${APP:-$INSTALLED}"; T="$(mktemp -d)"; trap 'kill ${SERVER:-} ${CHROME:-} 2>/dev/null || true; sleep 0.5; rm -rf "$T" 2>/dev/null || true' EXIT
+INSTALLED="/Applications/MicDrop for Mac.app"; TESTING="$PWD/../../.build/apps/testing"; APP="$TESTING/MicDrop for Mac.app"; T="$(mktemp -d)"
+trap 'kill ${SERVER:-} ${CHROME:-} 2>/dev/null || true; sleep 0.5; rm -rf "$T" "$TESTING" 2>/dev/null || true' EXIT
+./build.sh --testing >&2
 quit() { WAS=""; pgrep -x MicDropMac >/dev/null && { WAS=1; pkill -x MicDropMac || true; sleep 1; }; true; }
 if [ "${1:-}" = "look" ] || [ "${1:-}" = "mic" ]; then
   KIND=MICDROP_LOOK; [ "$1" = "mic" ] && KIND=MICDROP_EAR

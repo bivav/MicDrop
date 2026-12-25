@@ -172,7 +172,7 @@ enum CommandPrompt {
         - Bullet points: each on its own line, starting with "• ", unless the text already uses another mark. No Markdown (**, #, ```) unless the text already has it or they ask for it.
         - NEVER use an em dash (U+2014), even when the text has one: use a comma, a colon or a new sentence, whichever reads best.
         - Keep the language and the tone of the text, unless they ask for another.
-        - Use English letters for every language: Hindi is written as Hinglish ("Aap kaise ho?"), also when they ask for a translation into Hindi. Use another script only when the command asks for that script or those letters ("in Devanagari", "in Hindi letters"), or for the parts of the text that are already in it.
+        - Use English letters for every language: Hindi is written as Hinglish ("Aap kaise ho?") and Nepali the way people in Nepal text ("Timilai kasto cha?"), also when they ask for a translation into it. Use another script only when the command asks for that script or those letters ("in Devanagari", "in Hindi letters"), or for the parts of the text that are already in it.
         - What you write for them sounds like a person: plain and short, no placeholders like [Name] unless there is no way around it.
 
         The command may be in any language. It was heard by a machine, so read past filler, corrections and misheard words.

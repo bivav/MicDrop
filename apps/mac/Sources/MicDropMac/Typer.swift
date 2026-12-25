@@ -15,21 +15,22 @@ final class Typer {
 
     func type(_ text: String) {
         put(text)
-        Self.press(9) // ⌘V
+        if !Self.press("v") { leaveOnClipboard(text) }
     }
 
     /// For an app that doesn't say whether it took the text: it also stays on the clipboard.
     func typeAndKeep(_ text: String) {
         leaveOnClipboard(text)
-        Self.press(9)
+        Self.press("v")
     }
 
     /// What is selected in the app in front, for apps that don't tell: ⌘C, and then the clipboard is given back.
     func copySelection() async -> String? {
+        guard KeyLayout.key(for: "c") != nil else { return nil }
         restore?.cancel(); restore = nil
         if saved == nil || board.changeCount != ourChange { saved = Self.copy(of: board) }
         let before = board.changeCount
-        Self.press(8) // ⌘C
+        Self.press("c")
         for _ in 0..<14 where board.changeCount == before { try? await Task.sleep(for: .milliseconds(50)) }
         guard board.changeCount != before else { giveBack(); return nil }
         try? await Task.sleep(for: .milliseconds(40)) // cleared first, filled a moment later
@@ -78,8 +79,10 @@ final class Typer {
         }
     }
 
-    /// A key together with ⌘.
-    static func press(_ key: CGKeyCode) {
+    /// ⌘ and a letter. False when the keyboard in use has no key for it, and then nothing is pressed.
+    @discardableResult
+    static func press(_ letter: Character) -> Bool {
+        guard let key = KeyLayout.key(for: letter) else { return false }
         let source = CGEventSource(stateID: .privateState)
         for down in [true, false] {
             let event = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: down)
@@ -87,6 +90,7 @@ final class Typer {
             event?.setIntegerValueField(.eventSourceUserData, value: mark)
             event?.post(tap: .cgSessionEventTap)
         }
+        return true
     }
 
     /// On every key that we press ourselves, so that `KeyWatcher` lets it pass and doesn't take it for the user's.
@@ -115,26 +119,7 @@ final class Typer {
         }.filter { !$0.isEmpty }
     }
 
-    /// True when the cursor sits right after a word, so a space has to go first. Many apps don't say; then false.
-    static func needsSpace() -> Bool {
-        let system = AXUIElementCreateSystemWide()
-        AXUIElementSetMessagingTimeout(system, 0.25)
-        guard let focused = ScreenReader.attribute(kAXFocusedUIElementAttribute, of: system) else { return false }
-        let element = focused as! AXUIElement
-        AXUIElementSetMessagingTimeout(element, 0.25)
-        guard let value = ScreenReader.attribute(kAXSelectedTextRangeAttribute, of: element) else { return false }
-        var range = CFRange()
-        guard CFGetTypeID(value) == AXValueGetTypeID(), AXValueGetValue(value as! AXValue, .cfRange, &range),
-              range.location > 0 else { return false }
-        var before = CFRange(location: range.location - 1, length: 1)
-        guard let wanted = AXValueCreate(.cfRange, &before) else { return false }
-        var result: CFTypeRef?
-        guard AXUIElementCopyParameterizedAttributeValue(element, kAXStringForRangeParameterizedAttribute as CFString,
-                                                         wanted, &result) == .success,
-              let last = (result as? String)?.last else { return false }
-        return spaceNeeded(after: last)
-    }
-
+    /// When the cursor sits right after a word, a space goes first.
     nonisolated static func spaceNeeded(after last: Character) -> Bool {
         last.isLetter || last.isNumber || ".,!?;:।)]}%\"'’”".contains(last)
     }

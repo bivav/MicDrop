@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 
 /// Cuts what is heard into pieces that can be typed for good. Nothing that was typed is ever taken back, so a word goes out
 /// when it is whole: at the next space, at a pause, or at the end.
@@ -42,7 +41,8 @@ final class LiveTyping {
         /// the words are shown next to the microphone, and pasted at the end.
         case show
     }
-    enum End: Equatable { case order, typed(String), copy(String), deliver(String), lost(midway: Bool) }
+    /// `typed`, `kept`: also on the clipboard, as the app doesn't say that its box took the words.
+    enum End: Equatable { case order, typed(String, kept: Bool), copy(String), deliver(String), lost(midway: Bool) }
 
     /// Words stand still for this long: a pause.
     private static let pause: TimeInterval = 0.7
@@ -51,7 +51,8 @@ final class LiveTyping {
     private let typer: Typer
     private let show: (String) -> Void
     private let isFree: () -> Bool
-    private var target: pid_t?
+    private let start: Task<Place?, Never>
+    private var place: Place?
     private var finding: Task<Route, Never>?
     private var finishing: Task<(text: String, isWhole: Bool), Never>?
     private var route: Route?
@@ -62,11 +63,15 @@ final class LiveTyping {
     private var ended = false
     private var lastPaste = Date.distantPast
     private var later: DispatchWorkItem?
+    private var typing: Task<Void, Never>?   // one piece after the other
+    private var next: LiveText.Moment?       // more was heard while one was typed
 
-    /// `show`: puts words next to the microphone. `isFree`: false while an earlier dictation still has to be typed.
-    init(words: LiveWords, typer: Typer, show: @escaping (String) -> Void, isFree: @escaping () -> Bool) {
+    /// `start`: where the cursor was when the key went down. `show`: puts words next to the microphone. `isFree`: false while
+    /// an earlier dictation still has to be typed.
+    init(words: LiveWords, typer: Typer, start: Task<Place?, Never>, show: @escaping (String) -> Void, isFree: @escaping () -> Bool) {
         self.words = words
         self.typer = typer
+        self.start = start
         self.show = show
         self.isFree = isFree
         words.onText = { [weak self] in self?.hear($0) }
@@ -75,10 +80,12 @@ final class LiveTyping {
 
     /// The shortcut is held, so this is not a tap.
     func hold() {
-        let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier
-        target = pid
         words.send()
-        let task = Task { () -> Route in if let pid { await ScreenReader.route(into: pid) } else { .show } }
+        let task = Task { () -> Route in
+            place = await start.value
+            guard let place, place.isBox, !place.isPassword else { return .show }
+            return place.isWeb ? .keys : .paste
+        }
         finding = task
         Task { route = await task.value; if !ended { step(.talking) } }
     }
@@ -98,6 +105,7 @@ final class LiveTyping {
 
     /// Types the last words too.
     func end() async -> End {
+        await typing?.value
         guard let last = await finishing?.value, last.isWhole else { return .lost(midway: hasTyped) }
         heard = last.text
         route = await finding?.value
@@ -105,9 +113,17 @@ final class LiveTyping {
         if beginning == .order { return .order }
         let all = LiveWords.shown(heard)
         if route == .show { return .deliver(all) }
+        await pasteIsRead()
+        await type(.end)
+        if moved { return .copy(all) }
+        guard place?.editable != .yes, hasTyped else { return .typed(text.typed, kept: false) }
+        await pasteIsRead()
+        typer.leaveOnClipboard(text.typed)
+        return .typed(text.typed, kept: true)
+    }
+
+    private func pasteIsRead() async {
         if route == .paste { try? await Task.sleep(for: .seconds(max(0, Typer.pasteTime - Date().timeIntervalSince(lastPaste)))) }
-        type(.end)
-        return moved ? .copy(all) : .typed(text.typed)
     }
 
     private func hear(_ all: String) {
@@ -131,16 +147,22 @@ final class LiveTyping {
         guard beginning == .words, isFree() else { return }
         let wait = Typer.pasteTime - Date().timeIntervalSince(lastPaste)
         if route == .paste, wait > 0 { if moment == .pause { again(after: wait, .pause) }; return }
-        type(moment)
+        guard typing == nil else { next = moment; return }
+        typing = Task {
+            await type(moment)
+            typing = nil
+            if let more = next, !ended { next = nil; step(more) }
+        }
     }
 
-    private func type(_ moment: LiveText.Moment) {
+    private func type(_ moment: LiveText.Moment) async {
         var after = text
         var more = after.next(heard, moment)
-        guard !more.isEmpty, !moved else { return }
-        guard let target, NSWorkspace.shared.frontmostApplication?.processIdentifier == target, !IsSecureEventInputEnabled(),
-              route != .keys || ScreenReader.takesKeys(target) else { moved = true; return }
-        if text.typed.isEmpty, Typer.needsSpace() { more = " " + more }
+        guard !more.isEmpty, !moved, let place else { return }
+        let (landing, needsSpace) = await ScreenReader.landing(for: place)
+        guard moment == .end || !ended else { return } // Esc, or `end` types the rest
+        guard landing != .copy, Place.isOpen(place.app) else { moved = true; return }
+        if text.typed.isEmpty, needsSpace { more = " " + more }
         text = after
         if route == .keys { Typer.write(more) } else { typer.type(more); lastPaste = Date() }
     }

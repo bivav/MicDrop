@@ -274,8 +274,8 @@ for an app that notices a key and types in other apps. Holding End costs about 1
 2. **Mac, Dictation: raw.** Holding the key types the words while they are said.
 3. **Mac, Dictation: levels.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
 4. **Mac, Dictation: language.** Always English letters: “in Nepali” at the end is typed as words. A switch translates everything into English.
-5. **Mac, Dictation: never in the wrong place.** It checks the app, not the box: the words go to the cursor, if the app is still in front. Otherwise they are copied.
-6. **Mac, Dictation: interruptions.** Not yet: a recording is lost when the app is closed while it listens.
+5. **Mac, Dictation: never in the wrong place.** The words are copied too, not only kept in History. When an app doesn't say which box has the cursor, only the app is checked.
+6. **Mac, Dictation: interruptions.** Not yet: a recording is lost when the app is closed while it listens ([issue 7](https://github.com/bivav/MicDrop/issues/7)).
 7. **Mac, Other styles.** Say it instead: “Mic drop, make this shorter.”
 8. **Mac, Fix.** Say “Mic drop, fix it”. ⌘Z brings the old text back.
 9. **iPhone, Typing: boxes for passwords.** iPhone shows its own keyboard for passwords.

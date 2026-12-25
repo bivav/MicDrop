@@ -1,3 +1,4 @@
+#if DEBUG || MICDROP_TESTING
 import DictationCore
 import Foundation
 
@@ -105,3 +106,4 @@ enum Batch {
         return Material()
     }
 }
+#endif

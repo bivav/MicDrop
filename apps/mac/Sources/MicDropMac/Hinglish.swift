@@ -1,11 +1,12 @@
 import Foundation
 
 /// Hindi letters to English ones the way people text: "मैं नहीं आ पाऊँगा" is "main nahi aa paunga". By rules, at once and
-/// without the internet, for the words that are shown live. What is typed is written by the AI, which also knows names.
+/// without the internet, for the words that are typed live. After a tap the AI writes them, which also knows names. Nepali
+/// has the same letters but its own rules: `Nepali`.
 enum Hinglish {
     private struct Sound { var consonant = "", vowel = "", nasal = false, silent = false }
 
-    private static let consonants: [Character: String] = [
+    static let consonants: [Character: String] = [
         "क": "k", "ख": "kh", "ग": "g", "घ": "gh", "ङ": "n", "च": "ch", "छ": "chh", "ज": "j", "झ": "jh", "ञ": "n",
         "ट": "t", "ठ": "th", "ड": "d", "ढ": "dh", "ण": "n", "त": "t", "थ": "th", "द": "d", "ध": "dh", "न": "n",
         "प": "p", "फ": "ph", "ब": "b", "भ": "bh", "म": "m", "य": "y", "र": "r", "ल": "l", "ळ": "l", "व": "v",
@@ -21,8 +22,11 @@ enum Hinglish {
     private static let usual = [
         "में": "mein", "नहीं": "nahi", "यह": "yeh", "वह": "woh", "हम": "hum", "क्यों": "kyun", "छह": "chhe", "छः": "chhe", "परसों": "parso",
         "पहले": "pehle", "तुम्हें": "tumhe", "उन्हें": "unhe", "इन्हें": "inhe", "जिन्हें": "jinhe", "हमें": "humein", "आ": "aa", "थीं": "thi",
-        "दोनों": "dono", "बहन": "behen", "न": "na", "व": "va", "ज़्यादा": "zyada", "ज्यादा": "zyada", "हूं": "hoon", "यहीं": "yahi", "वहीं": "wahi", "कहीं": "kahi",
-        // English words, for when they are heard in Hindi letters
+        "दोनों": "dono", "बहन": "behen", "न": "na", "व": "va", "ज़्यादा": "zyada", "ज्यादा": "zyada", "हूं": "hoon", "यहीं": "yahi", "वहीं": "wahi", "कहीं": "kahi"]
+        .reduce(into: [String: String]()) { $0[$1.key.decomposedStringWithCanonicalMapping] = $1.value }
+
+    /// English words, for when they are heard in Hindi or Nepali letters.
+    static let english = [
         "फ्री": "free", "मीटिंग": "meeting", "मैसेज": "message", "कैंसल": "cancel", "कैंसिल": "cancel", "कॉल": "call", "वीडियो": "video", "रील": "reel",
         "पोस्ट": "post", "फोन": "phone", "फ़ोन": "phone", "टाइम": "time", "ऑफिस": "office", "ऑफ़िस": "office", "टिकट": "ticket", "इवेंट": "event", "सॉरी": "sorry",
         "प्लीज": "please", "प्लीज़": "please", "ओके": "okay", "इंग्लिश": "English", "हिंदी": "Hindi", "हिन्दी": "Hindi", "टीम": "team", "क्लाइंट": "client", "लिंक": "link",
@@ -33,23 +37,28 @@ enum Hinglish {
         .reduce(into: [String: String]()) { $0[$1.key.decomposedStringWithCanonicalMapping] = $1.value }
 
     static func write(_ text: String) -> String {
-        var result = "", word = ""
-        func close() { if !word.isEmpty { result += spell(word); word = "" } }
+        var parts = [(text: "", isWord: false)]
+        func add(_ scalar: Unicode.Scalar, isWord: Bool) {
+            if parts[parts.count - 1].isWord != isWord { parts.append(("", isWord)) }
+            parts[parts.count - 1].text.unicodeScalars.append(scalar)
+        }
         for scalar in text.decomposedStringWithCanonicalMapping.unicodeScalars {
             switch scalar.value {
-            case 0x0964, 0x0965: close(); result += "."
-            case 0x0966...0x096F: close(); result += String(scalar.value - 0x0966)
-            case 0x0900...0x097F: word.unicodeScalars.append(scalar)
+            case 0x0964, 0x0965: add(".", isWord: false)
+            case 0x0966...0x096F: add(Unicode.Scalar(scalar.value - 0x0966 + 0x30)!, isWord: false)
+            case 0x0900...0x097F: add(scalar, isWord: true)
             case 0x200C, 0x200D: continue
-            default: close(); result.unicodeScalars.append(scalar)
+            default: add(scalar, isWord: false)
             }
         }
-        close()
-        return result.precomposedStringWithCanonicalMapping
+        let isNepali = Nepali.choose(from: parts.filter(\.isWord).map(\.text))
+        return parts.map { part in
+            !part.isWord ? part.text : isNepali(part.text) ? Nepali.spell(part.text) : spell(part.text)
+        }.joined().precomposedStringWithCanonicalMapping
     }
 
     private static func spell(_ word: String) -> String {
-        if let known = usual[word] { return known }
+        if let known = usual[word] ?? english[word] { return known }
         var sounds: [Sound] = []
         for scalar in word.unicodeScalars {
             let letter = Character(scalar)

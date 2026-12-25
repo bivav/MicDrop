@@ -500,14 +500,14 @@ struct PretendServerTests {
         defer { try? FileManager.default.removeItem(at: folder) }
         let history = HistoryStore(directory: folder)
         func pipeline(_ client: OpenAIClient) -> MacPipeline {
-            MacPipeline(client: client, history: history, commands: CommandClient(secrets: TestSetup.FakeKey()), words: []) {
+            MacPipeline(client: client, history: history, commands: CommandClient(secrets: SelfTest.FakeKey()), words: []) {
                 Issue.record("read the screen for ordinary dictation"); return Material()
             }
         }
         func dictate(server: URL) async throws -> (UUID, MacOutcome) {
             let record = try history.begin(mimeType: "audio/mp4", rawMode: false)
             try history.appendAudio(try Data(contentsOf: URL(fileURLWithPath: env["MICDROP_TEST_AUDIO"]!)), to: record.id)
-            let client = OpenAIClient(secrets: TestSetup.FakeKey(), baseURL: server)
+            let client = OpenAIClient(secrets: SelfTest.FakeKey(), baseURL: server)
             return (record.id, await pipeline(client).process(record.id))
         }
         let good = URL(string: env["MICDROP_TEST_SERVER"]!)!
@@ -516,7 +516,7 @@ struct PretendServerTests {
         let (id, outcome) = try await dictate(server: URL(string: "http://127.0.0.1:9/v1")!)
         guard case .failed = outcome else { Issue.record("expected a failure, got \(outcome)"); return }
         #expect(FileManager.default.fileExists(atPath: history.audioURL(for: id).path))
-        let again = pipeline(OpenAIClient(secrets: TestSetup.FakeKey(), baseURL: good))
+        let again = pipeline(OpenAIClient(secrets: SelfTest.FakeKey(), baseURL: good))
         #expect(await again.process(id) == .type("Let's meet on Wednesday at 6."))
     }
 
@@ -524,7 +524,7 @@ struct PretendServerTests {
     @MainActor @Test(.enabled(if: ProcessInfo.processInfo.environment["MICDROP_TEST_SERVER"] != nil))
     func wordsComeWhileTheyAreSaid() async throws {
         let env = ProcessInfo.processInfo.environment
-        let live = LiveWords(secrets: TestSetup.FakeKey(), server: URL(string: env["MICDROP_TEST_SERVER"]!)!, testAudio: URL(fileURLWithPath: env["MICDROP_TEST_AUDIO"]!))
+        let live = LiveWords(secrets: SelfTest.FakeKey(), server: URL(string: env["MICDROP_TEST_SERVER"]!)!, testAudio: URL(fileURLWithPath: env["MICDROP_TEST_AUDIO"]!))
         var heard: [String] = []
         live.onText = { heard.append($0) }
         live.prepare()
@@ -542,7 +542,7 @@ struct PretendServerTests {
 
     /// Nobody answers: it says so quickly, and the recording is used instead.
     @MainActor @Test func aBrokenLineIsNoticed() async throws {
-        let live = LiveWords(secrets: TestSetup.FakeKey(), server: URL(string: "http://127.0.0.1:9/v1")!, testAudio: URL(fileURLWithPath: "/nothing"))
+        let live = LiveWords(secrets: SelfTest.FakeKey(), server: URL(string: "http://127.0.0.1:9/v1")!, testAudio: URL(fileURLWithPath: "/nothing"))
         live.prepare(); live.send()
         let start = Date(), last = await live.finish()
         #expect(!last.isWhole && last.text.isEmpty && Date().timeIntervalSince(start) < 3)

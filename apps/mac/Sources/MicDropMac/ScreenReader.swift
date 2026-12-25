@@ -1,109 +1,130 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Finds the text an order is about. Text is only read after someone said "mic drop". Live words only ask in what kind of
-/// box the cursor is.
+/// Asks the app in front about its box with the cursor. An app that hangs answers late, so nothing is asked on the main
+/// thread: every key press on the Mac goes through that one (`KeyWatcher`).
+///
+/// Text is only read after someone said "mic drop", except for the one letter before the cursor. All else is in what kind
+/// of box the cursor is, and whether it is still the same one.
 @MainActor
 struct ScreenReader {
     let typer: Typer
 
-    func read(_ pid: pid_t) async -> Material {
-        let inFront = NSWorkspace.shared.frontmostApplication?.processIdentifier == pid
-        let focus = await Self.focus(of: pid)
-        if focus.map(Self.isPassword) ?? false || inFront && IsSecureEventInputEnabled() {
+    /// The text an order is about, in the place where it was said.
+    func read(_ place: Place) async -> Material {
+        let now = await Self.place(in: place.app, patient: place.focus != nil), isThere = place.landing(now: now) != .copy
+        if place.isPassword || !place.isBox && (now.isPassword || IsSecureEventInputEnabled()) {
             return Material(refusal: MacText.Order.passwordBox)
         }
-        let editable = focus.map(Self.editable) ?? .unknown
-        if let focus {
-            if let picked = Self.string(kAXSelectedTextAttribute, of: focus), !picked.isBlank {
-                return Material(kind: .selection, text: picked, editable: editable)
-            }
-            if editable == .yes, Self.selectedLength(of: focus) == 0 { return Self.box(focus) }
+        let from = place.isBox ? place : isThere ? now : Place(app: place.app)
+        if let focus = from.focus {
+            let said = await Self.ask(from.app) { (picked: Self.string(kAXSelectedTextAttribute, of: focus), length: Self.selectedLength(of: focus)) }
+            if let picked = said.picked, !picked.isBlank { return Material(kind: .selection, text: picked, editable: from.editable) }
+            if from.editable == .yes, said.length == 0 { return await box(from) }
         }
         // The app doesn't say what is selected: ask it to copy that.
-        if inFront, let picked = await typer.copySelection(), !picked.isBlank {
-            return Material(kind: .selection, text: picked, editable: editable)
+        if isThere, Place.isOpen(place.app), let picked = await typer.copySelection(), !picked.isBlank {
+            return Material(kind: .selection, text: picked, editable: from.editable)
         }
-        if editable == .yes, let focus { return Self.box(focus) }
-        return Material(editable: editable)
+        return from.editable == .yes ? await box(from) : Material(editable: from.editable)
     }
 
-    private static func box(_ focus: AXUIElement) -> Material {
-        let text = boxText(of: focus)
+    private func box(_ place: Place) async -> Material {
+        guard let focus = place.focus else { return Material(editable: .yes) }
+        let text = await Self.ask(place.app) { Self.boxText(of: focus) }
         return text.isBlank ? Material(editable: .yes) : Material(kind: .box, text: text, editable: .yes)
     }
 
     /// Makes everything in the box selected, ready to be replaced. False when that isn't the text we read: it changed
     /// meanwhile, or ⌘A took more than the box.
-    func selectBox(_ pid: pid_t, holding text: String) async -> Bool {
-        guard let focus = await Self.focus(of: pid), Self.boxText(of: focus).squeezed == text.squeezed else { return false }
-        Typer.press(0) // ⌘A
+    func selectBox(_ place: Place, holding text: String) async -> Bool {
+        let now = await Self.place(in: place.app)
+        guard place.landing(now: now) != .copy, let focus = now.focus,
+              await Self.ask(place.app, { Self.boxText(of: focus) }).squeezed == text.squeezed,
+              Place.isOpen(place.app), Typer.press("a") else { return false }
         for _ in 0..<10 {
             try? await Task.sleep(for: .milliseconds(50))
-            if Self.string(kAXSelectedTextAttribute, of: focus)?.squeezed == text.squeezed { return true }
+            if await Self.ask(place.app, { Self.string(kAXSelectedTextAttribute, of: focus) })?.squeezed == text.squeezed { return true }
         }
         return false
     }
 
     /// False when something else is selected by now. True when the app doesn't say.
-    func stillSelected(_ pid: pid_t, _ text: String) async -> Bool {
-        guard let focus = await Self.focus(of: pid), let now = Self.string(kAXSelectedTextAttribute, of: focus), !now.isEmpty else {
-            return true
-        }
-        return now.squeezed == text.squeezed
+    func stillSelected(_ place: Place, _ text: String) async -> Bool {
+        let now = await Self.place(in: place.app)
+        guard place.landing(now: now) != .copy else { return false }
+        guard let focus = now.focus, let selected = await Self.ask(place.app, { Self.string(kAXSelectedTextAttribute, of: focus) }), !selected.isEmpty else { return true }
+        return selected.squeezed == text.squeezed
     }
 
     // MARK: What the app in front tells about itself
 
-    /// The box or page with the cursor. Apps made with web technology only answer after they are asked to.
-    static func focus(of pid: pid_t) async -> AXUIElement? {
+    /// Where the cursor is in this app. Apps made with web technology only answer after they are asked to, and some never do,
+    /// so it takes up to a second. Not `patient`: it is asked once.
+    static func place(in app: pid_t, patient: Bool = true) async -> Place {
+        let end = Date().addingTimeInterval(patient ? 1 : 0)
+        var asked = false
+        while true {
+            let wake = asked
+            if let found = await ask(app, { look(in: app, wake: wake) }) { return found }
+            guard Date() < end else { return Place(app: app) }
+            if asked { try? await Task.sleep(for: .milliseconds(80)) }
+            asked = true
+        }
+    }
+
+    /// What can be done with words for `place` now, and whether a space has to go first.
+    static func landing(for place: Place) async -> (Place.Landing, needsSpace: Bool) {
+        let now = await Self.place(in: place.app, patient: place.focus != nil), landing = place.landing(now: now)
+        guard landing != .copy, let focus = now.focus else { return (landing, false) }
+        return (landing, await ask(place.app) { letterBefore(focus).map(Typer.spaceNeeded) ?? false })
+    }
+
+    private nonisolated static let line = DispatchQueue(label: "micdrop.screen", qos: .userInitiated)
+
+    /// Our own window, in a self-test, only answers on the main thread.
+    private nonisolated static func ask<Answer>(_ app: pid_t, _ question: @escaping () -> Answer) async -> Answer {
+        if app == ProcessInfo.processInfo.processIdentifier { return await MainActor.run { question() } }
+        return await withCheckedContinuation { done in line.async { done.resume(returning: question()) } }
+    }
+
+    private nonisolated static func look(in pid: pid_t, wake: Bool) -> Place? {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.5)
-        if let found = focused(app), role(found) != kAXWindowRole { return found }
-        AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue)
-        for _ in 0..<12 {
-            try? await Task.sleep(for: .milliseconds(80))
-            if let found = focused(app), role(found) != kAXWindowRole { return found }
-        }
-        return nil
-    }
-
-    private static func focused(_ app: AXUIElement) -> AXUIElement? {
+        if wake { AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) }
         guard let value = attribute(kAXFocusedUIElementAttribute, of: app), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
-        let element = value as! AXUIElement
-        AXUIElementSetMessagingTimeout(element, 0.5)
-        return element
-    }
-
-    static func role(_ element: AXUIElement) -> String { string(kAXRoleAttribute, of: element) ?? "" }
-
-    static func isPassword(_ element: AXUIElement) -> Bool { string(kAXSubroleAttribute, of: element) == kAXSecureTextFieldSubrole }
-
-    /// How live words can go into the box with the cursor.
-    static func route(into pid: pid_t) async -> LiveTyping.Route {
-        guard let focus = await focus(of: pid), !isPassword(focus), isBox(focus) else { return .show }
-        return isWeb(focus) ? .keys : .paste
-    }
-
-    /// Whether the cursor is still in a box that takes keys. Asked before every word.
-    static func takesKeys(_ pid: pid_t) -> Bool {
-        let app = AXUIElementCreateApplication(pid)
-        AXUIElementSetMessagingTimeout(app, 0.25)
-        guard let focus = focused(app) else { return false }
-        return isBox(focus) && isWeb(focus) && !isPassword(focus)
-    }
-
-    private static func isBox(_ element: AXUIElement) -> Bool { [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role(element)) }
-
-    /// Chrome, and apps made with it such as Claude and Slack. They don't correct what is typed.
-    private static func isWeb(_ element: AXUIElement) -> Bool {
+        let focus = value as! AXUIElement
+        AXUIElementSetMessagingTimeout(focus, 0.5)
+        let role = role(focus)
+        guard role != kAXWindowRole else { return nil }
+        var place = Place(app: pid, focus: focus, isBox: [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role), editable: editable(focus, role))
+        guard place.isBox else { return place }
+        place.isPassword = string(kAXSubroleAttribute, of: focus) == kAXSecureTextFieldSubrole
         var names: CFArray?
-        return AXUIElementCopyAttributeNames(element, &names) == .success && (names as? [String])?.contains("ChromeAXNodeId") == true
+        place.isWeb = AXUIElementCopyAttributeNames(focus, &names) == .success && (names as? [String])?.contains("ChromeAXNodeId") == true
+        place.label = label(of: focus)
+        return place
     }
+
+    /// "Message to Sam", and the address of the page without what comes after ? and #, which changes when a draft is saved.
+    private nonisolated static func label(of box: AXUIElement) -> String {
+        let hint = string(kAXPlaceholderValueAttribute, of: box)
+        let names = [kAXTitleAttribute, kAXDescriptionAttribute].compactMap { string($0, of: box) }.filter { $0 != hint }
+        var page = "", element = box
+        for _ in 0..<60 {
+            guard let value = attribute(kAXParentAttribute, of: element), CFGetTypeID(value) == AXUIElementGetTypeID() else { break }
+            element = value as! AXUIElement
+            let role = role(element)
+            if role == "AXWebArea", let url = attribute(kAXURLAttribute, of: element) as? URL { page = (url.host ?? "") + url.path }
+            if role == "AXWebArea" || role == kAXWindowRole { break }
+        }
+        return (names + [page]).joined(separator: "\n")
+    }
+
+    private nonisolated static func role(_ element: AXUIElement) -> String { string(kAXRoleAttribute, of: element) ?? "" }
 
     /// A box to write in, and not only one to read from, like the text of a Terminal window.
-    static func editable(_ element: AXUIElement) -> Material.Editable {
-        let role = role(element)
+    private nonisolated static func editable(_ element: AXUIElement, _ role: String) -> Material.Editable {
         if role == "AXWebArea" || role == kAXStaticTextRole { return .no }
         guard [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role) else { return .unknown }
         var settable = DarwinBoolean(false)
@@ -112,38 +133,58 @@ struct ScreenReader {
     }
 
     /// Without the grey hint that some apps give as the text of an empty box.
-    static func boxText(of element: AXUIElement) -> String {
+    private nonisolated static func boxText(of element: AXUIElement) -> String {
         let text = string(kAXValueAttribute, of: element) ?? ""
         return text == string(kAXPlaceholderValueAttribute, of: element) ? "" : text
     }
 
-    static func selectedLength(of element: AXUIElement) -> Int? {
+    private nonisolated static func selection(of element: AXUIElement) -> CFRange? {
         guard let value = attribute(kAXSelectedTextRangeAttribute, of: element), CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
         var range = CFRange()
-        return AXValueGetValue(value as! AXValue, .cfRange, &range) ? range.length : nil
+        return AXValueGetValue(value as! AXValue, .cfRange, &range) ? range : nil
     }
 
-    static func string(_ name: String, of element: AXUIElement) -> String? { attribute(name, of: element) as? String }
+    private nonisolated static func selectedLength(of element: AXUIElement) -> Int? { selection(of: element)?.length }
 
-    static func attribute(_ name: String, of element: AXUIElement) -> CFTypeRef? {
+    /// The letter before the cursor. Many apps don't say.
+    private nonisolated static func letterBefore(_ box: AXUIElement) -> Character? {
+        guard let range = selection(of: box), range.location > 0 else { return nil }
+        var before = CFRange(location: range.location - 1, length: 1), result: CFTypeRef?
+        guard let wanted = AXValueCreate(.cfRange, &before),
+              AXUIElementCopyParameterizedAttributeValue(box, kAXStringForRangeParameterizedAttribute as CFString, wanted, &result) == .success else { return nil }
+        return (result as? String)?.last
+    }
+
+    nonisolated static func string(_ name: String, of element: AXUIElement) -> String? { attribute(name, of: element) as? String }
+
+    nonisolated static func attribute(_ name: String, of element: AXUIElement) -> CFTypeRef? {
         var value: CFTypeRef?
         return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
     }
 
+    #if DEBUG || MICDROP_TESTING
     /// For ./selftest.sh look: what each open app says about its box. Kinds and lengths only, never the text.
     static func describe() async -> String {
         var lines: [String] = []
         for app in NSWorkspace.shared.runningApplications where app.activationPolicy == .regular {
-            let pid = app.processIdentifier
-            let quick = focused(AXUIElementCreateApplication(pid)).map(role) ?? "nothing"
-            let start = Date()
-            guard let focus = await focus(of: pid) else { lines.append("\(app.localizedName ?? "?"): says nothing"); continue }
-            let wait = Int(Date().timeIntervalSince(start) * 1000)
-            lines.append("\(app.localizedName ?? "?"): \(quick) -> \(role(focus)) after \(wait) ms, editable \(editable(focus)), live \(!isBox(focus) ? "show" : isWeb(focus) ? "keys" : "paste"), text \(string(kAXValueAttribute, of: focus)?.count ?? -1)"
-                + ", hint \(string(kAXPlaceholderValueAttribute, of: focus)?.count ?? -1), box \(boxText(of: focus).count), selected \(string(kAXSelectedTextAttribute, of: focus)?.count ?? -1) / \(selectedLength(of: focus) ?? -1)")
+            let pid = app.processIdentifier, name = app.localizedName ?? "?", start = Date()
+            let first = await place(in: pid)
+            guard let focus = first.focus else { lines.append("\(name): says nothing"); continue }
+            let woke = Date().timeIntervalSince(start), again = Date()
+            let second = await place(in: pid)
+            let took = Date().timeIntervalSince(again)
+            try? await Task.sleep(for: .milliseconds(700))
+            let third = await place(in: pid)
+            let more = await ask(pid) {
+                "\(role(focus)), text \(string(kAXValueAttribute, of: focus)?.count ?? -1), box \(boxText(of: focus).count), selected \(string(kAXSelectedTextAttribute, of: focus)?.count ?? -1) / \(selectedLength(of: focus) ?? -1)"
+            }
+            lines.append("\(name): \(more), editable \(first.editable), live \(!first.isBox ? "show" : first.isWeb ? "keys" : "paste"), "
+                + String(format: "found after %.0f ms, then in %.0f ms, ", woke * 1000, took * 1000)
+                + "same later \(second.landing(now: third) != .copy), label \(second.label.count)")
         }
         return lines.joined(separator: "\n")
     }
+    #endif
 }
 
 extension String {

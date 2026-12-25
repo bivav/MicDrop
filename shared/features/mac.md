@@ -9,6 +9,20 @@ The Mac app isn't a keyboard. It types into whatever app is in front, and shows 
 - The key can be F1 to F20, Home, Page Up and the like, any key with ⌥ or ⌃, or the right-hand ⌥, ⌘ or ⌃ alone. Keys
   needed for writing, and ⌘ with a letter, are refused.
 - It does nothing in a password box: macOS keeps the keys from every app there. The card says so.
+- While it listens, a click on the mic in the menu bar ends the talking too. That also works when a password box has the
+  cursor by then.
+
+## Where the words go
+
+- Into the box the talking started in. When it started outside any box, into the one that has the cursor when the talking
+  stops, in the same app.
+- Never into a password box, and never into another box, tab or app that was picked meanwhile. Then the words are copied, and
+  a note next to the pointer says so.
+- Which box it is, the app in front says. The label of the box ("Message to Sam") and the address of its page count too, as
+  some apps have one box for all chats. They are compared on the Mac, and not kept. When an app doesn't say which box has
+  the cursor, only the app is checked.
+- When the app doesn't say that there is a box that takes the words, they are typed and stay on the clipboard too. Otherwise
+  the clipboard is given back.
 
 ## Live typing
 
@@ -17,7 +31,7 @@ The Mac app isn't a keyboard. It types into whatever app is in front, and shows 
 - A typed word is never taken back, so Esc leaves what is there.
 - When the cursor isn't in a box, or the app doesn't say, the words show next to the pointer and are pasted at the end:
   loose letters can be shortcuts.
-- In another app than the one it started in, typing stops, and all of it is copied. When the line breaks, the recording is
+- In another box or app than the one it started in, typing stops, and all of it is copied. When the line breaks, the recording is
   used, as after a tap.
 
 ## Orders
@@ -26,7 +40,8 @@ The Mac app isn't a keyboard. It types into whatever app is in front, and shows 
   on the whole box with the cursor, and puts the result in its place. ⌘Z brings the old text back.
 - "…and put it in my clipboard" copies it instead. So does a question, or text that can't be changed. With no text, it
   writes something new. "Mic drop, turn on English" changes a setting.
-- Text on the screen is only read after "mic drop" was heard, and never in a password box.
+- Text on the screen is only read after "mic drop" was heard, and never in a password box. The one exception is the letter
+  before the cursor, which tells whether a space goes first.
 - When the text changed meanwhile, it is left alone, and the result is copied.
 
 ## Mochi
@@ -42,4 +57,4 @@ The Mac app isn't a keyboard. It types into whatever app is in front, and shows 
 - A click on the mic in the menu bar, or opening the app again, shows the settings, the shortcut and History on one card. A
   click elsewhere closes it, and so do ⌘Q and ⌘W. The shortcut goes on working.
 - **Always write in English** translates everything that is said.
-- History can be turned off. Then what was said is deleted once it is typed.
+- History can be turned off. Then what was said is deleted once it is typed or copied.

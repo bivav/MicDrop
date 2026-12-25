@@ -94,7 +94,9 @@
       "mac": {
         "done": [
           "MicDropMacTests: theLastResortHasOnlyEnglishLetters",
-          "MicDropMacTests: anotherScriptIsStillReadable"
+          "MicDropMacTests: anotherScriptIsStillReadable",
+          "NepaliTests: theWayPeopleText",
+          "NepaliTests: afterATap"
         ],
         "different": "Always English letters: “in Nepali” at the end is typed as words. A switch translates everything into English."
       }
@@ -133,8 +135,12 @@
         ]
       },
       "mac": {
-        "byHand": "Dictate, and switch to another app while it writes.",
-        "different": "It checks the app, not the box: the words go to the cursor, if the app is still in front. Otherwise they are copied."
+        "done": [
+          "PlaceTests: intoTheBoxItStartedIn",
+          "PlaceTests: anotherChatInTheSameBox",
+          "PlaceTests: neverIntoAPasswordBox"
+        ],
+        "different": "The words are copied too, not only kept in History. When an app doesn't say which box has the cursor, only the app is checked."
       }
     },
     "dictation.interruptions": {
@@ -156,7 +162,7 @@
         "done": [
           "MicDropMacTests: theTimeLimitFinishesInsteadOfDropping"
         ],
-        "missing": "a recording is lost when the app is closed while it listens."
+        "missing": "a recording is lost when the app is closed while it listens ([issue 7](https://github.com/bivav/MicDrop/issues/7))."
       }
     },
     "dictation.errors": {
@@ -828,6 +834,24 @@
           "MicDropMacTests: whatCanBePicked",
           "MicDropMacTests: itIsRemembered",
           "MicDropMacTests: onlyTheShortcutIsTaken"
+        ],
+        "byHand": "Start talking, click into a password box, and click the mic in the menu bar: it stops."
+      }
+    },
+    "mac.place": {
+      "page": "mac.md",
+      "title": "Where the words go",
+      "ios": {
+        "different": "Only the Mac app has this."
+      },
+      "android": {
+        "different": "Only the Mac app has this."
+      },
+      "mac": {
+        "done": [
+          "PlaceTests: intoTheBoxItStartedIn",
+          "PlaceTests: whenItStartedOutsideABox",
+          "PlaceTests: wordsAreNeverLost"
         ]
       }
     },
@@ -860,7 +884,8 @@
         "done": [
           "MicDropMacTests: micDropAtTheStartIsAnOrder",
           "MicDropMacTests: theOrderAndTheTextAreSent",
-          "MicDropMacTests: anOrderChangesOnlyWhatItNames"
+          "MicDropMacTests: anOrderChangesOnlyWhatItNames",
+          "PlaceTests: neverAnotherLetter"
         ]
       }
     },

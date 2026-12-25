@@ -19,6 +19,12 @@ const steps = {
   'empty box': () => area('', 0, 0),
   'password': () => { $('secret').value = 'hidden'; $('secret').focus() },
   'another box': () => area('', 0, 0), // macOS keeps every key from us while a password box has the cursor
+  // A dictation starts in one of these, and ends in the one after it
+  'other box': () => { $('rich').innerHTML = '<p>other</p>'; $('rich').focus(); select($('rich').firstChild.firstChild, 5, 5) },
+  'first box': () => area('', 0, 0),
+  'second password': () => { $('secret').value = 'hidden'; $('secret').focus() },
+  'last box': () => area('', 0, 0),
+  'no box': () => { document.activeElement.blur(); getSelection().removeAllRanges() },
 }
 let names = Object.keys(steps), at = -1
 addEventListener('keydown', e => { if (e.key === 'F8') { e.preventDefault(); at++; if (names[at]) steps[names[at]]() } })

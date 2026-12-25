@@ -1,3 +1,4 @@
+#if DEBUG || MICDROP_TESTING
 import AppKit
 import DictationCore
 import SwiftUI
@@ -37,7 +38,7 @@ final class DesignPictures: NSObject, NSApplicationDelegate {
 
     /// The card inside one window with a picture behind it, so nothing on the real screen is in the way.
     private func pages(_ look: String) async {
-        let model = CardModel(), choices = ChoiceStore(defaults: nil), setup = SetupModel(secrets: TestSetup.FakeKey())
+        let model = CardModel(), choices = ChoiceStore(defaults: nil), setup = SetupModel(secrets: SelfTest.FakeKey())
         model.entries = Self.entries
         setup.pretendReady()
         choices.now = Choices(english: true, shortening: .medium)
@@ -202,7 +203,7 @@ final class DesignPictures: NSObject, NSApplicationDelegate {
 
     /// The real card, Mochi and words on the real screen, for five seconds. A plain sheet behind them hides everything else.
     private func live() async {
-        let choices = ChoiceStore(defaults: nil), setup = SetupModel(secrets: TestSetup.FakeKey())
+        let choices = ChoiceStore(defaults: nil), setup = SetupModel(secrets: SelfTest.FakeKey())
         setup.pretendReady()
         let card = Card(choices: choices, setup: setup), note = PointerNote(), pointer = MochiPointer()
         card.model.entries = Self.entries
@@ -279,3 +280,4 @@ final class DesignPictures: NSObject, NSApplicationDelegate {
         }
     }()
 }
+#endif

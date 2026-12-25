@@ -1,5 +1,5 @@
 """A pretend OpenAI for the self-test. Hears the same sentence every time, or once what was sent to /v1/hear. For an
-order it gives the text back as [TEXT IN CAPITALS]. Only on this Mac."""
+order it gives the text back as [TEXT IN CAPITALS]. Under /v1/nepali it only knows Nepali. Only on this Mac."""
 import base64, hashlib, json, re, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -8,7 +8,10 @@ next_heard = []
 class Pretend(BaseHTTPRequestHandler):
     def do_POST(self):
         body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-        if self.path.endswith("/hear"):
+        if "/nepali/" in self.path: # heard in Nepali letters, and left like that by the clean-up
+            said = "आज मेरो meeting छ, पछि call गर्छु।"
+            reply = {"text": said} if self.path.endswith("/transcriptions") else {"choices": [{"message": {"content": said}, "finish_reason": "stop"}]}
+        elif self.path.endswith("/hear"):
             next_heard.append(body.decode()); reply = {}
         elif self.path.endswith("/audio/transcriptions") and next_heard:
             reply = {"text": next_heard.pop()}

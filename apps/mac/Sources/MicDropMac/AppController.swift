@@ -36,6 +36,8 @@ final class AppController: NSObject, NSApplicationDelegate {
     private var wasReady: Bool
     private var pickLimit: Timer?
     private var live: LiveTyping?
+    /// Where the cursor was when the talking started.
+    private var start: Task<Place?, Never>?
 
     init(test: TestSetup?) {
         self.test = test
@@ -109,8 +111,11 @@ final class AppController: NSObject, NSApplicationDelegate {
     /// Opening the app again, from anywhere, opens the card.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { NSApp.hide(nil); openCard(); return false }
 
-    /// The same click may just have closed it, as a click outside the card.
-    @objc private func iconClicked() {
+    /// While it listens, a click ends the talking, like the key. macOS hides the key from us while a password box has the
+    /// cursor, so there it is the only way.
+    @objc func iconClicked() {
+        if watcher.machine.isListening { watcher.timeUp(); return }
+        // The same click may just have closed it, as a click outside the card
         if card.model.isOpen { card.close() } else if Date().timeIntervalSince(card.closedAt) > 0.4 { openCard() }
     }
 
@@ -204,6 +209,9 @@ final class AppController: NSObject, NSApplicationDelegate {
         let mine = talk
         card.close()
         note.model.locked = false
+        let app = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        let start = Task { () -> Place? in if let app { await ScreenReader.place(in: app) } else { nil } }
+        self.start = start
         note.show(.starting)
         limit = Timer.scheduledTimer(withTimeInterval: Self.longest, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.watcher.timeUp() }
@@ -221,15 +229,15 @@ final class AppController: NSObject, NSApplicationDelegate {
             self.note.show(.listening)
             self.play("Tink")
         }
-        startLive(mine)
+        startLive(mine, start)
         setIcon()
     }
 
     /// While the shortcut is held, the words are typed as they are said. After a tap nothing is sent until it is over.
-    private func startLive(_ mine: Int) {
+    private func startLive(_ mine: Int, _ start: Task<Place?, Never>) {
         let words = LiveWords(secrets: secrets, words: MacPrompt.words(in: folder.appendingPathComponent("words.txt")),
                               server: test?.server ?? URL(string: "https://api.openai.com/v1")!, testAudio: test?.audio)
-        live = LiveTyping(words: words, typer: typer, show: { [weak self] in self?.note.hear($0) }, isFree: { [weak self] in self?.jobs == 0 })
+        live = LiveTyping(words: words, typer: typer, start: start, show: { [weak self] in self?.note.hear($0) }, isFree: { [weak self] in self?.jobs == 0 })
         DispatchQueue.main.asyncAfter(deadline: .now() + PressMachine.holdTime + 0.05) { [weak self] in
             guard let self, self.talk == mine, self.watcher.machine.isListening, !self.note.model.locked else { return }
             self.live?.hold()
@@ -244,8 +252,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         if let held { held.release() } else { stopLive() }
         live = nil
         setIcon()
-        // Where the words go: the app in front when the talking stops.
-        let target = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        let target = whereItGoes()
         note.show(.writing)
         recorder.stop { [weak self] clip in
             guard let self else { return }
@@ -269,6 +276,15 @@ final class AppController: NSObject, NSApplicationDelegate {
         }
     }
 
+    /// The box it started in. When it started outside any box, the one that has the cursor when the talking stops, in the same app.
+    private func whereItGoes() -> Task<Place?, Never> {
+        let start = start, app = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        return Task {
+            guard let place = await start?.value, !place.isBox, app == place.app else { return await start?.value }
+            return await ScreenReader.place(in: place.app, patient: false)
+        }
+    }
+
     private func throwAway() {
         limit?.invalidate()
         let typed = live?.hasTyped == true
@@ -282,115 +298,115 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     // MARK: Writing
 
-    /// After holding: the words are typed already, but for the last ones. They stay as they were said.
-    private func end(_ held: LiveTyping, _ record: DictationRecord, for target: pid_t?) {
+    /// What the pointer says once a dictation is over.
+    private struct Ending { var message: TalkModel.State?; var seconds: Double = 4 }
+
+    /// One after the other, so two quick dictations land in the order they were said.
+    private func inTurn(_ work: @escaping @MainActor () async -> Ending) {
         jobs += 1
         let before = lastJob
         lastJob = Task {
-            await before?.value
-            let end = await held.end()
+            await before?.value // which may have changed a setting
+            let end = await work()
             jobs -= 1
+            settle(end.message, seconds: end.seconds)
+            if card.model.isOpen { showHistory() }
+        }
+    }
+
+    /// After holding: the words are typed already, but for the last ones. They stay as they were said.
+    private func end(_ held: LiveTyping, _ record: DictationRecord, for target: Task<Place?, Never>) {
+        inTurn { [self] in
             @MainActor func keep(_ text: String) {
                 var record = record
                 record.raw = text
                 record.status = text.isEmpty ? .empty : .done
                 try? history.update(record)
                 try? choices.savesHistory ? history.deleteAudio(for: record.id) : history.delete(id: record.id)
-                if card.model.isOpen { showHistory() }
             }
-            switch end {
-            case .typed(""), .deliver(""): keep(""); settle(.message(MacText.Note.nothingHeard, good: false))
-            case .typed(let text): keep(text); settle(nil)
-            case .deliver(let text): keep(text); deliver(text, to: target)
-            case .copy(let text): keep(text); deliver(text, to: nil)
+            switch await held.end() {
+            case .typed("", _), .deliver(""): keep(""); return Ending(message: .message(MacText.Note.nothingHeard, good: false))
+            case .typed(let text, let kept): keep(text); return kept ? Self.alsoCopied : Ending()
+            case .deliver(let text): defer { keep(text) }; return await deliver(text, to: target.value)
+            case .copy(let text): defer { keep(text) }; return copy(text)
             // From the recording, as after a tap. When a part is typed already, all of it goes on the clipboard
-            case .order, .lost(midway: false): await run(record.id, for: target)
-            case .lost(midway: true): await run(record.id, for: nil)
+            case .order, .lost(midway: false): return await run(record.id, for: target.value)
+            case .lost(midway: true): return await run(record.id, for: nil)
             }
         }
     }
 
-    /// One after the other, so two quick dictations land in the order they were said.
-    private func write(_ id: UUID, for target: pid_t?) {
-        jobs += 1
-        let before = lastJob
-        lastJob = Task {
-            await before?.value // which may have changed a setting
-            jobs -= 1
-            await run(id, for: target)
-        }
+    private func write(_ id: UUID, for target: Task<Place?, Never>?) {
+        inTurn { [self] in await run(id, for: target?.value) }
     }
 
-    private func run(_ id: UUID, for target: pid_t?) async {
-        jobs += 1
+    private func run(_ id: UUID, for place: Place?) async -> Ending {
         let reader = ScreenReader(typer: typer)
         let pipeline = MacPipeline(client: client, history: history, commands: commands,
                                    words: MacPrompt.words(in: folder.appendingPathComponent("words.txt")), choices: choices.now) { [weak self] in
-            guard let target else { return Material() }
-            let found = await reader.read(target)
+            guard let place else { return Material() }
+            let found = await reader.read(place)
             if let self, !self.watcher.machine.isListening { self.note.show(.working(found.kind)) }
             return found
         }
         let outcome = await pipeline.process(id)
-        jobs -= 1
-        // One that failed stays until it could be typed, or its words would be lost
-        if !choices.savesHistory { if case .failed = outcome {} else { try? history.delete(id: id) } }
-        defer { if card.model.isOpen { showHistory() } }
+        // Only when the words are where they belong. One that failed stays until it could be typed, or its words would be lost
+        defer { if !choices.savesHistory { if case .failed = outcome {} else { try? history.delete(id: id) } } }
         switch outcome {
-        case .type(let text): deliver(text, to: target)
-        case .did(let result, let about): await deliver(result, about: about, to: target)
-        case .nothing: settle(.message(MacText.Note.nothingHeard, good: false))
-        case .failed(let error): settle(.message(error.macText, good: false), seconds: 6)
+        case .type(let text): return await deliver(text, to: place)
+        case .did(let result, let about): return await deliver(result, about: about, to: place)
+        case .nothing: return Ending(message: .message(MacText.Note.nothingHeard, good: false))
+        case .failed(let error): return Ending(message: .message(error.macText, good: false), seconds: 6)
         }
     }
 
-    /// Never into another app than the one it was said for.
-    private func deliver(_ text: String, to target: pid_t?) {
-        guard target != nil, target != ProcessInfo.processInfo.processIdentifier || test != nil, NSWorkspace.shared.frontmostApplication?.processIdentifier == target else {
-            typer.leaveOnClipboard(text)
-            settle(.message(MacText.Note.copied, good: true), seconds: 6)
-            return
-        }
-        typer.type(Typer.needsSpace() ? " " + text : text)
-        settle(nil)
+    private static let alsoCopied = Ending(message: .message(MacText.Note.doneAndCopied, good: true), seconds: 3)
+
+    private func copy(_ text: String, _ message: String = MacText.Note.copied) -> Ending {
+        typer.leaveOnClipboard(text)
+        return Ending(message: .message(message, good: true), seconds: 6)
+    }
+
+    /// Asked last, right before the text is pasted: not into our own card either.
+    private func isOpen(_ place: Place) -> Bool { Place.isOpen(place.app) && !card.hasKeyboard }
+
+    /// Never into another box than the one it was said for, and never into a password box.
+    private func deliver(_ text: String, to place: Place?) async -> Ending {
+        guard let place, place.app != ProcessInfo.processInfo.processIdentifier || test != nil else { return copy(text) }
+        let (landing, needsSpace) = await ScreenReader.landing(for: place)
+        guard landing != .copy, isOpen(place) else { return copy(text) }
+        let spaced = needsSpace ? " " + text : text
+        guard landing == .type else { typer.typeAndKeep(spaced); return Self.alsoCopied }
+        typer.type(spaced)
+        return Ending()
     }
 
     /// An order: over the text it was about, or on the clipboard when that was asked or nothing else is safe.
-    private func deliver(_ result: CommandResult, about: Material, to target: pid_t?) async {
+    private func deliver(_ result: CommandResult, about: Material, to place: Place?) async -> Ending {
         if result.place == .settings {
             choices.now = result.change.applied(to: choices.now)
-            settle(.message(result.change.message, good: true), seconds: 4)
-            return
+            return Ending(message: .message(result.change.message, good: true))
         }
-        if result.place == .cannot { settle(.message(result.text, good: false), seconds: 6); return }
-        let text = about.dressed(result.text)
-        func copy(_ message: String) { typer.leaveOnClipboard(result.text); settle(.message(message, good: true), seconds: 6) }
-        if result.place == .clipboard { copy(MacText.Note.copied); return }
-        guard let target, NSWorkspace.shared.frontmostApplication?.processIdentifier == target,
-              about.editable != .no || about.kind == .nothing else {
-            copy(MacText.Note.copied)
-            return
-        }
+        if result.place == .cannot { return Ending(message: .message(result.text, good: false), seconds: 6) }
+        guard result.place != .clipboard, let place, about.editable != .no || about.kind == .nothing else { return copy(result.text) }
+        if about.kind == .nothing { return await deliver(result.text, to: place) } // like dictation, at the cursor
+        guard await ScreenReader.landing(for: place).0 != .copy, isOpen(place) else { return copy(result.text) }
         let reader = ScreenReader(typer: typer)
         switch about.kind {
-        case .nothing: // like dictation, at the cursor
-            if about.editable == .yes { deliver(text, to: target); return }
+        case .nothing: break
         case .selection:
-            guard await reader.stillSelected(target, about.text) else { copy(MacText.Note.changed); return }
+            guard await reader.stillSelected(place, about.text) else { return copy(result.text, MacText.Note.changed) }
         case .box:
-            guard await reader.selectBox(target, holding: about.text) else { copy(MacText.Note.changed); return }
+            guard await reader.selectBox(place, holding: about.text) else { return copy(result.text, MacText.Note.changed) }
         }
-        if about.kind != .nothing { card.model.replaced = about.text }
-        if about.editable != .yes {
-            typer.typeAndKeep(text)
-            settle(.message(MacText.Note.doneAndCopied, good: true), seconds: 3)
-        } else {
-            typer.type(text)
-            settle(.message(MacText.Note.done, good: true), seconds: 3)
-        }
+        guard isOpen(place) else { return copy(result.text) }
+        card.model.replaced = about.text
+        if about.editable != .yes { typer.typeAndKeep(about.dressed(result.text)); return Self.alsoCopied }
+        typer.type(about.dressed(result.text))
+        return Ending(message: .message(MacText.Note.done, good: true), seconds: 3)
     }
 
-    /// What the pointer says once a dictation is over, unless the next one is already running.
+    /// Unless the next one is already running.
     private func settle(_ message: TalkModel.State?, seconds: Double = 4) {
         guard !watcher.machine.isListening else { return }
         if let message { note.show(message, for: seconds) } else { note.show(jobs > 0 ? .writing : .hidden) }
