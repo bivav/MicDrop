@@ -18,7 +18,7 @@ Text that was copied, to use again. Off until it is turned on.
   switch is in Settings too.
 - Turning it on keeps what is on the clipboard now. Turning it off stops keeping copies. What is there stays, and can be used
   and cleared.
-- iPhone asks before an app reads the clipboard. "Paste from Other Apps" set to Allow in Settings > MicDrop stops that, and the
+- iPhone asks before an app reads the clipboard. "Paste from Other Apps" set to Allow in Settings > Apps > MicDrop stops that, and the
   panel says so when a copy couldn't be read. Nothing is read while the switch is off.
 
 ## Panel

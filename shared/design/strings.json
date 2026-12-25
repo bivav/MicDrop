@@ -94,7 +94,7 @@
     },
     "turnOn": "Turn on",
     "notAllowed": {
-      "ios": "To keep copies, set Paste from Other Apps to Allow in Settings > MicDrop.",
+      "ios": "To keep copies, set Paste from Other Apps to Allow in Settings > Apps > MicDrop.",
       "why": "Android doesn't ask a keyboard about the clipboard"
     },
     "typeHint": "Types it. Hold for more",

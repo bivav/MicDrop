@@ -192,6 +192,17 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
   </tr>
 </table>
 
+### Clipboard
+
+Text you copy, ready to use again. It is off until you tap the clipboard button above the keys and turn it on.
+
+- **Tap** a text to type it. **Hold** it to edit it, delete it or make it a favourite.
+- **Favourites** stay at the top until you remove them. The rest goes after 30 days, or when there are more than 100.
+- It stays on your phone, and is never sent to OpenAI.
+- **iPhone** only lets a keyboard look when it is open, so only the last thing you copied before that is kept. Set *Paste
+  from Other Apps* to *Allow* in Settings > Apps > MicDrop, or it asks each time.
+- **Android** keeps every copy while MicDrop is your keyboard, except what an app marks as secret.
+
 ### History and settings
 
 <table>
@@ -238,6 +249,7 @@ cursor is. While you talk, the pointer is Mochi, a small microphone that smiles 
 - **Start with "mic drop"** to change text: *"Mic drop, turn this into bullet points."* It works on what you selected, or on
   the whole box. ⌘Z brings the old text back.
 - Everything is typed in English letters. **Always write in English** also translates it.
+- **⌃⌘V** opens what you copied before, once you turn that on. What an app marks as secret isn't kept.
 
 You need macOS 26, and Xcode 26 to build it:
 

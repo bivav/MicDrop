@@ -95,7 +95,7 @@ public enum Strings {
         public static let off = "Keep what you copy?"
         public static let offHint = "Text you copy stays on this iPhone, so you can use it again. It is never sent to OpenAI."
         public static let turnOn = "Turn on"
-        public static let notAllowed = "To keep copies, set Paste from Other Apps to Allow in Settings > MicDrop."
+        public static let notAllowed = "To keep copies, set Paste from Other Apps to Allow in Settings > Apps > MicDrop."
         public static let typeHint = "Types it. Hold for more"
         public static let favourite = "Favourite"
         public static let unfavourite = "Not a favourite"
