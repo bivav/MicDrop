@@ -88,7 +88,7 @@ class KeyGridView(
         val now = controller.state.keys.value
         val searching = controller.state.screen.value == Screen.EMOJI_SEARCH
         val old = shown
-        val changesKeys = now.page != old.page || now.showsGlobe != old.showsGlobe || searching != isSearching
+        val changesKeys = now.page != old.page || now.showsGlobe != old.showsGlobe
         shown = now
         isSearching = searching
         isEditing = controller.state.draft.value != null
@@ -100,19 +100,13 @@ class KeyGridView(
     private val spoken get() = ViewCompat.getAccessibilityDelegate(this) as Spoken
 
     private fun rebuild() {
-        var rows = Layouts.rows(shown.page).map { row -> if (shown.showsGlobe) row else row.filter { it != Key.Globe } }
-        // The results of emoji search stand where the number row was.
-        if (isSearching) rows = rows.drop(1)
+        val rows = Layouts.rows(shown.page).map { row -> if (shown.showsGlobe) row else row.filter { it != Key.Globe } }
         keys = rows.flatten()
         characters = keys.map { (it as? Key.Character)?.text }
-        val top = topInset
         frames = if (width == 0) emptyList() else Layouts.frames(
-            rows, shown.page, width.toFloat(), height - top, look.px(Design.Size.keyGapHorizontal), look.px(Design.Size.keyGapVertical),
-        ).map { it.copy(top = it.top + top) }
+            rows, shown.page, width.toFloat(), height.toFloat(), look.px(Design.Size.keyGapHorizontal), look.px(Design.Size.keyGapVertical),
+        )
     }
-
-    /** Given up at the top while searching emoji. Touches there go to the results behind. */
-    private val topInset get() = if (isSearching) height / Design.Size.keyRows else 0f
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) = rebuild()
 
@@ -132,7 +126,7 @@ class KeyGridView(
         val finger = event.getPointerId(i)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if (event.y < topInset || melted > 0) return false
+                if (melted > 0) return false
                 cancelTouches() // whatever is left of a touch whose end never came
                 down(finger, event.x, event.y, event.eventTime)
             }

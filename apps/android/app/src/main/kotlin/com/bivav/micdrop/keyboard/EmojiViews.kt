@@ -38,8 +38,9 @@ private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 /** One emoji. Empty ones fill up the last column of a category. */
 @SuppressLint("ViewConstructor")
 private class EmojiCell(look: Look) : View(look.context) {
+    private val largest = look.px(Design.Size.emojiText * 0.9f) // Android's emoji fill more of their box
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textSize = look.px(Design.Size.emojiText * 0.9f) // Android's emoji fill more of their box
+        textSize = largest
         textAlign = Paint.Align.CENTER
     }
     private val pressedFill = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.color(Design.Color.keyPressed) }
@@ -63,6 +64,11 @@ private class EmojiCell(look: Look) : View(look.context) {
     override fun setPressed(pressed: Boolean) {
         super.setPressed(pressed)
         fillColor = if (pressed && isEnabled) pressedFill.color else 0
+    }
+
+    /** Smaller where the rows are low, with the phone on its side. */
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        paint.textSize = minOf(largest, h * 0.72f)
     }
 
     override fun onDraw(canvas: Canvas) {
@@ -99,7 +105,7 @@ private class EmojiAdapter(private val look: Look, private val cellWidth: () -> 
  *
  * ```
  *  Smileys & People
- *  😀 😁 😂 …  five rows, scrolling sideways through recents and every category
+ *  😀 😁 😂 …  four rows, scrolling sideways through recents and every category
  *  ABC  🔍 📋 🕘 ☺ 🐾 🍴 ⚽ 🚗 💡 ♥ ⚑  ⌫
  * ```
  * Holding an emoji that has skin tones offers them, and remembers the choice. Exists only while open.
@@ -417,7 +423,7 @@ private class TonePicker(private val look: Look, options: List<String>, private 
 }
 
 /**
- * Emoji search: the query in place of the strip, and a row of results in place of the numbers. The letters below type
+ * Emoji search: the query in place of the strip, and a row of results below it. The letters below type
  * the query. Exists only while open.
  */
 @SuppressLint("ViewConstructor")

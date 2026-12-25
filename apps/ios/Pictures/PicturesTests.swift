@@ -10,8 +10,7 @@ final class PicturesTests: XCTestCase {
     private struct Scenes: Decodable {
         struct Content: Decodable {
             struct Entry: Decodable { let text: String; let seconds: Double }
-            let suggestions: [String], error: String, emojiSearch: String, emojiSearchEmpty: String
-            let voiceSeconds: Int, history: [Entry]
+            let history: [Entry]
         }
         let keyboard: [String], app: [String], content: Content
     }
@@ -19,14 +18,17 @@ final class PicturesTests: XCTestCase {
     private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "../../..")
     private var window: UIWindow!
     private var scenes: Scenes!
+    private var keyboardContent: KeyboardModel.SceneContent!
     private var output: URL!
 
     override func setUp() async throws {
         let environment = ProcessInfo.processInfo.environment
         output = URL(fileURLWithPath: environment["PICTURES_OUT"] ?? NSTemporaryDirectory() + "pictures")
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        scenes = try JSONDecoder().decode(
-            Scenes.self, from: Data(contentsOf: Self.root.appending(path: "shared/pictures/scenes.json")))
+        let json = try Data(contentsOf: Self.root.appending(path: "shared/pictures/scenes.json"))
+        scenes = try JSONDecoder().decode(Scenes.self, from: json)
+        struct ForKeyboard: Decodable { let content: KeyboardModel.SceneContent }
+        keyboardContent = try JSONDecoder().decode(ForKeyboard.self, from: json).content
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
         window = UIWindow(windowScene: scene)
         window.windowLevel = .alert
@@ -45,9 +47,12 @@ final class PicturesTests: XCTestCase {
             controller.didMove(toParent: panel)
             show(panel, size: controller.view.frame.size, dark: name.hasSuffix("-dark"))
             try await settle()
-            controller.stage(name, suggestions: scenes.content.suggestions, error: scenes.content.error,
-                             search: name == "emoji-search" ? scenes.content.emojiSearch : scenes.content.emojiSearchEmpty,
-                             seconds: scenes.content.voiceSeconds)
+            controller.stage(name, keyboardContent)
+            if controller.stagedHeight != controller.view.frame.height {
+                controller.view.frame.size.height = controller.stagedHeight
+                window.frame.size = controller.view.frame.size
+                window.layoutIfNeeded()
+            }
             try await settle()
             try save(name)
         }

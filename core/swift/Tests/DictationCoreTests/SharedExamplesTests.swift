@@ -160,7 +160,7 @@ struct SharedExamplesTests {
         let page = Int(i.number("page"))
         let size = CGSize(width: i.number("width"), height: i.number("height"))
         func layout() -> (keys: [Key], frames: [CGRect]) {
-            let rows = Layouts.rows(page: page).dropFirst(Int(i.number("skip"))).map { $0 }
+            let rows = Layouts.rows(page: page)
             return (rows.flatMap { $0 }, Layouts.frames(rows: rows, page: page, in: size, hGap: 4, vGap: 10))
         }
         switch call {

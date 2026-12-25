@@ -671,7 +671,13 @@
       "page": "clipboard.md",
       "title": "Keep what is copied",
       "ios": {
-        "missing": "being built."
+        "done": [
+          "SharedExamplesTests: examples",
+          "ClipboardStoreTests: oldOnesAreGoneFromTheDiskToo",
+          "CopyReaderTests: eachCopyIsReadOnce",
+          "CopyReaderTests: theSameCountAfterARestartIsAnotherCopy",
+          "ClipboardTests: testKeepsTheLastCopyWhenItOpensAndEveryOneMeanwhile"
+        ]
       },
       "android": {
         "done": [
@@ -693,7 +699,15 @@
       "page": "clipboard.md",
       "title": "Turn it on",
       "ios": {
-        "missing": "being built."
+        "done": [
+          "ClipboardStoreTests: itIsOffUntilItIsTurnedOn",
+          "ClipboardTests: testNothingIsReadWhileItIsOff",
+          "ClipboardTests: testTurningItOnKeepsWhatIsThereNow",
+          "ClipboardTests: testTurningItOffKeepsWhatIsThere",
+          "ClipboardTests: testSaysWhenACopyCouldNotBeRead",
+          "picture: clipboard-off",
+          "picture: settings"
+        ]
       },
       "android": {
         "done": [
@@ -718,7 +732,15 @@
       "page": "clipboard.md",
       "title": "Panel",
       "ios": {
-        "missing": "being built."
+        "done": [
+          "ClipboardTests: testATapTypesItExactlyAndGoesBackToTheLetters",
+          "ClipboardTests: testItTeachesNothing",
+          "ClipboardTests: testHoldsOnlyTheStartOfLongTexts",
+          "ClipboardTests: testLeavingThePanelIsNoAnswer",
+          "picture: clipboard",
+          "picture: clipboard-dark",
+          "picture: clipboard-empty"
+        ]
       },
       "android": {
         "done": [
@@ -740,7 +762,11 @@
       "page": "clipboard.md",
       "title": "Favourites, edit and delete",
       "ios": {
-        "missing": "being built."
+        "done": [
+          "SharedExamplesTests: examples",
+          "ClipboardTests: testFavouritesDeleteAndClear",
+          "picture: clipboard-hold"
+        ]
       },
       "android": {
         "done": [
@@ -761,7 +787,14 @@
       "page": "clipboard.md",
       "title": "Edit in the keyboard",
       "ios": {
-        "missing": "being built."
+        "done": [
+          "ClipDraftTests: theCursorIsNeverInsideACharacter",
+          "ClipboardTests: testTheKeysTypeIntoTheTextAndNowhereElse",
+          "ClipboardTests: testTheCursorMoves",
+          "ClipboardTests: testClosingLeavesItAsItWas",
+          "ClipboardTests: testOnlySpaceIsNotSaved",
+          "picture: clipboard-edit"
+        ]
       },
       "android": {
         "done": [
@@ -782,7 +815,12 @@
       "page": "clipboard.md",
       "title": "Private",
       "ios": {
-        "missing": "being built."
+        "done": [
+          "ClipboardStoreTests: itStaysOutOfBackups",
+          "ClipboardTests: testNothingIsReadWithoutFullAccess",
+          "ClipboardTests: testPasswordBoxesHaveNoneAndCloseIt",
+          "ClipboardTests: testAPasswordBoxEndsItWithoutSaving"
+        ]
       },
       "android": {
         "done": [
@@ -803,7 +841,11 @@
       "page": "clipboard.md",
       "title": "Button in the strip",
       "ios": {
-        "missing": "being built."
+        "done": [
+          "ClipboardTests: testTheButtonHidesWhenItsRoomIsNeeded",
+          "picture: keys-light",
+          "picture: emoji-panel"
+        ]
       },
       "android": {
         "done": [
@@ -920,7 +962,10 @@
       "page": "settings.md",
       "title": "Clipboard switch",
       "ios": {
-        "missing": "being built."
+        "done": [
+          "ClipboardTests: testTurningItOffKeepsWhatIsThere",
+          "picture: settings"
+        ]
       },
       "android": {
         "done": [

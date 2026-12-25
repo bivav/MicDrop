@@ -24,6 +24,11 @@ struct SettingsView: View {
 
     private func reloadLearned() { learnedCount = (try? LearnedWordsStore.shared()?.load().count) ?? 0 }
 
+    @State private var hasClips = false
+    @State private var confirmsClearClips = false
+
+    private func reloadClips() { hasClips = ClipboardStore.shared()?.list().recent.isEmpty == false }
+
     private static let lengths = [30, 60, 120, 300]
 
     var body: some View {
@@ -50,6 +55,9 @@ struct SettingsView: View {
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
+                        Text(Strings.Settings.rawHint)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
                     DisclosureGroup(Strings.Settings.customPrompt) {
                         TextEditor(text: $settings.customCleanupPrompt)
@@ -81,6 +89,27 @@ struct SettingsView: View {
                     .tint(AppTheme.switchOn)
                 }
                 .themedCard()
+                Section(Strings.Settings.clipboard) {
+                    Toggle(isOn: $settings.keepsClipboard) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(Strings.Settings.clipboardSwitch)
+                            Text(Strings.Settings.clipboardHint(count: ClipList.maxRecent))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .tint(AppTheme.switchOn)
+                    Button(Strings.Settings.clearClipboard, role: .destructive) { confirmsClearClips = true }
+                        .disabled(!hasClips)
+                        .confirmationDialog(Strings.Clipboard.clearQuestion, isPresented: $confirmsClearClips,
+                                            titleVisibility: .visible) {
+                            Button(Strings.Clipboard.clear, role: .destructive) {
+                                try? ClipboardStore.shared()?.change { $0.clear() }
+                                reloadClips()
+                            }
+                        }
+                }
+                .themedCard()
                 Section(Strings.Settings.suggestions) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(learnedCount == 1 ? Strings.Settings.oneWordLearned : Strings.Settings.wordsLearned(count: learnedCount))
@@ -106,8 +135,8 @@ struct SettingsView: View {
             }
             .themedBackground()
             .navigationTitle(Strings.Settings.title)
-            .onAppear { reload(); reloadLearned() }
-            .onChange(of: scenePhase) { _, phase in if phase == .active { reload(); reloadLearned() } }
+            .onAppear { reload(); reloadLearned(); reloadClips() }
+            .onChange(of: scenePhase) { _, phase in if phase == .active { reload(); reloadLearned(); reloadClips() } }
             .onChange(of: settings) { _, new in
                 if let defaults = UserDefaults.appGroup { new.save(to: defaults) }
             }

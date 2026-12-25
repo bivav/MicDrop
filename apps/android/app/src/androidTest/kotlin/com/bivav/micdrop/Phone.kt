@@ -19,6 +19,8 @@ import android.view.inspector.WindowInspector
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import android.widget.ScrollView
+import android.widget.TextView
 import androidx.core.view.children
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bivav.micdrop.TryActivity.Box
@@ -213,18 +215,33 @@ class Phone : ExternalResource() {
         return Rect().also(node(name)!!::getBoundsInScreen).run { PointF(left + 5f, minOf(middle.y, top + 50f)) }
     }
 
+    private fun <V : View> View.first(kind: Class<V>): V? =
+        if (kind.isInstance(this)) kind.cast(this) else (this as? ViewGroup)?.children?.firstNotNullOfOrNull { it.first(kind) }
+
+    private fun <V : View> inKeyboard(kind: Class<V>, read: (V) -> Unit) = instrumentation.runOnMainSync {
+        WindowInspector.getGlobalWindowViews().firstNotNullOfOrNull { it.first(KeyboardView::class.java) }?.first(kind)?.let(read)
+    }
+
     /** In dp, without Android's own bar below. */
     val keyboardHeight: Float
         get() {
             var height = 0f
-            instrumentation.runOnMainSync {
-                fun find(view: View): KeyboardView? =
-                    view as? KeyboardView ?: (view as? ViewGroup)?.children?.firstNotNullOfOrNull(::find)
-                val keyboard = WindowInspector.getGlobalWindowViews().firstNotNullOfOrNull(::find) ?: return@runOnMainSync
-                height = keyboard.height / keyboard.resources.displayMetrics.density
-            }
+            inKeyboard(KeyboardView::class.java) { height = (it.height - it.bottomInset) / it.resources.displayMetrics.density }
             return height
         }
+
+    /** The lines on the screen of the text that is edited. Null when one of them is cut off. */
+    fun linesInEditor(): IntRange? {
+        var lines: IntRange? = null
+        inKeyboard(ScrollView::class.java) { scroll ->
+            val layout = (scroll.getChildAt(0) as TextView).layout
+            val top = scroll.scrollY
+            val bottom = top + scroll.height - scroll.paddingTop - scroll.paddingBottom
+            val shown = (0 until layout.lineCount).filter { layout.getLineBottom(it) > top && layout.getLineTop(it) < bottom }
+            if (shown.isNotEmpty() && layout.getLineTop(shown.first()) == top && layout.getLineBottom(shown.last()) == bottom) lines = shown.first()..shown.last()
+        }
+        return lines
+    }
 
     fun isEnabled(name: String) = node(name)?.isEnabled == true
 

@@ -25,6 +25,7 @@ import com.bivav.micdrop.core.Clip
 import com.bivav.micdrop.core.ThemeColor
 import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.Strings
+import kotlin.math.roundToInt
 
 private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
@@ -377,7 +378,7 @@ private class Cover(private val look: Look, private val bubble: View, private va
 @SuppressLint("ViewConstructor")
 class ClipEditorView(private val look: Look, private val controller: KeyboardController, private val feedback: Feedback) : LinearLayout(look.context) {
     private val field = DraftView(look) { controller.clips.moveCursor(it) }
-    private val scroll = ScrollView(context).apply {
+    private val scroll = WholeLines(field, room = look.px(Design.Size.clipGap)).apply {
         isFillViewport = true // a tap below the text counts too
         background = look.rounded(look.color(Design.Color.key), Design.Size.clipCorner)
         clipToOutline = true
@@ -428,9 +429,21 @@ class ClipEditorView(private val look: Look, private val controller: KeyboardCon
 
     private fun showCursor() {
         val line = field.cursorLine() ?: return
-        val margin = field.paddingTop
-        if (line.top - margin < scroll.scrollY) scroll.scrollTo(0, line.top - margin)
-        else if (line.bottom + margin > scroll.scrollY + scroll.height) scroll.scrollTo(0, line.bottom + margin - scroll.height)
+        val shown = scroll.height - scroll.paddingTop - scroll.paddingBottom
+        if (line.top < scroll.scrollY) scroll.scrollTo(0, line.top)
+        else if (line.bottom > scroll.scrollY + shown) scroll.scrollTo(0, line.bottom - shown)
+    }
+}
+
+/** Shows as many whole lines of [text] as fit, with about [room] above and below: one that is cut off is hard to read. */
+@SuppressLint("ViewConstructor")
+private class WholeLines(private val text: TextView, private val room: Float) : ScrollView(text.context) {
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val height = MeasureSpec.getSize(heightMeasureSpec)
+        val lines = maxOf(1, ((height - 2 * room) / text.lineHeight).roundToInt())
+        val rest = maxOf(0, height - lines * text.lineHeight)
+        setPadding(0, rest / 2, 0, rest - rest / 2)
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }
 
@@ -446,7 +459,10 @@ private class DraftView(look: Look, private val moveCursor: (Int) -> Unit) : Tex
         setTextDp(Design.Size.clipEditorText)
         setTextColor(look.color(Design.Color.text))
         breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE // the lines above stay as they are while typing
-        setPadding(look.round(Design.Size.clipPadding), look.round(6f), look.round(Design.Size.clipPadding), look.round(6f))
+        setPadding(look.round(Design.Size.clipPadding), 0, look.round(Design.Size.clipPadding), 0)
+        // Every line as high as the next, also with an emoji or Nepali in it, so that whole ones fit.
+        includeFontPadding = false
+        isFallbackLineSpacing = false
         setSpokenHint(Strings.Clipboard.field)
         setOnClickListener {
             touchedAt?.let(moveCursor)

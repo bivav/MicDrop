@@ -1,7 +1,8 @@
 import DictationCore
 import SwiftUI
 
-/// Top strip: word suggestions while typing, or dictation status, on the left; the mic button on the right.
+/// Top strip: word suggestions while typing, the level pill or dictation status on the left; the clipboard, Fix and the mic
+/// on the right. Over the clipboard panel: the way back, its name, the bin and the mic.
 struct MicStripView: View {
     let model: KeyboardModel
     /// Resets on its own when the touch ends or is cancelled, so a cancelled hold can't fire later.
@@ -11,16 +12,28 @@ struct MicStripView: View {
 
     var body: some View {
         HStack(spacing: Design.Size.stripGap) {
-            if model.canCancel { cancelButton.transition(.opacity) }
-            status
-            if !model.showsSuggestions && model.restyle == nil { Spacer(minLength: 0) }
-            if showsProofread {
-                proofreadSlot.transition(.opacity)
-            } else if showsFixButton {
-                // Filled, with a gap: a button, not a fourth suggestion.
-                fixButton.padding(.leading, 8)
+            if model.canCancel {
+                cancelButton.transition(.opacity)
+            } else if model.mode == .clipboard {
+                backButton
             }
-            micButton
+            status
+            if !model.showsSuggestions && (model.restyle == nil || model.mode == .clipboard) { Spacer(minLength: 0) }
+            HStack(spacing: Design.Size.stripButtonGap) {
+                if model.offersClipboard {
+                    circleButton("clipboard", label: Strings.Clipboard.title) { model.openClipboard() }
+                }
+                if model.mode == .clipboard {
+                    circleButton("trash", isOn: model.clips.canClear, label: Strings.Clipboard.clear) { model.clips.askToClear() }
+                } else if showsProofread {
+                    proofreadSlot.transition(.opacity)
+                } else if showsFixButton {
+                    fixButton
+                }
+                micButton
+            }
+            // A gap, or Fix would look like a fourth suggestion.
+            .padding(.leading, model.showsSuggestions ? Design.Size.stripButtonGap : 0)
         }
         .padding(.horizontal, Design.Size.stripPadding)
         .animation(.easeOut(duration: 0.15), value: model.canCancel)
@@ -66,19 +79,58 @@ struct MicStripView: View {
         case .needsSetup(let message), .error(let message):
             chip(message)
         case .idle:
-            if let state = model.restyle {
+            if model.mode == .clipboard {
+                Text(Strings.Clipboard.title)
+                    .font(.system(size: Design.Size.suggestionText, weight: .semibold))
+                    .foregroundStyle(Color.keyboardText)
+                    .accessibilityAddTraits(.isHeader)
+            } else if let state = model.restyle {
                 restyleRow(state)
             } else {
-                HStack(spacing: 8) {
-                    levelPill
-                    if !showsProofread { chip(Strings.Strip.hint) }
-                }
+                levelPill
             }
         }
     }
 
     private func restyleRow(_ state: KeyboardModel.RestyleState) -> some View {
         RestyleChips(model: model, state: state)
+    }
+
+    // MARK: - Clipboard
+
+    private var backButton: some View {
+        Button {
+            model.keyFeedback(click: true)
+            model.showLetters()
+        } label: {
+            Image(systemName: "chevron.left")
+                .font(.system(size: Design.Size.stripMicSymbol, weight: .semibold))
+                .foregroundStyle(Color.keyboardText)
+                .frame(width: Design.Size.touchTarget, height: Design.Size.touchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Strings.Clipboard.close)
+    }
+
+    /// The clipboard and its bin: as large as the mic, in the soft fill of Fix.
+    private func circleButton(_ symbol: String, isOn: Bool = true, label: String, action: @escaping () -> Void) -> some View {
+        Button {
+            model.keyFeedback(click: true)
+            action()
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: Design.Size.stripMicSymbol, weight: .medium))
+                .foregroundStyle(Color.keyboardAccent)
+                .frame(width: Design.Size.stripMic, height: Design.Size.stripMic)
+                .background(Circle().fill(Color.keyboardAccent.opacity(Design.Opacity.sideButton)))
+                .opacity(isOn ? 1 : Design.Opacity.disabledMic)
+                .frame(minHeight: Design.Size.touchTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(AsDrawn())
+        .disabled(!isOn)
+        .accessibilityLabel(label)
     }
 
     // MARK: - Fix typos
@@ -331,4 +383,9 @@ private struct LevelBars: View {
         let scaled = min(1, sqrt(CGFloat(max(0, level))) * 1.8)
         return 3 + scaled * 21
     }
+}
+
+/// `.plain` would dim a disabled button a second time.
+private struct AsDrawn: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { configuration.label }
 }

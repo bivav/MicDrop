@@ -117,7 +117,7 @@ class SharedExamplesTest {
     }
 
     private fun others(call: String, i: Input): Any? {
-        val rows = Layouts.rows(i.number("page").toInt()).drop(i.number("skip").toInt())
+        val rows = Layouts.rows(i.number("page").toInt())
         fun frames() = Layouts.frames(rows, i.number("page").toInt(), i.number("width").toFloat(), i.number("height").toFloat(), 4f, 10f)
         return when (call) {
             "keyFrames" -> rows.flatten().zip(frames()).map { (key, r) -> listOf(name(key), r.left, r.top, r.width, r.height) }

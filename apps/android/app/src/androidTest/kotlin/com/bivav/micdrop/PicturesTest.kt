@@ -82,7 +82,8 @@ class PicturesTest {
 
     @Test fun keyboard() {
         for (name in scenes.getJSONArray("keyboard").strings()) {
-            val height = 335 + if (name == "clipboard-edit") Design.Size.keyRow.toInt() else 0
+            val rows = Design.Size.keyRows + if (name == "clipboard-edit" || name.startsWith("emoji-search")) 1 else 0
+            val height = (Design.Size.strip + rows * Design.Size.keyRow).toInt()
             val hold = { view: View -> if (name == "clipboard-hold") (view as KeyboardView).holdClip(favourites.size) } // the first recent one
             draw(name, height, hold) { context ->
                 val controller = KeyboardController(

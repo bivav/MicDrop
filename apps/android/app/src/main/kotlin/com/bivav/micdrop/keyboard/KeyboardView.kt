@@ -14,8 +14,8 @@ import kotlin.math.roundToInt
 
 /**
  * The whole keyboard: the strip above the keys, and what stands in for them (the voice screen, the emoji panel, emoji
- * search, the clipboard). While a copied text is edited, it stands in place of the strip, and makes the keyboard one row
- * taller. Follows the state of [controller].
+ * search, the clipboard). Emoji search and a copied text that is edited stand in place of the strip and make the keyboard
+ * one row taller, so that all the keys stay. Follows the state of [controller].
  */
 @SuppressLint("ViewConstructor")
 class KeyboardView(
@@ -37,7 +37,8 @@ class KeyboardView(
     private var screen = Screen.KEYS
 
     /** Android's own bar below the keyboard. */
-    private var bottomInset = 0
+    var bottomInset = 0
+        private set
 
     init {
         setBackgroundColor(look.color(Design.Color.panel))
@@ -158,12 +159,15 @@ class KeyboardView(
 
     // Layout
 
+    /** What is in place of the strip, one row taller than that. */
+    private val tallStrip get() = editor ?: panel as? EmojiSearchView
+
     private val designHeight = Design.Size.strip + Design.Size.keyRows * Design.Size.keyRow
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
-        // On its side a phone is hardly taller than the keyboard: leave room for the app.
-        val height = minOf(look.px(designHeight), resources.displayMetrics.heightPixels * 0.62f).roundToInt()
+        // On its side a phone is hardly taller than the keyboard: leave room for the app, also with one row more.
+        val height = minOf(look.px(designHeight), resources.displayMetrics.heightPixels * 0.52f).roundToInt()
         val strip = look.round(Design.Size.strip)
         fun measure(view: View, h: Int) = view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(h, MeasureSpec.EXACTLY))
         val keys = height - strip
@@ -171,18 +175,20 @@ class KeyboardView(
         measure(this.strip, strip)
         measure(grid, keys)
         measure(voice, height)
-        panel?.let { measure(it, if (it is EmojiSearchView) strip + row else keys) }
-        editor?.let { measure(it, strip + row) }
-        setMeasuredDimension(width, height + bottomInset + if (editor == null) 0 else row)
+        val tall = tallStrip
+        panel?.let { if (it != tall) measure(it, keys) }
+        tall?.let { measure(it, strip + row) }
+        setMeasuredDimension(width, height + bottomInset + if (tall == null) 0 else row)
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        val top = (editor ?: strip).measuredHeight
+        val tall = tallStrip
+        val top = (tall ?: strip).measuredHeight
         fun place(view: View, y: Int) = view.layout(0, y, view.measuredWidth, y + view.measuredHeight)
         place(strip, 0)
         place(grid, top)
         place(voice, 0)
-        panel?.let { place(it, if (it is EmojiSearchView) 0 else top) }
+        panel?.let { place(it, if (it == tall) 0 else top) }
         editor?.let { place(it, 0) }
     }
 }

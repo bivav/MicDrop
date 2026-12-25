@@ -44,7 +44,7 @@ public enum Design {
         public static let strip: CGFloat = 45
         /// From one row of keys to the next.
         public static let keyRow: CGFloat = 58
-        public static let keyRows: CGFloat = 5
+        public static let keyRows: CGFloat = 4
         public static let keyCorner: CGFloat = 7
         public static let keyGapHorizontal: CGFloat = 4
         public static let keyGapVertical: CGFloat = 10
@@ -85,7 +85,7 @@ public enum Design {
         public static let voiceKeyText: CGFloat = 14
         public static let voiceReturnWidth: CGFloat = 88
         public static let emojiText: CGFloat = 31
-        public static let emojiRows: CGFloat = 5
+        public static let emojiRows: CGFloat = 4
         /// The part of a column at the edge shows that it scrolls.
         public static let emojiColumns: CGFloat = 8.4
         public static let emojiTitle: CGFloat = 24
@@ -152,7 +152,6 @@ public enum Design {
 
     public enum Layout {
         public static let letters: [[String]] = [
-            ["=1", "=2", "=3", "=4", "=5", "=6", "=7", "=8", "=9", "=0"],
             ["=q", "=w", "=e", "=r", "=t", "=y", "=u", "=i", "=o", "=p"],
             ["=a", "=s", "=d", "=f", "=g", "=h", "=j", "=k", "=l"],
             ["shift", "=z", "=x", "=c", "=v", "=b", "=n", "=m", "backspace"],
@@ -160,20 +159,18 @@ public enum Design {
         ]
         public static let symbols: [[String]] = [
             ["=1", "=2", "=3", "=4", "=5", "=6", "=7", "=8", "=9", "=0"],
-            ["=[", "=]", "={", "=}", "=#", "=%", "=^", "=*", "=+", "=="],
             ["=-", "=/", "=:", "=;", "=(", "=)", "=$", "=&", "=@", "=\""],
             ["page:moreSymbols:#+=", "=.", "=,", "=?", "=!", "='", "backspace"],
             ["page:letters:ABC", "globe", "emoji", "space", "return"],
         ]
         public static let moreSymbols: [[String]] = [
-            ["=1", "=2", "=3", "=4", "=5", "=6", "=7", "=8", "=9", "=0"],
+            ["=[", "=]", "={", "=}", "=#", "=%", "=^", "=*", "=+", "=="],
             ["=_", "=\\", "=|", "=~", "=<", "=>", "=€", "=£", "=¥", "=•"],
-            ["=`", "=°", "=§", "=©", "=®", "=™", "=¢", "=±", "=…", "=·"],
-            ["page:symbols:123", "=.", "=,", "=?", "=!", "='", "backspace"],
+            ["page:symbols:123", "=`", "=°", "=.", "=,", "=?", "=!", "='", "backspace"],
             ["page:letters:ABC", "globe", "emoji", "space", "return"],
         ]
         public static let widths: [String: CGFloat] = ["shift": 1.5, "backspace": 1.5, "page": 1.25, "globe": 1.25, "emoji": 1.25, "period": 1, "return": 1.5]
         /// Rows moved in by half a key on each side.
-        public static let insetRows: [String: Set<Int>] = ["letters": [2]]
+        public static let insetRows: [String: Set<Int>] = ["letters": [1]]
     }
 }

@@ -166,16 +166,25 @@ class KeyboardTest {
         phone.tap("😀")
         phone.assertText("😀")
         phone.tap(Strings.Emoji.search)
+        // One row taller for the results, and all the keys stay.
+        assertHeight(4 * Design.Size.keyRow + Design.Size.strip + Design.Size.keyRow)
+        phone.waitForItsPlace()
+        phone.find("q")
         phone.type("party")
         phone.tap("🥳")
         phone.assertText("😀🥳")
         phone.tap(Strings.Emoji.closeSearch)
+        assertHeight(4 * Design.Size.keyRow + Design.Size.strip)
+        phone.waitForItsPlace()
         phone.tap(Strings.Key.delete)
         phone.assertText("😀")
         phone.tap(Strings.Key.letters)
         phone.type("a")
         phone.eventually({ "typed “${phone.text(Box.MESSAGE)}”" }) { phone.text(Box.MESSAGE).endsWith("a", ignoreCase = true) }
     }
+
+    private fun assertHeight(expected: Float) =
+        phone.eventually({ "${phone.keyboardHeight} high instead of $expected" }) { abs(phone.keyboardHeight - expected) <= 1 }
 
     private fun keepCopies() = app.settings.update { it.copy(keepsClipboard = true) }
     private fun assertKept(vararg texts: String) = phone.eventually({ "kept ${keptCopies.clips.map { it.text }}" }) { keptCopies.recent.map { it.text } == texts.toList() }
@@ -261,7 +270,7 @@ class KeyboardTest {
         phone.tap(Strings.Clipboard.title)
         phone.tap("one", hold = Design.Time.clipHold + 300)
         phone.tap(Strings.Clipboard.edit)
-        phone.find("1")
+        phone.find("q")
         phone.eventually({ "from $before to ${phone.keyboardHeight}" }) { abs(phone.keyboardHeight - before - Design.Size.keyRow) <= 1 }
         phone.waitForItsPlace()
         // An emoji goes into the text, too.
@@ -273,6 +282,26 @@ class KeyboardTest {
         phone.eventually({ "still ${phone.keyboardHeight}" }) { abs(phone.keyboardHeight - before) <= 1 }
         assertKept("one")
         assertEquals("", phone.text(Box.MESSAGE))
+    }
+
+    /** A line that is cut off is hard to read. */
+    @Test fun showsWholeLinesWhileEditing() {
+        val text = List(8) { "Line $it with नेपाली 👍🏽" }.joinToString("\n")
+        keepCopies()
+        phone.open(Box.MESSAGE)
+        phone.copyAndWait(text)
+        phone.tap(Strings.Clipboard.title)
+        phone.tap(text, hold = Design.Time.clipHold + 300)
+        phone.tap(Strings.Clipboard.edit)
+        phone.find("x")
+        phone.waitForItsPlace()
+        assertEquals(6..7, phone.linesInEditor(), "at the end")
+        phone.tap(phone.leftOf(text))
+        phone.type("x")
+        assertEquals(6..7, phone.linesInEditor(), "after a tap")
+        phone.tap(Strings.Key.returnKey)
+        phone.tap(Strings.Key.returnKey)
+        phone.eventually({ "shows ${phone.linesInEditor()}" }) { phone.linesInEditor() == 7..8 }
     }
 
     @Test fun worksOnItsSide() {
