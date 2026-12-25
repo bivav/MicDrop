@@ -23,26 +23,32 @@ Text that was copied, to use again. Off until it is turned on.
 
 ## Panel
 
-- Stands in for the keys, like the emoji panel. The strip and its mic stay, and the clipboard button is lit. A tap on it, or
-  ABC, goes back to the letters.
-- Favourites first, the newest favourite at the top, then the recent ones. Two columns, up to `clipLines` lines each.
+- Stands in for the keys, all of them: it has no bar below. In the strip, from the left: a back arrow to the letters,
+  "Clipboard", and at the right end the bin and the mic, `stripButtonGap` apart. A message takes the room of the title.
+- Scrolls up and down. Favourites first, the newest favourite at the top, then the recent ones, each under its heading when
+  there are any. Two columns, up to `clipLines` lines each.
 - A tap types the text where the cursor is, exactly as it is, and goes back to the letters. Typing it teaches the learned words
-  nothing, and isn't cleaned up or sent anywhere.
-- The bin clears the recent ones after asking. Favourites stay.
+  nothing, and isn't cleaned up or sent anywhere. What was typed before it is learned, as before a dictation.
+- The bin clears the recent ones after asking, over the panel. Favourites stay. It is dimmed when there is nothing recent.
+- Going to a password box closes the panel, and an edit without saving it.
 
 ## Favourites, edit and delete
 
-- Holding an item for `clipHold` offers Favourite, Edit and Delete.
+- Holding an item for `clipHold` offers Favourite, Edit and Delete, in a bubble next to it. A tap elsewhere closes it.
 - A favourite moves to the top. One that no longer is goes to the top of the recent ones, so it isn't gone at once for its age.
 - An item that was edited keeps its place. When it becomes the same as another one, they become one, and it is a favourite if
   either was.
 
 ## Edit in the keyboard
 
-- The text opens in a field above the keys, in place of the strip, and the keyboard is one row taller meanwhile, so all the keys stay.
-- The keys type into it. Nothing typed there reaches the app, the suggestions, the learned words or OpenAI. A tap in the text
-  moves the cursor, and it scrolls. Return is a new line.
-- ✓ saves, ✕ leaves it as it was. ✓ is dimmed while there is only space in it. Closing the keyboard leaves it as it was.
+- In place of the strip: ✕, "Edit" and ✓, and below them the text in a field. The keyboard is one row taller meanwhile
+  (`clipEditor`), so all the keys stay. The cursor starts at the end.
+- The keys type into the field. Nothing typed there reaches the app, the suggestions, the learned words or OpenAI. A tap in the
+  text moves the cursor, and it scrolls. Return is a new line, whatever the app's box wants.
+- Capitals and the double space work as in an app. There are no suggestions and no swiping.
+- The emoji key opens the emoji panel under the field, without search and clipboard button. Its emoji go into the text.
+- ✓ saves, ✕ leaves it as it was, and both go back to the panel. ✓ is dimmed while there is only space in it. Closing the
+  keyboard leaves it as it was.
 
 ## Private
 
