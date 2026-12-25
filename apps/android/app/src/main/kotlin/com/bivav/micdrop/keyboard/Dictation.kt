@@ -44,10 +44,13 @@ class Dictation(
     private val now: () -> Long = System::currentTimeMillis,
 ) {
     /** One dictation, until its message is typed or it is dropped. */
-    private inner class Take(val isRaw: Boolean) {
+    private inner class Take(
+        val isRaw: Boolean,
+        /** When the finger started it, on the [uptime] clock. */
+        val touchedAt: Long,
+    ) {
         val box = this@Dictation.box.id
         val visit = this@Dictation.visit
-        val startedAt = uptime()
         var id: String? = null
 
         /** Completed when it is time to stop listening. True when Android ended it. */
@@ -91,32 +94,33 @@ class Dictation(
 
     // The mic
 
-    fun tapMic() = press(raw = false)
+    /** [touchedAt] is when the finger did it, on the [uptime] clock: a busy phone handles it later. */
+    fun tapMic(touchedAt: Long = uptime()) = press(raw = false, touchedAt)
 
     /** Holding the mic: exactly what was said, without cleanup. While listening it finishes, like a tap. */
-    fun holdMic() = press(raw = true)
+    fun holdMic() = press(raw = true, uptime())
 
-    private fun press(raw: Boolean) {
+    private fun press(raw: Boolean, touchedAt: Long) {
         when (status.mic) {
-            Mic.Idle, is Mic.Message -> start(raw)
-            is Mic.Recording -> finish()
+            Mic.Idle, is Mic.Message -> start(raw, touchedAt)
+            is Mic.Recording -> finish(touchedAt)
             is Mic.NeedsSetup, Mic.Processing -> Unit
         }
     }
 
     /** ✓ is where the mic was: the second half of a double tap isn't "done". */
-    private fun finish() {
+    private fun finish(touchedAt: Long) {
         val take = take ?: return
-        if (uptime() - take.startedAt >= Design.Time.doubleTapMic) take.end.complete(false)
+        if (touchedAt - take.touchedAt >= Design.Time.doubleTapMic) take.end.complete(false)
     }
 
-    private fun start(raw: Boolean) {
+    private fun start(raw: Boolean, touchedAt: Long) {
         if (take != null) return
         state.screen.value = Screen.VOICE
         message?.cancel()
         endRestyle()
         onStart()
-        val take = Take(raw)
+        val take = Take(raw, touchedAt)
         this.take = take
         status = status.copy(mic = Mic.Idle, isStarting = true)
         val before = last

@@ -35,7 +35,7 @@ class VoiceView(private val look: Look, private val controller: KeyboardControll
     override fun dispatchTouchEvent(event: MotionEvent) = (takesTouches || event.actionMasked != MotionEvent.ACTION_DOWN) && super.dispatchTouchEvent(event)
 
     private val dictation get() = controller.dictation
-    private val close = PressButton(context, press = feedback::button, tap = dictation::closeVoice).apply {
+    private val close = PressButton(context, press = feedback::button, tap = { dictation.closeVoice() }).apply {
         background = look.pill(look.color(Design.Color.key))
         round(17f)
     }

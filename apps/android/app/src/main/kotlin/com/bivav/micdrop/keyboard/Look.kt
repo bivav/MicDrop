@@ -10,6 +10,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.InsetDrawable
+import android.os.SystemClock
 import android.text.TextUtils
 import android.util.TypedValue
 import android.view.Gravity
@@ -96,7 +97,7 @@ class TextButton(context: Context, tap: () -> Unit) : TextView(context) {
 
 /**
  * An icon that is pressed: [press] as the finger lands, [hold] when it stays ([holdAfter] milliseconds), otherwise [tap]
- * when it lifts on it, and [release] whenever it is over.
+ * when it lifts on it, with the time of that touch in uptime milliseconds, and [release] whenever it is over.
  */
 @SuppressLint("ViewConstructor", "AppCompatCustomView")
 class PressButton(
@@ -105,7 +106,7 @@ class PressButton(
     private val release: () -> Unit = {},
     private val holdAfter: Long = 0,
     private val hold: (() -> Unit)? = null,
-    private val tap: () -> Unit = {},
+    private val tap: (Long) -> Unit = {},
 ) : ImageView(context) {
     private val presses = Presses(this, press, release, holdAfter, hold, tap)
 
@@ -138,7 +139,7 @@ class Presses(
     private val release: () -> Unit,
     private val holdAfter: Long,
     private val hold: (() -> Unit)?,
-    private val tap: () -> Unit,
+    private val tap: (Long) -> Unit,
 ) {
     private var isDown = false
     private var wasHeld = false
@@ -162,9 +163,9 @@ class Presses(
                 val isInside = event.x in -slop..view.width + slop && event.y in -slop..view.height + slop
                 end()
                 if (!wasHeld && isInside) {
-                    isFinger = true
+                    touchedAt = event.eventTime
                     view.performClick()
-                    isFinger = false
+                    touchedAt = null
                 }
             }
             MotionEvent.ACTION_CANCEL -> end()
@@ -172,14 +173,15 @@ class Presses(
         return true
     }
 
-    /** The finger's own presses were already told. */
-    private var isFinger = false
+    /** While a finger's tap is told. Its press was told already. */
+    private var touchedAt: Long? = null
 
     /** Also from TalkBack, which only clicks. */
     fun click() {
         if (!view.isEnabled) return
+        val isFinger = touchedAt != null
         if (!isFinger) press()
-        tap()
+        tap(touchedAt ?: SystemClock.uptimeMillis())
         if (!isFinger) release()
     }
 

@@ -23,7 +23,7 @@ private const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
 class StripView(private val look: Look, private val controller: KeyboardController, feedback: Feedback) : LinearLayout(look.context) {
     private val suggestions = SuggestionBar(look, controller.typing::pickSuggestion)
     private val styles = StyleChips(look, controller, feedback)
-    private val cancel = PressButton(context, press = feedback::button, tap = controller.dictation::closeVoice).apply {
+    private val cancel = PressButton(context, press = feedback::button, tap = { controller.dictation.closeVoice() }).apply {
         setImageDrawable(look.icon(R.drawable.ic_close, look.color(Design.Color.secondaryText)))
         contentDescription = Strings.Voice.cancel
         setPadding(look.round(13f), 0, look.round(13f), 0)
