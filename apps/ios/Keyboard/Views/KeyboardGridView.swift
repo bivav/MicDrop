@@ -58,7 +58,6 @@ final class KeyboardGridView: UIView {
     private var shown: Snapshot?
     private var laidOutSize: CGSize = .zero
     private var needsKeyLayout = true
-    /// Height given up at the top while searching emoji. Touches there go to the results behind this view.
 
     init(model: KeyboardModel) {
         self.model = model
