@@ -190,7 +190,9 @@ class Phone : ExternalResource() {
         return found
     }
 
-    private fun node(name: String) = nodes().find { it.isVisibleToUser && (it.contentDescription?.toString() ?: it.text?.toString()) == name }
+    private fun node(name: String, canBeTapped: Boolean = false) = nodes().find {
+        it.isVisibleToUser && (!canBeTapped || AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK in it.actionList) && (it.contentDescription?.toString() ?: it.text?.toString()) == name
+    }
 
     fun shows(name: String) = node(name) != null
 
@@ -200,10 +202,10 @@ class Phone : ExternalResource() {
     /** A letter can turn into its capital, or back, while it is looked for. */
     private fun findLetter(letter: Char) = if (letter == ' ') find("space") else find("$letter", letter.uppercase())
 
-    private fun find(name: String, otherName: String): PointF {
+    private fun find(name: String, otherName: String, canBeTapped: Boolean = false): PointF {
         var found: AccessibilityNodeInfo? = null
         eventually({ "no “$name” on the keyboard, only ${nodes().mapNotNull { it.contentDescription ?: it.text }}" }) {
-            found = node(name) ?: node(otherName)
+            found = node(name, canBeTapped) ?: node(otherName, canBeTapped)
             found != null
         }
         return Rect().also(found!!::getBoundsInScreen).run { PointF(exactCenterX(), exactCenterY()) }
@@ -245,7 +247,8 @@ class Phone : ExternalResource() {
 
     fun isEnabled(name: String) = node(name)?.isEnabled == true
 
-    fun tap(name: String, hold: Long = 40) = tap(find(name), hold)
+    /** Not a title with the same name: that of the clipboard can still be there when its list is about to close. */
+    fun tap(name: String, hold: Long = 40) = tap(find(name, name, canBeTapped = true), hold)
 
     fun tap(at: PointF, hold: Long = 40) {
         val down = SystemClock.uptimeMillis()
