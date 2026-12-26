@@ -24,7 +24,14 @@ final class WebAudioRecorder: NSObject {
     /// whose stop was abandoned) are dropped, so they can never reach the new recording's callbacks.
     private var generation = 0
 
-    private let webView: WKWebView
+    /// While the keyboard sleeps, iOS can freeze or end what is behind it, and then nothing in it answers any more: `renew`.
+    private(set) var webView: WKWebView
+    private weak var hostView: UIView?
+    /// How long it may take to answer at all, to load and to start. On an iPhone 15 a start takes about half a second; with a
+    /// Bluetooth microphone it can take some more.
+    private static let answerTimeout: Duration = .milliseconds(700), loadTimeout: Duration = .seconds(3), startTimeout: Duration = .seconds(5)
+    /// From the start until it has stopped: what was said is still on its way, so it is not thrown away meanwhile.
+    private var isInUse = false
     private var isLoaded = false
     private var isLoading = false
     /// Every prepare() caller waiting on the in-flight load; all are resumed when it ends.
@@ -38,23 +45,50 @@ final class WebAudioRecorder: NSObject {
         config.websiteDataStore = .nonPersistent()
         config.userContentController = contentController
 
-        webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 1, height: 1), configuration: config)
-        webView.alpha = 0.01
-        webView.isUserInteractionEnabled = false
-        webView.isOpaque = false
-        webView.backgroundColor = .clear
-
+        webView = WKWebView(frame: Self.frame, configuration: config)
+        self.hostView = hostView
         super.init()
 
         // The content controller retains its handlers, so go through a weak proxy to avoid a cycle.
         contentController.add(WeakScriptMessageHandler(self), name: "rec")
+        show()
+    }
+
+    private static let frame = CGRect(x: 0, y: 0, width: 1, height: 1)
+
+    private func show() {
+        webView.alpha = 0.01
+        webView.isUserInteractionEnabled = false
+        webView.isOpaque = false
+        webView.backgroundColor = .clear
         webView.uiDelegate = self
         webView.navigationDelegate = self
-        hostView.addSubview(webView)
+        hostView?.addSubview(webView)
+    }
+
+    /// A new web view in the place of `old`, which doesn't answer. Only once: more than one may have been waiting for it.
+    private func renew(_ old: WKWebView) {
+        guard old === webView else { return }
+        old.uiDelegate = nil
+        old.navigationDelegate = nil
+        old.stopLoading()
+        old.removeFromSuperview()
+        webView = WKWebView(frame: Self.frame, configuration: old.configuration)
+        show()
+        isInUse = false
+        finishLoading(success: false)
     }
 
     /// Loads recorder.html. Call when the keyboard appears; safe to call repeatedly.
     func prepare() async {
+        guard !isInUse else { return }
+        let old = webView
+        if isLoaded, await !answers(), !isInUse { renew(old) }
+        let new = webView, loading = Task { await load() }
+        if await !Deadline.wait(for: loading, timeout: Self.loadTimeout), !isLoaded { renew(new) }
+    }
+
+    private func load() async {
         guard !isLoaded else { return }
         guard let url = Bundle(for: WebAudioRecorder.self).url(forResource: "recorder", withExtension: "html") else {
             assertionFailure("recorder.html missing from the keyboard bundle")
@@ -70,31 +104,61 @@ final class WebAudioRecorder: NSObject {
         }
     }
 
-    /// Starts recording. Throws `.micUnavailable` if getUserMedia/MediaRecorder fails.
+    private func answers() async -> Bool {
+        await callRecorder("return { ok: true };", within: Self.answerTimeout)?.ok == true
+    }
+
+    /// Starts recording. Throws `.micUnavailable` if getUserMedia/MediaRecorder fails. Without an answer it tries once more
+    /// with a new web view: the one from before the keyboard slept may be frozen.
     func start(withSound: Bool = false) async throws {
-        guard isLoaded else { throw RecorderError.notPrepared }
         generation += 1
-        let result = try await callRecorder("return await window.recStart(gen, live);", arguments: ["gen": generation, "live": withSound])
-        guard result["ok"] as? Bool == true else {
-            throw RecorderError.micUnavailable(result["msg"] as? String ?? "unknown error")
+        let mine = generation
+        if isInUse { renew(webView) } // its stop never ended
+        for _ in 0..<2 {
+            await prepare()
+            guard mine == generation else { throw RecorderError.notPrepared }
+            guard isLoaded else { continue }
+            isInUse = true
+            let page = webView
+            let answer = await callRecorder("return await window.recStart(gen, live);", arguments: ["gen": mine, "live": withSound], within: Self.startTimeout)
+            guard mine == generation else { throw RecorderError.notPrepared }
+            if let answer {
+                guard answer.ok else {
+                    isInUse = false
+                    throw RecorderError.micUnavailable(answer.message ?? "unknown error")
+                }
+                mimeType = answer.mime
+                return
+            }
+            renew(page)
         }
-        mimeType = result["mime"] as? String
+        throw RecorderError.micUnavailable("no answer")
     }
 
     /// Stops recording after the final chunk has been delivered; returns the duration in seconds.
     func stop() async throws -> TimeInterval {
         guard isLoaded else { throw RecorderError.notPrepared }
-        let result = try await callRecorder("return await window.recStop();")
-        guard result["ok"] as? Bool == true else {
-            throw RecorderError.micUnavailable(result["msg"] as? String ?? "unknown error")
+        let mine = generation
+        let answer = await callRecorder("return await window.recStop();")
+        if mine == generation { isInUse = false }
+        guard let answer, answer.ok else {
+            throw RecorderError.micUnavailable(answer?.message ?? "unknown error")
         }
-        let ms = (result["ms"] as? NSNumber)?.doubleValue ?? 0
-        return ms / 1000
+        return (answer.milliseconds ?? 0) / 1000
     }
 
-    private func callRecorder(_ body: String, arguments: [String: Any] = [:]) async throws -> [String: Any] {
-        let value = try await webView.callAsyncJavaScript(body, arguments: arguments, in: nil, contentWorld: .page)
-        return value as? [String: Any] ?? [:]
+    private struct Answer: Sendable { let ok: Bool, message: String?, mime: String?, milliseconds: Double? }
+
+    /// nil when there is none: the web view is gone, or it took longer than `timeout`.
+    private func callRecorder(_ body: String, arguments: [String: Any] = [:], within timeout: Duration? = nil) async -> Answer? {
+        let webView = webView
+        let call = Task { () -> Answer? in
+            guard let value = try? await webView.callAsyncJavaScript(body, arguments: arguments, in: nil, contentWorld: .page) as? [String: Any] else { return nil }
+            return Answer(ok: value["ok"] as? Bool == true, message: value["msg"] as? String, mime: value["mime"] as? String,
+                          milliseconds: (value["ms"] as? NSNumber)?.doubleValue)
+        }
+        if let timeout, await !Deadline.wait(for: call, timeout: timeout) { return nil }
+        return await call.value
     }
 
     private func finishLoading(success: Bool) {
@@ -144,6 +208,7 @@ extension WebAudioRecorder: WKNavigationDelegate {
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
         // The page (and its JS state) is gone. WebKit may not send didFail* after a crash,
         // so end any in-flight load here; the next prepare() reloads the page.
+        isInUse = false
         finishLoading(success: false)
         onFailure?()
     }
@@ -181,5 +246,34 @@ private final class WeakScriptMessageHandler: NSObject, WKScriptMessageHandler {
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         target?.handle(message)
+    }
+}
+
+/// Waiting for something that may never end.
+@MainActor
+enum Deadline {
+    /// False when `task` took longer.
+    static func wait<T: Sendable>(for task: Task<T, Never>, timeout: Duration) async -> Bool {
+        let race = Race()
+        return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
+            Task { @MainActor in
+                _ = await task.value
+                if race.finish() { continuation.resume(returning: true) }
+            }
+            Task { @MainActor in
+                try? await Task.sleep(for: timeout)
+                if race.finish() { continuation.resume(returning: false) }
+            }
+        }
+    }
+
+    /// The first one wins.
+    @MainActor private final class Race {
+        private var done = false
+        func finish() -> Bool {
+            guard !done else { return false }
+            done = true
+            return true
+        }
     }
 }

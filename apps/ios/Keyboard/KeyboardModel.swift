@@ -796,7 +796,7 @@ final class KeyboardModel {
             if let stop = pendingStop {
                 // A wedged stop must not block dictation forever: after the timeout start anyway. The recorder
                 // drops any late level/chunk message from that stale recording (it carries an older generation).
-                _ = await Self.wait(for: stop, timeout: Self.pendingStopTimeout)
+                _ = await Deadline.wait(for: stop, timeout: Self.pendingStopTimeout)
             }
             guard token == startToken else { return discard(record) }
             pendingStop = nil
@@ -804,8 +804,6 @@ final class KeyboardModel {
             recorder.onChunk = { data in try? history.appendAudio(data, to: id) }
             recorder.onLevel = { level in self.levelChanged(level) }
             recorder.onFailure = { self.recorderStoppedByItself() }
-            await recorder.prepare()
-            guard token == startToken else { return discard(record) }
             if raw {
                 let live = LiveTyping(line: Self.liveLine, field: dictationDocument,
                                       box: { [weak self] in self?.liveBox(startSession) },
@@ -903,7 +901,7 @@ final class KeyboardModel {
         pendingStop = stopTask
         processingTask = Task {
             // A stop that never ends must not hold back what was already recorded.
-            let stopped = await Self.wait(for: stopTask, timeout: Self.stopTimeout)
+            let stopped = await Deadline.wait(for: stopTask, timeout: Self.stopTimeout)
             let duration = (stopped ? await stopTask.value : nil) ?? elapsed
             // After a cancel the model may already be recording again; leave the recorder's callbacks alone.
             guard token == dictationToken else { return }
@@ -1853,31 +1851,6 @@ final class KeyboardModel {
 
     private static func audioSize(_ url: URL) -> Int {
         ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? 0
-    }
-
-    /// Waits for `task` up to `timeout`; true if it finished in time. The task itself is left running either way.
-    private static func wait(for task: Task<TimeInterval?, Never>, timeout: Duration) async -> Bool {
-        let race = Race()
-        return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
-            Task { @MainActor in
-                _ = await task.value
-                if race.finish() { continuation.resume(returning: true) }
-            }
-            Task { @MainActor in
-                try? await Task.sleep(for: timeout)
-                if race.finish() { continuation.resume(returning: false) }
-            }
-        }
-    }
-
-    /// First-caller-wins flag for `wait(for:timeout:)`.
-    @MainActor private final class Race {
-        private var done = false
-        func finish() -> Bool {
-            guard !done else { return false }
-            done = true
-            return true
-        }
     }
 
     private func makePipeline(_ history: HistoryStore,

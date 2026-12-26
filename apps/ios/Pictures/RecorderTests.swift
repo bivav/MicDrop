@@ -1,0 +1,102 @@
+import WebKit
+import XCTest
+
+/// While the keyboard sleeps, iOS can freeze what records. The next dictation starts all the same.
+@MainActor final class RecorderTests: XCTestCase {
+    private let host = UIView()
+    private lazy var recorder = WebAudioRecorder(hostView: host)
+
+    /// Instead of the microphone: a tone, or what never comes.
+    private func microphone(_ source: String) {
+        let scripts = recorder.webView.configuration.userContentController
+        scripts.removeAllUserScripts()
+        scripts.addUserScript(WKUserScript(source: "navigator.mediaDevices.getUserMedia = async () => { \(source) };", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
+    private let tone = """
+    const audio = new AudioContext(), sound = audio.createOscillator(), out = audio.createMediaStreamDestination();
+    sound.connect(out); sound.start(); return out.stream;
+    """
+
+    override func setUp() async throws {
+        let window = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first }.first)
+        window.addSubview(host)
+        microphone(tone)
+        await recorder.prepare()
+    }
+
+    override func tearDown() async throws { host.removeFromSuperview() }
+
+    func testItRecordsAndStaysAsItIs() async throws {
+        let page = recorder.webView
+        let heard = expectation(description: "How loud it is")
+        heard.assertForOverFulfill = false
+        recorder.onLevel = { _ in heard.fulfill() }
+        try await recorder.start()
+        await fulfillment(of: [heard], timeout: 5)
+        await recorder.prepare() // the keyboard comes back: what was said is still on its way
+        let long = try await recorder.stop()
+        XCTAssertGreaterThan(long, 0)
+        await recorder.prepare()
+        XCTAssertIdentical(recorder.webView, page)
+    }
+
+    func testAFrozenRecorderIsReplaced() async throws {
+        let frozen = recorder.webView
+        frozen.evaluateJavaScript("for (;;) {}") { _, _ in }
+        let heard = expectation(description: "How loud it is")
+        heard.assertForOverFulfill = false
+        recorder.onLevel = { _ in heard.fulfill() }
+        try await recorder.start()
+        await fulfillment(of: [heard], timeout: 5)
+        XCTAssertNotIdentical(recorder.webView, frozen)
+        XCTAssertEqual(host.subviews, [recorder.webView])
+        _ = try await recorder.stop()
+    }
+
+    /// The keyboard has just come back and looks after it, and the mic is tapped at once.
+    func testItIsReplacedOnlyOnce() async throws {
+        let frozen = recorder.webView
+        frozen.evaluateJavaScript("for (;;) {}") { _, _ in }
+        let looking = Task { await recorder.prepare() }
+        try await Task.sleep(for: .milliseconds(300))
+        let start = Task { try await recorder.start() }
+        await looking.value
+        let new = recorder.webView
+        XCTAssertNotIdentical(new, frozen)
+        try await start.value
+        XCTAssertIdentical(recorder.webView, new)
+        _ = try await recorder.stop()
+    }
+
+    /// The page answers, the microphone doesn't.
+    func testAMicrophoneThatNeverComesIsAskedForOnceMore() async throws {
+        microphone("return new Promise(() => {});")
+        recorder.webView.reload()
+        try await Task.sleep(for: .seconds(1))
+        microphone(tone)
+        try await recorder.start()
+        _ = try await recorder.stop()
+    }
+
+    func testItSaysSoWhenThereIsNoMicrophoneAtAll() async throws {
+        microphone("return new Promise(() => {});")
+        recorder.webView.reload()
+        try await Task.sleep(for: .seconds(1))
+        do {
+            try await recorder.start()
+            XCTFail("It can't have started")
+        } catch RecorderError.micUnavailable {}
+    }
+
+    /// Its stop never ended either.
+    func testItRecordsAgainAfterItFrozeWhileRecording() async throws {
+        try await recorder.start()
+        recorder.webView.evaluateJavaScript("for (;;) {}") { _, _ in }
+        let stop = Task { try? await recorder.stop() }
+        let ended = await Deadline.wait(for: stop, timeout: .seconds(1))
+        XCTAssertFalse(ended)
+        try await recorder.start()
+        _ = try await recorder.stop()
+    }
+}

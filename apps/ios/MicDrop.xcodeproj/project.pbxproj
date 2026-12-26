@@ -69,6 +69,7 @@
 		912E3F0C0190019D7D929DA7 /* CaretView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41C7D5D0F1DC20363A2E5FFA /* CaretView.swift */; };
 		9E77D3D3CC55F4DE69D5BD3B /* KeyboardGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDC04EE54FFBACC046D006E /* KeyboardGridView.swift */; };
 		A16CA6FD20DFE9E2D46C07B2 /* StyleRowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285043618557CF371411349E /* StyleRowTests.swift */; };
+		A1A45E3A230776FA86849EC3 /* RecorderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57DDD854313019D7A66A5787 /* RecorderTests.swift */; };
 		A253355257617A37429964C8 /* ClipEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3513647FA2BECD7FF7A4831A /* ClipEditorView.swift */; };
 		A2678CBCEDFA8C0CC7DA9EF7 /* OverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7BBFA7D747145F7B136723 /* OverlayView.swift */; };
 		A2EC914B4D3AD266DA0A9FB7 /* LiveRawTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4608523C55EDDB9F2F7038D8 /* LiveRawTests.swift */; };
@@ -151,6 +152,7 @@
 		4EDC04EE54FFBACC046D006E /* KeyboardGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardGridView.swift; sourceTree = "<group>"; };
 		4F7BBFA7D747145F7B136723 /* OverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverlayView.swift; sourceTree = "<group>"; };
 		56AEC6C45167610E201D27F4 /* MochiView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MochiView.swift; sourceTree = "<group>"; };
+		57DDD854313019D7A66A5787 /* RecorderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecorderTests.swift; sourceTree = "<group>"; };
 		59028F9ADB628C76A022C474 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		692D20AC6EC35AB5D1CE34E9 /* EmojiRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiRenderer.swift; sourceTree = "<group>"; };
 		6C11E3A6DCB353A4F125C064 /* Tilt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tilt.swift; sourceTree = "<group>"; };
@@ -249,6 +251,7 @@
 				931D709BCE5C2694AA8885A6 /* MochiDropTests.swift */,
 				0D11A25F69F475E029ED5129 /* PicturesTests.swift */,
 				E9744741FAE96CF9C010B48F /* PretendBox.swift */,
+				57DDD854313019D7A66A5787 /* RecorderTests.swift */,
 				285043618557CF371411349E /* StyleRowTests.swift */,
 				FF0F076D1ABFF265DD3D7F6C /* ThudTests.swift */,
 				2A1477F11BE5E55C0F689226 /* UndoTests.swift */,
@@ -618,6 +621,7 @@
 				72349C652AD91DC2F132F0E6 /* OverlayView.swift in Sources */,
 				6B030B5CE3D758542D067495 /* PicturesTests.swift in Sources */,
 				05D38325B4CA28D8201C6EFB /* PretendBox.swift in Sources */,
+				A1A45E3A230776FA86849EC3 /* RecorderTests.swift in Sources */,
 				F50915E9CEED5CA6CEA44922 /* SilkWave.swift in Sources */,
 				A16CA6FD20DFE9E2D46C07B2 /* StyleRowTests.swift in Sources */,
 				00B53566375E5E057700676C /* StyleSwitch.swift in Sources */,
