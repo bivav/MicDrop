@@ -23,6 +23,8 @@ enum MacText {
         static let firstTime = "Tap it again, and your words land at your cursor."
         static func paused(key: String) -> String { "\(key) is paused" }
         static let pausedWhy = "A password box is open somewhere."
+        static func unusable(key: String) -> String { "\(key) can't be used" }
+        static let unusableWhy = "Alone, it needs access to all apps. Pick another key."
         static let search = "Search"
         static let searchField = "Search what you said"
         static let closeSearch = "Close the search"
@@ -73,11 +75,12 @@ enum MacText {
         static let rightSideOnly = "Use the ⌥, ⌘ or ⌃ on the right side"
         static let keyNeeded = "You need that key for writing. Try another"
         static let needsModifier = "Hold ⌥ or ⌃ with that key"
+        static let needsAllApps = "Alone, that key needs access to all apps. Try another"
     }
 
     enum Setup {
         static let title = "Almost ready"
-        static let explanation = "Allow these once. Then it works everywhere."
+        static let explanation = "You only do this once."
         static let key = "OpenAI key"
         static let keyHint = "It is kept in this Mac's Keychain."
         static let keyField = "Paste it here"
@@ -91,6 +94,8 @@ enum MacText {
         static let allow = "Allow"
         static let accessibility = "Accessibility"
         static let accessibilityHint = "To notice your key, and to type for you."
+        static let apps = "Your apps"
+        static let appsHint = "macOS asks about an app when you first talk in it."
         static let openSettings = "Open Settings"
         static let done = "Done"
         static let notDone = "Not done"
@@ -111,6 +116,7 @@ enum MacText {
         static let dropped = "Dropped"
         static let stopped = "Stopped"
         static let copied = "Copied. Press ⌘V to paste it"
+        static let appNotAllowed = "MicDrop isn't allowed in this app. Copied: press ⌘V"
         static let changed = "The text changed. Copied: press ⌘V"
         static let done = "Done. ⌘Z brings the old text back"
         static let doneAndCopied = "Done. It's also copied"

@@ -131,11 +131,13 @@ struct CardView: View {
 
     private var title: String {
         if !setup.isReady { return MacText.Setup.title }
+        if model.unusable { return MacText.Card.unusable(key: choices.shortcut.name) }
         return model.paused ? MacText.Card.paused(key: choices.shortcut.name) : MacText.Card.title(key: choices.shortcut.name)
     }
 
     private var detail: String? {
         if !setup.isReady { return MacText.Setup.explanation }
+        if model.unusable { return MacText.Card.unusableWhy }
         if model.paused { return MacText.Card.pausedWhy }
         return model.entries.isEmpty && choices.savesHistory ? MacText.Card.firstTime : nil
     }

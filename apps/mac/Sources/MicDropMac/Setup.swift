@@ -29,7 +29,7 @@ final class SetupModel: ObservableObject {
     func refresh() {
         guard !pretends else { return }
         let mic = AVCaptureDevice.authorizationStatus(for: .audio) == .authorized
-        let keys = AXIsProcessTrusted()
+        let keys = Access.now != .none
         let login = SMAppService.mainApp.status == .enabled
         if mic != micAllowed { micAllowed = mic }
         if keys != keysAllowed { keysAllowed = keys }
@@ -93,8 +93,12 @@ struct SetupRows: View {
                 row(MacText.Setup.microphone, done: model.micAllowed, detail: MacText.Setup.microphoneHint) {
                     if !model.micAllowed { Button(MacText.Setup.allow, action: model.allowMic) }
                 }
-                row(MacText.Setup.accessibility, done: model.keysAllowed, detail: MacText.Setup.accessibilityHint) {
-                    if !model.keysAllowed { Button(MacText.Setup.openSettings, action: model.allowKeys) }
+                if Access.isPerApp {
+                    row(MacText.Setup.apps, done: true, detail: MacText.Setup.appsHint) {}
+                } else {
+                    row(MacText.Setup.accessibility, done: model.keysAllowed, detail: MacText.Setup.accessibilityHint) {
+                        if !model.keysAllowed { Button(MacText.Setup.openSettings, action: model.allowKeys) }
+                    }
                 }
                 Text(MacText.Setup.privacy).font(.system(size: 12)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading).fixedSize(horizontal: false, vertical: true)

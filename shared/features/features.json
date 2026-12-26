@@ -164,9 +164,12 @@
       },
       "mac": {
         "done": [
-          "MicDropMacTests: theTimeLimitFinishesInsteadOfDropping"
+          "MicDropMacTests: theTimeLimitFinishesInsteadOfDropping",
+          "InterruptedTests: aRecordingCanBeReadWithoutBeingClosed",
+          "InterruptedTests: itWaitsOnTheCard",
+          "InterruptedTests: tryingAgainGivesItsWords"
         ],
-        "missing": "a recording is lost when the app is closed while it listens ([issue 7](https://github.com/bivav/MicDrop/issues/7))."
+        "different": "What was interrupted waits on the card for a click."
       }
     },
     "dictation.errors": {
@@ -875,7 +878,7 @@
       },
       "mac": {
         "byHand": "Open the app without a key, and follow the list.",
-        "different": "A Mac asks for the microphone and for Accessibility, which the shortcut and the typing need."
+        "different": "A Mac asks for the microphone. Before macOS 27.3 also for Accessibility, which the shortcut and the typing need; since then macOS asks about each app."
       }
     },
     "setup.privacy": {
@@ -1048,7 +1051,11 @@
         "done": [
           "MicDropMacTests: whatCanBePicked",
           "MicDropMacTests: itIsRemembered",
-          "MicDropMacTests: onlyTheShortcutIsTaken"
+          "MicDropMacTests: onlyTheShortcutIsTaken",
+          "SomeAppsTests: onlyWhatIsNeededIsReserved",
+          "SomeAppsTests: aTapAndAHold",
+          "SomeAppsTests: itNeverStartsInAPasswordBox",
+          "SomeAppsTests: aLoneModifierNeedsAllApps"
         ],
         "byHand": "Start talking, click into a password box, and click the mic in the menu bar: it stops."
       }

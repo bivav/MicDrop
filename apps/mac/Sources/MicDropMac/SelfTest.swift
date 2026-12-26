@@ -19,6 +19,9 @@ struct SelfTest {
         var pid: pid_t? = ProcessInfo.processInfo.processIdentifier
         var stopped = false
         var held: Set<CGKeyCode> = []
+        /// Set when MicDrop is allowed for some apps only. macOS doesn't give keys pressed by a program to who reserved them, so
+        /// End and Esc go straight to it. Whether the real ones arrive, only a finger can tell.
+        weak var reserved: KeyWatcher?
 
         func isOpen() -> Bool {
             if let pid, NSWorkspace.shared.frontmostApplication?.processIdentifier != pid { stopped = true }
@@ -37,6 +40,9 @@ struct SelfTest {
     let onlyPassword = ProcessInfo.processInfo.environment["MICDROP_TEST_ONLY"] == "password"
     /// ./selftest.sh clipboard: only ⌃⌘V, and typing what was copied.
     let onlyClipboard = ProcessInfo.processInfo.environment["MICDROP_TEST_ONLY"] == "clipboard"
+    /// ./selftest.sh chrome: only the separate Chrome. Since macOS 27.3 an app that is allowed for some apps can't press keys
+    /// in its own window.
+    let onlyBrowser = ProcessInfo.processInfo.environment["MICDROP_TEST_ONLY"] == "chrome"
     var setup: TestSetup { TestSetup(folder: folder, audio: audio, server: server, fakeKey: server == nil ? nil : FakeKey(), run: run) }
 
     init?() {
@@ -51,8 +57,11 @@ struct SelfTest {
 
     func run(_ app: AppController) {
         Task { @MainActor in
+            if app.watcher.access == .someApps { gate.reserved = app.watcher }
             var lines: [String] = []
-            @MainActor func note(_ name: String, _ ok: Bool, _ detail: String = "") { if gate.stopped { return }; lines.append("\(ok ? "PASS" : "FAIL")  \(name)\(detail.isEmpty ? "" : ": \(detail)")") }
+            @MainActor func note(_ name: String, _ ok: Bool, _ detail: String = "") { if gate.stopped { return }; lines.append("\(ok ? "PASS" : "FAIL")  \(name)\(detail.isEmpty ? "" : ": \(detail)")")
+                try? lines.joined(separator: "\n").write(to: report.appendingPathExtension("part"), atomically: true, encoding: .utf8) // if it gets stuck
+            }
 
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 460, height: 120), styleMask: [.titled], backing: .buffered, defer: false)
             window.title = "MicDrop is testing itself" // not in shared/design: only for ./selftest.sh
@@ -70,12 +79,14 @@ struct SelfTest {
             _ = await wait(8) { app.watcher.isRunning && NSApp.isActive }
             note("End key can be used", app.watcher.isRunning)
             note("test window is in front", NSApp.isActive)
+            _ = await wait(3) { NSWorkspace.shared.frontmostApplication?.processIdentifier == ProcessInfo.processInfo.processIdentifier } // it hears of it a little later
             if app.watcher.isRunning, NSApp.isActive {
-                if !onlyPassword { await tryClipboard(app, text, note) }
-                if !onlyPassword, !onlyClipboard {
+                if !onlyPassword, !onlyBrowser { await tryClipboard(app, text, note) }
+                if !onlyPassword, !onlyClipboard, !onlyBrowser {
                 // Tap, talk, tap
                 press(119, down: true); await pause(0.08); press(119, down: false); await pause(0.9)
                 note("tap keeps listening", app.note.model.state == .listening && app.note.model.locked)
+                note("what is said is in History from the start", app.history.all().first?.status == .recording)
                 note("Mochi is on the screen meanwhile", app.pointer.isOnScreen && !app.note.isOnScreen)
                 note("a tap shows no words yet", app.note.model.heard.isEmpty)
                 note("the pointer is Mochi", app.pointer.isShown && MochiPointer.arrowIsVisible == false)
@@ -106,10 +117,10 @@ struct SelfTest {
                     note("a click on the icon ends the talking, and the words are typed", await wait(8) { text.string.count > long } && !app.watcher.machine.isListening && !app.card.model.isOpen)
                     await pause(Typer.pasteTime + 0.3)
                     // Esc drops it
-                    let before = text.string
+                    let before = text.string, kept = app.history.all().count
                     press(119, down: true); await pause(0.08); press(119, down: false); await pause(0.5)
                     esc(app); await pause(1.5)
-                    note("Esc drops it", text.string == before && !app.watcher.machine.isListening)
+                    note("Esc drops it", text.string == before && !app.watcher.machine.isListening && app.history.all().count == kept)
                     // Shift+End still belongs to the app in front
                     text.setSelectedRange(NSRange(location: 0, length: 0))
                     press(119, down: true, flags: .maskShift); press(119, down: false, flags: .maskShift); await pause(0.4)
@@ -165,6 +176,7 @@ struct SelfTest {
                 note("the clipboard is given back", NSPasteboard.general.string(forType: .string) == clipboard)
                 }
                 if server != nil, !onlyClipboard, let browser, gate.isOpen() { await tryBrowser(browser, app, note) }
+                if !onlyBrowser {
                 if !gate.stopped { bringToFront(ProcessInfo.processInfo.processIdentifier); window.makeKeyAndOrderFront(nil); _ = await wait(2) { NSApp.isActive } }
                 note("test window is in front again", NSApp.isActive && window.isKeyWindow)
                 if server != nil, !onlyPassword, !onlyClipboard { await tryShortcuts(app, text, note) }
@@ -184,6 +196,7 @@ struct SelfTest {
                 press(119, down: true); await pause(0.08); press(119, down: false); await pause(0.6)
                 note("End still works after ⌘Q", app.watcher.machine.isListening && app.note.model.state == .listening, state(app))
                 esc(app); await pause(0.4)
+                }
             }
             if gate.stopped {
                 app.watcher.cancel()
@@ -304,6 +317,8 @@ struct SelfTest {
             }
             guard title().contains(name + " =") else { note("Chrome: \(name)", false, "page didn't move: \(title())"); return }
             await pause(0.3)
+            // A Chrome that was just opened takes two seconds to tell about its boxes, longer than this short sentence
+            if name == "box" { for _ in 0..<5 { if await ScreenReader.place(in: pid).isBox { break } } }
             if name == "password" { await tap(); await tap() } else { await say(words) } // there End does nothing, so nothing is heard
             _ = await wait(6) { if case .message = app.note.model.state { return true }; return name == "empty box" && title().contains("[") }
             await pause(0.4)
@@ -325,9 +340,12 @@ struct SelfTest {
         let off = await wait(4) { !IsSecureEventInputEnabled() }
         note("macOS gives the keys back after the password box", off, String(format: "%.1f s, ", Date().timeIntervalSince(start)) + state(app))
         await pause(0.3)
+        let before = app.history.all().count
         press(119, down: true); await pause(0.08); press(119, down: false); await pause(0.7)
         note("End works again after the password box", app.watcher.machine.isListening && app.note.model.state == .listening, state(app))
+        note("Chrome: what is said is in History from the start", app.history.all().count == before + 1 && app.history.all().first?.status == .recording, "\(before) before, \(app.history.all().count) now")
         esc(app); await pause(1.3)
+        note("Chrome: and gone after Esc", app.history.all().count == before && !app.watcher.machine.isListening, "\(before) before, \(app.history.all().count) now")
 
         // It starts in one box, and the cursor is in another one when it is written
         func next(_ name: String) async {
@@ -386,9 +404,13 @@ struct SelfTest {
 
     private func press(_ key: CGKeyCode, down: Bool, flags: CGEventFlags = []) {
         if down { guard gate.isOpen() else { return }; gate.held.insert(key) } else { guard gate.held.remove(key) != nil else { return } }
+        if let watcher = gate.reserved, let name = [119: HotKeys.Name.talk, 53: .esc][key], flags.isEmpty, watcher.wanted[name] != nil || !down {
+            if !IsSecureEventInputEnabled() || !down { watcher.pressed(name, down: down, at: ProcessInfo.processInfo.systemUptime) }
+            return
+        }
         let event = CGEvent(keyboardEventSource: CGEventSource(stateID: .privateState), virtualKey: key, keyDown: down)
         event?.flags = flags
-        event?.post(tap: .cghidEventTap)
+        event?.post(tap: .cgSessionEventTap) // from .cghidEventTap it arrives nowhere since macOS 27.3, unless all apps are allowed
     }
 
     private func pause(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }

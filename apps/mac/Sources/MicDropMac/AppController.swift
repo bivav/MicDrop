@@ -37,7 +37,10 @@ final class AppController: NSObject, NSApplicationDelegate {
     private var lastJob: Task<Void, Never>?
     private var wasReady: Bool
     private var pickLimit: Timer?
+    private var pickKeys: Any?
     private var live: LiveTyping?
+    /// What is being recorded. It is in History from the start, so it is still there after a crash.
+    private var recording: DictationRecord?
     /// Where the cursor was when the talking started.
     private var start: Task<Place?, Never>?
 
@@ -99,6 +102,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         recorder.testAudio = test?.audio
         setup.onChange = { [weak self] in self?.permissionsChanged() }
         try? history.prune(now: Date())
+        history.keepInterrupted()
         connect(card.model)
         card.onOpen = { [weak self] in self?.setup.refresh(); self?.showHistory(); self?.clipboard.look(); self?.showClips(); self?.card.model.paused = IsSecureEventInputEnabled() }
         card.onClose = { [weak self] in self?.stopPicking() }
@@ -112,7 +116,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         if !login { note.show(.message(MacText.Card.title(key: choices.shortcut.name), good: true), for: 5) }
     }
 
-    func applicationWillTerminate(_ notification: Notification) { pointer.hide() }
+    func applicationWillTerminate(_ notification: Notification) { pointer.hide(); recorder.close() }
 
     /// Opening the app again, from anywhere, opens the card.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool { NSApp.hide(nil); openCard(); return false }
@@ -168,6 +172,7 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     private func permissionsChanged() {
         watcher.start()
+        showWhetherItWorks()
         setIcon()
         if card.model.isOpen {
             showHistory()
@@ -176,6 +181,11 @@ final class AppController: NSObject, NSApplicationDelegate {
             if card.model.paused != paused { card.model.paused = paused }
         }
         if setup.isReady, !wasReady { wasReady = true; card.close(); note.show(.message(MacText.Note.ready(key: choices.shortcut.name), good: true), for: 5) }
+    }
+
+    private func showWhetherItWorks() {
+        let unusable = !watcher.canUse(choices.shortcut)
+        if card.model.unusable != unusable { card.model.unusable = unusable }
     }
 
     /// What the buttons in the card do.
@@ -206,7 +216,7 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     /// The next key that is pressed becomes the shortcut. No app gets it. After 10 seconds the old one stays.
     func startPicking() {
-        guard watcher.isRunning, !watcher.machine.isListening else { return }
+        guard watcher.access != .none, !watcher.machine.isListening else { return }
         card.model.pickNote = nil
         card.model.picking = true
         limitPicking()
@@ -218,6 +228,13 @@ final class AppController: NSObject, NSApplicationDelegate {
             case .cancel: self.stopPicking()
             }
         }
+        guard watcher.access == .someApps else { return }
+        // Shown no keys of other apps, it takes the one that is pressed in the card
+        card.model.takeKeyboard()
+        pickKeys = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { [weak self] event in
+            guard let watcher = self?.watcher, let key = event.cgEvent, watcher.handle(key.type, key) else { return event }
+            return nil
+        }
     }
 
     private func limitPicking() {
@@ -228,6 +245,9 @@ final class AppController: NSObject, NSApplicationDelegate {
     private func stopPicking() {
         pickLimit?.invalidate()
         watcher.onPick = nil
+        if let pickKeys { NSEvent.removeMonitor(pickKeys) }
+        pickKeys = nil
+        showWhetherItWorks()
         if card.model.picking { card.model.picking = false }
     }
 
@@ -254,6 +274,12 @@ final class AppController: NSObject, NSApplicationDelegate {
             openCard()
             return
         }
+        guard let record = try? history.begin(mimeType: Recorder.mimeType, rawMode: false) else {
+            watcher.abort()
+            settle(.message(MacText.Note.cannotSave, good: false))
+            return
+        }
+        recording = record
         talk += 1
         let mine = talk
         card.close()
@@ -265,9 +291,11 @@ final class AppController: NSObject, NSApplicationDelegate {
         limit = Timer.scheduledTimer(withTimeInterval: Self.longest, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.watcher.timeUp() }
         }
-        recorder.start { [weak self] ok in
+        recorder.start(into: history.audioURL(for: record.id)) { [weak self] ok in
             guard let self, self.talk == mine, self.watcher.machine.isListening else { return }
             guard ok else {
+                self.recording = nil
+                try? self.history.delete(id: record.id)
                 self.stopLive()
                 self.watcher.abort()
                 self.limit?.invalidate()
@@ -303,20 +331,19 @@ final class AppController: NSObject, NSApplicationDelegate {
         setIcon()
         let target = whereItGoes()
         note.show(.writing)
+        let recording = recording
+        self.recording = nil
         recorder.stop { [weak self] clip in
-            guard let self else { return }
+            guard let self, var record = recording else { return }
             guard let clip, clip.seconds >= 0.3 else {
-                if let clip { try? FileManager.default.removeItem(at: clip.url) }
+                try? self.history.delete(id: record.id)
                 held?.stop()
                 self.settle(nil)
                 return
             }
             if !MochiPointer.drops { self.play("Pop") } // else it is heard when it lands
-            defer { try? FileManager.default.removeItem(at: clip.url) }
-            guard clip.peak > -55 else { held?.stop(); self.settle(.message(MacText.Note.silent, good: false)); return }
+            guard clip.peak > -55 else { try? self.history.delete(id: record.id); held?.stop(); self.settle(.message(MacText.Note.silent, good: false)); return }
             do {
-                var record = try self.history.begin(mimeType: "audio/mp4", rawMode: false)
-                try self.history.appendAudio(try Data(contentsOf: clip.url), to: record.id)
                 record.duration = clip.seconds
                 record.status = .pending
                 try self.history.update(record)
@@ -339,7 +366,9 @@ final class AppController: NSObject, NSApplicationDelegate {
         let typed = live?.hasTyped == true
         stopLive()
         setIcon()
-        recorder.stop { clip in if let clip { try? FileManager.default.removeItem(at: clip.url) } }
+        let dropped = recording?.id
+        recording = nil
+        recorder.stop { [history] _ in if let dropped { try? history.delete(id: dropped) } }
         settle(.message(typed ? MacText.Note.stopped : MacText.Note.dropped, good: true), seconds: 1)
     }
 
@@ -422,7 +451,8 @@ final class AppController: NSObject, NSApplicationDelegate {
     /// Never into another box than the one it was said for, and never into a password box.
     private func deliver(_ text: String, to place: Place?, spaced: Bool = true) async -> Ending {
         guard let place, place.app != ProcessInfo.processInfo.processIdentifier || test != nil else { return copy(text) }
-        let (landing, needsSpace) = await ScreenReader.landing(for: place)
+        let (found, needsSpace) = await ScreenReader.landing(for: place), landing = found.when(allowed: Access.isAllowed(in: place.app))
+        guard landing != .notAllowed else { return copy(text, MacText.Note.appNotAllowed) }
         guard landing != .copy, isOpen(place) else { return copy(text) }
         let text = spaced && needsSpace ? " " + text : text
         guard landing == .type else { typer.typeAndKeep(text); return Self.alsoCopied }
@@ -439,7 +469,9 @@ final class AppController: NSObject, NSApplicationDelegate {
         if result.place == .cannot { return Ending(message: .message(result.text, good: false), seconds: 6) }
         guard result.place != .clipboard, let place, about.editable != .no || about.kind == .nothing else { return copy(result.text) }
         if about.kind == .nothing { return await deliver(result.text, to: place) } // like dictation, at the cursor
-        guard await ScreenReader.landing(for: place).0 != .copy, isOpen(place) else { return copy(result.text) }
+        let landing = await ScreenReader.landing(for: place).0.when(allowed: Access.isAllowed(in: place.app))
+        guard landing != .notAllowed else { return copy(result.text, MacText.Note.appNotAllowed) }
+        guard landing != .copy, isOpen(place) else { return copy(result.text) }
         let reader = ScreenReader(typer: typer)
         switch about.kind {
         case .nothing: break

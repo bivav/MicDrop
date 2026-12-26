@@ -1,7 +1,8 @@
 import AppKit
+import Carbon.HIToolbox
 
 /// Takes the shortcut (and Esc, only while listening) before any other app gets it. Every other key passes untouched:
-/// nothing typed is read, kept or logged.
+/// nothing typed is read, kept or logged. Allowed for some apps only, it is shown no keys, and reserves its own (`HotKeys`).
 @MainActor
 final class KeyWatcher {
     static let escKey: Int64 = 53
@@ -9,13 +10,18 @@ final class KeyWatcher {
     static let aloneTime: TimeInterval = 0.15
     fileprivate static weak var current: KeyWatcher?
 
-    var shortcut = Shortcut.end { didSet { if shortcut != oldValue { waiting = nil; isOurs = false } } }
-    private(set) var machine = PressMachine()
+    var shortcut = Shortcut.end { didSet { if shortcut != oldValue { waiting = nil; isOurs = false; reserve() } } }
+    private(set) var machine = PressMachine() { didSet { if machine.isListening != oldValue.isListening { reserve() } } }
+    private(set) var access: Access
+    var isPasswordBox: () -> Bool = { IsSecureEventInputEnabled() }
     var onAction: ((PressMachine.Action) -> Void)?
     /// Set while a new shortcut is being picked: it gets every key, and no app does.
-    var onPick: ((Shortcut.Pick) -> Void)? { didSet { lone = nil } }
+    var onPick: ((Shortcut.Pick) -> Void)? { didSet { lone = nil; reserve() } }
     /// ⌃⌘V opens the clipboard. Nil while it is off: then the key belongs to the app in front.
-    var onClipboard: (() -> Void)?
+    var onClipboard: (() -> Void)? { didSet { reserve() } }
+    private let hotKeys = HotKeys()
+    /// Nothing is reserved before `start`, so not in a test either.
+    private var started = false
     private var tap: CFMachPort?
     private var isOurs = false
     private var escIsOurs = false
@@ -23,11 +29,30 @@ final class KeyWatcher {
     private var lone: Int64?               // the modifier pressed while picking, until another key joins it
     private var swallowed: Set<Int64> = [] // keys that were picked, until they are let go
 
-    var isRunning: Bool { tap.map { CGEvent.tapIsEnabled(tap: $0) } ?? false }
+    init(access: Access = .none) {
+        self.access = access
+        hotKeys.onPress = { [weak self] in self?.pressed($0, down: $1, at: $2) }
+    }
 
-    /// False until Accessibility is allowed. Safe to call again.
+    var isRunning: Bool {
+        access == .someApps ? hotKeys.has(.talk) || onPick != nil : tap.map { CGEvent.tapIsEnabled(tap: $0) } ?? false
+    }
+
+    /// ⌥, ⌘ or ⌃ alone can't be reserved: that takes seeing every key.
+    func canUse(_ shortcut: Shortcut) -> Bool { access != .someApps || !shortcut.isModifier }
+
+    /// False until macOS allows it. Safe to call again, also when that has changed.
     @discardableResult
-    func start() -> Bool {
+    func start(_ now: Access = .now) -> Bool {
+        started = true
+        if now != access {
+            access = now
+            waiting = nil; isOurs = false; escIsOurs = false; swallowed = []
+            if let tap { CFMachPortInvalidate(tap) }
+            tap = nil
+        }
+        hotKeys.reserve(wanted)
+        guard access == .allApps else { return isRunning }
         if let tap {
             if !CGEvent.tapIsEnabled(tap: tap) { CGEvent.tapEnable(tap: tap, enable: true) }
             return isRunning
@@ -77,7 +102,7 @@ final class KeyWatcher {
             if !isRepeat {
                 swallowed.insert(key)
                 lone = nil
-                let pick = Shortcut.pick(key, event.flags, letter: NSEvent(cgEvent: event)?.characters(byApplyingModifiers: []) ?? "")
+                let pick = picked(Shortcut.pick(key, event.flags, letter: NSEvent(cgEvent: event)?.characters(byApplyingModifiers: []) ?? ""))
                 DispatchQueue.main.async { onPick(pick) }
             }
             return true
@@ -116,6 +141,48 @@ final class KeyWatcher {
         return true
     }
 
+    // MARK: Allowed for some apps only
+
+    /// The keys to reserve now. None while one is picked, or the card would not get it.
+    var wanted: [HotKeys.Name: Shortcut] {
+        guard access == .someApps, onPick == nil else { return [:] }
+        var keys: [HotKeys.Name: Shortcut] = [:]
+        if canUse(shortcut) { keys[.talk] = shortcut }
+        if machine.isListening { keys[.esc] = Shortcut(key: Self.escKey) }
+        else if onClipboard != nil, let v = KeyLayout.key(for: "v") {
+            let both = CGEventFlags([.maskControl, .maskCommand]).rawValue
+            if shortcut.key != Int64(v) || shortcut.modifiers != both { keys[.clipboard] = Shortcut(key: Int64(v), modifiers: both) }
+        }
+        return keys
+    }
+
+    /// Later: a key is not given back in the middle of its own press.
+    private func reserve() {
+        guard started else { return }
+        DispatchQueue.main.async { self.hotKeys.reserve(self.wanted) }
+    }
+
+    func pressed(_ name: HotKeys.Name, down: Bool, at time: TimeInterval) {
+        switch name {
+        case .talk where down:
+            guard machine.isListening || !isPasswordBox() else { return }
+            isOurs = true
+            emit(machine.down(at: time))
+        case .talk:
+            guard isOurs else { return }
+            isOurs = false
+            emit(machine.up(at: time))
+        case .esc: if down { emit(machine.cancel()) }
+        case .clipboard: if down, !machine.isListening { onClipboard?() }
+        }
+    }
+
+    /// What can't be reserved is refused, and the card says why.
+    private func picked(_ pick: Shortcut.Pick) -> Shortcut.Pick {
+        if case .yes(let shortcut) = pick, !canUse(shortcut) { return .no(MacText.Settings.needsAllApps) }
+        return pick
+    }
+
     // MARK: ⌥, ⌘ or ⌃ by itself
 
     private func modifier(_ event: CGEvent) {
@@ -126,7 +193,8 @@ final class KeyWatcher {
             else if count > 1 { lone = nil }
             else if count == 0, let picked = lone, picked == key {
                 lone = nil
-                DispatchQueue.main.async { onPick(Shortcut.pick(key, [])) }
+                let pick = self.picked(Shortcut.pick(key, []))
+                DispatchQueue.main.async { onPick(pick) }
             }
             return
         }

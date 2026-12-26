@@ -20,6 +20,11 @@ struct Place: @unchecked Sendable { // an AXUIElement may be used on every threa
         case typeAndKeep
         /// Not typed: the cursor is somewhere else by now.
         case copy
+        /// Not typed either: macOS keeps us out of this app.
+        case notAllowed
+
+        /// An app that told about its box has let us in.
+        func when(allowed: Bool) -> Landing { self == .typeAndKeep && !allowed ? .notAllowed : self }
     }
 
     /// What may be done with words that started in `self`, when the cursor is in `now`.

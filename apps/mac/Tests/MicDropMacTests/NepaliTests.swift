@@ -62,7 +62,7 @@ struct NepaliTests {
         let env = ProcessInfo.processInfo.environment, server = URL(string: env["MICDROP_TEST_SERVER"]! + "/nepali")!
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("micdrop-test-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
-        let history = HistoryStore(directory: folder), record = try history.begin(mimeType: "audio/mp4", rawMode: false)
+        let history = HistoryStore(directory: folder), record = try history.begin(mimeType: Recorder.mimeType, rawMode: false)
         try history.appendAudio(try Data(contentsOf: URL(fileURLWithPath: env["MICDROP_TEST_AUDIO"]!)), to: record.id)
         let pipeline = MacPipeline(client: OpenAIClient(secrets: SelfTest.FakeKey(), baseURL: server), history: history,
                                    commands: CommandClient(secrets: SelfTest.FakeKey()), words: []) { Material() }

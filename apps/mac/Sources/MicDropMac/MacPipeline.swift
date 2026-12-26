@@ -31,8 +31,8 @@ struct MacPipeline: Sendable {
             if status == .done || status == .empty { try? history.deleteAudio(for: id) }
         }
         do throws(DictationError) {
-            let raw = Dashes.removed(from: try await client.transcribe(audioFile: history.audioURL(for: id), mimeType: record.mimeType))
-            guard !raw.isEmpty else { save(.empty); return .nothing }
+            guard let heard = try await hear(record), !heard.isEmpty else { save(.empty); return .nothing }
+            let raw = Dashes.removed(from: heard)
             record.raw = raw
         } catch {
             save(.transcribeFailed, error)
@@ -57,6 +57,15 @@ struct MacPipeline: Sendable {
         record.cleaned = text
         save(.done)
         return .type(text)
+    }
+
+    /// Nil when there is no sound in the recording.
+    private func hear(_ record: DictationRecord) async throws(DictationError) -> String? {
+        let file = history.audioURL(for: record.id)
+        guard record.mimeType == Recorder.mimeType else { return try await client.transcribe(audioFile: file, mimeType: record.mimeType) } // from an older MicDrop
+        guard let copy = try M4A.copy(of: file) else { return nil }
+        defer { try? FileManager.default.removeItem(at: copy) }
+        return try await client.transcribe(audioFile: copy, mimeType: "audio/mp4")
     }
 
     /// `heard`: the whole sentence, with "mic drop".
