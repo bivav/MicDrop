@@ -9,6 +9,8 @@ struct WordStage<Mochi: View>: View {
     let air: CGFloat, size: CGFloat, middle: CGFloat
     /// The words are there. During the setup they are not.
     let isShown: Bool
+    /// The sentence leaves its place to what is below, while the keyboard is open.
+    let isAlone: Bool
     @ViewBuilder let mochi: Mochi
     @ScaledMetric(relativeTo: .title) private var letter = 28.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -24,6 +26,7 @@ struct WordStage<Mochi: View>: View {
             }
             .hidden()
             .frame(maxWidth: .infinity)
+            .frame(height: isAlone ? 0 : nil)
         }
         .overlay {
             Places(air: air, space: letter * 0.25, middle: middle, size: size) {
@@ -149,7 +152,7 @@ enum Sentence {
     static func written(_ style: WritingStyle) -> String {
         switch style {
         case .raw: Strings.Home.exampleSaid
-        case .shorter: Strings.Home.exampleShorten
+        case .balanced: Strings.Home.exampleBalanced
         case .polish: Strings.Home.examplePolish
         }
     }

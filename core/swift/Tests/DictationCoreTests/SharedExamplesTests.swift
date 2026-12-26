@@ -129,7 +129,7 @@ struct SharedExamplesTests {
             let parsed = LanguageCommand.parse(i.text("transcript"))
             return ["text": parsed.text, "script": orNull(parsed.script?.rawValue)]
         case "prompt":
-            let custom = AppSettings(customCleanupPrompt: i.text("custom"))
+            let custom = AppSettings(style: .polish, customCleanupPrompt: i.text("custom"))
             let prompt = custom.hasCustomPrompt ? custom.effectivePrompt(script: script)
                 : CleanupPrompt.prompt(for: CleanupLevel(rawValue: i.text("level")) ?? .default, script: script ?? .romanized)
             return ["length": prompt.unicodeScalars.count, "end": String(prompt.suffix(160))]

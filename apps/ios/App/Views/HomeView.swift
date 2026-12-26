@@ -17,14 +17,16 @@ struct HomeView: View {
     @FocusState private var isWriting: Bool
 
     private var step: Step? { model.nextStep }
+    /// The keyboard takes half of the screen. Mochi is small then and the example is away, so the field is in view.
+    private var isTrying: Bool { isWriting && step == nil }
 
     var body: some View {
         GeometryReader { screen in
             // Mochi gets what is left on a small iPhone
-            let air = min(max(screen.size.height * 0.54, 210), 400), size = air * 0.172
+            let air = isTrying ? min(max(screen.size.height - 290, 60), 140) : min(max(screen.size.height * 0.54, 210), 400), size = air * 0.172
             ScrollView {
                 VStack(spacing: 0) {
-                    WordStage(style: style, air: air, size: size, middle: air * 0.41, isShown: step == nil) {
+                    WordStage(style: style, air: air, size: size, middle: air * 0.41, isShown: step == nil && !isTrying, isAlone: isTrying) {
                         MochiFriend(size: size, words: step == nil ? style.rawValue : "", seconds: Self.seconds(style)).depth(12)
                     }
                     .background { Spotlight(size: size, middle: air * 0.41, floor: air * 0.41 + size * 3.05) }
@@ -35,14 +37,17 @@ struct HomeView: View {
                 .padding(.horizontal, 20)
                 .padding(.bottom, 16)
                 .frame(minHeight: screen.size.height, alignment: .center)
+                .contentShape(Rectangle())
+                .onTapGesture { isWriting = false } // anywhere beside the field
             }
-            .scrollBounceBehavior(.basedOnSize)
-            .scrollDismissesKeyboard(.interactively)
+            .scrollBounceBehavior(isWriting ? .always : .basedOnSize)
+            .scrollDismissesKeyboard(.immediately)
             .scrollIndicators(.hidden)
         }
-        .background { StageLight().onTapGesture { isWriting = false } }
+        .background { StageLight() }
         .environment(tilt)
         .animation(.app, value: step)
+        .animation(.app, value: isTrying)
         .asksForKey($asksForKey, model)
         .onAppear { (style, isThere) = (AppSettings.current.style, true) }
         .onDisappear { isThere = false }
@@ -89,30 +94,41 @@ struct HomeView: View {
     private static func seconds(_ style: WritingStyle) -> Double {
         switch style {
         case .raw: 1.9
-        case .shorter: 0.8
-        case .polish: 1.3
+        case .balanced: 1.6
+        case .polish: 1.1
         }
     }
 
     private var summary: String {
         switch style {
         case .raw: Strings.Settings.rawSummary
-        case .shorter: Strings.Settings.shortenSummary
+        case .balanced: Strings.Settings.balancedSummary
         case .polish: Strings.Settings.polishSummary
         }
     }
 
     private var field: some View {
         VStack(spacing: 8) {
-            TextField(Strings.Home.tryField, text: $words, axis: .vertical)
-                .lineLimit(1...6)
-                .multilineTextAlignment(.leading)
-                .focused($isWriting)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 15)
-                .contentShape(Rectangle())
-                .onTapGesture { isWriting = true }
-                .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26, style: .continuous))
+            HStack(alignment: .bottom, spacing: 8) {
+                TextField(Strings.Home.tryField, text: $words, axis: .vertical)
+                    .lineLimit(1...4)
+                    .multilineTextAlignment(.leading)
+                    .focused($isWriting)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 15)
+                    .contentShape(Rectangle())
+                    .onTapGesture { isWriting = true }
+                    .glassEffect(.regular.interactive(), in: .rect(cornerRadius: 26, style: .continuous))
+                if isWriting {
+                    Button { isWriting = false } label: {
+                        Image(systemName: "keyboard.chevron.compact.down").frame(width: 52, height: 52).contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .glassEffect(.regular.interactive(), in: .circle)
+                    .accessibilityLabel(Strings.Home.hideKeyboard)
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                }
+            }
             if isWriting, words.isEmpty, step == nil {
                 Text(Strings.Home.tryHint).font(.footnote).foregroundStyle(.secondary)
                     .transition(.move(edge: .top).combined(with: .opacity))

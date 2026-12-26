@@ -41,14 +41,17 @@ enum TryOut {
     /// What was "said", and how each style writes it.
     static func answer(to body: String, isAudio: Bool) -> String {
         if isAudio { return spoken }
-        if body.contains("Output language: NEPALI") { return body.contains("You shorten") ? "भोलि phone गर" : "मलाई भोलि phone गर है।" }
+        if body.contains("Output language: NEPALI") { return body.contains("You tidy up") ? "मलाई भोलि phone गर है।" : "भोलि phone गर" }
         if body.contains("You proofread a chat message") { return polished(text(in: body), leaving: shorthand) }
         if body.contains("You polish a message") {
             let text = text(in: body), further = next(polish, for: text)
             return further == text ? polished(text) : further
         }
-        if body.contains("You shorten a chat message") { return next(shorter, for: text(in: body)) }
-        if body.contains("level: SHORT") { return "Pick a place and I'll book it." }
+        if body.contains("You tidy up a chat message") {
+            let text = text(in: body), tidy = next(balanced, for: text)
+            return tidy == text ? polished(text, leaving: shorthand) : tidy
+        }
+        if body.contains("level: BALANCED") { return "And tell me which place you like, and I'll book it." }
         return "Tell me which place you like and I'll book it."
     }
 
@@ -72,18 +75,10 @@ enum TryOut {
     }
 
     fileprivate static let spoken = "um and tell me like which place you like and ill book it"
-    private static let shorter = [
-        spoken: "Tell me which place you like and I'll book it.",
-        "And tell me which place you like, and I'll book it.": "Tell me your place and I'll book it.",
-        "Tell me which place you like and I'll book it.": "Pick a place and I'll book it.",
-        "Tell me your place and I'll book it.": "Pick a place and I'll book.",
-        "Pick a place and I'll book it.": "Pick a place, I'll book.",
-        "Pick a place and I'll book.": "Pick a place, I'll book.",
-        "um so can you maybe send me the files from yesterday": "Can you send me the files from yesterday?",
-        "Can you send me the files from yesterday?": "Can you send yesterday's files?",
-        "Can you send yesterday's files?": "Send yesterday's files?",
-        corrected: "Meeting's at 11:15 on Friday.",
-        "Meeting's at 11:15 on Friday.": "Meeting's on Friday.",
+    private static let balanced = [
+        spoken: "And tell me which place you like, and I'll book it.",
+        "um so can you maybe send me the files from yesterday": "Can you maybe send me the files from yesterday?",
+        corrected: "OK, so the meeting is at 11:15 on Friday.",
     ]
     private static let corrected = "ok so the meeting is at 10:30, no wait, 11:15 on friday"
     private static let polish = [
@@ -92,9 +87,11 @@ enum TryOut {
         "Tell me which place you like and I'll book it.": "Let me know which place you like, and I'll book it for us.",
         "Let me know which place you like, and I'll book it for us.": "Let me know which place you'd prefer, and I'll take care of the booking.",
         "um so can you maybe send me the files from yesterday": "Can you send me the files from yesterday?",
+        "Can you maybe send me the files from yesterday?": "Could you send me the files from yesterday?",
         "Can you send me the files from yesterday?": "Could you send me the files from yesterday?",
         "Could you send me the files from yesterday?": "Could you please send me the files from yesterday when you have a moment?",
         corrected: "The meeting is at 11:15 on Friday.",
+        "OK, so the meeting is at 11:15 on Friday.": "The meeting is at 11:15 on Friday.",
         "The meeting is at 11:15 on Friday.": "Our meeting is on Friday at 11:15.",
     ]
 

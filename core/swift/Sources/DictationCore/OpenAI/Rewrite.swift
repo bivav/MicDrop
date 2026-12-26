@@ -1,8 +1,8 @@
 import Foundation
 
-/// What a press of the star does to the message: one step further with every press.
+/// What an option of the row does to the message. Polish goes one step further with every press.
 public enum Rewrite: CaseIterable, Sendable {
-    case polish, shorter
+    case polish, balanced
 
     /// `isSpoken`: the message is as it was said, not written yet. `script`: what the dictation in it was asked to be in.
     public func prompt(isSpoken: Bool = false, script: OutputScript? = nil) -> String {
@@ -10,13 +10,13 @@ public enum Rewrite: CaseIterable, Sendable {
         case nil, .romanized: Prompts.rewriteRomanized
         case .nepali?, .hindi?: CleanupPrompt.scriptRules(script ?? .romanized)
         }
-        return (self == .polish ? Prompts.polish : Prompts.shorter)
+        return (self == .polish ? Prompts.polish : Prompts.balanced)
             .replacingOccurrences(of: "{language}", with: isSpoken ? Prompts.rewriteSpoken + "\n\n" + language : language)
     }
 
     public enum Verdict: Equatable, Sendable {
         case good
-        /// It came back as it was, or no shorter: there is no next step.
+        /// It came back as it was: there is no next step.
         case noFurther
         /// It can't be a rewrite: an answer to the message, or a number or a link is gone.
         case refused
@@ -28,13 +28,7 @@ public enum Rewrite: CaseIterable, Sendable {
         guard !answer.isEmpty else { return .refused }
         guard answer != original else { return .noFurther }
         let a = Double(original.count), b = Double(answer.count)
-        switch self {
-        case .polish:
-            let isPlausible = isSpoken ? b >= 0.12 * a && b <= PolishPrompt.longest(a) : PolishPrompt.isPlausible(original: original, polished: answer)
-            return isPlausible ? .good : .refused
-        case .shorter:
-            guard b < a else { return .noFurther }
-            return b >= 0.12 * a && (isSpoken || PolishPrompt.keepsFacts(original, answer)) ? .good : .refused
-        }
+        let isPlausible = isSpoken ? b >= 0.12 * a && b <= PolishPrompt.longest(a) : PolishPrompt.isPlausible(original: original, polished: answer)
+        return isPlausible ? .good : .refused
     }
 }

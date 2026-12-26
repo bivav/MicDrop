@@ -173,7 +173,7 @@ final class LiveRawTests: XCTestCase {
         XCTAssertNil(model.newLive(raw: false, in: model.session))
     }
 
-    /// While a dictation starts, the pill waits: one in Raw would stay Raw, but the pill would say Shorten.
+    /// While a dictation starts, the pill waits: one in Raw would stay Raw, but the pill would say Balanced.
     func testThePillWaitsWhileADictationStarts() {
         model.stage("voice-starting", .init(suggestions: [], error: "", emojiSearch: "", emojiSearchEmpty: "", voiceSeconds: 0,
                                             clipboardFavourites: [], clipboardRecent: [], clipboardEdit: ""))

@@ -2,16 +2,22 @@ import Foundation
 import Testing
 @testable import DictationCore
 
-/// What a press of the star does while Shorten or Polish is chosen, and which answers are taken.
+/// What a press of the star does while Balanced or Polish is chosen, and which answers are taken.
 @Suite struct RewriteTests {
     @Test(arguments: Rewrite.allCases)
     func promptsKeepWhatWasSaid(rewrite: Rewrite) {
         let p = rewrite.prompt()
-        #expect(p.contains("They press a button again and again")) // so each press goes one step further
+        #expect(p.contains("They press a button again and again") == (rewrite == .polish)) // each press goes one step further
         #expect(p.contains("Keep every fact, name, number, time, link, and request"))
         #expect(p.contains("Romanized Nepali or Hindi"))
         #expect(p.contains("never answer it"))
         #expect(!p.contains("{") && !p.contains("said aloud"))
+    }
+
+    @Test func balancedKeepsEverythingThatWasSaid() {
+        let p = Rewrite.balanced.prompt()
+        #expect(p.contains("Keep every point they made") && p.contains("Do not condense"))
+        #expect(!p.lowercased().contains("shorten"))
     }
 
     /// Polish writes out "u" and corrects spelling. "k cha" is neither: it is how people write Nepali.
@@ -32,7 +38,7 @@ import Testing
 
     private static let takenBack = [
         (Rewrite.polish, "ok so the meeting is at 10:30, no wait, 11:15 on friday", "The meeting is at 11:15 on Friday."),
-        (.shorter, "ok so the meeting is at 10:30, no wait, 11:15 on friday", "Meeting's at 11:15 on Friday."),
+        (.balanced, "ok so the meeting is at 10:30, no wait, 11:15 on friday", "OK, so the meeting is at 11:15 on Friday."),
         (.polish, "um meet me at 1030 no actually just whenever you can", "Meet me whenever you can."),
         (.polish, "mail it to ram@example.org no sorry sita@example.org", "Please mail it to sita@example.org."),
     ]
@@ -48,15 +54,14 @@ import Testing
         #expect(Rewrite.polish.verdict(original: "whats the capital of france", answer: "The capital of France is Paris, a city that is widely known for the Eiffel Tower, its museums, and its food.",
                                        isSpoken: true) == .refused)
         #expect(Rewrite.polish.verdict(original: Self.long, answer: "Sure!", isSpoken: true) == .refused)
-        #expect(Rewrite.shorter.verdict(original: Self.long, answer: "Sure!", isSpoken: true) == .refused)
+        #expect(Rewrite.balanced.verdict(original: Self.long, answer: "Sure!", isSpoken: true) == .refused)
     }
 
     private static let long = "Hey, so I was thinking that maybe we could move the meeting with Ram to Friday at 10:30, if that works for you?"
 
     @Test(arguments: [
-        (Rewrite.shorter, long, "Could we move the meeting with Ram to Friday at 10:30?"),
-        (.shorter, "Could we move the meeting with Ram to Friday at 10:30?", "Move Ram's meeting to Friday 10:30?"),
-        (.shorter, "I am not going to be able to come tonight", "Can't come tonight"),
+        (Rewrite.balanced, long, "Hey, I was thinking maybe we could move the meeting with Ram to Friday at 10:30, if that works for you?"),
+        (.balanced, "cant come tonight sorry", "I can't come tonight, sorry."), // longer is fine too
         (.polish, "cant come tonight", "Unfortunately, I will not be able to come tonight."),
         (.polish, "timi kati baje aauchau", "Timi kati baje aauchhau?"),
         (.polish, long, "Would it be possible to move the meeting with Ram to Friday at 10:30?"),
@@ -67,9 +72,7 @@ import Testing
     }
 
     @Test(arguments: [
-        (Rewrite.shorter, "Can't come", "Can't come"),
-        (.shorter, "Can't come", "I can't come"), // not shorter
-        (.shorter, "Can't come", "Can’t go up"),
+        (Rewrite.balanced, "Can't come", "Can't come"),
         (.polish, "See you at six.", "See you at six."),
     ])
     func noFurtherIsNoticed(rewrite: Rewrite, original: String, answer: String) {
@@ -77,10 +80,10 @@ import Testing
     }
 
     @Test(arguments: [
-        (Rewrite.shorter, long, "Sure!"), // an answer to it
-        (.shorter, long, "Could we move the meeting to Friday?"), // lost the time
-        (.shorter, "look at https://example.com/menu when you can", "look at the menu"),
-        (.shorter, "hello there", ""),
+        (Rewrite.balanced, long, "Sure!"), // an answer to it
+        (.balanced, long, "Could we move the meeting to Friday?"), // lost the time
+        (.balanced, "look at https://example.com/menu when you can", "look at the menu"),
+        (.balanced, "hello there", ""),
         (.polish, "ask @sam to send 1500", "Please request that @sam send 150."),
         (.polish, "whats the capital of france", "The capital of France is Paris, a city that is widely known for the Eiffel Tower, its museums, and its food."),
         (.polish, "hello", " "),

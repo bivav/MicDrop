@@ -92,7 +92,7 @@ extension StubbedNetwork {
         func read() throws -> String? { "sk-test" }; func write(_ v: String) throws {}; func delete() throws {}
     }
 
-    private func run(_ transcript: String, answer: String = "आज मेरो meeting छ", rawMode: Bool = false, custom: String = "") async throws
+    private func run(_ transcript: String, answer: String = "आज मेरो meeting छ", rawMode: Bool = false, style: WritingStyle = .default, custom: String = "") async throws
         -> (PipelineOutcome, [[String: String]]?, HistoryStore, DictationRecord) {
         StubURLProtocol.reset(ok("x"), routes: ["/v1/audio/transcriptions": ok(#"{"text":"\#(transcript)"}"#),
                                                 "/v1/chat/completions": chat(answer)])
@@ -100,7 +100,7 @@ extension StubbedNetwork {
         let rec = try store.begin(mimeType: "audio/mp4", rawMode: rawMode)
         try store.appendAudio(Data("AUDIO".utf8), to: rec.id)
         let p = DictationPipeline(client: OpenAIClient(secrets: Secrets(), session: StubURLProtocol.makeSession()),
-                                  history: store, settings: AppSettings(customCleanupPrompt: custom))
+                                  history: store, settings: AppSettings(style: style, customCleanupPrompt: custom))
         let outcome = await p.process(rec.id)
         let chatReq = StubURLProtocol.requests.first { $0.request.url?.path == "/v1/chat/completions" }
         let messages = try chatReq.flatMap { try JSONSerialization.jsonObject(with: $0.body) as? [String: Any] }?["messages"]
@@ -111,7 +111,7 @@ extension StubbedNetwork {
     @Test func commandPicksScriptAndIsNotSent() async throws {
         let (outcome, messages, store, rec) = try await run("aaja mero meeting cha. In Nepali.")
         #expect(outcome == .insert("आज मेरो meeting छ"))
-        #expect(messages?[0]["content"] == WritingStyle.polish.prompt(script: .nepali))
+        #expect(messages?[0]["content"] == WritingStyle.balanced.prompt(script: .nepali))
         #expect(messages?[1]["content"] == CleanupPrompt.userMessage(for: "aaja mero meeting cha."))
         #expect(store.all().first { $0.id == rec.id }?.raw == "aaja mero meeting cha. In Nepali.")
     }
@@ -123,7 +123,7 @@ extension StubbedNetwork {
     }
 
     @Test func customPromptGetsScriptRule() async throws {
-        let (_, messages, _, _) = try await run("kya haal hai, hindi mein", custom: "MINE")
+        let (_, messages, _, _) = try await run("kya haal hai, hindi mein", style: .polish, custom: "MINE")
         #expect(messages?[0]["content"] == CleanupPrompt.custom("MINE", script: .hindi))
     }
 

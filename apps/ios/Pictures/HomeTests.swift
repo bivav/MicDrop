@@ -1,4 +1,5 @@
 import DictationCore
+import SwiftUI
 import XCTest
 @testable import MicDrop
 
@@ -56,5 +57,49 @@ final class HomeTests: XCTestCase {
             XCTAssertEqual(words.compactMap { $0.texts[style] }.joined(separator: " "), Sentence.written(style))
             XCTAssertTrue(Sentence.words.allSatisfy { $0.orders[style] != nil || $0.spot != nil }, "A word left out has a place to float")
         }
+    }
+
+    /// With the keyboard open little of the page is left. The field and all that is typed in it stay in view, and the keyboard can
+    /// be closed again.
+    func testTheFieldIsInViewWhileWritingAndTheKeyboardCanBeClosed() async throws {
+        let model = AppModel()
+        (model.keyboardEnabled, model.micGranted, model.fullAccess, model.maskedKey) = (true, true, true, "sk-…made")
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        for size in [CGSize(width: 402, height: 474), CGSize(width: 375, height: 350)] { // above the keyboard on a 17 Pro, and on an SE
+            let window = UIWindow(windowScene: scene)
+            window.windowLevel = .alert
+            window.frame = CGRect(origin: .zero, size: size)
+            window.rootViewController = UIHostingController(rootView: HomeView().environment(model))
+            window.makeKeyAndVisible()
+            defer { window.isHidden = true }
+            try await Task.sleep(for: .seconds(0.6))
+
+            let field = try XCTUnwrap(Self.field(in: window))
+            XCTAssertNil(Self.button(Strings.Home.hideKeyboard, in: window), "Nothing to close yet")
+            field.becomeFirstResponder()
+            (field as? any UITextInput)?.insertText("Hey, how are you doing? I'm not sure what's happening there")
+            try await Task.sleep(for: .seconds(1))
+            XCTAssertTrue(field.isFirstResponder)
+            let frame = field.convert(field.bounds, to: window)
+            XCTAssertGreaterThanOrEqual(frame.minY, 15, "\(size)")
+            XCTAssertLessThanOrEqual(frame.maxY + 15, size.height, "\(size)")
+
+            let close = try XCTUnwrap(Self.button(Strings.Home.hideKeyboard, in: window))
+            XCTAssertTrue(close.accessibilityActivate())
+            try await Task.sleep(for: .seconds(0.6))
+            XCTAssertFalse(field.isFirstResponder)
+        }
+    }
+
+    private static func field(in view: UIView) -> UIView? {
+        if view is UITextView || view is UITextField { return view }
+        return view.subviews.lazy.compactMap { field(in: $0) }.first
+    }
+
+    /// As VoiceOver finds it.
+    private static func button(_ label: String, in thing: NSObject) -> NSObject? {
+        if thing.accessibilityLabel == label { return thing }
+        let inside = (thing.accessibilityElements ?? []).compactMap { $0 as? NSObject } + ((thing as? UIView)?.subviews ?? [])
+        return inside.lazy.compactMap { button(label, in: $0) }.first
     }
 }

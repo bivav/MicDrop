@@ -57,21 +57,22 @@ public struct AppSettings: Sendable, Equatable {
 
     /// The system prompt for a dictation that ended with a language command (`script`), or none (nil).
     public func effectivePrompt(script: OutputScript?) -> String {
-        hasCustomPrompt && style != .shorter ? CleanupPrompt.custom(customCleanupPrompt, script: script)
+        hasCustomPrompt && style != .balanced ? CleanupPrompt.custom(customCleanupPrompt, script: script)
                                              : style.prompt(script: script ?? .romanized)
     }
 
     public static func load(from defaults: UserDefaults) -> AppSettings {
-        let style = defaults.string(forKey: styleKey).flatMap(WritingStyle.init(rawValue:))
-            ?? (defaults.bool(forKey: oldRawKey) ? .raw : .default)
         let seconds = defaults.integer(forKey: maxSecondsKey)
-        return AppSettings(style: style,
-                           customCleanupPrompt: defaults.string(forKey: customPromptKey) ?? "",
-                           maxRecordingSeconds: seconds > 0 ? seconds : 120,
-                           swipeTyping: defaults.object(forKey: swipeKey) as? Bool ?? true,
-                           keepsClipboard: defaults.bool(forKey: clipboardKey),
-                           keepsHistory: defaults.object(forKey: historyKey) as? Bool ?? true,
-                           typesRawLive: defaults.bool(forKey: liveKey))
+        var all = AppSettings(customCleanupPrompt: defaults.string(forKey: customPromptKey) ?? "",
+                              maxRecordingSeconds: seconds > 0 ? seconds : 120,
+                              swipeTyping: defaults.object(forKey: swipeKey) as? Bool ?? true,
+                              keepsClipboard: defaults.bool(forKey: clipboardKey),
+                              keepsHistory: defaults.object(forKey: historyKey) as? Bool ?? true,
+                              typesRawLive: defaults.bool(forKey: liveKey))
+        // Before there were three, a custom prompt wrote every dictation. Now it is Polish's
+        all.style = defaults.string(forKey: styleKey).flatMap(WritingStyle.init(stored:))
+            ?? (defaults.bool(forKey: oldRawKey) ? .raw : all.hasCustomPrompt ? .polish : .default)
+        return all
     }
 
     /// These, with what changed between `old` and `new` and nothing else: the app and the keyboard both write them.

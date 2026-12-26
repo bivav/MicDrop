@@ -245,18 +245,18 @@ struct SettingsTests {
         let d = try #require(UserDefaults(suiteName: suite))
         defer { d.removePersistentDomain(forName: suite) }
         let defaults = AppSettings.load(from: d)
-        #expect(defaults.style == .polish)
+        #expect(defaults.style == .balanced)
         #expect(defaults.maxRecordingSeconds == 120)
-        AppSettings(style: .shorter, customCleanupPrompt: "custom", maxRecordingSeconds: 60).save(to: d)
+        AppSettings(style: .polish, customCleanupPrompt: "custom", maxRecordingSeconds: 60).save(to: d)
         let loaded = AppSettings.load(from: d)
-        #expect(loaded.style == .shorter && loaded.customCleanupPrompt == "custom")
+        #expect(loaded.style == .polish && loaded.customCleanupPrompt == "custom")
         #expect(loaded.maxRecordingSeconds == 60)
         #expect(defaults.keepsHistory && loaded.keepsHistory)
         AppSettings(keepsHistory: false).save(to: d)
         #expect(!AppSettings.load(from: d).keepsHistory)
     }
 
-    /// It costs about four times as much, so nothing is sent while you speak unless it was turned on. Shorten and Polish never do.
+    /// It costs about four times as much, so nothing is sent while you speak unless it was turned on. Balanced and Polish never do.
     @Test func rawIsOnlyTypedLiveWhenItWasTurnedOn() throws {
         let suite = "test-\(UUID().uuidString)"
         let d = try #require(UserDefaults(suiteName: suite))

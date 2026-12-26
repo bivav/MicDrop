@@ -96,14 +96,16 @@
       "title": "Levels",
       "ios": {
         "done": [
-          "CleanupLevelTests: thereAreThreeAndPolishIsTheFirst",
+          "CleanupLevelTests: thereAreThreeAndBalancedIsOnToBeginWith",
+          "CleanupLevelTests: eachWritesAsItsNameSays",
+          "CleanupLevelTests: shortenIsBalancedAgain",
           "CleanupLevelTests: thePillGoesThroughAllThree",
           "CleanupLevelTests: whatWasChosenBeforeTheThreeIsTakenOver",
           "DictationPipelineTests: sendsLevelPromptAsSystemMessage",
           "LanguageCommandTests: customPromptKeepsTheRules",
           "picture: home"
         ],
-        "different": "Raw, Shorten and Polish, the same three everywhere."
+        "different": "Raw, Balanced and Polish, the same three everywhere."
       },
       "android": {
         "done": [
@@ -252,7 +254,7 @@
           "picture: voice-done",
           "picture: restyle"
         ],
-        "different": "✕, Raw, Shorten and Polish, in the place of the star."
+        "different": "✕, Raw, Balanced and Polish, in the place of the star."
       },
       "android": {
         "done": [
@@ -273,7 +275,7 @@
           "StyleRowTests: testRawBringsBackWhatWasSaid",
           "TypingRulesTests: restyleReplacementRecomputesSpacingWhenContextIsComplete"
         ],
-        "different": "Raw, Shorten and Polish instead of the four styles. One more tap on the chosen one writes its next version."
+        "different": "Raw, Balanced and Polish instead of the four styles. One more tap on Polish writes its next version."
       },
       "android": {
         "done": [
@@ -287,10 +289,11 @@
     },
     "restyle.further": {
       "page": "restyle.md",
-      "title": "Shorten and Polish",
+      "title": "Balanced and Polish",
       "ios": {
         "done": [
           "StyleRowTests: testAnOptionWritesItsFirstVersionAndOneMoreTapTheNext",
+          "StyleRowTests: testBalancedKeepsAllThatWasSaidAndHasNoNextStep",
           "StyleRowTests: testComingBackToAnOptionShowsItsLastVersionWithoutAskingAgain",
           "StyleRowTests: testRawHasNoNextStep",
           "StyleRowTests: testADoubleTapOnAnOptionGoesOneStep",
@@ -1068,6 +1071,7 @@
         "done": [
           "HomeTests: testThingsMoveWithThePhoneAndGoBack",
           "HomeTests: testEveryStyleReadsAsItsSentence",
+          "HomeTests: testTheFieldIsInViewWhileWritingAndTheKeyboardCanBeClosed",
           "picture: home"
         ]
       },

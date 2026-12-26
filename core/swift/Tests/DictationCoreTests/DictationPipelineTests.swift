@@ -201,7 +201,7 @@ extension StubbedNetwork {
 
     @Test func usesCustomPromptFromSettings() async throws {
         StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hi"}"#), cleanupPath: chat("Hi")])
-        let (p, _, rec) = try setup(custom: "MY PROMPT")
+        let (p, _, rec) = try setup(style: .polish, custom: "MY PROMPT")
         _ = await p.process(rec.id)
         let req = try #require(StubURLProtocol.requests.last)
         let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
@@ -211,12 +211,12 @@ extension StubbedNetwork {
 
     @Test func sendsLevelPromptAsSystemMessage() async throws {
         StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hi"}"#), cleanupPath: chat("Hi")])
-        let (p, _, rec) = try setup(style: .shorter)
+        let (p, _, rec) = try setup(style: .polish)
         _ = await p.process(rec.id)
         let req = try #require(StubURLProtocol.requests.last)
         let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
         let messages = try #require(json["messages"] as? [[String: String]])
-        #expect(messages[0]["content"] == WritingStyle.shorter.prompt())
+        #expect(messages[0]["content"] == CleanupPrompt.prompt(for: .polished))
     }
     private func requestBody(_ req: StubURLProtocol.Captured) throws -> [String: Any] {
         try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])

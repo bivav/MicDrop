@@ -1,10 +1,10 @@
 import DictationCore
 import SwiftUI
 
-/// Raw · Shorten · Polish. Closed it is one button, as wide as the word that is chosen: how the next dictation is written, and
+/// Raw · Balanced · Polish. Closed it is one button, as wide as the word that is chosen: how the next dictation is written, and
 /// a tap moves on to the next one, also while it listens. Open, for what was said or typed, it parts like a drop into four:
-/// ✕ and one for each word. A tap on a word rewrites the text that way, and one more a step further: Shorten, Shorten²,
-/// Shorten³. Over the clipboard it draws together to the round button that leads back.
+/// ✕ and one for each word. A tap on a word rewrites the text that way, and one more on Polish a step further: Polish²,
+/// Polish³. Over the clipboard it draws together to the round button that leads back.
 struct StyleSwitch: View {
     typealias Way = KeyboardModel.Way
     /// None: something else is there, such as word suggestions.
@@ -194,7 +194,7 @@ struct StyleSwitch: View {
     private func hint(_ way: Way, isTyped: Bool) -> String {
         switch way {
         case .raw: isTyped ? Strings.Strip.typedRawHint : Strings.Strip.rawHint
-        case .shorter: Strings.Strip.shortenHint
+        case .balanced: Strings.Strip.balancedHint
         case .polish: Strings.Strip.polishHint
         }
     }
@@ -233,7 +233,7 @@ private struct Places {
     func closedOffset(_ way: WritingStyle) -> CGFloat { Self.spark - word(way) }
     /// Between the buttons. The one after the cross stays there, the others go along with the words.
     func cuts(moved: CGFloat) -> [CGFloat] {
-        [Design.Size.stripMic + Self.gap / 2] + [.raw, .shorter].map { chip($0).maxX + Self.gap / 2 + moved }
+        [Design.Size.stripMic + Self.gap / 2] + [.raw, .balanced].map { chip($0).maxX + Self.gap / 2 + moved }
     }
 
     private static func wide(_ text: String, _ font: UIFont) -> CGFloat {

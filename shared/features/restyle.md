@@ -14,23 +14,23 @@ go away after `restyleOffer`, when something is typed, when the text changes, or
 - Going back to a style already seen is instant and gives the same text. Raw never asks OpenAI.
 - If the text was changed meanwhile, it is left alone and a message says so.
 
-## Shorten and Polish
+## Balanced and Polish
 
-The iPhone has three styles, and the same three everywhere: Raw, Shorten and Polish. The row after a dictation is ✕ · Raw ·
-Shorten · Polish: four buttons of glass, only as wide as their words, at the left edge of the strip. One tap on an option writes it.
+The iPhone has three styles, and the same three everywhere: Raw, Balanced and Polish. The row after a dictation is ✕ · Raw ·
+Balanced · Polish: four buttons of glass, only as wide as their words, at the left edge of the strip. One tap on an option writes it.
 What is chosen is filled with the accent colour, and the fill flows from one to the other. There is no star meanwhile.
 
 The star opens the same row for text that was typed by hand, or that was there before. Opening it changes nothing, asks nothing
 and doesn't move the cursor.
 
 - **Raw** is the words as they were said, or the text as it was typed. It never asks OpenAI.
-- **Shorten** and **Polish** rewrite the whole message (`shared/data/prompts/shorter.txt`, `polish.txt`). Both start from the
-  message as it was, not from each other.
+- **Balanced** and **Polish** rewrite the whole message (`shared/data/prompts/balanced.txt`, `polish.txt`). Balanced starts from what
+  was said or typed, so it has all of it. Polish starts from the message as it was written first.
 - What is chosen is also how the next dictation is written, and what the pill says once the row is closed. See
   [Levels](dictation.md#levels).
-- **One more tap** on Shorten or Polish, when it is chosen already, writes its next version from the one before: Shorten, Shorten²,
-  Shorten³. When there is no next step, a message says so and nothing changes. On Raw it does nothing.
-- Every version is remembered while the row is there: coming back to Shorten² shows it at once, without asking OpenAI. They are
+- **One more tap** on Polish, when it is chosen already, writes its next version from the one before: Polish, Polish²,
+  Polish³. When there is no next step, a message says so and nothing changes. On Raw and Balanced it does nothing.
+- Every version is remembered while the row is there: coming back to Polish² shows it at once, without asking OpenAI. They are
   only in memory, never in a file.
 - Raw and Undo bring the message back.
 - Nepali and Hindi words keep the spelling the person uses: "k cha" is neither a typo nor shorthand.

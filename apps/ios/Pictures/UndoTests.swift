@@ -95,18 +95,18 @@ final class UndoTests: XCTestCase {
         type("can you send me the files from yesterday?")
         let typed = box.before
         model.openStyles()
-        model.choose(.shorter)
+        model.choose(.polish)
         await finish()
         let once = box.before
-        model.choose(.shorter)
+        model.choose(.polish)
         await finish()
         let twice = box.before
         XCTAssertEqual(Set([typed, once, twice]).count, 3)
 
         var text = await undo()
         XCTAssertEqual(text, once)
-        XCTAssertEqual(model.restyle?.way, .shorter)
-        XCTAssertEqual(model.restyle?.versions[.shorter], [once])
+        XCTAssertEqual(model.restyle?.way, .polish)
+        XCTAssertEqual(model.restyle?.versions[.polish], [once])
         text = await undo()
         XCTAssertEqual(text, typed)
         XCTAssertNotNil(model.restyle)
@@ -114,7 +114,7 @@ final class UndoTests: XCTestCase {
         text = await redo()
         text = await redo()
         XCTAssertEqual(text, twice)
-        XCTAssertEqual(model.restyle?.versions[.shorter]?.count, 2)
+        XCTAssertEqual(model.restyle?.versions[.polish]?.count, 2)
         model.choose(.raw)
         await finish()
         XCTAssertEqual(box.before, typed)

@@ -49,9 +49,10 @@ recording is sent at the end, as for the other styles, and the words go in as th
 Light, Balanced and Polished decide how much is tidied up. The ✦ pill goes to the next one, also while recording. A custom
 prompt in Settings replaces them. The prompts are in `shared/data/prompts/`.
 
-The iPhone has Raw, Shorten and Polish instead, the same three as in the row [after a dictation](restyle.md#shorten-and-polish).
-Polish is on to begin with and writes as Balanced does; a custom prompt takes its place. Who had Raw on keeps it. The three are
-also on the app's first page, with an example of what each one makes of the same words.
+The iPhone has Raw, Balanced and Polish instead, the same three as in the row [after a dictation](restyle.md#balanced-and-polish).
+Balanced is on to begin with, and keeps everything that was said. Polish writes as Polished does: what was meant, in fewer words.
+A custom prompt takes the place of Polish. Who had Raw on keeps it, and who had Shorten on has Balanced. The three are also on the
+app's first page, with an example of what each one makes of the same words.
 
 Some rules hold with a custom prompt too: a question or an instruction that was said is never answered or carried out, and
 only the message comes back. Nothing is translated and Nepali and Hindi stay in English letters, unless the custom prompt
@@ -60,7 +61,7 @@ asks for something else.
 ## Language
 
 "in Nepali" or "in Hindi" at the very end asks for that script, and is not typed. Otherwise both stay in English letters. On the
-iPhone, Raw does this by rules, the same as on the Mac, and Shorten and Polish in the row afterwards keep to the script as well.
+iPhone, Raw does this by rules, the same as on the Mac, and Balanced and Polish in the row afterwards keep to the script as well.
 Nothing is translated unless only English was spoken. The exact rules are in `shared/examples/language.json`.
 
 ## Cancel

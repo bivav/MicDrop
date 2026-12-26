@@ -31,7 +31,7 @@ final class KeyboardModel {
         /// The words as they were said, and as they were written first.
         let raw: String
         let written: String
-        /// "… in Nepali" or "… in Hindi" was said at the end: Shorten and Polish write in those letters too.
+        /// "… in Nepali" or "… in Hindi" was said at the end: Balanced and Polish write in those letters too.
         var script: OutputScript?
         /// How they were written first. Nil for typed text: nobody wrote that but the user.
         var first: Way?
@@ -42,7 +42,7 @@ final class KeyboardModel {
         var isWorking = false
         /// Once something was rewritten.
         var message: RewrittenMessage?
-        /// What was written for Shorten and Polish, each one a step further. Coming back to one shows its last. Only here,
+        /// What was written for Balanced, and for Polish, there each one a step further. Coming back to one shows its last. Only here,
         /// and gone with the row.
         var versions: [Way: [String]] = [:]
         /// The star opened the row for text that was typed by hand: where the cursor is, until `message` is known. There
@@ -380,7 +380,7 @@ final class KeyboardModel {
         settings.save(to: defaults)
     }
 
-    /// The pill: Raw → Shorten → Polish. A dictation reads it when it ends. One that is already running can't become Raw, and one
+    /// The pill: Raw → Balanced → Polish. A dictation reads it when it ends. One that is already running can't become Raw, and one
     /// that is starting may be Raw and stay it.
     func nextStyle() {
         guard !isStarting else { return }
@@ -1102,7 +1102,7 @@ final class KeyboardModel {
         }
     }
 
-    // MARK: - After a dictation, or for typed text: Raw, Shorten, Polish
+    // MARK: - After a dictation, or for typed text: Raw, Balanced, Polish
 
     /// Remembers the dictation just inserted, and shows the row.
     func offerRestyle(inserted: String, raw: String, script: OutputScript? = nil, as way: Way) {
@@ -1209,12 +1209,12 @@ final class KeyboardModel {
         choose(way)
     }
 
-    /// Raw is the words as they were said or typed. Shorten and Polish write their first version, or show the last one they
-    /// wrote; chosen once more, they write the next one. What is chosen is also how the next dictation is written.
+    /// Raw is the words as they were said or typed. Balanced and Polish write their first version, or show the last one they
+    /// wrote. Chosen once more, Polish writes the next one, and the others stay as they are. What is chosen is also how the next dictation is written.
     func choose(_ way: Way) {
         guard let state = restyle, !state.isWorking, mic == .idle, !isReadingMessage else { return }
         if state.way == way {
-            guard way != .raw, canProofread else { return }
+            guard way == .polish, canProofread else { return }
             keyFeedback()
             return rewrite(way)
         }
@@ -1259,11 +1259,11 @@ final class KeyboardModel {
         }
     }
 
-    /// Shorten or Polish: the first version from the message as it was, the next one from the one before.
+    /// Balanced or Polish: the first version from the message as it was, the next one of Polish from the one before.
     private func rewrite(_ way: Way) {
         guard var state = restyle else { return }
         guard !hasSelection else { return showChip(Strings.Message.deselectFirst, for: 2) }
-        let rewrite: Rewrite = way == .shorter ? .shorter : .polish
+        let rewrite: Rewrite = way == .balanced ? .balanced : .polish
         restyle?.isWorking = true
         restyle?.way = way
         restyleExpiry?.cancel()
@@ -1289,10 +1289,10 @@ final class KeyboardModel {
                 restyle?.message = message
                 restyle?.versions = state.versions
             }
-            // Polish has more to work with in what was said than in a short version of it
-            let last = state.versions[way]?.last ?? (state.first == .shorter ? message.raw : message.start), original = TypedRun(last)
+            // Balanced keeps everything that was said, and Polish may have left some of it out
+            let last = state.versions[way]?.last ?? (way == .balanced ? message.raw : message.start), original = TypedRun(last)
             // What was taken back while it was said isn't written: "at 10:30, no wait, 11:15"
-            let isSpoken = state.versions[way] == nil && (state.first == .raw || state.first == .shorter)
+            let isSpoken = state.versions[way] == nil && (state.first == .raw || state.first == .polish && way == .balanced)
             guard MessageToFix.isWorthFixing(last) else { return pauseRestyle(Strings.Message.nothingToPolish, way: state.way) }
             do throws(DictationError) {
                 let answer = try await Self.client.rewrite(original.core, as: rewrite, isSpoken: isSpoken, script: state.script)
@@ -1301,11 +1301,11 @@ final class KeyboardModel {
                 switch rewrite.verdict(original: original.core, answer: answer, isSpoken: isSpoken) {
                 case .good: break
                 case .noFurther:
-                    end = rewrite == .shorter ? Strings.Message.shortest : Strings.Message.looksGood
+                    end = Strings.Message.looksGood
                     if state.versions[way] != nil { return pauseRestyle(end ?? "", way: state.way) }
                 case .refused: return pauseRestyle(Strings.Message.cannotRewrite, way: state.way)
                 }
-                // Already as short or as good as it gets: that is the first version
+                // Already as good as it gets: that is the first version
                 let new = end == nil ? original.replacement(fixed: answer) : last
                 if new != message.text {
                     let step = UUID()
@@ -1982,7 +1982,7 @@ extension KeyboardModel {
     func stage(_ scene: String, _ content: SceneContent) {
         chipTask?.cancel()
         mic = .idle
-        style = .polish
+        style = .default
         shift = .off
         emojiHistory = EmojiHistory()
         switch scene {
@@ -2001,7 +2001,7 @@ extension KeyboardModel {
             canUndo = true
         case "restyle":
             canProofread = true
-            restyle = RestyleState(raw: "", written: "", inserted: "", way: .shorter, versions: [.shorter: ["", ""]], documentID: nil)
+            restyle = RestyleState(raw: "", written: "", inserted: "", way: .polish, versions: [.polish: ["", ""]], documentID: nil)
         case "error": mic = .error(content.error)
         case "voice-starting":
             isStarting = true
@@ -2012,7 +2012,7 @@ extension KeyboardModel {
             mic = .processing
         case "voice-done":
             canProofread = true
-            restyle = RestyleState(raw: "", written: "", first: .polish, inserted: "", way: .polish, documentID: nil)
+            restyle = RestyleState(raw: "", written: "", first: .balanced, inserted: "", way: .balanced, documentID: nil)
         case "emoji-panel": mode = .emoji
         case "emoji-search", "emoji-search-empty":
             mode = .emojiSearch

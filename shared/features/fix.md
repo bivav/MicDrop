@@ -24,7 +24,7 @@ when not all of them can be read, the best stay.
 
 ## Polish
 
-- On the iPhone the star, right of Fix, opens the row with [Shorten and Polish](restyle.md#shorten-and-polish). There
+- On the iPhone the star, right of Fix, opens the row with [Balanced and Polish](restyle.md#balanced-and-polish). There
   Polish rewrites the message so it reads well (`shared/data/prompts/polish.txt`), in the same language and with the same meaning.
 - Names, numbers, times, links and @names stay. An answer that lost a number or a link, or is far shorter or longer than the
   message, is refused, and nothing changes.

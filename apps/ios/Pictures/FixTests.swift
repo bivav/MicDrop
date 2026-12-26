@@ -20,6 +20,7 @@ final class FixTests: XCTestCase {
         model.host = host
         model.willAppear()
         model.mic = .idle
+        model.setStyle(.polish)
     }
 
     override func tearDown() async throws {

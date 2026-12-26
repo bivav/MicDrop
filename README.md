@@ -154,9 +154,9 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
 - **✕** drops the recording. Nothing is typed.
 - **Light, Balanced, Polished** set how much it tidies up. Tap the ✦ button to switch, or tap a style afterwards to
   rewrite what you just said. **Raw** is your words as they were heard.
-- **On iPhone there are three styles:** Raw, Shorten and Polish. The mic button itself listens, so the keys stay where they
-  are. Raw keeps your words as you said them. A switch in Settings types them while you talk, which costs more. Tapped once
-  more, Shorten makes it shorter still, and Polish writes another version.
+- **On iPhone there are three styles:** Raw, Balanced and Polish. The mic button itself listens, so the keys stay where they
+  are. Raw keeps your words as you said them. A switch in Settings types them while you talk, which costs more. Balanced
+  tidies up and keeps everything you said. Polish makes it clear and to the point, and writes another version when tapped again.
 - **Hold the mic** to skip the cleanup altogether.
 - **Finish with "in Nepali" or "in Hindi"** to get the message in that script. Without it, both are written in English
   letters. If your sentence is about the language itself, pause before you say it.
@@ -180,7 +180,7 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
 - **Swipe:** slide across the letters of a word and lift. If it guessed wrong, tap another word above the keys, or
   press ⌫ once to take the whole word back. For a double letter, as in "too", pause on it briefly.
 - **Fix** corrects the mistakes in the whole message, however you wrote it, and leaves your sentences as they are. On iPhone the
-  star beside it opens Raw, Shorten and Polish, to write them differently. Undo and Redo are behind the three dots.
+  star beside it opens Raw, Balanced and Polish, to write them differently. Undo and Redo are behind the three dots.
 - **Emoji:** tap ☺ beside 123, then 🔍 to search. Hold an emoji to change its skin tone.
 
 <table>
@@ -291,7 +291,7 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 | [Only on a Mac](shared/features/mac.md) | Different<sup>52</sup> | Different<sup>53</sup> | ✓ |
 
 1. **iPhone, Dictation: start and finish.** It listens in the mic button, and the keys stay. Then Mochi drops on them. A test on the iPhone first.
-2. **iPhone, Dictation: levels.** Raw, Shorten and Polish, the same three everywhere.
+2. **iPhone, Dictation: levels.** Raw, Balanced and Polish, the same three everywhere.
 3. **Android, Dictation: raw is typed while it is said.** Not yet: A test on the iPhone first.
 4. **Mac, Dictation: start and finish.** A key starts and ends it, and the pointer shows that it listens. There is no voice screen, and a second tap always ends it.
 5. **Mac, Dictation: raw.** Holding the key types the words while they are said.
@@ -299,9 +299,9 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 7. **Mac, Dictation: language.** Always English letters: “in Nepali” at the end is typed as words. A switch translates everything into English.
 8. **Mac, Dictation: never in the wrong place.** The words are copied too, not only kept in History. When an app doesn't say which box has the cursor, only the app is checked.
 9. **Mac, Dictation: interruptions.** What was interrupted waits on the card for a click.
-10. **iPhone, Other styles: offer.** ✕, Raw, Shorten and Polish, in the place of the star.
-11. **iPhone, Other styles: change.** Raw, Shorten and Polish instead of the four styles. One more tap on the chosen one writes its next version.
-12. **Android, Other styles: shorten and polish.** Not yet: A test on the iPhone first.
+10. **iPhone, Other styles: offer.** ✕, Raw, Balanced and Polish, in the place of the star.
+11. **iPhone, Other styles: change.** Raw, Balanced and Polish instead of the four styles. One more tap on Polish writes its next version.
+12. **Android, Other styles: balanced and polish.** Not yet: A test on the iPhone first.
 13. **Mac, Other styles.** Say it instead: “Mic drop, make this shorter.”
 14. **iPhone, Fix: fix and undo.** Undo is behind the three dots.
 15. **Android, Fix: polish.** Not yet: A test on the iPhone first.
