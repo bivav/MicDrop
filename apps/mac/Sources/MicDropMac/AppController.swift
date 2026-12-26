@@ -37,6 +37,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     private var lastJob: Task<Void, Never>?
     private var wasReady: Bool
     private var pickLimit: Timer?
+    private var pickKeys: Any?
     private var live: LiveTyping?
     /// What is being recorded. It is in History from the start, so it is still there after a crash.
     private var recording: DictationRecord?
@@ -171,6 +172,7 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     private func permissionsChanged() {
         watcher.start()
+        showWhetherItWorks()
         setIcon()
         if card.model.isOpen {
             showHistory()
@@ -179,6 +181,11 @@ final class AppController: NSObject, NSApplicationDelegate {
             if card.model.paused != paused { card.model.paused = paused }
         }
         if setup.isReady, !wasReady { wasReady = true; card.close(); note.show(.message(MacText.Note.ready(key: choices.shortcut.name), good: true), for: 5) }
+    }
+
+    private func showWhetherItWorks() {
+        let unusable = !watcher.canUse(choices.shortcut)
+        if card.model.unusable != unusable { card.model.unusable = unusable }
     }
 
     /// What the buttons in the card do.
@@ -209,7 +216,7 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     /// The next key that is pressed becomes the shortcut. No app gets it. After 10 seconds the old one stays.
     func startPicking() {
-        guard watcher.isRunning, !watcher.machine.isListening else { return }
+        guard watcher.access != .none, !watcher.machine.isListening else { return }
         card.model.pickNote = nil
         card.model.picking = true
         limitPicking()
@@ -221,6 +228,13 @@ final class AppController: NSObject, NSApplicationDelegate {
             case .cancel: self.stopPicking()
             }
         }
+        guard watcher.access == .someApps else { return }
+        // Shown no keys of other apps, it takes the one that is pressed in the card
+        card.model.takeKeyboard()
+        pickKeys = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .keyUp, .flagsChanged]) { [weak self] event in
+            guard let watcher = self?.watcher, let key = event.cgEvent, watcher.handle(key.type, key) else { return event }
+            return nil
+        }
     }
 
     private func limitPicking() {
@@ -231,6 +245,9 @@ final class AppController: NSObject, NSApplicationDelegate {
     private func stopPicking() {
         pickLimit?.invalidate()
         watcher.onPick = nil
+        if let pickKeys { NSEvent.removeMonitor(pickKeys) }
+        pickKeys = nil
+        showWhetherItWorks()
         if card.model.picking { card.model.picking = false }
     }
 
@@ -434,7 +451,8 @@ final class AppController: NSObject, NSApplicationDelegate {
     /// Never into another box than the one it was said for, and never into a password box.
     private func deliver(_ text: String, to place: Place?, spaced: Bool = true) async -> Ending {
         guard let place, place.app != ProcessInfo.processInfo.processIdentifier || test != nil else { return copy(text) }
-        let (landing, needsSpace) = await ScreenReader.landing(for: place)
+        let (found, needsSpace) = await ScreenReader.landing(for: place), landing = found.when(allowed: Access.isAllowed(in: place.app))
+        guard landing != .notAllowed else { return copy(text, MacText.Note.appNotAllowed) }
         guard landing != .copy, isOpen(place) else { return copy(text) }
         let text = spaced && needsSpace ? " " + text : text
         guard landing == .type else { typer.typeAndKeep(text); return Self.alsoCopied }
@@ -451,7 +469,9 @@ final class AppController: NSObject, NSApplicationDelegate {
         if result.place == .cannot { return Ending(message: .message(result.text, good: false), seconds: 6) }
         guard result.place != .clipboard, let place, about.editable != .no || about.kind == .nothing else { return copy(result.text) }
         if about.kind == .nothing { return await deliver(result.text, to: place) } // like dictation, at the cursor
-        guard await ScreenReader.landing(for: place).0 != .copy, isOpen(place) else { return copy(result.text) }
+        let landing = await ScreenReader.landing(for: place).0.when(allowed: Access.isAllowed(in: place.app))
+        guard landing != .notAllowed else { return copy(result.text, MacText.Note.appNotAllowed) }
+        guard landing != .copy, isOpen(place) else { return copy(result.text) }
         let reader = ScreenReader(typer: typer)
         switch about.kind {
         case .nothing: break

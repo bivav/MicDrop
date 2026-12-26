@@ -24,6 +24,9 @@ people use doesn't have: any program could start it with a sound of its own, and
 
 - **Protected.** The app has the key, the microphone and Accessibility, so it is signed with the hardened runtime, also without a
   certificate: other programs can't load their code into it. `build.sh` stops when that is missing.
+- **macOS 27.3.** It can allow MicDrop for some apps only, and then shows it no keys at all. `Access.swift` finds out which it is,
+  and `HotKeys.swift` reserves the shortcut, which needs no permission. `./selftest.sh keys` shows what macOS lets it do, and
+  `./selftest.sh chrome` tests it that way.
 - **Asking other apps.** Which box has the cursor, and what is in it, comes from Accessibility. An app that hangs answers late, and
   every key press on the Mac passes our main thread, so `ScreenReader.swift` asks on a thread of its own. `Place.swift` decides
   what may be done with the words.

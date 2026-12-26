@@ -9,6 +9,9 @@ The Mac app isn't a keyboard. It types into whatever app is in front, and shows 
 - The key can be F1 to F20, Home, Page Up and the like, any key with ⌥ or ⌃, or the right-hand ⌥, ⌘ or ⌃ alone. Keys
   needed for writing, and ⌘ with a letter, are refused.
 - It does nothing in a password box: macOS keeps the keys from every app there. The card says so.
+- Since macOS 27.3 MicDrop can be allowed for some apps only. Then macOS shows it no keys, so it reserves the shortcut, and
+  Esc while it listens. It sees no other key. ⌥, ⌘ or ⌃ alone can't be reserved: that needs access to all apps, and the
+  card says so.
 - While it listens, a click on the mic in the menu bar ends the talking too. That also works when a password box has the
   cursor by then.
 
@@ -21,6 +24,8 @@ The Mac app isn't a keyboard. It types into whatever app is in front, and shows 
 - Which box it is, the app in front says. The label of the box ("Message to Sam") and the address of its page count too, as
   some apps have one box for all chats. They are compared on the Mac, and not kept. When an app doesn't say which box has
   the cursor, only the app is checked.
+- Into an app that MicDrop isn't allowed in, nothing can be typed. The words are copied, and the note says why. macOS asks
+  about an app the first time you talk in it.
 - When the app doesn't say that there is a box that takes the words, they are typed and stay on the clipboard too. Otherwise
   the clipboard is given back.
 

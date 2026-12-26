@@ -61,7 +61,9 @@ final class DesignPictures: NSObject, NSApplicationDelegate {
             await shoot("4-card")
             model.picking = true
             await shoot("5-picking")
-            model.picking = false; model.searching = true; model.search = "poster"
+            model.picking = false; model.unusable = true; choices.shortcut = Shortcut(key: 61)
+            await shoot("5-unusable")
+            model.unusable = false; choices.shortcut = .end; model.searching = true; model.search = "poster"
             await shoot("6-search")
             model.resetCard(); setup.micAllowed = false
             await shoot("7-setup")

@@ -260,8 +260,10 @@ apps/mac/build.sh --install
 open "/Applications/MicDrop for Mac.app"
 ```
 
-A card under the mic in the menu bar asks for your OpenAI key, the microphone, and Accessibility. macOS needs the last one
-for an app that notices a key and types in other apps. Holding End costs about 1.7 US cents a minute.
+A card under the mic in the menu bar asks for your OpenAI key and the microphone. From macOS 27.3 on, macOS asks about an app
+the first time you talk in it. Until you allow it there, your words are copied instead of typed. You can also choose the apps
+in **System Settings > Privacy & Security > System & App Protection Override**, with **Choose Apps**: MicDrop doesn't need the
+override itself. An older macOS asks for Accessibility once, for all apps. Holding End costs about 1.7 US cents a minute.
 
 ## What each app does
 
@@ -303,7 +305,7 @@ for an app that notices a key and types in other apps. Holding End costs about 1
 18. **Mac, Clipboard: edit in the keyboard.** It has no keys of its own. The text is edited on the card.
 19. **Mac, Clipboard: button in the strip.** It isn't a keyboard. The button is on the card.
 20. **Android, Setup: checklist.** Android asks to turn the keyboard on and to choose it, and has no Full Access.
-21. **Mac, Setup: checklist.** A Mac asks for the microphone and for Accessibility, which the shortcut and the typing need.
+21. **Mac, Setup: checklist.** A Mac asks for the microphone. Before macOS 27.3 also for Accessibility, which the shortcut and the typing need; since then macOS asks about each app.
 22. **Mac, Settings: cleanup.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
 23. **Mac, Settings: longest recording.** Always ten minutes.
 24. **Mac, Settings: swipe typing switch.** It isn't a keyboard.
@@ -325,7 +327,7 @@ for an app that notices a key and types in other apps. Holding End costs about 1
   the app.
 - **Passwords:** there is no mic, Fix, suggestions or learning there.
 - **Permissions:** an iPhone needs "Full Access" for the network and the shared Keychain, and Android needs the internet
-  and the microphone. A Mac needs the microphone and Accessibility. The code is here, so you can check what it does.
+  and the microphone. A Mac needs the microphone, and Accessibility or, from macOS 27.3 on, your yes for each app. The code is here, so you can check what it does.
 
 ## For developers
 

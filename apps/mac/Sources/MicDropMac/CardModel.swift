@@ -54,6 +54,8 @@ final class CardModel: ObservableObject {
     @Published var changingKey = false
     /// A password box somewhere keeps every key from us.
     @Published var paused = false
+    /// The shortcut is ⌥, ⌘ or ⌃ alone, and MicDrop is allowed for some apps only.
+    @Published var unusable = false
     /// The text the last order replaced.
     @Published var replaced: String?
 

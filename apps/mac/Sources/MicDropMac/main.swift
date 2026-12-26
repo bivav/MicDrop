@@ -18,6 +18,7 @@ only("MICDROP_EAR") { try? await Batch.ear().write(toFile: $0, atomically: true,
 only("MICDROP_LOOK") { try? await ScreenReader.describe().write(toFile: $0, atomically: true, encoding: .utf8) } // ./selftest.sh look
 let controller: any NSApplicationDelegate = MainActor.assumeIsolated {
     if let pictures = DesignPictures() { return pictures as any NSApplicationDelegate }
+    if let keys = KeyProbe() { return keys as any NSApplicationDelegate }
     return AppController(test: SelfTest()?.setup)
 }
 #else

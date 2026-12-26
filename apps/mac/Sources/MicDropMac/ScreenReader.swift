@@ -88,10 +88,29 @@ struct ScreenReader {
         return await withCheckedContinuation { done in line.async { done.resume(returning: question()) } }
     }
 
+    /// Chrome begins to answer two seconds after it is asked to, and counts from the start when it is asked again.
+    final class Woken: @unchecked Sendable {
+        static let pause: TimeInterval = 10
+        private let lock = NSLock()
+        private var last: [pid_t: Date] = [:]
+        func isTime(for pid: pid_t, now: Date = Date()) -> Bool {
+            lock.withLock {
+                last = last.filter { now.timeIntervalSince($0.value) < Self.pause }
+                guard last[pid] == nil else { return false }
+                last[pid] = now
+                return true
+            }
+        }
+    }
+    private nonisolated static let woken = Woken()
+
     private nonisolated static func look(in pid: pid_t, wake: Bool) -> Place? {
         let app = AXUIElementCreateApplication(pid)
         AXUIElementSetMessagingTimeout(app, 0.5)
-        if wake { AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) }
+        // Slack, Claude and the like know the first. Chrome only knows the second, and says that it doesn't
+        if wake, AXUIElementSetAttributeValue(app, "AXManualAccessibility" as CFString, kCFBooleanTrue) == .attributeUnsupported, woken.isTime(for: pid) {
+            AXUIElementSetAttributeValue(app, "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
+        }
         guard let value = attribute(kAXFocusedUIElementAttribute, of: app), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
         let focus = value as! AXUIElement
         AXUIElementSetMessagingTimeout(focus, 0.5)
