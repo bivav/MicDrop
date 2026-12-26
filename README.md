@@ -28,8 +28,6 @@ There is also a [Mac app](#on-a-mac): press a key, talk, and it's typed in whate
   </tr>
 </table>
 
-<sub>The iPhone has a new look since these pictures were taken. Where it works differently now, the text says so.</sub>
-
 ## Made for Nepali too
 
 Speak Nepali the way you talk to friends, English words and all. It types it the way you'd text it.
@@ -117,6 +115,9 @@ Android warns that a keyboard can read what you type. It says so about every key
 5. After that, the first page shows what each style does with the same sentence, and has a box to try them in. The button
    beside the box closes the keyboard.
 
+   <img src="docs/images/iphone/home.png" width="200" alt="The first page: Mochi, a sentence as Balanced writes it, the three styles and a box to try them, on iPhone">
+   <img src="docs/images/iphone/home-try.png" width="200" alt="The first page while writing in the box, with the button that closes the keyboard, on iPhone">
+
 ### Keep it running on a free account
 
 `tools/renew` is an optional Mac job that rebuilds and reinstalls the app over Wi-Fi before the 7 days are up. From
@@ -138,8 +139,8 @@ Choose MicDrop in any app: hold 🌐 on an iPhone, or tap the keyboard symbol at
 <table>
   <tr>
     <th>iPhone</th>
-    <td align="center"><img src="docs/images/iphone/listening.png" width="200" alt="The voice screen while listening: a moving wave, a cross and a tick, on iPhone"><br>1. Tap the mic and talk</td>
-    <td align="center"><img src="docs/images/iphone/writing.png" width="200" alt="The voice screen while it writes the message, on iPhone"><br>2. Tap the mic again<br>(✓ in this older picture)</td>
+    <td align="center"><img src="docs/images/iphone/listening.png" width="200" alt="The mic button listening: a moving wave, and a cross beside it, on iPhone"><br>1. Tap the mic and talk</td>
+    <td align="center"><img src="docs/images/iphone/writing.png" width="200" alt="Three dots in the mic button while it writes the message, on iPhone"><br>2. Tap the mic again<br>and it writes</td>
     <td align="center"><img src="docs/images/iphone/done.png" width="200" alt="The finished message in the chat, with buttons for other styles, on iPhone"><br>3. Send it, or tap<br>another style</td>
   </tr>
   <tr>
@@ -205,7 +206,7 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
   </tr>
   <tr>
     <td align="center"><img src="docs/images/iphone/fix-before.png" width="180" alt="A message with two typos and the Fix button, on iPhone"><br>Tap Fix…</td>
-    <td align="center"><img src="docs/images/iphone/fix-after.png" width="180" alt="The same message corrected, with Undo in place of Fix, on iPhone"><br>…and it's corrected. Undo is<br>behind the three dots now</td>
+    <td align="center"><img src="docs/images/iphone/fix-after.png" width="180" alt="The same message corrected, with Undo in the menu behind the three dots, on iPhone"><br>…and it's corrected. Undo is<br>behind the three dots</td>
     <td align="center"><img src="docs/images/android/fix-before.png" width="180" alt="A message with two typos and the Fix button, on Android"><br>Tap Fix…</td>
     <td align="center"><img src="docs/images/android/fix-after.png" width="180" alt="The same message corrected, with Undo in place of Fix, on Android"><br>…and Undo if you<br>don't like it</td>
   </tr>
@@ -232,7 +233,7 @@ iPhone it is behind the three dots.
   </tr>
   <tr>
     <td align="center"><img src="docs/images/iphone/history.png" width="180" alt="History: a list of earlier dictations, on iPhone"><br>History</td>
-    <td align="center"><img src="docs/images/iphone/settings.png" width="180" alt="Settings: cleanup level, recording length, swipe typing and learned words, on iPhone"><br>Settings</td>
+    <td align="center"><img src="docs/images/iphone/settings.png" width="180" alt="Settings: OpenAI key, recording length, swipe typing and what is kept, on iPhone"><br>Settings</td>
     <td align="center"><img src="docs/images/android/history.png" width="180" alt="History: a list of earlier dictations, on Android"><br>History</td>
     <td align="center"><img src="docs/images/android/settings.png" width="180" alt="Settings: cleanup level, recording length, swipe typing and learned words, on Android"><br>Settings</td>
   </tr>
@@ -253,8 +254,7 @@ MicDrop follows your phone's light or dark setting.
   </tr>
 </table>
 
-<sub>The pictures come from the iPhone simulator and the Android emulator, with example messages and results. The iPhone ones
-still show the look before Liquid Glass.</sub>
+<sub>The pictures come from the iPhone simulator and the Android emulator, with example messages and results.</sub>
 
 ## On a Mac
 

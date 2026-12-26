@@ -60,7 +60,7 @@ final class PicturesTests: XCTestCase {
 
     func testApp() async throws {
         let store = try XCTUnwrap(HistoryStore.shared(), "sign the app to run locally, so it has its App Group")
-        AppSettings.save(.polish)
+        AppSettings.save(.balanced)
         for name in scenes.app + scenes.ios {
             let model = AppModel()
             model.keyboardEnabled = true

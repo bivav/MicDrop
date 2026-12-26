@@ -27,6 +27,9 @@ PY
 xcrun simctl boot "$id" 2>/dev/null || true
 xcrun simctl bootstatus "$id" > /dev/null
 xcrun simctl spawn "$id" defaults write com.apple.Accessibility ReduceMotionEnabled -bool true
+# What VoiceOver reads, which the tests find buttons by. iOS only makes it when something asks for it.
+xcrun simctl spawn "$id" defaults write com.apple.Accessibility AccessibilityEnabled -bool true
+xcrun simctl spawn "$id" defaults write com.apple.Accessibility ApplicationAccessibilityEnabled -bool true
 
 rm -f "$out"/*.png(N)
 # Signed to run locally: the scenes need the app's shared folder.

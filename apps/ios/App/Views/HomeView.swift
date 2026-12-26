@@ -14,6 +14,8 @@ struct HomeView: View {
     @State private var style = AppSettings.current.style
     @State private var words = ""
     @State private var asksForKey = false
+    @State private var place = ScrollPosition(edge: .top)
+    @State private var isTouched = false
     @FocusState private var isWriting: Bool
 
     private var step: Step? { model.nextStep }
@@ -42,6 +44,14 @@ struct HomeView: View {
             }
             .scrollBounceBehavior(isWriting ? .always : .basedOnSize)
             .scrollDismissesKeyboard(.immediately)
+            .scrollPosition($place)
+            .onScrollPhaseChange { _, phase in isTouched = phase == .tracking || phase == .interacting || phase == .decelerating }
+            // iOS first announces a keyboard that is too tall, pushes the page up for it and leaves it there
+            .onScrollGeometryChange(for: Bool.self) { page in
+                page.contentOffset.y + page.contentInsets.top > max(page.contentSize.height - page.containerSize.height, 0) + 1
+            } action: { _, isTooFar in
+                if isTooFar, !isTouched { place.scrollTo(edge: .bottom) }
+            }
             .scrollIndicators(.hidden)
         }
         .background { StageLight() }

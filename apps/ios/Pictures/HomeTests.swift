@@ -91,6 +91,27 @@ final class HomeTests: XCTestCase {
         }
     }
 
+    /// iOS first announces a keyboard that is too tall and pushes the page up for it. The page comes back, or there is a gap below
+    /// where a tap does nothing.
+    func testThePageComesBackAfterItWasPushedUpTooFar() async throws {
+        let model = AppModel()
+        (model.keyboardEnabled, model.micGranted, model.fullAccess, model.maskedKey) = (true, true, true, "sk-…made")
+        let window = UIWindow(windowScene: try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+        window.rootViewController = UIHostingController(rootView: HomeView().environment(model))
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true }
+        try await Task.sleep(for: .seconds(0.6))
+        let field = try XCTUnwrap(Self.field(in: window))
+        let page = try XCTUnwrap(sequence(first: field, next: \.superview).dropFirst().lazy.compactMap { $0 as? UIScrollView }.first)
+        field.becomeFirstResponder()
+        try await Task.sleep(for: .seconds(1.5))
+        let inset = page.adjustedContentInset
+        XCTAssertLessThanOrEqual(page.contentSize.height, page.bounds.height - inset.top - inset.bottom + 1, "All of it fits")
+        page.setContentOffset(CGPoint(x: 0, y: 28 - inset.top), animated: true)
+        try await Task.sleep(for: .seconds(1.5))
+        XCTAssertEqual(page.contentOffset.y, -inset.top, accuracy: 1)
+    }
+
     private static func field(in view: UIView) -> UIView? {
         if view is UITextView || view is UITextField { return view }
         return view.subviews.lazy.compactMap { field(in: $0) }.first
