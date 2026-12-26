@@ -5,8 +5,8 @@
 A keyboard with a mic, for iPhone and Android. Ramble into it, and it types a clean message in whatever app you're in, without
 leaving that app. Made for people who text in **English, Nepali**, or both in the same sentence.
 
-- **Dictation:** drops the "um"s, false starts and corrections ("Tuesday, no, Wednesday"), and keeps your tone. Three
-  cleanup levels. Say "in Nepali" or "in Hindi" at the end to get that script.
+- **Dictation:** drops the "um"s, false starts and corrections ("Tuesday, no, Wednesday"), and keeps your tone. You
+  choose how much it tidies up. Say "in Nepali" or "in Hindi" at the end to get that script.
 - **Fix:** corrects the typos in the whole message, with Undo.
 - **Typing:** swipe typing, word suggestions, emoji with search, light and dark.
 - **Learns on the phone:** words you type and dictate, including Nepali and Hindi written in English letters.
@@ -27,6 +27,8 @@ There is also a [Mac app](#on-a-mac): press a key, talk, and it's typed in whate
     <td align="center"><img src="docs/images/android/done.png" width="180" alt="The finished message in the chat, with buttons for other styles, on Android"><br>Say it, and it's typed</td>
   </tr>
 </table>
+
+<sub>The iPhone has a new look since these pictures were taken. Where it works differently now, the text says so.</sub>
 
 ## Made for Nepali too
 
@@ -110,10 +112,10 @@ Android warns that a keyboard can read what you type. It says so about every key
      one, open Keychain Access, double-click your "Apple Development" certificate, and copy "Organizational Unit".
 3. Open `MicDrop.xcodeproj`, connect your iPhone, choose it at the top, and press Run. On a first install, iOS asks you
    to turn on Developer Mode and to trust your account (Settings > General > VPN & Device Management).
-4. Open MicDrop on the phone and follow its Setup list: add the keyboard, allow Full Access and the microphone, and
-   enter your OpenAI key.
-
-   <img src="docs/images/iphone/setup.png" width="200" alt="The Setup list with everything ticked, on iPhone">
+4. Open MicDrop on the phone. Mochi, the little microphone, shows one step at a time: turn on the keyboard with Full Access,
+   allow the microphone, add your OpenAI key, and say something.
+5. After that, the first page shows what each style does with the same sentence, and has a box to try them in. The button
+   beside the box closes the keyboard.
 
 ### Keep it running on a free account
 
@@ -137,7 +139,7 @@ Choose MicDrop in any app: hold 🌐 on an iPhone, or tap the keyboard symbol at
   <tr>
     <th>iPhone</th>
     <td align="center"><img src="docs/images/iphone/listening.png" width="200" alt="The voice screen while listening: a moving wave, a cross and a tick, on iPhone"><br>1. Tap the mic and talk</td>
-    <td align="center"><img src="docs/images/iphone/writing.png" width="200" alt="The voice screen while it writes the message, on iPhone"><br>2. Tap ✓ and<br>it writes</td>
+    <td align="center"><img src="docs/images/iphone/writing.png" width="200" alt="The voice screen while it writes the message, on iPhone"><br>2. Tap the mic again<br>(✓ in this older picture)</td>
     <td align="center"><img src="docs/images/iphone/done.png" width="200" alt="The finished message in the chat, with buttons for other styles, on iPhone"><br>3. Send it, or tap<br>another style</td>
   </tr>
   <tr>
@@ -152,15 +154,26 @@ For example, you say: *"um yeah so lets do tuesday no wait wednesday at like six
 It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
 
 - **✕** drops the recording. Nothing is typed.
-- **Light, Balanced, Polished** set how much it tidies up. Tap the ✦ button to switch, or tap a style afterwards to
-  rewrite what you just said. **Raw** is your words as they were heard.
-- **On iPhone there are three styles:** Raw, Balanced and Polish. The mic button itself listens, so the keys stay where they
-  are. Raw keeps your words as you said them. A switch in Settings types them while you talk, which costs more. Balanced
-  tidies up and keeps everything you said. Polish makes it clear and to the point, and writes another version when tapped again.
+- **On iPhone** the mic button itself listens, so the keys stay where they are. Tap it again when you're done.
+- **How it's written** is on the ✦ button above the keys. Tap it for the next style, or tap a style after a dictation to rewrite
+  what you just said:
+
+  | | iPhone | Android |
+  |---|---|---|
+  | Raw | Your words as you said them | Your words as you said them |
+  | Light | – | Only drops "um"s and stutters, and fixes mistakes |
+  | Balanced | Everything you said, tidied up | Everything you said, tidied up |
+  | Polish / Polished | What you meant, clear and to the point. Tap it again for another version | What you meant, clear and to the point |
+
+- **In your own words:** in Settings you can write how it should tidy up. On iPhone that is for Polish, on Android it replaces the
+  levels.
+- **Raw while you speak**, on iPhone: a switch in Settings types Raw word by word as you say it. OpenAI charges about four times
+  as much for that.
 - **Hold the mic** to skip the cleanup altogether.
 - **Finish with "in Nepali" or "in Hindi"** to get the message in that script. Without it, both are written in English
   letters. If your sentence is about the language itself, pause before you say it.
-- **Lost something?** Every dictation is in the app under History, where you can copy it or retry one that failed.
+- **Lost something?** Every dictation is in the app under History for 30 days, where you can copy it or retry one that failed. On
+  iPhone you can turn History off: then what you said is deleted once it is typed.
 
 ### Swipe, fix and emoji
 
@@ -179,8 +192,10 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
 
 - **Swipe:** slide across the letters of a word and lift. If it guessed wrong, tap another word above the keys, or
   press ⌫ once to take the whole word back. For a double letter, as in "too", pause on it briefly.
-- **Fix** corrects the mistakes in the whole message, however you wrote it, and leaves your sentences as they are. On iPhone the
-  star beside it opens Raw, Balanced and Polish, to write them differently. Undo and Redo are behind the three dots.
+- **Fix** corrects the mistakes in the whole message, however you wrote it, and leaves your sentences as they are. On Android,
+  Undo takes its place afterwards.
+- **Star**, on iPhone: opens Raw, Balanced and Polish for a message you typed yourself.
+- **Three dots**, on iPhone: Undo and Redo, for anything you typed, dictated or changed, and the clipboard.
 - **Emoji:** tap ☺ beside 123, then 🔍 to search. Hold an emoji to change its skin tone.
 
 <table>
@@ -190,7 +205,7 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
   </tr>
   <tr>
     <td align="center"><img src="docs/images/iphone/fix-before.png" width="180" alt="A message with two typos and the Fix button, on iPhone"><br>Tap Fix…</td>
-    <td align="center"><img src="docs/images/iphone/fix-after.png" width="180" alt="The same message corrected, with Undo in place of Fix, on iPhone"><br>…and Undo if you<br>don't like it</td>
+    <td align="center"><img src="docs/images/iphone/fix-after.png" width="180" alt="The same message corrected, with Undo in place of Fix, on iPhone"><br>…and it's corrected. Undo is<br>behind the three dots now</td>
     <td align="center"><img src="docs/images/android/fix-before.png" width="180" alt="A message with two typos and the Fix button, on Android"><br>Tap Fix…</td>
     <td align="center"><img src="docs/images/android/fix-after.png" width="180" alt="The same message corrected, with Undo in place of Fix, on Android"><br>…and Undo if you<br>don't like it</td>
   </tr>
