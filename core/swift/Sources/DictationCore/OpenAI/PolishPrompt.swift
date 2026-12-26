@@ -2,17 +2,18 @@ import Foundation
 
 /// Prompt for the star: rewrite what the user typed so that it reads well, without changing what it says.
 public enum PolishPrompt {
-    public static let system = Prompts.polish
-
     public static func userMessage(for text: String) -> String { ProofreadPrompt.userMessage(for: text) }
 
     /// True when `polished` can be a rewrite of `original`: not empty, not so short or long that it must be an answer,
     /// and with every longer number, link and @name still in it.
     public static func isPlausible(original: String, polished: String) -> Bool {
         let a = Double(original.count), b = Double(polished.count)
-        guard b > 0, b >= min(0.45 * a, 12 + 0.2 * a), b <= 1.6 * a + 24 else { return false }
+        guard b > 0, b >= min(0.45 * a, 12 + 0.2 * a), b <= longest(a) else { return false }
         return keepsFacts(original, polished)
     }
+
+    /// Longer than this it is an answer, for a message of so many characters.
+    static func longest(_ characters: Double) -> Double { 1.6 * characters + 24 }
 
     /// Every longer number, link and @name is still there.
     static func keepsFacts(_ original: String, _ rewritten: String) -> Bool {

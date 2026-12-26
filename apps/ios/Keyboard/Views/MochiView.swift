@@ -6,9 +6,9 @@ import UIKit
 struct MochiDrop {
     struct Hit { let time: Double, place: CGPoint, power: Double }
 
-    private static let pull = 2500.0, hop = 150.0, springy = 0.4
+    private static let pull = 2500.0, hop = 150.0, springy = 0.4 // not in shared/design: how it falls, only on the iPhone
     /// How it leans at first, and when it lies there.
-    static let upright = 0.42, lying = -0.783
+    static let upright = 0.42, lying = -0.783 // not in shared/design: how it falls, only on the iPhone
     let from: CGPoint, floor: CGPoint
     private(set) var hits: [Hit] = []
     /// It lies still.
@@ -49,8 +49,8 @@ struct MochiDrop {
 /// Drawn by the Mac app's own `MochiLayer`, and only there for as long as there is something to see.
 final class MochiStage: UIView {
     /// Half of its width, and room for its handle and its light.
-    private static let size: CGFloat = 12.5, room: CGFloat = 112
-    private static let staysLying = 0.35, fades = 0.28
+    private static let size: CGFloat = 12.5, room: CGFloat = 112 // not in shared/design: only the iPhone has it
+    private static let staysLying = 0.35, fades = 0.28 // not in shared/design: only the iPhone has it
 
     private enum State { case away, starting, listening, dropped }
 

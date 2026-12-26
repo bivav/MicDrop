@@ -23,7 +23,7 @@ public final class OpenAILiveLine: LiveLine, @unchecked Sendable {
     private var socket: URLSessionWebSocketTask?
     private var sound = Data() // not sent yet
     private var text = ""
-    private var isBroken = false, isOver = false
+    private var isBroken = false, isOver = false, endedEarly = false
     private var waiting: CheckedContinuation<(text: String, isWhole: Bool), Never>?
     private var givingUp: DispatchWorkItem?
 
@@ -107,9 +107,11 @@ public final class OpenAILiveLine: LiveLine, @unchecked Sendable {
                 text += more
                 tell()
             case .whole(let all):
-                // Before `finish()` it is only the end of a part
-                guard waiting != nil else { break }
-                if all.hasPrefix(text) { text = all } // or else what was shown stays
+                // Before `finish()` it is only the end of a part, and the last one isn't all of it either
+                guard waiting != nil else { endedEarly = true; break }
+                // The final words count, also where they differ from those that came while it was said
+                guard !endedEarly, !all.isEmpty || text.isEmpty else { return answer(isWhole: false) }
+                text = all
                 return answer(isWhole: true)
             case .problem: return failed()
             case .other: break

@@ -31,6 +31,8 @@ final class KeyboardModel {
         /// The words as they were said, and as they were written first.
         let raw: String
         let written: String
+        /// "… in Nepali" or "… in Hindi" was said at the end: Shorten and Polish write in those letters too.
+        var script: OutputScript?
         /// How they were written first. Nil for typed text: nobody wrote that but the user.
         var first: Way?
         /// Exactly what is in the text field (after `TypingRules.textToInsert`), until `message` is known.
@@ -356,9 +358,11 @@ final class KeyboardModel {
         settings.save(to: defaults)
     }
 
-    /// The pill: Raw → Shorten → Polish. A dictation reads it when it ends. One that is already running can't become Raw.
+    /// The pill: Raw → Shorten → Polish. A dictation reads it when it ends. One that is already running can't become Raw, and one
+    /// that is starting may be Raw and stay it.
     func nextStyle() {
-        setStyle(style.next(withRaw: mic == .idle && !isStarting))
+        guard !isStarting else { return }
+        setStyle(style.next(withRaw: mic == .idle))
         keyFeedback()
     }
 
@@ -962,7 +966,8 @@ final class KeyboardModel {
                 resetTypedRun() // dictated text isn't hand-typed
                 dictated = fieldTakesWords ? text : nil
                 if let record = history.all().first(where: { $0.id == id }), let raw = record.raw, !raw.isEmpty {
-                    offerRestyle(inserted: inserted, raw: LanguageCommand.parse(raw).text,
+                    let said = LanguageCommand.parse(raw)
+                    offerRestyle(inserted: inserted, raw: said.asSaid, script: said.script,
                                  as: record.rawMode || record.status == .rawOnly ? .raw : settings.style)
                 }
                 forget(id, settings)
@@ -1069,10 +1074,10 @@ final class KeyboardModel {
     // MARK: - After a dictation, or for typed text: Raw, Shorten, Polish
 
     /// Remembers the dictation just inserted, and shows the row.
-    func offerRestyle(inserted: String, raw: String, as way: Way) {
+    func offerRestyle(inserted: String, raw: String, script: OutputScript? = nil, as way: Way) {
         restyleToken = UUID()
-        restyle = RestyleState(raw: raw, written: inserted.trimmingCharacters(in: .whitespacesAndNewlines), first: way,
-                               inserted: inserted, way: way, documentID: proxy?.fieldID)
+        restyle = RestyleState(raw: raw, written: inserted.trimmingCharacters(in: .whitespacesAndNewlines), script: script,
+                               first: way, inserted: inserted, way: way, documentID: proxy?.fieldID)
         scheduleRestyleExpiry()
     }
 
@@ -1209,12 +1214,14 @@ final class KeyboardModel {
             }
             // Polish has more to work with in what was said than in a short version of it
             let last = state.versions[way]?.last ?? (state.first == .shorter ? message.raw : message.start), original = TypedRun(last)
+            // What was taken back while it was said isn't written: "at 10:30, no wait, 11:15"
+            let isSpoken = state.versions[way] == nil && (state.first == .raw || state.first == .shorter)
             guard MessageToFix.isWorthFixing(last) else { return pauseRestyle(Strings.Message.nothingToFix, way: state.way) }
             do throws(DictationError) {
-                let answer = try await Self.client.rewrite(original.core, as: rewrite)
+                let answer = try await Self.client.rewrite(original.core, as: rewrite, isSpoken: isSpoken, script: state.script)
                 guard token == restyleToken, isActive(startSession) else { return }
                 var end: String?
-                switch rewrite.verdict(original: original.core, answer: answer) {
+                switch rewrite.verdict(original: original.core, answer: answer, isSpoken: isSpoken) {
                 case .good: break
                 case .noFurther:
                     end = rewrite == .shorter ? Strings.Message.shortest : Strings.Message.looksGood

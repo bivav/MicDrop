@@ -2,14 +2,14 @@ import DictationCore
 import UIKit
 
 /// Raw, while it is said: what is heard goes in at the cursor, only in the box the dictation started in. Nothing is taken back
-/// meanwhile. When all of it was said, `KeyboardModel.settle` puts right what the line left out.
+/// meanwhile. When all of it was said, `KeyboardModel.settle` puts right what the line left out, or wrote differently.
 @MainActor
 final class LiveTyping {
     /// Of this dictation, to undo it as one.
     let id = UUID()
     /// Exactly what it put in the box, and at the end what `settle` made of it.
     var typed = ""
-    private var heard = ""
+    private var shown = "" // the same, without the space before it
     private let line: any LiveLine
     let field: UUID?
     private let box: () -> (any UITextDocumentProxy)?
@@ -40,16 +40,30 @@ final class LiveTyping {
     }
 
     func hear(_ all: String) {
-        // A space goes in with the next word
-        let all = all.trimmingCharacters(in: .whitespacesAndNewlines)
-        // By scalar: a vowel sign that comes later changes the last letter
-        guard all.unicodeScalars.count > heard.unicodeScalars.count, all.unicodeScalars.starts(with: heard.unicodeScalars),
-              let box = box(), box.fieldID == field, box.selectedText?.isEmpty ?? true else { return }
-        let more = typed.isEmpty ? TypingRules.textToInsert(dictated: all, before: box.documentContextBeforeInput)
-            : String(all.unicodeScalars.dropFirst(heard.unicodeScalars.count))
+        guard let next = next(in: Self.ready(all)), let box = box(), box.fieldID == field, box.selectedText?.isEmpty ?? true else { return }
+        let more = typed.isEmpty ? TypingRules.textToInsert(dictated: next, before: box.documentContextBeforeInput) : next
         box.insertText(more)
         typed += more
-        heard = all
+        shown += next
         onTyped(more, id)
+    }
+
+    /// In English letters. A Hindi or Nepali word is only ready when it is whole: how it is written depends on all of its letters.
+    private static func ready(_ all: String) -> String {
+        let last = all.lastIndex(where: \.isWhitespace)
+        let isWhole = !EnglishLetters.missing(in: String(all[(last ?? all.startIndex)...]))
+        // A space goes in with the next word
+        return EnglishLetters.spellOut(isWhole ? all : String(all[..<(last ?? all.startIndex)])).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// What comes after `shown`, or nil when there is nothing more.
+    private func next(in all: String) -> String? {
+        if all.unicodeScalars.starts(with: shown.unicodeScalars) { // by scalar: an accent that comes later changes the last letter
+            let more = String(all.unicodeScalars.dropFirst(shown.unicodeScalars.count))
+            return more.isEmpty ? nil : more
+        }
+        // Whether it is Hindi or Nepali became clear later, and the words before are written differently: go on with the next one
+        let words = all.split(whereSeparator: \.isWhitespace), known = shown.split(whereSeparator: \.isWhitespace).count
+        return words.count > known ? " " + words[known...].joined(separator: " ") : nil
     }
 }

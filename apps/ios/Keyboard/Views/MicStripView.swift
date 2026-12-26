@@ -14,7 +14,7 @@ struct MicStripView: View {
     /// Of the wave. `MochiStage` moves it on.
     let motion: WaveMotion
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var width: CGFloat = 393
+    @State private var width: CGFloat = 393 // not in shared/design: until the real width is known
 
     var body: some View {
         HStack(spacing: Self.gap) {
@@ -36,8 +36,8 @@ struct MicStripView: View {
     }
 
     /// Around everything in the bar, so all of it is 8 apart.
-    static let air: CGFloat = 2
-    static let gap: CGFloat = 4
+    static let air: CGFloat = 2 // not in shared/design: only the iPhone has it
+    static let gap: CGFloat = 4 // not in shared/design: only the iPhone has it
 
     // MARK: - What it shows
 
@@ -114,7 +114,7 @@ struct MicStripView: View {
                 Text(Strings.Clipboard.title)
                     .font(.system(size: Design.Size.suggestionText, weight: .semibold))
                     .foregroundStyle(Color.keyboardText)
-                    .padding(.leading, 4)
+                    .padding(.leading, 4) // not in shared/design: only the iPhone has it
                     .accessibilityAddTraits(.isHeader)
             }
         }
@@ -208,7 +208,7 @@ private struct MessageText: View {
             .foregroundStyle(Color.keyboardSecondary)
             .lineLimit(2)
             .minimumScaleFactor(0.8)
-            .padding(.leading, 6)
+            .padding(.leading, 6) // not in shared/design: only the iPhone has it
     }
 }
 
@@ -217,7 +217,7 @@ private struct MessageText: View {
 /// (`MochiStage`), three dots move while it writes, and the mic comes back.
 private struct MicButton: View {
     /// While a dictation runs.
-    private static let wide: CGFloat = 112
+    private static let wide: CGFloat = 112 // not in shared/design: only the iPhone has it
     let model: KeyboardModel
     let motion: WaveMotion
     /// Resets on its own when the touch ends or is cancelled, so a cancelled hold can't fire later.
@@ -229,7 +229,7 @@ private struct MicButton: View {
     var body: some View {
         Color.clear
             .frame(width: model.canCancel ? Self.wide : Design.Size.stripMic, height: Design.Size.stripMic)
-            .overlay(alignment: .leading) { beside.frame(width: 66, height: 28).padding(.leading, 10) }
+            .overlay(alignment: .leading) { beside.frame(width: 66, height: 28).padding(.leading, 10) } // not in shared/design: the size of the Mac's wave
             .overlay(alignment: .trailing) { sign.frame(width: Design.Size.stripMic, height: Design.Size.stripMic) }
             .barGlass(.capsule)
             .padding(.horizontal, MicStripView.air)

@@ -35,6 +35,9 @@ On the iPhone, word by word:
   the mic does it once.
 - The sound goes to OpenAI while it is said, as with the Mac's [live typing](mac.md#live-typing), instead of after it.
 - Words only go into the box the dictation started in, and never over selected text.
+- Hindi and Nepali go in in English letters, a word at a time. Which of the two it is can become clear later: the end puts the
+  first words right.
+- What comes back at the end is what counts, also where it differs from the words that came before it. It takes their place.
 - It is recorded as always. When the line breaks, the recording is used and takes the place of what was typed. When something
   else was typed meanwhile, the text is left alone and the whole dictation is in History.
 - ✕ takes back what was typed.
@@ -50,7 +53,8 @@ also on the app's first page, with an example of what each one makes of the same
 
 ## Language
 
-"in Nepali" or "in Hindi" at the very end asks for that script, and is not typed. Otherwise both stay in English letters.
+"in Nepali" or "in Hindi" at the very end asks for that script, and is not typed. Otherwise both stay in English letters. On the
+iPhone, Raw does this by rules, the same as on the Mac, and Shorten and Polish in the row afterwards keep to the script as well.
 Nothing is translated unless only English was spoken. The exact rules are in `shared/examples/language.json`.
 
 ## Cancel

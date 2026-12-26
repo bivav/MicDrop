@@ -33,24 +33,24 @@ enum KeyboardTheme {
     // the user goes from one to the other all day. Android keeps the shared ones, which fit the keyboards there.
 
     /// From the edge of the screen to the first key, the last key and the buttons above them: the same on both sides.
-    static let sideMargin: CGFloat = 6.5
+    static let sideMargin: CGFloat = 6.5 // not in shared/design: as on Apple's keyboard
     /// Above and below the buttons, up to the first key: as much as between them. In some apps iOS leaves 17 more above, draws
     /// nothing of ours there and never says which it is. So this much has to be ours, or in others they are at the edge.
-    static let stripTop: CGFloat = 8
-    static let stripHeight = stripTop + Design.Size.stripMic + stripTop - verticalGap / 2 // half a gap belongs to the keys
+    static let stripTop: CGFloat = 8 // not in shared/design: iOS leaves some above, but not in every app
+    static let stripHeight = stripTop + Design.Size.stripMic + stripTop - verticalGap / 2 // not in shared/design: made of the ones here (half a gap belongs to the keys)
     /// The bar and the field a copied text is edited in: two whole lines.
-    static let editorHeight = stripHeight + 60
+    static let editorHeight = stripHeight + 60 // not in shared/design: two lines of text more than the strip
     /// Row pitch: every page has as many rows.
-    static let rowHeight: CGFloat = 54
+    static let rowHeight: CGFloat = 54 // not in shared/design: as on Apple's keyboard
     static let keysHeight = Design.Size.keyRows * rowHeight
     static let totalHeight = stripHeight + keysHeight
-    static let keyCornerRadius: CGFloat = 8.5
-    static let horizontalGap: CGFloat = 6
-    static let verticalGap: CGFloat = 11
+    static let keyCornerRadius: CGFloat = 8.5 // not in shared/design: as on Apple's keyboard
+    static let horizontalGap: CGFloat = 6 // not in shared/design: as on Apple's keyboard
+    static let verticalGap: CGFloat = 11 // not in shared/design: as on Apple's keyboard
     /// Left out on both sides before the row is shared out. Half a gap comes on top.
-    static let keysInset = sideMargin - horizontalGap / 2
+    static let keysInset = sideMargin - horizontalGap / 2 // not in shared/design: made of the ones here
     /// Shift and delete are this much narrower, on the side of the letters.
-    static let shiftGap: CGFloat = 8
+    static let shiftGap: CGFloat = 8 // not in shared/design: as on Apple's keyboard
     static let popupHeight = Design.Size.popupHeight
     static let popupCornerRadius = Design.Size.popupCorner
 

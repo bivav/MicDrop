@@ -65,12 +65,12 @@ public struct DictationPipeline: Sendable {
         let command = LanguageCommand.parse(raw)
 
         if record.rawMode {
-            record.cleaned = command.text
+            record.cleaned = command.asSaid
             record.status = .done
             record.processingUntil = nil
             try? history.update(record)
             try? history.deleteAudio(for: id)
-            return .insert(command.text)
+            return .insert(command.asSaid)
         }
 
         // Transcription can take most of the lease; renew it for the cleanup call.
@@ -98,21 +98,6 @@ public struct DictationPipeline: Sendable {
         record.lastError = cleanupError.chipText
         record.processingUntil = nil
         try? history.update(record)
-        return .insert(command.text)
-    }
-
-    /// Re-styles a stored raw transcript without re-transcribing. `nil` level means raw: returned as-is, no network.
-    /// A level re-runs cleanup with that level's prompt (a custom prompt is deliberately ignored). An empty cleanup
-    /// result throws `.emptyResponse`, the same way `process` treats it (there it falls back to raw; here the
-    /// caller keeps the text already inserted).
-    /// A trailing language command in the raw transcript applies here too.
-    public func restyle(rawTranscript: String, level: CleanupLevel?) async throws(DictationError) -> String {
-        let command = LanguageCommand.parse(rawTranscript)
-        guard let level else { return command.text }
-        let cleaned = try await client.cleanup(transcript: command.text,
-                                               systemPrompt: CleanupPrompt.prompt(for: level,
-                                                                                  script: command.script ?? .romanized))
-        guard !cleaned.isEmpty else { throw .emptyResponse }
-        return cleaned
+        return .insert(command.asSaid)
     }
 }

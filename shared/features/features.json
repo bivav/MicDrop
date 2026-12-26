@@ -48,6 +48,12 @@
           "LiveRawTests: testTheRecordingReplacesTheWordsOfABrokenLine",
           "LiveRawTests: testWhatWasTypedBetweenIsLeftAlone",
           "LiveRawTests: testRawStaysOnForTheNextDictation",
+          "LiveRawTests: testTheFinalWordsTakeThePlaceOfTheFirstOnes",
+          "LiveRawTests: testHindiAndNepaliAreTypedInEnglishLettersWordByWord",
+          "LiveRawTests: testTheEndPutsTheFirstWordsRightInNepali",
+          "LiveRawTests: testThePillWaitsWhileADictationStarts",
+          "LiveLineTests: theFinalWordsCount",
+          "LiveLineTests: anEmptyEndIsNotBelieved",
           "LiveLineTests: aBrokenLineIsNoticed",
           "DictationPipelineTests: whatWasHeardLiveIsNotSentAgain"
         ]
@@ -116,6 +122,8 @@
       "ios": {
         "done": [
           "LanguageCommandTests: commandPicksScriptAndIsNotSent",
+          "LanguageCommandTests: rawIsInEnglishLetters",
+          "StyleRowTests: testTheLettersThatWereAskedForStay",
           "SharedExamplesTests: examples"
         ]
       },
@@ -283,7 +291,9 @@
           "StyleRowTests: testThePillAlsoFollowsTheRowForTypedText",
           "StyleRowTests: testASecondTapWhileTheRowOpensDoesNothing",
           "UndoTests: testUndoTakesTheRowAlong",
+          "StyleRowTests: testATimeThatWasTakenBackCanGo",
           "RewriteTests: promptsKeepWhatWasSaid",
+          "RewriteTests: whatWasTakenBackCanGo",
           "picture: restyle"
         ]
       },

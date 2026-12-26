@@ -48,8 +48,32 @@ final class LiveRawTests: XCTestCase {
         XCTAssertEqual(live.typed, " um so let's")
     }
 
-    func testAVowelSignThatComesLaterIsTypedToo() {
-        XCTAssertEqual(say("क", "ी ", "मीटिंग").last, "की मीटिंग")
+    /// In English letters, like everything that is typed. How a word is written is only clear when all of it was said.
+    func testHindiAndNepaliAreTypedInEnglishLettersWordByWord() {
+        XCTAssertEqual(say("क", "ल ", "meet", "ing है", " ना"), ["", "kal", "kal meet", "kal meeting", "kal meeting hai"])
+        box.before = ""
+        live = LiveTyping(line: line, field: box.documentIdentifier, box: { [box] in box })
+        XCTAssertEqual(say("मलाई ", "भोलि ", "phone ", "गर ", "है "), ["malai", "malai bholi", "malai bholi phone", "malai bholi phone gara", "malai bholi phone gara hai"])
+    }
+
+    /// Which of the two it is can become clear later: no word comes twice, and the end puts the first ones right.
+    func testTheEndPutsTheFirstWordsRightInNepali() async {
+        XCTAssertEqual(say("आज ", "घर ", "जान ", "मन ", "छैन ").last, "aaj ghar jaan man chaina")
+        let whole = LanguageCommand.parse("आज घर जान मन छैन।").asSaid
+        let inserted = await model.settle(live, as: whole)
+        XCTAssertEqual(inserted, whole)
+        XCTAssertEqual(box.before, "aaja ghar jana man chaina.")
+    }
+
+    /// The final words can differ from the first ones, even early on.
+    func testTheFinalWordsTakeThePlaceOfTheFirstOnes() async {
+        box.before = "Hi Ram."
+        _ = say("um ", "so ", "let's ", "meet ")
+        line.end = ("Um, so let's meet on Tuesday, no, Wednesday at six", true)
+        let heard = await live.finish()
+        let inserted = await model.settle(live, as: heard ?? "")
+        XCTAssertEqual(inserted, " Um, so let's meet on Tuesday, no, Wednesday at six")
+        XCTAssertEqual(box.before, "Hi Ram. Um, so let's meet on Tuesday, no, Wednesday at six")
     }
 
     func testNothingIsTypedInAnotherBoxOrOverASelection() {
@@ -133,5 +157,15 @@ final class LiveRawTests: XCTestCase {
         model.nextStyle()
         XCTAssertEqual(model.style, .raw)
         model.setStyle(.polish)
+    }
+
+    /// While a dictation starts, the pill waits: one in Raw would stay Raw, but the pill would say Shorten.
+    func testThePillWaitsWhileADictationStarts() {
+        model.stage("voice-starting", .init(suggestions: [], error: "", emojiSearch: "", emojiSearchEmpty: "", voiceSeconds: 0,
+                                            clipboardFavourites: [], clipboardRecent: [], clipboardEdit: ""))
+        XCTAssertTrue(model.isStarting)
+        model.setStyle(.raw)
+        model.nextStyle()
+        XCTAssertEqual(model.style, .raw)
     }
 }

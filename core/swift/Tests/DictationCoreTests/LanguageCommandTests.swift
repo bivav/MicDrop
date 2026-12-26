@@ -81,10 +81,10 @@ extension StubbedNetwork {
         func read() throws -> String? { "sk-test" }; func write(_ v: String) throws {}; func delete() throws {}
     }
 
-    private func run(_ transcript: String, rawMode: Bool = false, custom: String = "") async throws
+    private func run(_ transcript: String, answer: String = "आज मेरो meeting छ", rawMode: Bool = false, custom: String = "") async throws
         -> (PipelineOutcome, [[String: String]]?, HistoryStore, DictationRecord) {
         StubURLProtocol.reset(ok("x"), routes: ["/v1/audio/transcriptions": ok(#"{"text":"\#(transcript)"}"#),
-                                                "/v1/chat/completions": chat("आज मेरो meeting छ")])
+                                                "/v1/chat/completions": chat(answer)])
         let store = HistoryStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("lc-\(UUID())"))
         let rec = try store.begin(mimeType: "audio/mp4", rawMode: rawMode)
         try store.appendAudio(Data("AUDIO".utf8), to: rec.id)
@@ -116,16 +116,27 @@ extension StubbedNetwork {
         #expect(messages?[0]["content"] == CleanupPrompt.custom("MINE", script: .hindi))
     }
 
-    @Test func restyleAppliesCommandFromRaw() async throws {
-        StubURLProtocol.reset(ok("x"), routes: ["/v1/chat/completions": chat("आज मेरो meeting छ")])
-        let store = HistoryStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("lc-\(UUID())"))
-        let p = DictationPipeline(client: OpenAIClient(secrets: Secrets(), session: StubURLProtocol.makeSession()),
-                                  history: store, settings: AppSettings())
-        #expect(try await p.restyle(rawTranscript: "aaja meeting cha in nepali", level: nil) == "aaja meeting cha")
-        _ = try await p.restyle(rawTranscript: "aaja meeting cha in nepali", level: .polished)
-        let body = try #require(StubURLProtocol.requests.last).body
-        let messages = (try JSONSerialization.jsonObject(with: body) as? [String: Any])?["messages"] as? [[String: String]]
-        #expect(messages?[0]["content"] == CleanupPrompt.prompt(for: .polished, script: .nepali))
+    private static let raw = [
+        ("मलाई भोलि phone गर है", "malai bholi phone gara hai"),
+        ("मैं नहीं आ पाऊँगा, sorry", "main nahi aa paunga, sorry"),
+        ("मलाई भोलि phone गर है in Nepali", "मलाई भोलि phone गर है"),
+        ("मैं नहीं आ पाऊँगा. In English.", "main nahi aa paunga."),
+        ("um so let's meet at the café", "um so let's meet at the café"),
+    ]
+
+    /// Raw is in English letters too, however it was heard, unless others were asked for.
+    @Test(arguments: raw)
+    func rawIsInEnglishLetters(heard: String, typed: String) async throws {
+        let (outcome, messages, store, rec) = try await run(heard, rawMode: true)
+        #expect(outcome == .insert(typed))
+        #expect(messages == nil)
+        let record = store.all().first { $0.id == rec.id }
+        #expect(record?.cleaned == typed && record?.raw == heard)
+    }
+
+    @Test func soAreTheWordsWhenTheCleanupFails() async throws {
+        let (outcome, _, _, _) = try await run("मलाई भोलि phone गर है", answer: "")
+        #expect(outcome == .insert("malai bholi phone gara hai"))
     }
 }
 }

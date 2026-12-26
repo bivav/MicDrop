@@ -134,6 +134,41 @@ final class StyleRowTests: XCTestCase {
         XCTAssertEqual(box.before, "Send yesterday's files?")
     }
 
+    /// "10:30, no wait, 11:15": the time that was taken back can go. One that was written can't.
+    func testATimeThatWasTakenBackCanGo() async {
+        let corrected = "ok so the meeting is at 10:30, no wait, 11:15 on friday"
+        for (way, first, second) in [(KeyboardModel.Way.polish, "The meeting is at 11:15 on Friday.", "Our meeting is on Friday at 11:15."),
+                                     (.shorter, "Meeting's at 11:15 on Friday.", "Meeting's at 11:15 on Friday.")] { // the next one would lose it
+            box.before = corrected
+            model.setStyle(.raw)
+            model.offerRestyle(inserted: corrected, raw: corrected, as: .raw)
+            await choose(way)
+            XCTAssertEqual(box.before, first)
+            await choose(way)
+            XCTAssertEqual(box.before, second)
+            model.mic = .idle // "Couldn't be rewritten" would be there for a moment
+            await choose(.raw)
+            XCTAssertEqual(box.before, corrected)
+        }
+        // After Shorten, Polish starts from what was said too
+        box.before = "Meeting's at 11:15 on Friday."
+        model.offerRestyle(inserted: box.before, raw: corrected, as: .shorter)
+        await choose(.polish)
+        XCTAssertEqual(box.before, "The meeting is at 11:15 on Friday.")
+    }
+
+    /// "… in Nepali" was said: the other option is in those letters as well.
+    func testTheLettersThatWereAskedForStay() async {
+        box.before = "भोलि phone गर"
+        model.offerRestyle(inserted: box.before, raw: "malai bholi phone gara hai", script: .nepali, as: .shorter)
+        await choose(.polish)
+        XCTAssertEqual(box.before, "मलाई भोलि phone गर है।")
+        await choose(.shorter)
+        XCTAssertEqual(box.before, "भोलि phone गर")
+        await choose(.raw)
+        XCTAssertEqual(box.before, "malai bholi phone gara hai")
+    }
+
     /// Close the row, and the pill says what was chosen in it: one of the same three.
     func testThePillShowsWhatWasChosenInTheRow() async {
         for way in [KeyboardModel.Way.shorter, .raw, .polish] {

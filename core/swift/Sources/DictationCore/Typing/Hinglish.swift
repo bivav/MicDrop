@@ -3,7 +3,7 @@ import Foundation
 /// Hindi letters to English ones the way people text: "मैं नहीं आ पाऊँगा" is "main nahi aa paunga". By rules, at once and
 /// without the internet, for the words that are typed live. After a tap the AI writes them, which also knows names. Nepali
 /// has the same letters but its own rules: `Nepali`.
-enum Hinglish {
+public enum Hinglish {
     private struct Sound { var consonant = "", vowel = "", nasal = false, silent = false }
 
     static let consonants: [Character: String] = [
@@ -36,7 +36,7 @@ enum Hinglish {
         "यूट्यूब": "YouTube", "इंस्टाग्राम": "Instagram", "व्हाट्सएप": "WhatsApp", "व्हाट्सऐप": "WhatsApp"]
         .reduce(into: [String: String]()) { $0[$1.key.decomposedStringWithCanonicalMapping] = $1.value }
 
-    static func write(_ text: String) -> String {
+    public static func write(_ text: String) -> String {
         var parts = [(text: "", isWord: false)]
         func add(_ scalar: Unicode.Scalar, isWord: Bool) {
             if parts[parts.count - 1].isWord != isWord { parts.append(("", isWord)) }

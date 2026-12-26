@@ -41,11 +41,11 @@ struct StyleSwitch: View {
             .opacity(form == .back ? 0 : 1)
             Spark(cross: isOpen && !isRolledUp ? 1 : 0)
                 .fill(isOpen && !isRolledUp ? Color.keyboardSecondary : Color.keyboardText)
-                .frame(width: 14, height: 14)
+                .frame(width: 14, height: 14) // not in shared/design: the size of a symbol in its button
                 .rotationEffect(.degrees(form == .back ? -90 : 0))
                 .scaleEffect(form == .back ? 0.2 : isRolledUp ? 1.44 : 1) // as large as in the star it comes out of
                 .opacity(form == .back ? 0 : 1)
-                .offset(x: isRolledUp ? 11 : isOpen || form == .back ? 13 : 11, y: isRolledUp ? 1.4 : 0)
+                .offset(x: isRolledUp ? 11 : isOpen || form == .back ? 13 : 11, y: isRolledUp ? 1.4 : 0) // not in shared/design: where that symbol is
             Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).offset(x: -1) // not in shared/design: the size of a symbol in its button
                 .foregroundStyle(Color.keyboardText)
                 .frame(width: Design.Size.stripMic)
@@ -174,7 +174,7 @@ struct StyleSwitch: View {
         } else {
             Button { model.nextStyle() } label: { place(width) }
                 .buttonStyle(Unseen { isPressed = $0 })
-                .disabled(isRaw || model.mic == .processing)
+                .disabled(isRaw || model.isStarting || model.mic == .processing)
                 .accessibilityLabel(Strings.Level.spoken(level: shown.title))
                 .accessibilityHint(Strings.Level.switchHint)
         }
@@ -203,10 +203,10 @@ struct StyleSwitch: View {
 /// Where everything is, from the left end.
 private struct Places {
     static let font = UIFont.systemFont(ofSize: Design.Size.stripButtonText, weight: .semibold)
-    static let numberFont = UIFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .bold)
+    static let numberFont = UIFont.monospacedDigitSystemFont(ofSize: 9.5, weight: .bold) // not in shared/design: only the iPhone has it
     /// Between the buttons, and beside the word on each. Before the word when it is closed: the small star.
-    static let gap: CGFloat = 6
-    private static let beside: CGFloat = 11, spark: CGFloat = 29, end: CGFloat = 13
+    static let gap: CGFloat = 6 // not in shared/design: only the iPhone has it
+    private static let beside: CGFloat = 11, spark: CGFloat = 29, end: CGFloat = 13 // not in shared/design: only the iPhone has it
     private static let titles = Dictionary(uniqueKeysWithValues: WritingStyle.allCases.map { ($0, wide($0.title, font)) })
 
     let numbers: [WritingStyle: Int]
@@ -350,9 +350,9 @@ private struct SoftEnds: View {
     var body: some View {
         HStack(spacing: 0) {
             Color.clear.frame(width: left)
-            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: 5)
+            LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing).frame(width: 5) // not in shared/design: a soft end
             Color.black
-            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: left > 24 ? 0 : 10)
+            LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing).frame(width: left > 24 ? 0 : 10) // not in shared/design: a soft end
         }
     }
 }
@@ -393,7 +393,7 @@ struct RowStar: View {
 
     var body: some View {
         Button { model.openStyles() } label: {
-            StarShape().fill(Color.keyboardText).frame(width: 24, height: 24).glassCircle(isOn: isOn)
+            StarShape().fill(Color.keyboardText).frame(width: 24, height: 24).glassCircle(isOn: isOn) // not in shared/design: the size of a symbol in its button
         }
         .buttonStyle(AsDrawn())
         .disabled(!isOn)

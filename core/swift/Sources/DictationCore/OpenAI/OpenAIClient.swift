@@ -85,8 +85,9 @@ public struct OpenAIClient: Sendable {
     }
 
     /// Rewrites a message, saying the same: nicer or shorter.
-    public func rewrite(_ text: String, as rewrite: Rewrite, timeout: TimeInterval? = nil) async throws(DictationError) -> String {
-        try await chat(system: rewrite.system, user: PolishPrompt.userMessage(for: text),
+    public func rewrite(_ text: String, as rewrite: Rewrite, isSpoken: Bool = false, script: OutputScript? = nil,
+                        timeout: TimeInterval? = nil) async throws(DictationError) -> String {
+        try await chat(system: rewrite.prompt(isSpoken: isSpoken, script: script), user: PolishPrompt.userMessage(for: text),
                        length: text.count, timeout: timeout)
     }
 

@@ -5,8 +5,8 @@ import SwiftUI
 /// Clipboard, Undo and Redo. Undo and Redo leave it open for the next tap.
 struct BarMenu: View {
     // not in shared/design: a test on the iPhone first
-    static let dot: CGFloat = 4.5, dotGap: CGFloat = 7
-    private static let button = Design.Size.stripMic, row: CGFloat = 42, inset: CGFloat = 4, corner: CGFloat = 22
+    static let dot: CGFloat = 4.5, dotGap: CGFloat = 7 // not in shared/design: only the iPhone has it
+    private static let button = Design.Size.stripMic, row: CGFloat = 42, inset: CGFloat = 4, corner: CGFloat = 22 // not in shared/design: only the iPhone has it
     private static let iconAt: CGFloat = 25, textAt: CGFloat = 46, font = UIFont.systemFont(ofSize: 15, weight: .medium) // not in shared/design: only the iPhone has it
 
     private struct Option: Identifiable {
@@ -141,9 +141,9 @@ struct BarMenu: View {
 private struct MenuRow: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.background {
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 18, style: .continuous) // not in shared/design: only the iPhone has it
                 .fill(Design.Color.chipSelected.color)
-                .padding(.horizontal, 4)
+                .padding(.horizontal, 4) // not in shared/design: only the iPhone has it
                 .opacity(configuration.isPressed ? 1 : 0)
         }
     }

@@ -6,11 +6,43 @@ import Testing
 @Suite struct RewriteTests {
     @Test(arguments: Rewrite.allCases)
     func promptsKeepWhatWasSaid(rewrite: Rewrite) {
-        let p = rewrite.system
+        let p = rewrite.prompt()
         #expect(p.contains("They press a button again and again")) // so each press goes one step further
         #expect(p.contains("Keep every fact, name, number, time, link, and request"))
         #expect(p.contains("Romanized Nepali or Hindi"))
         #expect(p.contains("never answer it"))
+        #expect(!p.contains("{") && !p.contains("said aloud"))
+    }
+
+    @Test(arguments: Rewrite.allCases)
+    func theLettersThatWereAskedForStay(rewrite: Rewrite) {
+        for script in [OutputScript.nepali, .hindi] {
+            let p = rewrite.prompt(isSpoken: true, script: script)
+            #expect(p.contains(CleanupPrompt.scriptRules(script)) && !p.contains("in English letters, and pronouns"))
+            #expect(p.contains("keep only what they settled on") && !p.contains("{"))
+        }
+        #expect(rewrite.prompt(script: .romanized) == rewrite.prompt())
+    }
+
+    private static let takenBack = [
+        (Rewrite.polish, "ok so the meeting is at 10:30, no wait, 11:15 on friday", "The meeting is at 11:15 on Friday."),
+        (.shorter, "ok so the meeting is at 10:30, no wait, 11:15 on friday", "Meeting's at 11:15 on Friday."),
+        (.polish, "um meet me at 1030 no actually just whenever you can", "Meet me whenever you can."),
+        (.polish, "mail it to ram@example.org no sorry sita@example.org", "Please mail it to sita@example.org."),
+    ]
+
+    /// Said, and then taken back: such a number doesn't have to be in the answer. Once it is written, it does.
+    @Test(arguments: takenBack)
+    func whatWasTakenBackCanGo(rewrite: Rewrite, said: String, answer: String) {
+        #expect(rewrite.verdict(original: said, answer: answer, isSpoken: true) == .good)
+        #expect(rewrite.verdict(original: said, answer: answer) == .refused)
+    }
+
+    @Test func anAnswerToWhatWasSaidIsStillRefused() {
+        #expect(Rewrite.polish.verdict(original: "whats the capital of france", answer: "The capital of France is Paris, a city that is widely known for the Eiffel Tower, its museums, and its food.",
+                                       isSpoken: true) == .refused)
+        #expect(Rewrite.polish.verdict(original: Self.long, answer: "Sure!", isSpoken: true) == .refused)
+        #expect(Rewrite.shorter.verdict(original: Self.long, answer: "Sure!", isSpoken: true) == .refused)
     }
 
     private static let long = "Hey, so I was thinking that maybe we could move the meeting with Ram to Friday at 10:30, if that works for you?"

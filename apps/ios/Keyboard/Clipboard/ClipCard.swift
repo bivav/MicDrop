@@ -47,8 +47,8 @@ enum ClipKind: Equatable {
 /// One copied text: a card as high as its text, in the fill of a key. Glass is for what lies over it.
 struct ClipCard: View {
     // not in shared/design: a test on the iPhone first
-    static let corner: CGFloat = 18, gap: CGFloat = 8
-    private static let side: CGFloat = 13, above: CGFloat = 11, lowest: CGFloat = 44, lines = 4, sign: CGFloat = 20, star: CGFloat = 18
+    static let corner: CGFloat = 18, gap: CGFloat = 8 // not in shared/design: only the iPhone has it
+    private static let side: CGFloat = 13, above: CGFloat = 11, lowest: CGFloat = 44, lines = 4, sign: CGFloat = 20, star: CGFloat = 18 // not in shared/design: only the iPhone has it
     private static let font = UIFont.systemFont(ofSize: 15), large = UIFont.systemFont(ofSize: 19, weight: .semibold) // not in shared/design: only the iPhone has it
     private static let strong = UIFont.systemFont(ofSize: 15, weight: .semibold), small = UIFont.systemFont(ofSize: 13) // not in shared/design: only the iPhone has it
 
@@ -106,7 +106,7 @@ struct ClipCard: View {
             Text(item.start).font(Font(Self.large)).lineLimit(1).minimumScaleFactor(0.6)
         case .link(let site, let rest):
             signed(kind) {
-                VStack(alignment: .leading, spacing: 1) {
+                VStack(alignment: .leading, spacing: 1) { // not in shared/design: only the iPhone has it
                     Text(site).font(Font(Self.strong)).lineLimit(1)
                     if !rest.isEmpty { Text(rest).font(Font(Self.small)).foregroundStyle(Color.keyboardSecondary).lineLimit(1).truncationMode(.middle) }
                 }
@@ -114,11 +114,11 @@ struct ClipCard: View {
         case .email, .phone:
             signed(kind) { Text(item.start).font(Font(Self.strong)).lineLimit(1).truncationMode(.middle) }
         case .color(let hex):
-            HStack(spacing: 8) {
+            HStack(spacing: 8) { // not in shared/design: only the iPhone has it
                 Circle()
                     .fill(Color(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255)) // not in shared/design: the copied colour itself
                     .strokeBorder(Color.keyboardText.opacity(0.15), lineWidth: 0.5)
-                    .frame(width: 18, height: 18)
+                    .frame(width: 18, height: 18) // not in shared/design: only the iPhone has it
                 Text(item.start).font(Font(Self.strong)).lineLimit(1)
             }
         }

@@ -4,7 +4,7 @@ import Testing
 
 @Suite struct PolishPromptTests {
     @Test func promptRewritesButKeepsWhatWasSaid() {
-        let p = PolishPrompt.system
+        let p = Rewrite.polish.prompt()
         #expect(p.contains("rewrite"))
         #expect(p.contains("Keep every fact, name, number, time, link, and request"))
         #expect(p.contains("Romanized Nepali or Hindi"))

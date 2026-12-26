@@ -154,7 +154,7 @@ struct HomeView: View {
     private func explanation(_ step: Step) -> some View {
         VStack(spacing: 10) {
             Text(title(step)).font(.title.bold()).accessibilityAddTraits(.isHeader)
-            Text(explanation(step) as String).foregroundStyle(.secondary).contentTransition(.interpolate)
+            Text(text(step)).foregroundStyle(.secondary).contentTransition(.interpolate)
         }
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
@@ -190,7 +190,7 @@ struct HomeView: View {
         }
     }
 
-    private func explanation(_ step: Step) -> String {
+    private func text(_ step: Step) -> String {
         switch step {
         case .keyboard: Strings.Setup.keyboardText
         case .microphone: model.micDenied ? Strings.Setup.microphoneOffText : Strings.Setup.microphoneText

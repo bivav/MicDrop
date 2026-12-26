@@ -28,7 +28,8 @@ enum Nepali {
     /// that are certain.
     static func choose(from said: [String]) -> (String) -> Bool {
         let nepali = said.filter(isCertain).count, others = said.filter(hindi.contains).count
-        return nepali == others ? isCertain : { _ in nepali > others }
+        if nepali == others { return isCertain }
+        return { _ in nepali > others }
     }
 
     // MARK: How it is written

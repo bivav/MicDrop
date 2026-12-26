@@ -108,8 +108,12 @@ extension StubbedNetwork {
         let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
         #expect(json["store"] as? Bool == false)
         let messages = try #require(json["messages"] as? [[String: String]])
-        #expect(messages[0]["content"] == rewrite.system)
+        #expect(messages[0]["content"] == rewrite.prompt())
         #expect(messages[1]["content"] == "<text>\nhow abt wensday\n</text>")
+
+        _ = try await client().rewrite("malai bholi phone gara", as: rewrite, isSpoken: true, script: .nepali)
+        let last = try #require(StubURLProtocol.requests.last), sent = try #require(try JSONSerialization.jsonObject(with: last.body) as? [String: Any])
+        #expect((sent["messages"] as? [[String: String]])?[0]["content"] == rewrite.prompt(isSpoken: true, script: .nepali))
     }
 
     @Test func longMessagesGetRoomForTheWholeReply() async throws {
