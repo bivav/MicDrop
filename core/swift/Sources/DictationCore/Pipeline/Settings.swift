@@ -17,6 +17,7 @@ public struct AppSettings: Sendable, Equatable {
     private static let swipeKey = "swipeTyping"
     private static let clipboardKey = "keepsClipboard"
     private static let historyKey = "keepsHistory"
+    private static let liveKey = "typesRawLive"
 
     /// How the next dictation is written: chosen on the keyboard or in the app.
     public var style: WritingStyle
@@ -29,16 +30,22 @@ public struct AppSettings: Sendable, Equatable {
     public var keepsClipboard: Bool
     /// What was said stays in `HistoryStore`. Off, it is deleted once it is typed.
     public var keepsHistory: Bool
+    /// Raw is typed while it is said. OpenAI asks about four times as much for that as for a recording, so it is off at first.
+    public var typesRawLive: Bool
 
     public init(style: WritingStyle = .default, customCleanupPrompt: String = "", maxRecordingSeconds: Int = 120,
-                swipeTyping: Bool = true, keepsClipboard: Bool = false, keepsHistory: Bool = true) {
+                swipeTyping: Bool = true, keepsClipboard: Bool = false, keepsHistory: Bool = true, typesRawLive: Bool = false) {
         self.style = style
         self.customCleanupPrompt = customCleanupPrompt
         self.maxRecordingSeconds = maxRecordingSeconds
         self.swipeTyping = swipeTyping
         self.keepsClipboard = keepsClipboard
         self.keepsHistory = keepsHistory
+        self.typesRawLive = typesRawLive
     }
+
+    /// Whether the sound goes to OpenAI while it is said. If not, the recording goes there at the end.
+    public func typesLive(raw: Bool) -> Bool { raw && typesRawLive }
 
     /// True when a non-blank custom prompt is set (Polish then writes dictations with it).
     public var hasCustomPrompt: Bool {
@@ -63,7 +70,8 @@ public struct AppSettings: Sendable, Equatable {
                            maxRecordingSeconds: seconds > 0 ? seconds : 120,
                            swipeTyping: defaults.object(forKey: swipeKey) as? Bool ?? true,
                            keepsClipboard: defaults.bool(forKey: clipboardKey),
-                           keepsHistory: defaults.object(forKey: historyKey) as? Bool ?? true)
+                           keepsHistory: defaults.object(forKey: historyKey) as? Bool ?? true,
+                           typesRawLive: defaults.bool(forKey: liveKey))
     }
 
     /// These, with what changed between `old` and `new` and nothing else: the app and the keyboard both write them.
@@ -78,6 +86,7 @@ public struct AppSettings: Sendable, Equatable {
         take(\.swipeTyping)
         take(\.keepsClipboard)
         take(\.keepsHistory)
+        take(\.typesRawLive)
         return all
     }
 
@@ -88,6 +97,7 @@ public struct AppSettings: Sendable, Equatable {
         defaults.set(swipeTyping, forKey: Self.swipeKey)
         defaults.set(keepsClipboard, forKey: Self.clipboardKey)
         defaults.set(keepsHistory, forKey: Self.historyKey)
+        defaults.set(typesRawLive, forKey: Self.liveKey)
     }
 }
 

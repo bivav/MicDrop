@@ -45,6 +45,7 @@
       "ios": {
         "done": [
           "LiveRawTests: testWordsGoInWhileTheyAreSaid",
+          "LiveRawTests: testNothingIsSentWhileItIsSaidUnlessItIsTurnedOn",
           "LiveRawTests: testTheRecordingReplacesTheWordsOfABrokenLine",
           "LiveRawTests: testWhatWasTypedBetweenIsLeftAlone",
           "LiveRawTests: testRawStaysOnForTheNextDictation",
@@ -1104,6 +1105,22 @@
           "MicDropMacTests: theTimeLimitFinishesInsteadOfDropping"
         ],
         "different": "Always ten minutes."
+      }
+    },
+    "settings.liveRaw": {
+      "page": "settings.md",
+      "title": "Raw while you speak switch",
+      "ios": {
+        "done": [
+          "HistoryStoreTests: rawIsOnlyTypedLiveWhenItWasTurnedOn",
+          "picture: settings"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "different": "Holding the shortcut always types while it is said, and a tap never does."
       }
     },
     "settings.swipe": {

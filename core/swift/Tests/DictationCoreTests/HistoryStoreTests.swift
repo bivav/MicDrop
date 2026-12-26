@@ -256,6 +256,18 @@ struct SettingsTests {
         #expect(!AppSettings.load(from: d).keepsHistory)
     }
 
+    /// It costs about four times as much, so nothing is sent while you speak unless it was turned on. Shorten and Polish never do.
+    @Test func rawIsOnlyTypedLiveWhenItWasTurnedOn() throws {
+        let suite = "test-\(UUID().uuidString)"
+        let d = try #require(UserDefaults(suiteName: suite))
+        defer { d.removePersistentDomain(forName: suite) }
+        #expect(!AppSettings.load(from: d).typesLive(raw: true))
+        AppSettings(typesRawLive: true).save(to: d)
+        let on = AppSettings.load(from: d)
+        #expect(on.typesLive(raw: true) && !on.typesLive(raw: false))
+        #expect(AppSettings().taking(from: AppSettings(), to: on) == on)
+    }
+
     /// The clipboard was turned on in the keyboard while Settings was open.
     @Test func onlyWhatWasChangedIsSaved() {
         let shown = AppSettings(), stored = AppSettings(style: .raw, keepsClipboard: true)

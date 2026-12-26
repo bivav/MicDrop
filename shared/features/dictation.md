@@ -29,7 +29,9 @@ Holding the mic for `holdForRaw` types what was said as it was heard, without th
 
 ## Raw is typed while it is said
 
-On the iPhone, word by word:
+On the iPhone, word by word, when [it is turned on](settings.md#raw-while-you-speak-switch). It is off to begin with, because
+OpenAI asks about four times as much for it. Off, no line to OpenAI is opened while it is said, also when the mic is held: the
+recording is sent at the end, as for the other styles, and the words go in as they were heard. When it is on:
 
 - Choose Raw in the row after a dictation, on the pill or in the app, and it stays on until something else is chosen. Holding
   the mic does it once.

@@ -31,6 +31,11 @@ struct SettingsView: View {
                     Text(Strings.Settings.rawHint)
                 }
                 Section {
+                    Toggle(Strings.Settings.liveRawSwitch, isOn: $settings.typesRawLive).tint(.green) // not in shared/design: as iOS shows it
+                } footer: {
+                    Text(Strings.Settings.liveRawHint)
+                }
+                Section {
                     Toggle(Strings.Settings.swipeSwitch, isOn: $settings.swipeTyping).tint(.green) // not in shared/design: as iOS shows it
                 } footer: {
                     Text(Strings.Settings.swipeHint)

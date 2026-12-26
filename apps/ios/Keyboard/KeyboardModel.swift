@@ -808,19 +808,17 @@ final class KeyboardModel {
             recorder.onChunk = { data in try? history.appendAudio(data, to: id) }
             recorder.onLevel = { level in self.levelChanged(level) }
             recorder.onFailure = { self.recorderStoppedByItself() }
-            if raw {
-                let live = LiveTyping(line: Self.liveLine, field: dictationDocument,
-                                      box: { [weak self] in self?.liveBox(startSession) },
-                                      onTyped: { [weak self] in self?.typedLive($0, of: $1) })
+            let live = newLive(raw: raw, in: startSession)
+            if let live {
                 self.live = live
                 recorder.onSound = { live.add($0) }
             }
             do {
-                try await recorder.start(withSound: raw)
+                try await recorder.start(withSound: live != nil)
             } catch {
                 guard token == startToken else { return discard(record) }
                 detachRecorder()
-                live = nil
+                self.live = nil
                 discard(record)
                 showChip(Strings.Message.microphoneUnavailable, for: 3)
                 return
@@ -840,6 +838,14 @@ final class KeyboardModel {
             // The keyboard or the recorder went away while it was starting: stop right away.
             if !isActive(startSession) || recorderFailed { stopAndProcess() }
         }
+    }
+
+    /// For Raw, when it is typed while it is said. Nil when only the recording is sent, at the end.
+    func newLive(raw: Bool, in startSession: Int) -> LiveTyping? {
+        guard AppSettings.load(from: UserDefaults.appGroup ?? .standard).typesLive(raw: raw) else { return nil }
+        return LiveTyping(line: Self.liveLine, field: dictationDocument,
+                          box: { [weak self] in self?.liveBox(startSession) },
+                          onTyped: { [weak self] in self?.typedLive($0, of: $1) })
     }
 
     /// Where a word that was just heard may go. Not while the star steps the cursor through the text: the next word brings it.

@@ -159,6 +159,20 @@ final class LiveRawTests: XCTestCase {
         model.setStyle(.polish)
     }
 
+    /// Off, no line is opened, and the recorder doesn't hand out the sound: the recording is sent at the end, as for the others.
+    func testNothingIsSentWhileItIsSaidUnlessItIsTurnedOn() {
+        let defaults = UserDefaults.appGroup ?? .standard, before = AppSettings.load(from: defaults)
+        defer { before.save(to: defaults) }
+        var settings = before
+        settings.typesRawLive = false
+        settings.save(to: defaults)
+        XCTAssertNil(model.newLive(raw: true, in: model.session))
+        settings.typesRawLive = true
+        settings.save(to: defaults)
+        XCTAssertNotNil(model.newLive(raw: true, in: model.session))
+        XCTAssertNil(model.newLive(raw: false, in: model.session))
+    }
+
     /// While a dictation starts, the pill waits: one in Raw would stay Raw, but the pill would say Shorten.
     func testThePillWaitsWhileADictationStarts() {
         model.stage("voice-starting", .init(suggestions: [], error: "", emojiSearch: "", emojiSearchEmpty: "", voiceSeconds: 0,

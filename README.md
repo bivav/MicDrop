@@ -155,7 +155,8 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
 - **Light, Balanced, Polished** set how much it tidies up. Tap the ✦ button to switch, or tap a style afterwards to
   rewrite what you just said. **Raw** is your words as they were heard.
 - **On iPhone there are three styles:** Raw, Shorten and Polish. The mic button itself listens, so the keys stay where they
-  are. Raw types while you talk. Tapped once more, Shorten makes it shorter still, and Polish writes another version.
+  are. Raw keeps your words as you said them. A switch in Settings types them while you talk, which costs more. Tapped once
+  more, Shorten makes it shorter still, and Polish writes another version.
 - **Hold the mic** to skip the cleanup altogether.
 - **Finish with "in Nepali" or "in Hindi"** to get the message in that script. Without it, both are written in English
   letters. If your sentence is about the language itself, pause before you say it.
@@ -285,9 +286,9 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 | [History](shared/features/history.md) | ✓<sup>24</sup> <sup>25</sup> | Partly<sup>26</sup> | ✓<sup>27</sup> <sup>28</sup> <sup>29</sup> |
 | [Clipboard](shared/features/clipboard.md) | ✓<sup>30</sup> <sup>31</sup> <sup>32</sup> <sup>33</sup> | ✓ | ✓<sup>34</sup> <sup>35</sup> <sup>36</sup> <sup>37</sup> <sup>38</sup> |
 | [Setup](shared/features/setup.md) | ✓ | Partly<sup>39</sup> <sup>40</sup> | ✓<sup>41</sup> <sup>42</sup> |
-| [Settings](shared/features/settings.md) | ✓<sup>43</sup> | Partly<sup>44</sup> | ✓<sup>45</sup> <sup>46</sup> <sup>47</sup> <sup>48</sup> <sup>49</sup> |
-| [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ | ✓<sup>50</sup> |
-| [Only on a Mac](shared/features/mac.md) | Different<sup>51</sup> | Different<sup>52</sup> | ✓ |
+| [Settings](shared/features/settings.md) | ✓<sup>43</sup> | Partly<sup>44</sup> <sup>45</sup> | ✓<sup>46</sup> <sup>47</sup> <sup>48</sup> <sup>49</sup> <sup>50</sup> <sup>51</sup> |
+| [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ | ✓<sup>52</sup> |
+| [Only on a Mac](shared/features/mac.md) | Different<sup>53</sup> | Different<sup>54</sup> | ✓ |
 
 1. **iPhone, Dictation: start and finish.** It listens in the mic button, and the keys stay. Then Mochi drops on them. A test on the iPhone first.
 2. **iPhone, Dictation: levels.** Raw, Shorten and Polish, the same three everywhere.
@@ -332,15 +333,17 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 41. **Mac, Setup: checklist.** A Mac asks for the microphone. Before macOS 27.3 also for Accessibility, which the shortcut and the typing need; since then macOS asks about each app.
 42. **Mac, Setup: the stage.** The Mac's app has no first page.
 43. **iPhone, Settings: cleanup.** The three styles are on the first page. The custom prompt is for Polish.
-44. **Android, Settings: history switch.** Not yet: A test on the iPhone first.
-45. **Mac, Settings: cleanup.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
-46. **Mac, Settings: longest recording.** Always ten minutes.
-47. **Mac, Settings: swipe typing switch.** It isn't a keyboard.
-48. **Mac, Settings: history switch.** The switch is with the list on the card.
-49. **Mac, Settings: clipboard switch.** The switch is with the list on the card.
-50. **Mac, The OpenAI key: keep it safe.** It is in the login keychain, which is part of the Mac's own backups.
-51. **iPhone, Only on a Mac.** Only the Mac app has this.
-52. **Android, Only on a Mac.** Only the Mac app has this.
+44. **Android, Settings: raw while you speak switch.** Not yet: A test on the iPhone first.
+45. **Android, Settings: history switch.** Not yet: A test on the iPhone first.
+46. **Mac, Settings: cleanup.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
+47. **Mac, Settings: longest recording.** Always ten minutes.
+48. **Mac, Settings: raw while you speak switch.** Holding the shortcut always types while it is said, and a tap never does.
+49. **Mac, Settings: swipe typing switch.** It isn't a keyboard.
+50. **Mac, Settings: history switch.** The switch is with the list on the card.
+51. **Mac, Settings: clipboard switch.** The switch is with the list on the card.
+52. **Mac, The OpenAI key: keep it safe.** It is in the login keychain, which is part of the Mac's own backups.
+53. **iPhone, Only on a Mac.** Only the Mac app has this.
+54. **Android, Only on a Mac.** Only the Mac app has this.
 <!-- /features -->
 
 ## Privacy
