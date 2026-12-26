@@ -206,7 +206,8 @@ class Phone : ExternalResource() {
         var found: AccessibilityNodeInfo? = null
         eventually({ "no “$name” on the keyboard, only ${nodes().mapNotNull { it.contentDescription ?: it.text }}" }) {
             found = node(name, canBeTapped) ?: node(otherName, canBeTapped)
-            found != null
+            // Android remembers where a key was, also when the keyboard grew since: ask again.
+            found?.refresh() == true
         }
         return Rect().also(found!!::getBoundsInScreen).run { PointF(exactCenterX(), exactCenterY()) }
     }
@@ -214,7 +215,7 @@ class Phone : ExternalResource() {
     /** Inside the text's own view, before its first letter. */
     fun leftOf(name: String): PointF {
         val middle = find(name)
-        return Rect().also(node(name)!!::getBoundsInScreen).run { PointF(left + 5f, minOf(middle.y, top + 50f)) }
+        return Rect().also(node(name)!!.apply { refresh() }::getBoundsInScreen).run { PointF(left + 5f, minOf(middle.y, top + 50f)) }
     }
 
     private fun <V : View> View.first(kind: Class<V>): V? =
