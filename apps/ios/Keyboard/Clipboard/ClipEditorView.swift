@@ -1,25 +1,33 @@
 import DictationCore
+import SwiftUI
 import UIKit
 
-/// Edits a copied text above the keys, in place of the strip and one row taller:
+/// Edits a copied text above the keys, in place of the bar and one row taller. The card that was held becomes the field:
 ///
 /// ```
-///  ✕  Edit                          ✓
+///  ✕  Edit                           ✓
 ///  [ Meeting moved to 4 pm on Friday| ]
 /// ```
 /// The text view only shows the text and says where a tap was. It never gets the focus, which would take it from the app;
 /// the keys type into `KeyboardModel.draft`.
 final class ClipEditorView: UIView {
+    /// Between the bar and the field, and between the field and the keys.
+    private static let gap: CGFloat = 4 // not in shared/design: a test on the iPhone first
+
     private let model: KeyboardModel
+    private let id: UUID?
     private let field = UIView()
     private let textView = UITextView()
     private let caret = CaretView()
-    private let title = UILabel()
-    private let saveButton = UIButton(type: .custom)
-    private let cancelButton = UIButton(type: .custom)
+    private let look = ClipEditorBar.Look()
+    private let bar: UIHostingController<ClipEditorBar>
+    /// The field is on its way from the card.
+    private var isComing = false
 
     init(model: KeyboardModel) {
         self.model = model
+        id = model.draft?.id
+        bar = UIHostingController(rootView: ClipEditorBar(model: model, look: look))
         super.init(frame: .zero)
         backgroundColor = KeyboardTheme.background
 
@@ -33,25 +41,17 @@ final class ClipEditorView: UIView {
         textView.textContainer.lineFragmentPadding = CaretView.width
         textView.accessibilityLabel = Strings.Clipboard.field
         field.backgroundColor = KeyboardTheme.characterKey
-        field.layer.cornerRadius = Design.Size.clipCorner
+        field.layer.cornerRadius = ClipCard.corner
+        field.clipsToBounds = true
         field.layer.cornerCurve = .continuous
         field.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
         field.addSubview(textView)
         addSubview(field)
         textView.addSubview(caret)
 
-        style(saveButton, symbol: "checkmark", tint: KeyboardTheme.onAccent, fill: KeyboardTheme.accent, label: Strings.Clipboard.save) {
-            $0.saveDraft()
-        }
-        style(cancelButton, symbol: "xmark", tint: KeyboardTheme.text,
-              fill: KeyboardTheme.characterKey, label: Strings.Clipboard.cancel) {
-            $0.closeDraft()
-        }
-        title.text = Strings.Clipboard.edit
-        title.font = .systemFont(ofSize: Design.Size.suggestionText, weight: .semibold)
-        title.textColor = KeyboardTheme.text
-        title.accessibilityTraits = .header
-        addSubview(title)
+        bar.view.backgroundColor = .clear
+        bar.safeAreaRegions = []
+        addSubview(bar.view)
         draftChanged()
     }
 
@@ -61,20 +61,35 @@ final class ClipEditorView: UIView {
     /// Where VoiceOver lands when it opens.
     var initialFocus: UIView { textView }
 
-    private func style(_ button: UIButton, symbol: String, tint: UIColor, fill: UIColor, label: String,
-                       action: @escaping (KeyboardModel) -> Void) {
-        button.setImage(UIImage(systemName: symbol, withConfiguration:
-            UIImage.SymbolConfiguration(pointSize: Design.Size.stripMicSymbol, weight: .semibold)), for: .normal)
-        button.tintColor = tint
-        button.backgroundColor = fill
-        button.layer.cornerRadius = Design.Size.stripMic / 2
-        button.accessibilityLabel = label
-        button.addAction(UIAction { [weak model] _ in
-            guard let model else { return }
-            model.keyFeedback(click: true)
-            action(model)
-        }, for: .touchUpInside)
-        addSubview(button)
+    /// Grows out of the card, or is just there. The keyboard has become taller by `rise`: the card and the bar set out from
+    /// where they were on the screen.
+    func come(from card: CGRect?, rise: CGFloat) {
+        bar.view.layoutIfNeeded() // it has its place before it changes
+        guard !UIAccessibility.isReduceMotionEnabled else { return look.isOwn = true }
+        withAnimation(.glass(isStill: false)) { look.isOwn = true }
+        isComing = true
+        let place = field.frame, text = textView.frame
+        UIView.performWithoutAnimation {
+            bar.view.transform = CGAffineTransform(translationX: 0, y: rise)
+            guard let card else { return }
+            field.frame = card.offsetBy(dx: 0, dy: rise)
+            textView.frame.origin.y = (card.height - text.height) / 2
+        }
+        UIView.animate(springDuration: 0.46, bounce: 0.16, options: .allowUserInteraction) { [self] in // not in shared/design: a test on the iPhone first
+            bar.view.transform = .identity
+            field.frame = place
+            textView.frame = text
+        } completion: { [weak self] _ in
+            self?.isComing = false
+            self?.setNeedsLayout()
+        }
+    }
+
+    /// The field, to become the card of its text again, and where it is.
+    func handOver() -> (id: UUID, field: UIView, place: CGRect)? {
+        guard let id, window != nil else { return nil }
+        caret.isHidden = true
+        return (id, field, field.convert(field.bounds, to: superview))
     }
 
     // MARK: - Text
@@ -82,8 +97,8 @@ final class ClipEditorView: UIView {
     func draftChanged() {
         guard let draft = model.draft else { return }
         if textView.text != draft.text { textView.text = draft.text }
-        saveButton.isEnabled = draft.canBeSaved
-        saveButton.alpha = draft.canBeSaved ? 1 : Design.Opacity.disabledMic
+        setNeedsLayout() // a second line needs more room
+        layoutIfNeeded()
         placeCaret()
         caret.restartBlinking()
     }
@@ -107,18 +122,79 @@ final class ClipEditorView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let side = Design.Size.stripMic, edge = Design.Size.stripPadding, strip = Design.Size.strip
-        cancelButton.frame = CGRect(x: edge, y: (strip - side) / 2, width: side, height: side)
-        saveButton.frame = CGRect(x: bounds.width - edge - side, y: (strip - side) / 2, width: side, height: side)
-        let x = cancelButton.frame.maxX + Design.Size.stripButtonGap
-        title.frame = CGRect(x: x, y: 0, width: saveButton.frame.minX - Design.Size.stripButtonGap - x, height: strip)
-        field.frame = CGRect(x: edge, y: strip, width: bounds.width - 2 * edge, height: bounds.height - strip - Design.Size.clipGap)
-        // Whole lines, with the same room above and below: a line that is cut off is hard to read.
-        let line = textView.font?.lineHeight ?? 1, room = field.bounds.height - 2 * Design.Size.clipGap
-        let height = min(field.bounds.height, max(1, (room / line).rounded()) * line)
-        let text = CGRect(x: 0, y: (field.bounds.height - height) / 2, width: field.bounds.width, height: height)
+        let edge = KeyboardTheme.sideMargin, strip = KeyboardTheme.stripHeight
+        bar.view.bounds.size = CGSize(width: bounds.width, height: strip)
+        bar.view.center = CGPoint(x: bounds.midX, y: strip / 2)
+        guard !isComing else { return }
+        field.frame = CGRect(x: edge, y: strip + Self.gap, width: bounds.width - 2 * edge, height: bounds.height - strip - 2 * Self.gap)
+        // Whole lines, in the middle: a line that is cut off is hard to read.
+        let line = textView.font?.lineHeight ?? 1, room = field.bounds.height - Design.Size.clipGap
+        let needed = textView.sizeThatFits(CGSize(width: field.bounds.width, height: .greatestFiniteMagnitude)).height
+        let lines = max(1, min((needed / line).rounded(), (room / line).rounded(.down)))
+        let text = CGRect(x: 0, y: (field.bounds.height - lines * line) / 2, width: field.bounds.width, height: lines * line)
         guard textView.frame != text else { return }
         textView.frame = text
         placeCaret()
+    }
+}
+
+/// ✕ and ✓, where the way back and the mic were, and what this is. It comes as the bar of the clipboard, and turns into this.
+private struct ClipEditorBar: View {
+    /// Its own, or still that of the clipboard.
+    @Observable @MainActor final class Look { var isOwn = false }
+
+    let model: KeyboardModel
+    let look: Look
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let isThere = look.isOwn
+        HStack(spacing: 0) {
+            Button { answer { $0.closeDraft() } } label: { sign(isThere ? "xmark" : "chevron.backward") }
+                .buttonStyle(.glass)
+                .frame(width: Design.Size.stripMic, height: Design.Size.stripMic)
+                .accessibilityLabel(Strings.Clipboard.cancel)
+            ZStack(alignment: .leading) {
+                if isThere {
+                    Text(Strings.Clipboard.edit).fixedSize().transition(.glass(from: .leading, isStill: reduceMotion)).accessibilityAddTraits(.isHeader)
+                } else {
+                    Text(Strings.Clipboard.title).fixedSize().transition(.glass(from: .leading, isStill: reduceMotion)).accessibilityHidden(true)
+                }
+            }
+            .font(.system(size: Design.Size.suggestionText, weight: .semibold))
+            .foregroundStyle(Color.keyboardText)
+            .padding(.leading, 10)
+            Spacer(minLength: 0)
+            if !isThere {
+                Image(systemName: "trash").font(.system(size: 16, weight: .medium)).glassCircle() // not in shared/design: the size of a symbol in its button
+                    .padding(.trailing, 6)
+                    .transition(.glass(from: .trailing, isStill: reduceMotion))
+                    .accessibilityHidden(true)
+            }
+            Button { answer { $0.saveDraft() } } label: {
+                sign(isThere ? "checkmark" : "mic").foregroundStyle(isThere ? Color.keyboardOnAccent : .keyboardText)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(isThere ? .keyboardAccent : Color(KeyboardTheme.characterKey))
+            .frame(width: Design.Size.stripMic, height: Design.Size.stripMic)
+            .disabled(!model.canSaveDraft)
+            .accessibilityLabel(Strings.Clipboard.save)
+        }
+        .buttonBorderShape(.circle)
+        .padding(.horizontal, KeyboardTheme.sideMargin)
+        .padding(.top, KeyboardTheme.stripTop)
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private func sign(_ name: String) -> some View {
+        Image(systemName: name)
+            .contentTransition(.symbolEffect(.replace))
+            .font(.system(size: 16, weight: .semibold)) // not in shared/design: the size of a symbol in its button
+            .frame(width: Design.Size.stripMic - 14, height: Design.Size.stripMic - 14) // iOS puts 7 around it
+    }
+
+    private func answer(_ action: (KeyboardModel) -> Void) {
+        model.keyFeedback(click: true)
+        action(model)
     }
 }

@@ -13,9 +13,12 @@
         "done": [
           "DictationPipelineTests: happyPathInsertsCleanedAndDeletesAudio",
           "MicTapTests: secondTapOfADoubleTapDoesNotFinish",
+          "ThudTests: testItKnocksWhenMochiLandsAndBounces",
+          "ThudTests: testItSoundsOnceForEachDrop",
           "picture: voice-listening",
           "picture: voice-starting"
-        ]
+        ],
+        "different": "It listens in the mic button, and the keys stay. Then Mochi drops on them. A test on the iPhone first."
       },
       "android": {
         "done": [
@@ -34,6 +37,35 @@
           "MicDropMacTests: aRecordingBecomesCleanText"
         ],
         "different": "A key starts and ends it, and the pointer shows that it listens. There is no voice screen, and a second tap always ends it."
+      }
+    },
+    "dictation.liveRaw": {
+      "page": "dictation.md",
+      "title": "Raw is typed while it is said",
+      "ios": {
+        "done": [
+          "LiveRawTests: testWordsGoInWhileTheyAreSaid",
+          "LiveRawTests: testNothingIsSentWhileItIsSaidUnlessItIsTurnedOn",
+          "LiveRawTests: testTheRecordingReplacesTheWordsOfABrokenLine",
+          "LiveRawTests: testWhatWasTypedBetweenIsLeftAlone",
+          "LiveRawTests: testRawStaysOnForTheNextDictation",
+          "LiveRawTests: testTheFinalWordsTakeThePlaceOfTheFirstOnes",
+          "LiveRawTests: testHindiAndNepaliAreTypedInEnglishLettersWordByWord",
+          "LiveRawTests: testTheEndPutsTheFirstWordsRightInNepali",
+          "LiveRawTests: testThePillWaitsWhileADictationStarts",
+          "LiveLineTests: theFinalWordsCount",
+          "LiveLineTests: anEmptyEndIsNotBelieved",
+          "LiveLineTests: aBrokenLineIsNoticed",
+          "DictationPipelineTests: whatWasHeardLiveIsNotSentAgain"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: wordsComeWhileTheyAreSaid"
+        ]
       }
     },
     "dictation.raw": {
@@ -64,9 +96,13 @@
       "title": "Levels",
       "ios": {
         "done": [
-          "CleanupLevelTests: nextCycles",
-          "DictationPipelineTests: sendsLevelPromptAsSystemMessage"
-        ]
+          "CleanupLevelTests: thereAreThreeAndPolishIsTheFirst",
+          "CleanupLevelTests: thePillGoesThroughAllThree",
+          "CleanupLevelTests: whatWasChosenBeforeTheThreeIsTakenOver",
+          "DictationPipelineTests: sendsLevelPromptAsSystemMessage",
+          "picture: home"
+        ],
+        "different": "Raw, Shorten and Polish, the same three everywhere."
       },
       "android": {
         "done": [
@@ -87,6 +123,8 @@
       "ios": {
         "done": [
           "LanguageCommandTests: commandPicksScriptAndIsNotSent",
+          "LanguageCommandTests: rawIsInEnglishLetters",
+          "StyleRowTests: testTheLettersThatWereAskedForStay",
           "SharedExamplesTests: examples"
         ]
       },
@@ -201,9 +239,11 @@
       "title": "Offer",
       "ios": {
         "done": [
+          "StyleRowTests: testTypingOrAnotherTextClosesTheRow",
           "picture: voice-done",
           "picture: restyle"
-        ]
+        ],
+        "different": "✕, Raw, Shorten and Polish, in the place of the star."
       },
       "android": {
         "done": [
@@ -221,15 +261,46 @@
       "title": "Change",
       "ios": {
         "done": [
-          "DictationPipelineTests: restyleSendsLevelPromptAndReturnsTrimmedText",
+          "StyleRowTests: testRawBringsBackWhatWasSaid",
           "TypingRulesTests: restyleReplacementRecomputesSpacingWhenContextIsComplete"
-        ]
+        ],
+        "different": "Raw, Shorten and Polish instead of the four styles. One more tap on the chosen one writes its next version."
       },
       "android": {
         "done": [
           "DictationTest: another style replaces the text, and going back asks nothing",
           "DictationTest: text changed while another style is written stays as the user left it"
         ]
+      },
+      "mac": {
+        "different": "Say it instead: “Mic drop, make this shorter.”"
+      }
+    },
+    "restyle.further": {
+      "page": "restyle.md",
+      "title": "Shorten and Polish",
+      "ios": {
+        "done": [
+          "StyleRowTests: testAnOptionWritesItsFirstVersionAndOneMoreTapTheNext",
+          "StyleRowTests: testComingBackToAnOptionShowsItsLastVersionWithoutAskingAgain",
+          "StyleRowTests: testRawHasNoNextStep",
+          "StyleRowTests: testADoubleTapOnAnOptionGoesOneStep",
+          "StyleRowTests: testTheOptionsStayOnWhenTheAppStillSaysTheBoxIsEmpty",
+          "StyleRowTests: testTheCrossStopsWhatIsBeingWritten",
+          "StyleRowTests: testTheStarOpensTheRowForTypedText",
+          "StyleRowTests: testThePillShowsWhatWasChosenInTheRow",
+          "StyleRowTests: testThePillAlsoFollowsTheRowForTypedText",
+          "StyleRowTests: testASecondTapWhileTheRowOpensDoesNothing",
+          "UndoTests: testUndoTakesTheRowAlong",
+          "StyleRowTests: testATimeThatWasTakenBackCanGo",
+          "RewriteTests: promptsKeepWhatWasSaid",
+          "RewriteTests: whatWasTakenBackCanGo",
+          "RewriteTests: nepaliAndHindiWordsAreNotTypos",
+          "picture: restyle"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
       },
       "mac": {
         "different": "Say it instead: “Mic drop, make this shorter.”"
@@ -261,8 +332,13 @@
         "done": [
           "ProofreadTests: readsTheWholeMessageFromAnyCursorPosition",
           "ProofreadTests: plausibilityRejectsRewritesAndReplies",
+          "FixTests: testItCorrectsMistakesAndNothingElse",
+          "FixTests: testUndoBehindTheThreeDotsBringsTheTextBack",
+          "FixTests: testAnAnswerThatIsNoCorrectionIsRefused",
+          "FixTests: testTextThatChangedMeanwhileIsLeftAlone",
           "picture: fix-undo"
-        ]
+        ],
+        "different": "Undo is behind the three dots."
       },
       "android": {
         "done": [
@@ -275,6 +351,23 @@
       },
       "mac": {
         "different": "Say “Mic drop, fix it”. ⌘Z brings the old text back."
+      }
+    },
+    "fix.polish": {
+      "page": "fix.md",
+      "title": "Polish",
+      "ios": {
+        "done": [
+          "PolishTests: promptRewritesButKeepsWhatWasSaid",
+          "OpenAIClientTests: rewriteSendsItsPromptAndTheWrappedText",
+          "StyleRowTests: testPolishFixesTypedTextAndRawBringsItBack"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "different": "Say it instead: “Mic drop, make this sound better.”"
       }
     },
     "typing.keys": {
@@ -351,6 +444,27 @@
           "TypingTest: delete takes whole characters",
           "TypingTest: holding delete repeats, then takes words, then stops"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
+      }
+    },
+    "typing.undo": {
+      "page": "typing.md",
+      "title": "Undo and redo",
+      "ios": {
+        "done": [
+          "EditHistoryTests: wordByWord",
+          "EditHistoryTests: whatWasDeletedComesBackAtOnce",
+          "EditHistoryTests: nothingHappensToOtherText",
+          "UndoTests: testTypedWordsGoAndComeBack",
+          "UndoTests: testADictationIsOneStep",
+          "UndoTests: testNothingIsKeptFromAPasswordOrAClosedKeyboard",
+          "picture: fix-undo"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
       },
       "mac": {
         "different": "It isn't a keyboard."
@@ -621,7 +735,11 @@
       "page": "history.md",
       "title": "One dictation",
       "ios": {
-        "byHand": "Open a dictation and copy it."
+        "byHand": "Open a dictation. Swipe it to the left and copy it.",
+        "done": [
+          "picture: history-open"
+        ],
+        "different": "It opens in the list."
       },
       "android": {
         "done": [
@@ -630,6 +748,25 @@
       },
       "mac": {
         "byHand": "Click a line to copy it, and right-click it for what was heard."
+      }
+    },
+    "history.off": {
+      "page": "history.md",
+      "title": "Turned off",
+      "ios": {
+        "done": [
+          "HistoryOffTests: testNothingOfADictationIsKept",
+          "HistoryStoreTests: settingsRoundTripAndDefaults",
+          "picture: history-off",
+          "picture: history-off-empty"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "byHand": "Turn History off on the card, and say something.",
+        "different": "The switch is with the list on the card."
       }
     },
     "history.retry": {
@@ -739,11 +876,13 @@
           "ClipboardTests: testATapTypesItExactlyAndGoesBackToTheLetters",
           "ClipboardTests: testItTeachesNothing",
           "ClipboardTests: testHoldsOnlyTheStartOfLongTexts",
-          "ClipboardTests: testLeavingThePanelIsNoAnswer",
+          "ClipboardTests: testWhatATextIs",
+          "ClipboardTests: testCardsAreAsHighAsTheirTexts",
           "picture: clipboard",
           "picture: clipboard-dark",
           "picture: clipboard-empty"
-        ]
+        ],
+        "different": "Cards as high as their texts, which show what a text is, without headings. The question of the bin is iOS's own menu."
       },
       "android": {
         "done": [
@@ -769,7 +908,9 @@
           "SharedExamplesTests: examples",
           "ClipboardTests: testFavouritesDeleteAndClear",
           "picture: clipboard-hold"
-        ]
+        ],
+        "byHand": "Hold a card: iOS's own menu grows out of it, which no picture shows. Try all three.",
+        "different": "iOS's own menu instead of a bubble."
       },
       "android": {
         "done": [
@@ -796,8 +937,10 @@
           "ClipboardTests: testTheCursorMoves",
           "ClipboardTests: testClosingLeavesItAsItWas",
           "ClipboardTests: testOnlySpaceIsNotSaved",
+          "ClipboardTests: testTheFieldShowsWholeLines",
           "picture: clipboard-edit"
-        ]
+        ],
+        "different": "The card becomes the field, and the field the card."
       },
       "android": {
         "done": [
@@ -846,9 +989,13 @@
       "ios": {
         "done": [
           "ClipboardTests: testTheButtonHidesWhenItsRoomIsNeeded",
+          "UndoTests: testTheClipboardIsInTheMenu",
+          "UndoTests: testATouchBesideTheMenuOnlyClosesIt",
           "picture: keys-light",
-          "picture: emoji-panel"
-        ]
+          "picture: emoji-panel",
+          "picture: fix-undo"
+        ],
+        "different": "Behind three dots, with Undo and Redo."
       },
       "android": {
         "done": [
@@ -867,7 +1014,9 @@
       "title": "Checklist",
       "ios": {
         "done": [
-          "picture: setup"
+          "picture: setup",
+          "picture: setup-dark",
+          "picture: home"
         ]
       },
       "android": {
@@ -879,6 +1028,24 @@
       "mac": {
         "byHand": "Open the app without a key, and follow the list.",
         "different": "A Mac asks for the microphone. Before macOS 27.3 also for Accessibility, which the shortcut and the typing need; since then macOS asks about each app."
+      }
+    },
+    "setup.stage": {
+      "page": "setup.md",
+      "title": "The stage",
+      "ios": {
+        "byHand": "Turn the phone on Home: Mochi, the words and the light move at different depths, and go back.",
+        "done": [
+          "HomeTests: testThingsMoveWithThePhoneAndGoBack",
+          "HomeTests: testEveryStyleReadsAsItsSentence",
+          "picture: home"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "different": "The Mac's app has no first page."
       }
     },
     "setup.privacy": {
@@ -903,9 +1070,11 @@
       "title": "Cleanup",
       "ios": {
         "done": [
-          "CleanupLevelTests: customPromptOverridesLevel",
-          "picture: settings"
-        ]
+          "CleanupLevelTests: customPromptIsForPolish",
+          "picture: settings",
+          "picture: home"
+        ],
+        "different": "The three styles are on the first page. The custom prompt is for Polish."
       },
       "android": {
         "done": [
@@ -942,6 +1111,22 @@
         "different": "Always ten minutes."
       }
     },
+    "settings.liveRaw": {
+      "page": "settings.md",
+      "title": "Raw while you speak switch",
+      "ios": {
+        "done": [
+          "HistoryStoreTests: rawIsOnlyTypedLiveWhenItWasTurnedOn",
+          "picture: settings"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "different": "Holding the shortcut always types while it is said, and a tap never does."
+      }
+    },
     "settings.swipe": {
       "page": "settings.md",
       "title": "Swipe typing switch",
@@ -959,6 +1144,22 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      }
+    },
+    "settings.history": {
+      "page": "settings.md",
+      "title": "History switch",
+      "ios": {
+        "done": [
+          "HistoryStoreTests: settingsRoundTripAndDefaults",
+          "picture: settings"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "different": "The switch is with the list on the card."
       }
     },
     "settings.clipboard": {

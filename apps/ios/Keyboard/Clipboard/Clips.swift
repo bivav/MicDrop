@@ -37,8 +37,8 @@ final class Clips {
     private(set) var isOn = false
     /// Nil until it was read, and while the panel is closed.
     private(set) var shown: Shown?
-    /// The bin was tapped, and the panel asks whether to clear.
-    private(set) var asksToClear = false
+    /// The recent ones are on their way into the bin.
+    @ObservationIgnored private(set) var isClearing = false
     /// Any of these, or `notice`, may have changed.
     @ObservationIgnored var onChange: (() -> Void)?
     /// The panel is on the screen.
@@ -46,7 +46,6 @@ final class Clips {
         didSet {
             guard oldValue != isOpen else { return }
             shown = nil
-            asksToClear = false
             if isOpen { reload() }
         }
     }
@@ -150,20 +149,10 @@ final class Clips {
 
     var canClear: Bool { shown?.recent.isEmpty == false }
 
-    func askToClear() {
-        guard canClear else { return }
-        asksToClear = true
-        onChange?()
-    }
-
-    func cancelClearing() {
-        asksToClear = false
-        onChange?()
-    }
-
     /// All but the favourites.
     func clear() {
-        asksToClear = false
+        guard canClear else { return }
+        isClearing = true
         change { $0.clear() }
     }
 
@@ -189,6 +178,7 @@ final class Clips {
                 guard let self, self.isOpen else { return }
                 self.shown = shown
                 self.onChange?()
+                self.isClearing = false
             }
         }
     }

@@ -1,4 +1,5 @@
-import AppKit
+import CoreGraphics
+import Foundation
 import Metal
 import QuartzCore
 
@@ -65,7 +66,7 @@ struct MochiLook {
 
 /// Draws Mochi on the graphics chip.
 final class MochiPainter: @unchecked Sendable {
-    /// nil when this Mac can't draw it. The arrow stays then.
+    /// nil when this Mac or iPhone can't draw it. The arrow stays then.
     static let shared = MochiPainter()
     /// How loud it was: this many values, from now to `WaveMotion.memory` ago.
     static let levels = 32
@@ -235,7 +236,7 @@ final class MochiLayer: CAMetalLayer, @unchecked Sendable {
         let pixels = Float(size * contentsScale), half = Float(drawableSize.width / 2)
         look.unit = pixels * Float(scale)
         look.middle = SIMD2(half + Float(at.x) * pixels, half - Float(at.y) * pixels)
-        look.samples = contentsScale < 2 ? 4 : 3
+        look.samples = contentsScale < 2 ? 4 : contentsScale < 3 ? 3 : 2
         let levels = (0..<MochiPainter.levels).map { Float(max(0, min(1, voice(Double($0) / Double(MochiPainter.levels - 1) * WaveMotion.memory)))) }
         work.async { [self, look] in
             autoreleasepool {

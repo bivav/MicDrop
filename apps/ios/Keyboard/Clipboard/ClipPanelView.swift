@@ -1,65 +1,67 @@
 import DictationCore
+import SwiftUI
 import UIKit
 
-/// The clipboard panel: replaces the keys, all of them (the strip stays).
+/// The clipboard panel: in the place of the keys, all of them (the bar stays, and lies over it).
 ///
 /// ```
-///  Favourites
-///  [ 12 Example St… ★ ] [ Thanks, I'll g… ★ ]   two columns, scrolling
-///  Recent
-///  [ Meeting moved to  ] [ https://exampl… ]
+///  [ 12 Example       ★ ] [ Thanks, I'll get ★ ]   two columns of cards as high as their texts, scrolling under the bar
+///  [ Street, Kathmandu  ] [ back to you today.  ]
+///  [ 🔗 example.com     ] [ Order 48213         ]
 /// ```
-/// Tap to type; hold for what can be done with one. The strip has the way back and the bin. Exists only while open, and draws only what is on the screen.
+/// Favourites come first. Tap to type; hold for iOS's own menu (`ClipTile`). The bar has the way back and the bin. Exists only
+/// while open, and draws only what is on the screen.
 final class ClipPanelView: UIView {
-    private enum Section {
-        case notice(Clips.Notice)
-        case items(title: String, [Clips.Item])
-    }
+    private enum Entry: Hashable { case notice, card(UUID) }
 
-    private static let gap = Design.Size.clipGap
+    /// Cards go on so far under the bar, and vanish there.
+    private static let under: CGFloat = 12 // not in shared/design: a test on the iPhone first
 
     private let model: KeyboardModel
     private var clips: Clips { model.clips }
-    private var sections: [Section] = []
-    private let layout = UICollectionViewFlowLayout()
+    private var items: [UUID: Clips.Item] = [:]
+    /// All that scrolls, behind the soft edge.
+    private let stage = UIView()
+    private let edge = CAGradientLayer()
+    private let layout = ClipLayout()
     private let collection: UICollectionView
-    private let emptyLabel = UILabel()
+    private var source: UICollectionViewDiffableDataSource<Int, Entry>?
     /// In the middle while there is nothing else to show.
-    private var notice: ClipNoticeView?
-    /// What can be done with one, or whether to clear.
-    private var bubble: ClipBubble?
+    private var empty: UIHostingController<ClipEmpty>?
+    /// This one is being edited: its card has become the field.
+    private var edited: UUID?
+    /// The field is on its way back to this one.
+    private var landing: (id: UUID, field: UIView)?
+    private var hasShownCards = false
+    /// The menu is on its way back into its card: what was picked shows when that is there again.
+    private var closing: Task<Void, Never>?
 
     init(model: KeyboardModel) {
         self.model = model
-        layout.minimumLineSpacing = Self.gap
-        layout.minimumInteritemSpacing = Self.gap
         collection = UICollectionView(frame: .zero, collectionViewLayout: layout)
         super.init(frame: .zero)
         backgroundColor = KeyboardTheme.background
 
+        edge.colors = [UIColor.clear, .black, .black, UIColor.black.withAlphaComponent(0.2)].map { ($0 as UIColor).cgColor }
+        stage.layer.mask = edge
+        addSubview(stage)
         collection.backgroundColor = .clear
         collection.keepsEdgesClear()
+        collection.contentInset.top = Self.under
+        collection.verticalScrollIndicatorInsets.top = Self.under
+        collection.showsVerticalScrollIndicator = false
         collection.alwaysBounceVertical = true
         collection.delaysContentTouches = false
-        collection.register(ClipCell.self, forCellWithReuseIdentifier: ClipCell.reuseID)
-        collection.register(ClipNoticeCell.self, forCellWithReuseIdentifier: ClipNoticeCell.reuseID)
-        collection.register(ClipHeader.self, forSupplementaryViewOfKind: UICollectionView.elementKindSectionHeader,
-                            withReuseIdentifier: ClipHeader.reuseID)
-        collection.dataSource = self
-        collection.delegate = self
-        addSubview(collection)
-        let hold = UILongPressGestureRecognizer(target: self, action: #selector(held))
-        hold.minimumPressDuration = Design.Time.clipHold
-        collection.addGestureRecognizer(hold)
+        collection.allowsSelection = false // the cards are buttons
+        stage.addSubview(collection)
+        layout.isNotice = { [weak self] path in self?.source?.itemIdentifier(for: path) == .notice }
+        layout.id = { [weak self] in
+            if case .card(let id) = self?.source?.itemIdentifier(for: $0) { id } else { nil }
+        }
+        layout.height = { [weak self] path, width in self?.height(at: path, width: width) ?? 0 }
+        connect()
 
-        emptyLabel.text = Strings.Clipboard.empty
-        emptyLabel.font = .systemFont(ofSize: Design.Size.clipText)
-        emptyLabel.textColor = KeyboardTheme.secondaryText
-        emptyLabel.textAlignment = .center
-        emptyLabel.numberOfLines = 0
-        addSubview(emptyLabel)
-
-        clips.onChange = { [weak self] in self?.reload() }
+        clips.onChange = { [weak self] in if self?.closing == nil { self?.reload() } }
         reload()
     }
 
@@ -68,542 +70,306 @@ final class ClipPanelView: UIView {
 
     // MARK: - Content
 
-    private func reload() {
-        closeBubble()
-        notice?.removeFromSuperview()
-        notice = nil
-        let shown = clips.shown
-        let items: [Section] = [(Strings.Clipboard.favourites, shown?.favourites ?? []), (Strings.Clipboard.recent, shown?.recent ?? [])]
-            .filter { !$0.1.isEmpty }.map { .items(title: $0.0, $0.1) }
-        sections = items
-        if let why = clips.notice {
-            if !items.isEmpty {
-                sections.insert(.notice(why), at: 0)
-            } else if shown != nil || why != .notAllowed {
-                let view = ClipNoticeView()
-                view.show(why) { [weak self] in self?.turnOn() }
-                insertSubview(view, aboveSubview: collection)
-                notice = view
+    private func connect() {
+        let card = UICollectionView.CellRegistration<UICollectionViewCell, Clips.Item> { [weak self] cell, _, item in
+            cell.contentConfiguration = UIHostingConfiguration { ClipTile(item: item) { self?.pick($0, item) } }.margins(.all, 0)
+            cell.backgroundConfiguration = .clear()
+        }
+        let notice = UICollectionView.CellRegistration<UICollectionViewCell, String> { cell, _, text in
+            cell.contentConfiguration = UIHostingConfiguration {
+                Text(text).font(.system(size: Design.Size.clipText)).foregroundStyle(Color.keyboardSecondary)
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity)
+            }
+            .margins(.all, 0)
+        }
+        source = UICollectionViewDiffableDataSource(collectionView: collection) { [weak self] collection, path, entry in
+            switch entry {
+            case .notice:
+                return collection.dequeueConfiguredReusableCell(using: notice, for: path, item: self?.noticeText)
+            case .card(let id):
+                let cell = collection.dequeueConfiguredReusableCell(using: card, for: path, item: self?.items[id])
+                cell.contentView.alpha = self?.edited == id || self?.landing?.id == id ? 0 : 1
+                return cell
             }
         }
-        // Nothing is said until it was read, or it would flash each time the panel opens.
-        emptyLabel.isHidden = shown == nil || !sections.isEmpty || notice != nil
-        collection.reloadData()
-        setNeedsLayout()
-        if clips.asksToClear { ask() }
     }
 
-    private func turnOn() {
-        model.keyFeedback(click: true)
-        clips.turnOn()
+    private var noticeText: String? {
+        switch clips.notice {
+        case .off: Strings.Clipboard.offHint
+        case .noFullAccess: Strings.Message.fullAccessOff
+        case .notAllowed: Strings.Clipboard.notAllowed
+        case nil: nil
+        }
+    }
+
+    private func reload() {
+        let shown = clips.shown, all = (shown?.favourites ?? []) + (shown?.recent ?? []), old = items
+        items = Dictionary(all.map { ($0.id, $0) }) { first, _ in first }
+        showEmpty(all.isEmpty && (clips.notice.map { $0 != .notAllowed || shown != nil } ?? (shown != nil)))
+        guard let source else { return }
+        var new = NSDiffableDataSourceSnapshot<Int, Entry>()
+        new.appendSections([0])
+        if clips.notice != nil, !all.isEmpty { new.appendItems([.notice]) }
+        new.appendItems(all.map { .card($0.id) })
+        let known = Set(source.snapshot().itemIdentifiers)
+        new.reconfigureItems(new.itemIdentifiers.filter {
+            guard known.contains($0), case .card(let id) = $0 else { return false }
+            return old[id] != items[id]
+        })
+        guard hasShownCards, window != nil, !UIAccessibility.isReduceMotionEnabled else {
+            source.apply(new, animatingDifferences: false)
+            arrive()
+            return land()
+        }
+        for path in collection.indexPathsForVisibleItems {
+            guard case .card(let id) = source.itemIdentifier(for: path), items[id] == nil, let item = old[id],
+                  let cell = collection.cellForItem(at: path) else { continue }
+            sayGoodbye(to: item, at: cell.frame)
+            cell.contentView.alpha = 0
+        }
+        UIView.animate(springDuration: 0.45, bounce: 0.14, options: [.allowUserInteraction, .beginFromCurrentState]) { source.apply(new, animatingDifferences: true) }
+    }
+
+    /// It shrinks away where it was, or flies into the bin. Its cell is empty at once: iOS would leave it there, fading.
+    private func sayGoodbye(to item: Clips.Item, at place: CGRect) {
+        let card = UIHostingConfiguration { ClipCard(item: item) }.margins(.all, 0).makeContentView()
+        UIView.performWithoutAnimation {
+            card.frame = place
+            collection.insertSubview(card, at: 0)
+            card.layoutIfNeeded()
+        }
+        let bin = clips.isClearing ? BarMenu.home(in: bounds.width) : nil
+        UIView.animate(springDuration: bin == nil ? 0.32 : 0.45, bounce: 0) { [collection] in // not in shared/design: a test on the iPhone first
+            if let bin { card.center = CGPoint(x: bin.midX, y: collection.bounds.minY - 4) }
+            card.transform = CGAffineTransform(scaleX: 0.15, y: 0.15)
+            card.alpha = 0
+        } completion: { _ in card.removeFromSuperview() }
+    }
+
+    /// The first cards come after the panel, one a little behind the other.
+    private func arrive() {
+        guard !hasShownCards, !items.isEmpty else { return }
+        hasShownCards = true
+        guard !UIAccessibility.isReduceMotionEnabled, window != nil else { return }
+        collection.layoutIfNeeded()
+        for path in collection.indexPathsForVisibleItems {
+            guard let cell = collection.cellForItem(at: path) else { continue }
+            let row = cell.frame.minY / 50 // those beside each other come together
+            cell.transform = CGAffineTransform(translationX: 40 + 30 * row, y: 0)
+            UIView.animate(springDuration: 0.55, bounce: 0.18, delay: 0.035 * row, options: .allowUserInteraction) { cell.transform = .identity }
+        }
+    }
+
+    private func showEmpty(_ shows: Bool) {
+        guard shows != (empty != nil) else { return }
+        guard shows else {
+            let old = empty?.view
+            empty = nil
+            UIView.animate(springDuration: 0.3) {
+                old?.alpha = 0
+                old?.transform = CGAffineTransform(scaleX: 0.9, y: 0.9)
+            } completion: { _ in old?.removeFromSuperview() }
+            return
+        }
+        let new = UIHostingController(rootView: ClipEmpty(clips: clips) { [weak self] in
+            self?.model.keyFeedback(click: true)
+            self?.clips.turnOn()
+        })
+        new.view.backgroundColor = .clear
+        new.safeAreaRegions = []
+        new.view.frame = bounds
+        addSubview(new.view)
+        empty = new
+        guard hasShownCards else { return }
+        (new.view.alpha, new.view.transform) = (0, CGAffineTransform(scaleX: 0.9, y: 0.9))
+        UIView.animate(springDuration: 0.45, bounce: 0.2, delay: 0.2) { (new.view.alpha, new.view.transform) = (1, .identity) }
     }
 
     private func item(at path: IndexPath) -> Clips.Item? {
-        guard case .items(_, let items) = sections[path.section] else { return nil }
-        return items[path.item]
+        guard case .card(let id) = source?.itemIdentifier(for: path) else { return nil }
+        return items[id]
     }
 
     // MARK: - Layout
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let frame = bounds
-        if collection.frame != frame {
-            collection.frame = frame
+        let frame = CGRect(x: 0, y: -Self.under, width: bounds.width, height: bounds.height + Self.under)
+        if stage.bounds.size != frame.size {
+            stage.bounds.size = frame.size
+            stage.center = CGPoint(x: frame.midX, y: frame.midY)
+            collection.frame = stage.bounds
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            edge.frame = stage.bounds
+            edge.locations = [0, NSNumber(value: Self.under / max(1, frame.height)), NSNumber(value: 1 - 14 / max(1, frame.height)), 1]
+            CATransaction.commit()
             layout.invalidateLayout()
         }
-        emptyLabel.frame = frame.insetBy(dx: Design.Size.clipPadding, dy: 0)
-        if let notice {
-            let size = notice.sizeThatFits(frame.insetBy(dx: Design.Size.clipPadding, dy: 0).size)
-            notice.frame = CGRect(x: Design.Size.clipPadding, y: max(0, frame.midY - size.height / 2), width: size.width, height: size.height)
-        }
-        bubble?.frame = bounds
+        empty?.view.frame = bounds
     }
 
-    // MARK: - Hold
-
-    @objc private func held(_ gesture: UILongPressGestureRecognizer) {
-        guard gesture.state == .began, let path = collection.indexPathForItem(at: gesture.location(in: collection)) else { return }
-        model.keyFeedback()
-        openMenu(at: path)
+    private func height(at path: IndexPath, width: CGFloat) -> CGFloat {
+        if let item = item(at: path) { return ClipCard.height(of: item, width: width) }
+        return ((noticeText ?? "") as NSString).boundingRect(with: CGSize(width: width - 2 * ClipCard.corner, height: .greatestFiniteMagnitude),
+            options: .usesLineFragmentOrigin, attributes: [.font: UIFont.systemFont(ofSize: Design.Size.clipText)], context: nil).height + 12
     }
 
-    private func openMenu(at path: IndexPath) {
-        guard let item = item(at: path), let place = collection.layoutAttributesForItem(at: path)?.frame else { return }
-        show(ClipMenu(for: item, cell: collection.convert(place, to: self)) { [weak self] choice in
-            self?.closeBubble()
-            if let choice {
-                self?.model.keyFeedback(click: true)
-                self?.perform(choice, on: item)
-            }
-        })
-    }
+    // MARK: - What a card can do
 
-    // MARK: - Bubbles
-
-    /// The bin asks first. A keyboard can't show an alert.
-    private func ask() {
-        show(ClipQuestion { [weak self] isYes in
-            guard let self else { return }
-            model.keyFeedback(click: true)
-            closeBubble()
-            if isYes { clips.clear() } else { clips.cancelClearing() }
-        })
-    }
-
-    private func show(_ new: ClipBubble) {
-        closeBubble()
-        bubble = new
-        new.frame = bounds
-        addSubview(new)
-        new.layoutIfNeeded()
-        UIAccessibility.post(notification: .layoutChanged, argument: new)
-    }
-
-    private func closeBubble() {
-        bubble?.removeFromSuperview()
-        bubble = nil
-    }
-
-    private func perform(_ choice: ClipMenu.Choice, on item: Clips.Item) {
-        switch choice {
-        case .favourite: clips.setFavourite(item.id, !item.isFavourite)
-        case .edit: model.editClip(item.id)
-        case .delete: clips.delete(item.id)
-        }
-    }
-
-    #if PICTURES
-    /// Holds the first recent one, for its picture.
-    func stageMenu() {
-        layoutIfNeeded()
-        let recent = sections.firstIndex { if case .items(Strings.Clipboard.recent, _) = $0 { true } else { false } }
-        openMenu(at: IndexPath(item: 0, section: recent ?? 0))
-    }
-    #endif
-}
-
-extension ClipPanelView: UICollectionViewDataSource, UICollectionViewDelegateFlowLayout {
-    func numberOfSections(in collectionView: UICollectionView) -> Int { sections.count }
-
-    func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
-        if case .items(_, let items) = sections[section] { items.count } else { 1 }
-    }
-
-    func collectionView(_ collectionView: UICollectionView, cellForItemAt path: IndexPath) -> UICollectionViewCell {
-        switch sections[path.section] {
-        case .notice(let why):
-            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: ClipNoticeCell.reuseID, for: path)
-            (cell as? ClipNoticeCell)?.notice.show(why) { [weak self] in self?.turnOn() }
-            return cell
-        case .items(_, let items):
-            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: ClipCell.reuseID, for: path)
-            let item = items[path.item]
-            (cell as? ClipCell)?.show(item)
-            cell.accessibilityCustomActions = ClipMenu.Choice.allCases.map { choice in
-                UIAccessibilityCustomAction(name: choice.title(for: item)) { [weak self] _ in
-                    self?.perform(choice, on: item)
-                    return true
-                }
-            }
-            return cell
-        }
-    }
-
-    func collectionView(_ collectionView: UICollectionView, viewForSupplementaryElementOfKind kind: String,
-                        at path: IndexPath) -> UICollectionReusableView {
-        let view = collectionView.dequeueReusableSupplementaryView(ofKind: kind, withReuseIdentifier: ClipHeader.reuseID, for: path)
-        if case .items(let title, _) = sections[path.section] { (view as? ClipHeader)?.label.text = title }
-        return view
-    }
-
-    func collectionView(_ collectionView: UICollectionView, layout: UICollectionViewLayout, referenceSizeForHeaderInSection section: Int) -> CGSize {
-        if case .items = sections[section] { CGSize(width: bounds.width, height: Design.Size.emojiTitle) } else { .zero }
-    }
-
-    func collectionView(_ collectionView: UICollectionView, layout: UICollectionViewLayout, insetForSectionAt section: Int) -> UIEdgeInsets {
-        let isNotice = if case .notice = sections[section] { true } else { false }
-        return UIEdgeInsets(top: isNotice ? Self.gap : 0, left: Self.gap, bottom: Self.gap, right: Self.gap)
-    }
-
-    func collectionView(_ collectionView: UICollectionView, layout: UICollectionViewLayout, sizeForItemAt path: IndexPath) -> CGSize {
-        let width = max(1, collectionView.bounds.width - 2 * Self.gap)
-        if case .notice(let why) = sections[path.section] {
-            return CGSize(width: width, height: ClipNoticeCell.height(for: why, width: width))
-        }
-        return CGSize(width: ((width - Self.gap) / 2).rounded(.down), height: Design.Size.clipHeight)
-    }
-
-    func collectionView(_ collectionView: UICollectionView, shouldSelectItemAt path: IndexPath) -> Bool { item(at: path) != nil }
-
-    func collectionView(_ collectionView: UICollectionView, didSelectItemAt path: IndexPath) {
-        collectionView.deselectItem(at: path, animated: false)
-        guard let item = item(at: path) else { return }
+    private func pick(_ choice: ClipTile.Choice, _ item: Clips.Item) {
         model.keyFeedback(click: true)
-        model.typeClip(item.id)
-    }
-}
-
-/// One copied text.
-private final class ClipCell: UICollectionViewCell {
-    static let reuseID = "clip"
-    private let label = UILabel()
-    private let star = UIImageView(image: UIImage(
-        systemName: "star.fill", withConfiguration: UIImage.SymbolConfiguration(pointSize: Design.Size.clipStar, weight: .medium)))
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        contentView.backgroundColor = KeyboardTheme.characterKey
-        contentView.layer.cornerRadius = Design.Size.clipCorner
-        contentView.layer.cornerCurve = .continuous
-        label.font = .systemFont(ofSize: Design.Size.clipText)
-        label.textColor = KeyboardTheme.text
-        label.numberOfLines = Int(Design.Size.clipLines)
-        contentView.addSubview(label)
-        star.tintColor = KeyboardTheme.secondaryText
-        contentView.addSubview(star)
-        isAccessibilityElement = true
-        accessibilityTraits = .keyboardKey
-        accessibilityHint = Strings.Clipboard.typeHint
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-
-    func show(_ item: Clips.Item) {
-        label.text = item.start
-        star.isHidden = !item.isFavourite
-        accessibilityLabel = item.start
-        accessibilityValue = item.isFavourite ? Strings.Clipboard.favourite : nil
-        setNeedsLayout()
-    }
-
-    override var isHighlighted: Bool {
-        didSet { contentView.backgroundColor = isHighlighted ? KeyboardTheme.characterKeyPressed : KeyboardTheme.characterKey }
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        let room = contentView.bounds.insetBy(dx: Design.Size.clipPadding, dy: Design.Size.clipPadding)
-        let size = star.intrinsicContentSize
-        star.frame = CGRect(x: room.maxX - size.width, y: room.minY, width: size.width, height: size.height)
-        // At the top, or the texts of one row wouldn't line up.
-        let width = star.isHidden ? room.width : star.frame.minX - Design.Size.clipGap - room.minX
-        label.frame = CGRect(x: room.minX, y: room.minY, width: width,
-                             height: min(room.height, label.sizeThatFits(CGSize(width: width, height: room.height)).height))
-    }
-}
-
-private final class ClipHeader: UICollectionReusableView {
-    static let reuseID = "header"
-    let label = UILabel()
-
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        label.font = .systemFont(ofSize: Design.Size.clipTitleText, weight: .semibold)
-        label.textColor = KeyboardTheme.secondaryText
-        label.accessibilityTraits = .header
-        addSubview(label)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        label.frame = bounds.insetBy(dx: Design.Size.clipGap + Design.Size.clipPadding, dy: 0)
-    }
-}
-
-/// Why copies aren't kept, with a button that turns it on where that is all it takes.
-private final class ClipNoticeView: UIView {
-    private let stack = UIStackView()
-    private let title = UILabel()
-    private let hint = UILabel()
-    private let button = UIButton(type: .custom)
-    private var action: () -> Void = {}
-
-    init() {
-        super.init(frame: .zero)
-        stack.axis = .vertical
-        stack.alignment = .center
-        stack.spacing = Design.Size.clipGap
-        title.font = .systemFont(ofSize: Design.Size.clipEditorText, weight: .semibold)
-        title.textColor = KeyboardTheme.text
-        hint.font = .systemFont(ofSize: Design.Size.clipText)
-        hint.textColor = KeyboardTheme.secondaryText
-        for label in [title, hint] {
-            label.numberOfLines = 0
-            label.textAlignment = .center
-            stack.addArrangedSubview(label)
+        switch choice {
+        case .type: model.typeClip(item.id)
+        case .favourite:
+            clips.setFavourite(item.id, !item.isFavourite)
+            waitForTheMenu(item.id)
+        case .edit: model.editClip(item.id)
+        case .delete:
+            clips.delete(item.id)
+            waitForTheMenu(item.id)
         }
-        button.setTitle(Strings.Clipboard.turnOn, for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: Design.Size.stripButtonText, weight: .semibold)
-        button.setTitleColor(KeyboardTheme.onAccent, for: .normal)
-        button.backgroundColor = KeyboardTheme.accent
-        button.layer.cornerRadius = Design.Size.stripMic / 2
-        button.addAction(UIAction { [weak self] _ in self?.action() }, for: .touchUpInside)
-        button.widthAnchor.constraint(greaterThanOrEqualToConstant: 2 * Design.Size.touchTarget + Design.Size.clipPadding).isActive = true
-        button.heightAnchor.constraint(equalToConstant: Design.Size.stripMic).isActive = true
-        stack.addArrangedSubview(button)
-        stack.setCustomSpacing(Design.Size.clipPadding, after: hint)
-        addSubview(stack)
     }
 
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-
-    func show(_ why: Clips.Notice, turnOn: @escaping () -> Void) {
-        action = turnOn
-        title.text = why == .off ? Strings.Clipboard.off : nil
-        hint.text = switch why {
-        case .off: Strings.Clipboard.offHint
-        case .noFullAccess: Strings.Message.fullAccessOff
-        case .notAllowed: Strings.Clipboard.notAllowed
+    private func waitForTheMenu(_ id: UUID) {
+        guard !UIAccessibility.isReduceMotionEnabled else { return }
+        closing?.cancel()
+        closing = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(0.36)) // not in shared/design: as long as iOS takes
+            guard !Task.isCancelled, let self else { return }
+            closing = nil
+            layout.front = id
+            reload()
         }
-        title.isHidden = why != .off
-        button.isHidden = why != .off
-        setNeedsLayout()
     }
 
-    /// As wide as it may be, and as high as its text.
-    override func sizeThatFits(_ size: CGSize) -> CGSize {
-        let fitting = stack.systemLayoutSizeFitting(CGSize(width: size.width, height: 0), withHorizontalFittingPriority: .required,
-                                                    verticalFittingPriority: .fittingSizeLevel)
-        return CGSize(width: size.width, height: fitting.height.rounded(.up))
+    /// The card of a text that will be edited, as the field takes over from it: where it is in the keyboard.
+    func give(_ id: UUID) -> CGRect? {
+        guard let whole = superview, let path = source?.indexPath(for: .card(id)), let place = collection.layoutAttributesForItem(at: path)?.frame else { return nil }
+        edited = id
+        collection.cellForItem(at: path)?.contentView.alpha = 0
+        return collection.convert(place, to: whole)
     }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        stack.frame = bounds
+    /// The field where a text was edited, at `place` in the keyboard, becomes its card again, as soon as the cards are read.
+    func take(_ field: UIView, for id: UUID, at place: CGRect) {
+        guard !UIAccessibility.isReduceMotionEnabled, let whole = superview else { return }
+        landing = (id, field)
+        whole.insertSubview(field, aboveSubview: self) // under the bar
+        field.frame = place
+        land()
+    }
+
+    private func land() {
+        guard let (id, field) = landing, field.layer.animationKeys()?.isEmpty != false, clips.shown != nil else { return }
+        layoutIfNeeded()
+        guard let item = items[id], let path = source?.indexPath(for: .card(id)), let whole = superview,
+              let there = collection.layoutAttributesForItem(at: path)?.frame else {
+            field.removeFromSuperview()
+            return landing = nil
+        }
+        if !collection.bounds.insetBy(dx: 0, dy: Self.under).contains(there) {
+            collection.scrollToItem(at: path, at: .centeredVertically, animated: false)
+            collection.layoutIfNeeded()
+        }
+        let home = collection.convert(there, to: whole), text = field.subviews.first
+        let card = UIHostingConfiguration { ClipCard(item: item) }.margins(.all, 0).makeContentView()
+        collection.cellForItem(at: path)?.contentView.alpha = 0
+        UIView.performWithoutAnimation {
+            card.frame = CGRect(origin: .zero, size: home.size)
+            card.alpha = 0
+            field.addSubview(card)
+            card.layoutIfNeeded()
+        }
+        UIView.animate(springDuration: 0.46, bounce: 0.16, options: .allowUserInteraction) { // not in shared/design: a test on the iPhone first
+            field.frame = home
+            text?.frame.origin.y = (home.height - (text?.frame.height ?? 0)) / 2
+            text?.alpha = 0
+            field.backgroundColor = .clear // the card has its own
+            card.alpha = 1
+        } completion: { [weak self] _ in
+            field.removeFromSuperview()
+            guard let self else { return }
+            landing = nil
+            if let path = source?.indexPath(for: .card(id)) { collection.cellForItem(at: path)?.contentView.alpha = 1 }
+        }
+    }
+
+    /// With the panel goes what lies over it.
+    override func willMove(toSuperview new: UIView?) {
+        super.willMove(toSuperview: new)
+        if new == nil { landing?.field.removeFromSuperview() }
     }
 }
 
-/// The same above the texts.
-private final class ClipNoticeCell: UICollectionViewCell {
-    static let reuseID = "notice"
-    let notice = ClipNoticeView()
+/// Two columns of cards as high as their texts: the next one goes where there is more room, and stays in its column as long as
+/// the panel is open, so that few of them move when one comes or goes. A notice is as wide as both.
+private final class ClipLayout: UICollectionViewLayout {
+    var height: (IndexPath, CGFloat) -> CGFloat = { _, _ in 0 }
+    var id: (IndexPath) -> UUID? = { _ in nil }
+    /// It moves over the others.
+    var front: UUID?
+    /// Those on the left.
+    private var sides: [UUID: Bool] = [:]
+    private static let uneven: CGFloat = 110 // not in shared/design: a test on the iPhone first
+    private var places: [UICollectionViewLayoutAttributes] = []
+    private var end: CGFloat = 0
+    private var going: Set<IndexPath> = []
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
-        contentView.addSubview(notice)
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-
-    static func height(for why: Clips.Notice, width: CGFloat) -> CGFloat {
-        let view = ClipNoticeView()
-        view.show(why) {}
-        return view.sizeThatFits(CGSize(width: width - 2 * Design.Size.clipPadding, height: 0)).height + 2 * Design.Size.clipPadding
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        notice.frame = contentView.bounds.insetBy(dx: Design.Size.clipPadding, dy: Design.Size.clipPadding)
-    }
-}
-
-/// A bubble over the panel: below, above or at the side of what it is about, or in the middle. Covers the panel, so a tap
-/// anywhere else closes it.
-private class ClipBubble: UIView {
-    let bubble = UIView()
-    private let cell: CGRect?
-
-    init(beside cell: CGRect?) {
-        self.cell = cell
-        super.init(frame: .zero)
-        accessibilityViewIsModal = true
-        bubble.backgroundColor = KeyboardTheme.popup
-        bubble.layer.cornerRadius = Design.Size.clipCorner
-        bubble.layer.cornerCurve = .continuous
-        bubble.layer.shadowColor = UIColor.black.cgColor
-        bubble.layer.shadowOpacity = 0.3
-        bubble.layer.shadowRadius = 8
-        bubble.layer.shadowOffset = CGSize(width: 0, height: 2)
-        addSubview(bubble)
-        addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tapped)))
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-
-    var bubbleSize: CGSize { .zero }
-    func close() {}
-    /// In the bubble.
-    func pick(at point: CGPoint) {}
-
-    @objc private func tapped(_ gesture: UITapGestureRecognizer) {
-        let point = gesture.location(in: bubble)
-        if bubble.bounds.contains(point) { pick(at: point) } else { close() }
-    }
-
-    override func accessibilityPerformEscape() -> Bool {
-        close()
-        return true
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        let gap = Design.Size.chipGap, size = bubbleSize
-        var origin = CGPoint(x: bounds.midX - size.width / 2, y: bounds.midY - size.height / 2)
-        if let cell {
-            let below = cell.maxY + gap, above = cell.minY - gap - size.height
-            origin.x = cell.midX - size.width / 2
-            if below + size.height <= bounds.height - gap {
-                origin.y = below
-            } else if above >= gap {
-                origin.y = above
+    override func prepare() {
+        super.prepare()
+        places = []
+        guard let collectionView, collectionView.numberOfSections > 0 else { return end = 0 }
+        let side = KeyboardTheme.sideMargin, gap = ClipCard.gap, whole = collectionView.bounds.width - 2 * side
+        let column = ((whole - gap) / 2).rounded(.down)
+        guard column > 0 else { return end = 0 }
+        var ends: [CGFloat] = [3, 3]
+        for i in 0..<collectionView.numberOfItems(inSection: 0) {
+            let path = IndexPath(item: i, section: 0), place = UICollectionViewLayoutAttributes(forCellWith: path)
+            if isNotice(path) {
+                let height = height(path, whole)
+                place.frame = CGRect(x: side, y: ends[0], width: whole, height: height)
+                ends = [ends[0] + height + gap, ends[0] + height + gap]
             } else {
-                origin = CGPoint(x: cell.midX < bounds.midX ? cell.maxX + gap : cell.minX - gap - size.width, y: cell.midY - size.height / 2)
+                let id = id(path), height = height(path, column), isLeftShorter = ends[0] <= ends[1]
+                let isLeft = abs(ends[0] - ends[1]) > Self.uneven ? isLeftShorter : id.flatMap { sides[$0] } ?? isLeftShorter
+                if let id { sides[id] = isLeft }
+                place.zIndex = id != nil && id == front ? 1 : 0
+                place.frame = CGRect(x: isLeft ? side : side + whole - column, y: ends[isLeft ? 0 : 1], width: column, height: height)
+                ends[isLeft ? 0 : 1] += height + gap
             }
+            places.append(place)
         }
-        origin.x = max(gap, min(origin.x, bounds.width - size.width - gap))
-        origin.y = max(gap, min(origin.y, bounds.height - size.height - gap))
-        bubble.frame = CGRect(origin: CGPoint(x: origin.x.rounded(), y: origin.y.rounded()), size: size)
-    }
-}
-
-/// "Delete all but the favourites?"
-private final class ClipQuestion: ClipBubble {
-    private static let padding = Design.Size.clipPadding + Design.Size.clipGap
-    private static let buttonWidth = 2.5 * Design.Size.touchTarget
-    private let answer: (Bool) -> Void
-    private let label = UILabel()
-    private let buttons: [UIButton]
-
-    init(answer: @escaping (Bool) -> Void) {
-        self.answer = answer
-        buttons = [(Strings.Clipboard.cancel, false), (Strings.Clipboard.clear, true)].map { title, isYes in
-            let button = UIButton(type: .custom)
-            button.setTitle(title, for: .normal)
-            button.titleLabel?.font = .systemFont(ofSize: Design.Size.stripButtonText, weight: .semibold)
-            button.setTitleColor(isYes ? KeyboardTheme.onAccent : KeyboardTheme.accent, for: .normal)
-            button.backgroundColor = isYes ? KeyboardTheme.accent : KeyboardTheme.accent.withAlphaComponent(Design.Opacity.sideButton)
-            button.layer.cornerRadius = Design.Size.stripMic / 2
-            button.addAction(UIAction { _ in answer(isYes) }, for: .touchUpInside)
-            return button
-        }
-        super.init(beside: nil)
-        label.text = Strings.Clipboard.clearQuestion
-        label.font = .systemFont(ofSize: Design.Size.suggestionText, weight: .medium)
-        label.textColor = KeyboardTheme.text
-        label.textAlignment = .center
-        label.numberOfLines = 0
-        bubble.addSubview(label)
-        buttons.forEach(bubble.addSubview)
+        end = ends.max() ?? 0
     }
 
-    override func close() { answer(false) }
+    var isNotice: (IndexPath) -> Bool = { _ in false }
 
-    private var width: CGFloat { 2 * Self.buttonWidth + Design.Size.stripButtonGap }
-    private var textHeight: CGFloat { label.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude)).height.rounded(.up) }
+    override var collectionViewContentSize: CGSize { CGSize(width: collectionView?.bounds.width ?? 0, height: end) }
+    override func layoutAttributesForElements(in rect: CGRect) -> [UICollectionViewLayoutAttributes]? { places.filter { $0.frame.intersects(rect) } }
+    override func layoutAttributesForItem(at path: IndexPath) -> UICollectionViewLayoutAttributes? { path.item < places.count ? places[path.item] : nil }
+    override func shouldInvalidateLayout(forBoundsChange new: CGRect) -> Bool { new.width != collectionView?.bounds.width }
 
-    override var bubbleSize: CGSize {
-        CGSize(width: width + 2 * Self.padding, height: textHeight + Design.Size.stripMic + 3 * Self.padding)
+    override func prepare(forCollectionViewUpdates updates: [UICollectionViewUpdateItem]) {
+        super.prepare(forCollectionViewUpdates: updates)
+        going = Set(updates.filter { $0.updateAction == .delete }.compactMap(\.indexPathBeforeUpdate))
     }
 
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        label.frame = CGRect(x: Self.padding, y: Self.padding, width: width, height: textHeight)
-        for (i, button) in buttons.enumerated() {
-            button.frame = CGRect(x: Self.padding + CGFloat(i) * (Self.buttonWidth + Design.Size.stripButtonGap),
-                                  y: label.frame.maxY + Self.padding, width: Self.buttonWidth, height: Design.Size.stripMic)
-        }
-    }
-}
-
-/// What can be done with one.
-private final class ClipMenu: ClipBubble {
-    enum Choice: CaseIterable {
-        case favourite, edit, delete
-
-        func title(for item: Clips.Item) -> String {
-            switch self {
-            case .favourite: item.isFavourite ? Strings.Clipboard.unfavourite : Strings.Clipboard.favourite
-            case .edit: Strings.Clipboard.edit
-            case .delete: Strings.Clipboard.delete
-            }
-        }
-
-        func symbol(for item: Clips.Item) -> String {
-            switch self {
-            case .favourite: item.isFavourite ? "star.fill" : "star"
-            case .edit: "pencil"
-            case .delete: "trash"
-            }
-        }
+    override func finalizeCollectionViewUpdates() {
+        super.finalizeCollectionViewUpdates()
+        going = []
     }
 
-    /// Nil when it was closed without one.
-    private let onPick: (Choice?) -> Void
-    private let options: [ClipMenuOption]
-
-    init(for item: Clips.Item, cell: CGRect, onPick: @escaping (Choice?) -> Void) {
-        self.onPick = onPick
-        options = Choice.allCases.map { ClipMenuOption(title: $0.title(for: item), symbol: $0.symbol(for: item)) }
-        super.init(beside: cell)
-        for (option, choice) in zip(options, Choice.allCases) {
-            option.onActivate = { onPick(choice) }
-            bubble.addSubview(option)
-        }
+    override func initialLayoutAttributesForAppearingItem(at path: IndexPath) -> UICollectionViewLayoutAttributes? {
+        let place = super.initialLayoutAttributesForAppearingItem(at: path)
+        if place?.alpha == 0 { place?.transform = CGAffineTransform(scaleX: 0.7, y: 0.7) }
+        return place
     }
 
-    override func close() { onPick(nil) }
-    override func pick(at point: CGPoint) { if let i = option(at: point) { onPick(Choice.allCases[i]) } }
-
-    override var bubbleSize: CGSize {
-        CGSize(width: options.map(\.fittingWidth).max() ?? 0, height: CGFloat(options.count) * Design.Size.touchTarget)
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        for (i, option) in options.enumerated() {
-            option.frame = CGRect(x: 0, y: CGFloat(i) * Design.Size.touchTarget, width: bubble.bounds.width, height: Design.Size.touchTarget)
-        }
-    }
-
-    private func option(at point: CGPoint) -> Int? { options.firstIndex { $0.frame.contains(point) } }
-}
-
-private final class ClipMenuOption: UIView {
-    private static let iconWidth = Design.Size.emojiBarSymbol + 2 * Design.Size.clipGap
-    private let icon = UIImageView()
-    private let label = UILabel()
-    var onActivate: (() -> Void)?
-
-    init(title: String, symbol: String) {
-        super.init(frame: .zero)
-        icon.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: Design.Size.emojiBarSymbol, weight: .medium))
-        icon.tintColor = KeyboardTheme.text
-        icon.contentMode = .center
-        addSubview(icon)
-        label.text = title
-        label.font = .systemFont(ofSize: Design.Size.stripButtonText, weight: .medium)
-        label.textColor = KeyboardTheme.text
-        addSubview(label)
-        isAccessibilityElement = true
-        accessibilityLabel = title
-        accessibilityTraits = .button
-    }
-
-    @available(*, unavailable)
-    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
-
-    override func accessibilityActivate() -> Bool {
-        onActivate?()
-        return true
-    }
-
-    private static let edge = Design.Size.clipPadding
-    var fittingWidth: CGFloat {
-        (Self.edge + Self.iconWidth + Design.Size.clipGap + label.intrinsicContentSize.width + 2 * Self.edge).rounded(.up)
-    }
-
-    override func layoutSubviews() {
-        super.layoutSubviews()
-        icon.frame = CGRect(x: Self.edge, y: 0, width: Self.iconWidth, height: bounds.height)
-        let x = icon.frame.maxX + Design.Size.clipGap
-        label.frame = CGRect(x: x, y: 0, width: bounds.width - x, height: bounds.height)
+    override func finalLayoutAttributesForDisappearingItem(at path: IndexPath) -> UICollectionViewLayoutAttributes? {
+        let place = super.finalLayoutAttributesForDisappearingItem(at: path)
+        if going.contains(path) { place?.isHidden = true } // `sayGoodbye`
+        return place
     }
 }

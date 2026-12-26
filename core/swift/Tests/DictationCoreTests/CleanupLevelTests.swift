@@ -9,36 +9,66 @@ struct CleanupLevelTests {
         return (d, { d.removePersistentDomain(forName: suite) })
     }
 
-    @Test func defaultIsBalanced() throws {
+    // MARK: - The iPhone's three options
+
+    @Test func thereAreThreeAndPolishIsTheFirst() throws {
         let (d, done) = try defaults(); defer { done() }
+        #expect(WritingStyle.allCases.map(\.title) == ["Raw", "Shorten", "Polish"])
         let s = AppSettings.load(from: d)
-        #expect(s.cleanupLevel == .balanced)
+        #expect(s.style == .polish)
         #expect(s.effectivePrompt == CleanupPrompt.prompt(for: .balanced))
     }
 
-    @Test func levelRoundTrips() throws {
+    @Test func styleRoundTrips() throws {
+        let (d, done) = try defaults(); defer { done() }
+        for style in WritingStyle.allCases {
+            AppSettings(style: style).save(to: d)
+            #expect(AppSettings.load(from: d).style == style)
+        }
+        d.set("extreme", forKey: "writingStyle")
+        #expect(AppSettings.load(from: d).style == .polish)
+    }
+
+    @Test func whatWasChosenBeforeTheThreeIsTakenOver() throws {
         let (d, done) = try defaults(); defer { done() }
         for level in CleanupLevel.allCases {
-            AppSettings(cleanupLevel: level).save(to: d)
-            #expect(AppSettings.load(from: d).cleanupLevel == level)
+            d.set(level.rawValue, forKey: "cleanupLevel")
+            #expect(AppSettings.load(from: d).style == .polish)
+        }
+        d.set(true, forKey: "keyboardRaw")
+        #expect(AppSettings.load(from: d).style == .raw)
+        AppSettings(style: .shorter).save(to: d)
+        #expect(AppSettings.load(from: d).style == .shorter)
+    }
+
+    @Test func thePillGoesThroughAllThree() {
+        #expect(WritingStyle.raw.next() == .shorter)
+        #expect(WritingStyle.shorter.next() == .polish)
+        #expect(WritingStyle.polish.next() == .raw)
+        #expect(WritingStyle.polish.next(withRaw: false) == .shorter)
+        #expect(WritingStyle.shorter.next(withRaw: false) == .polish)
+        #expect(WritingStyle.raw.next(withRaw: false) == .shorter)
+    }
+
+    @Test func shortenAsksForLess() {
+        for script in OutputScript.allCases {
+            let p = WritingStyle.shorter.prompt(script: script)
+            #expect(p.contains("level: SHORT") && p.contains("Keep every fact") && p.contains("never answer it") && p.contains("<transcript>"))
+            #expect(p != WritingStyle.polish.prompt(script: script))
         }
     }
 
-    @Test func unknownStoredLevelFallsBackToBalanced() throws {
-        let (d, done) = try defaults(); defer { done() }
-        d.set("extreme", forKey: "cleanupLevel")
-        #expect(AppSettings.load(from: d).cleanupLevel == .balanced)
-    }
-
-    @Test func customPromptOverridesLevel() {
-        let s = AppSettings(cleanupLevel: .light, customCleanupPrompt: "MINE")
-        #expect(s.effectivePrompt == "MINE")
+    @Test func customPromptIsForPolish() {
+        #expect(AppSettings(style: .polish, customCleanupPrompt: "MINE").effectivePrompt == "MINE")
+        #expect(AppSettings(style: .shorter, customCleanupPrompt: "MINE").effectivePrompt == WritingStyle.shorter.prompt())
     }
 
     @Test func whitespaceOnlyCustomDoesNotOverride() {
-        let s = AppSettings(cleanupLevel: .polished, customCleanupPrompt: "  \n\t ")
-        #expect(s.effectivePrompt == CleanupPrompt.prompt(for: .polished))
+        let s = AppSettings(customCleanupPrompt: "  \n\t ")
+        #expect(s.effectivePrompt == WritingStyle.polish.prompt())
     }
+
+    // MARK: - Android's levels
 
     @Test func hasCustomPromptIgnoresBlank() {
         #expect(!AppSettings().hasCustomPrompt)

@@ -11,35 +11,46 @@ enum KeyboardTheme {
     /// adds above the keyboard (after switching keyboards) and its globe/mic bar below blend with it.
     /// Not fully clear: iOS doesn't deliver touches on a custom keyboard's fully transparent pixels, which made
     /// taps in the gaps between keys vanish. 1% black is invisible but keeps every point of the keyboard live.
-    static let background = UIColor(white: 0, alpha: 0.01) // not in shared/design: only this iOS quirk needs it
+    static let background = UIColor { UIColor(white: $0.userInterfaceStyle == .dark ? 0 : 1, alpha: 0.01) } // not in shared/design: only this iOS quirk needs it
     /// Key fills tuned to sit on iOS's panel (like the system keys: lifted in dark, white in light).
-    static let characterKey = Design.Color.key.uiColor
-    static let specialKey = Design.Color.specialKey.uiColor
+    static let characterKey = Design.Color.clearKey.uiColor
+    static let specialKey = Design.Color.clearSpecialKey.uiColor
     static let popup = Design.Color.popup.uiColor
     static let text = Design.Color.text.uiColor
     static let secondaryText = Design.Color.secondaryText.uiColor
     static let accent = Design.Color.accent.uiColor
     static let onAccent = Design.Color.onAccent.uiColor
-    static let keyHighlight = Design.Color.keyHighlight.uiColor
-    /// A soft drop shadow in both modes, as keys on iOS's panel have.
-    static let keyShadow = Design.Color.keyShadow.uiColor
+    /// Only below the key: the keys are see-through, so a shadow under all of it would darken them.
+    static let keyEdge = Design.Color.clearKeyEdge.uiColor
 
     /// A pressed character-fill key (characters, space): toward the special fill in light, lifted in dark.
-    static let characterKeyPressed = Design.Color.keyPressed.uiColor
+    static let characterKeyPressed = Design.Color.clearKeyPressed.uiColor
     /// A pressed special key flips toward the character fill, like the system keyboard.
-    static let specialKeyPressed = Design.Color.specialKeyPressed.uiColor
+    static let specialKeyPressed = Design.Color.clearSpecialKeyPressed.uiColor
     static let accentPressed = Design.Color.accentPressed.uiColor
 
-    // MARK: Metrics
+    // MARK: Metrics. Where they differ from `Design.Size`, they are those of Apple's keyboard, measured on iOS 26:
+    // the user goes from one to the other all day. Android keeps the shared ones, which fit the keyboards there.
 
-    static let stripHeight = Design.Size.strip
+    /// From the edge of the screen to the first key, the last key and the buttons above them: the same on both sides.
+    static let sideMargin: CGFloat = 6.5 // not in shared/design: as on Apple's keyboard
+    /// Above and below the buttons, up to the first key: as much as between them. In some apps iOS leaves 17 more above, draws
+    /// nothing of ours there and never says which it is. So this much has to be ours, or in others they are at the edge.
+    static let stripTop: CGFloat = 8 // not in shared/design: iOS leaves some above, but not in every app
+    static let stripHeight = stripTop + Design.Size.stripMic + stripTop - verticalGap / 2 // not in shared/design: made of the ones here (half a gap belongs to the keys)
+    /// The bar and the field a copied text is edited in: two whole lines.
+    static let editorHeight = stripHeight + 60 // not in shared/design: two lines of text more than the strip
     /// Row pitch: every page has as many rows.
-    static let rowHeight = Design.Size.keyRow
+    static let rowHeight: CGFloat = 54 // not in shared/design: as on Apple's keyboard
     static let keysHeight = Design.Size.keyRows * rowHeight
     static let totalHeight = stripHeight + keysHeight
-    static let keyCornerRadius = Design.Size.keyCorner
-    static let horizontalGap = Design.Size.keyGapHorizontal
-    static let verticalGap = Design.Size.keyGapVertical
+    static let keyCornerRadius: CGFloat = 8.5 // not in shared/design: as on Apple's keyboard
+    static let horizontalGap: CGFloat = 6 // not in shared/design: as on Apple's keyboard
+    static let verticalGap: CGFloat = 11 // not in shared/design: as on Apple's keyboard
+    /// Left out on both sides before the row is shared out. Half a gap comes on top.
+    static let keysInset = sideMargin - horizontalGap / 2 // not in shared/design: made of the ones here
+    /// Shift and delete are this much narrower, on the side of the letters.
+    static let shiftGap: CGFloat = 8 // not in shared/design: as on Apple's keyboard
     static let popupHeight = Design.Size.popupHeight
     static let popupCornerRadius = Design.Size.popupCorner
 

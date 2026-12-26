@@ -66,7 +66,8 @@ def feature_problems(root):
     table, problems = read_table(root), []
     apps, features = table["apps"], table["features"]
     scenes = json.loads((root / "shared/pictures/scenes.json").read_text(encoding="utf-8"))
-    scenes = set(scenes["keyboard"] + scenes["app"])
+    shared = scenes["keyboard"] + scenes["app"]
+    scenes = {app: set(shared + scenes.get(app, [])) for app in apps}
     tests = {app: test_names(root, app) for app in apps}
     pages = {path.name: re.findall(r"^## (.+)$", path.read_text(encoding="utf-8"), re.M) for path in (root / "shared/features").glob("*.md")}
 
@@ -89,7 +90,7 @@ def feature_problems(root):
             if "done" in state and not state["done"]:
                 problems.append(f"{name} for {title}: name the test or picture that proves it, or use byHand.")
             for proof in state.get("done", []):
-                if problem := proof_problem(proof, tests[app], scenes):
+                if problem := proof_problem(proof, tests[app], scenes[app]):
                     problems.append(f"{name} for {title}: {problem}.")
 
     used = {(entry["page"], entry["title"]) for entry in features.values()}

@@ -37,6 +37,31 @@ public enum Design {
         public static let wave4 = ThemeColor(dark: 0x8C8C8C, light: 0x808080)
         /// Behind the keys. iPhone draws its own; Android uses this.
         public static let panel = ThemeColor(dark: 0x2B2B2B, light: 0xD1D4D9)
+        /// Letters and space on iPhone: its own panel shows through.
+        public static let clearKey = ThemeColor(dark: 0xFFFFFF, light: 0xFFFFFF, darkOpacity: 0.169, lightOpacity: 0.878)
+        public static let clearKeyPressed = ThemeColor(dark: 0xFFFFFF, light: 0x96A0B2, darkOpacity: 0.322, lightOpacity: 0.361)
+        public static let clearSpecialKey = ThemeColor(dark: 0xFFFFFF, light: 0x96A0B2, darkOpacity: 0.078, lightOpacity: 0.361)
+        public static let clearSpecialKeyPressed = ThemeColor(dark: 0xFFFFFF, light: 0xFFFFFF, darkOpacity: 0.169, lightOpacity: 0.878)
+        /// The fine shadow under a see-through key.
+        public static let clearKeyEdge = ThemeColor(dark: 0x000000, light: 0x000000, darkOpacity: 0.349, lightOpacity: 0.22)
+        /// Baby pink: the light that runs over the keys when the mic lands.
+        public static let voice = ThemeColor(dark: 0xFFAFC7, light: 0xFFAFC7)
+        /// Below the glass buttons on iPhone.
+        public static let glassShadow = ThemeColor(dark: 0x000000, light: 0x000000, darkOpacity: 0.161, lightOpacity: 0.078)
+        /// The mic while it listens. The three ribbons of its wave, and the thread in the middle.
+        public static let silkDeep = ThemeColor(dark: 0xFA4780, light: 0xE23474)
+        public static let silkMiddle = ThemeColor(dark: 0xFF7096, light: 0xFF6E9B)
+        public static let silkSoft = ThemeColor(dark: 0xFFAFC7, light: 0xFF96BA)
+        public static let silkThread = ThemeColor(dark: 0xFFF1F5, light: 0xB21854)
+        /// Behind Home on iPhone: soft light in Mochi's colours. The next three drift in it.
+        public static let stage = ThemeColor(dark: 0x0A0709, light: 0xFFFAF9)
+        public static let stageGlow = ThemeColor(dark: 0x54203A, light: 0xFFD9E2)
+        public static let stageWarm = ThemeColor(dark: 0x2E1614, light: 0xFFE9DA)
+        public static let stageCool = ThemeColor(dark: 0x1B1430, light: 0xEFE8FF)
+        /// The spotlight on Mochi, and where it falls on the floor.
+        public static let beam = ThemeColor(dark: 0xFFDCE6, light: 0xFFFFFF, darkOpacity: 0.141, lightOpacity: 0.702)
+        /// The chosen style, in a row on glass.
+        public static let chipSelected = ThemeColor(dark: 0xFFFFFF, light: 0x111113, darkOpacity: 0.2, lightOpacity: 0.09)
     }
 
     public enum Size {

@@ -7,8 +7,7 @@ import DictationCore
 /// `prepare()` as soon as the key goes down, so the first word isn't missed and the line is open in time. No sound leaves
 /// the Mac until `send()`, when it is clear that the key is held; a tap only calls `stop()`.
 final class LiveWords: @unchecked Sendable {
-    static let rate = 24_000.0
-    private static let piece = 4_800 // bytes, a tenth of a second
+    static let rate = Double(LiveSession.rate)
 
     private let secrets: SecretStore
     private let url: URL
@@ -32,10 +31,7 @@ final class LiveWords: @unchecked Sendable {
         self.secrets = secrets
         self.words = words
         ear = LiveEar(testAudio: testAudio)
-        var parts = URLComponents(url: server.appendingPathComponent("realtime"), resolvingAgainstBaseURL: false)!
-        parts.scheme = parts.scheme == "http" ? "ws" : "wss"
-        parts.queryItems = [URLQueryItem(name: "intent", value: "transcription")]
-        url = parts.url!
+        url = LiveSession.url(server: server)
     }
 
     deinit { ear.stop(); socket?.cancel(with: .goingAway, reason: nil) }
@@ -56,7 +52,7 @@ final class LiveWords: @unchecked Sendable {
             let socket = URLSession.openAI.webSocketTask(with: request)
             self.socket = socket
             socket.resume()
-            send(Self.settings(words: words))
+            send(LiveSession.settings(words: words))
             receive(from: socket)
         }
     }
@@ -77,40 +73,10 @@ final class LiveWords: @unchecked Sendable {
                     done = waiting
                     guard held, socket != nil, !broken, !over else { answer(false); return }
                     sendSound(all: true)
-                    send(["type": "input_audio_buffer.commit"])
+                    send(LiveSession.end)
                     bePatient()
                 }
             }
-        }
-    }
-
-    /// Said in Hindi and Nepali too, but written in English. Without these the model writes them in Hindi letters.
-    private static let english = """
-        mic drop, meeting, cancel, message, call, video, reel, post, story, event, ticket, webinar, session, link, email, WhatsApp, Instagram, YouTube, \
-        Zoom, app, website, online, payment, amount, invoice, account, bank, order, booking, office, team, client, plan, project, design, \
-        poster, script, edit, upload, download, send, share, group, number, time, date, phone, laptop, computer, English, Hindi, Nepali, please, \
-        sorry, thank you, okay, update, check, start, stop, change, problem, idea, free, late, ready, confirm, week, month, minute
-        """.components(separatedBy: ", ")
-
-    /// "low" because the fastest setting often gets the first word wrong. English is only a hint: it still hears other languages.
-    static func settings(words: [String]) -> [String: Any] {
-        let safe = words.filter { $0.rangeOfCharacter(from: CharacterSet(charactersIn: "<>").union(.newlines)) == nil }
-        return ["type": "session.update", "session": ["type": "transcription", "audio": ["input": [
-            "format": ["type": "audio/pcm", "rate": Int(rate)],
-            "transcription": ["model": "gpt-live-transcribe", "prompt": TranscriptionHint.default, "keywords": english + safe, "languages": ["en"], "delay": "low"],
-            "turn_detection": NSNull(),
-        ]]]]
-    }
-
-    enum Event: Equatable { case more(String), whole(String), problem, other }
-
-    static func event(in message: String) -> Event {
-        guard let event = try? JSONSerialization.jsonObject(with: Data(message.utf8)) as? [String: Any] else { return .other }
-        switch event["type"] as? String {
-        case "conversation.item.input_audio_transcription.delta": return .more(event["delta"] as? String ?? "")
-        case "conversation.item.input_audio_transcription.completed": return .whole(event["transcript"] as? String ?? "")
-        case "conversation.item.input_audio_transcription.failed", "error": return .problem
-        default: return .other
         }
     }
 
@@ -118,9 +84,9 @@ final class LiveWords: @unchecked Sendable {
 
     private func sendSound(all: Bool = false) {
         guard held, socket != nil else { return }
-        while sound.count >= (all ? 2 : Self.piece) {
-            send(["type": "input_audio_buffer.append", "audio": sound.prefix(Self.piece).base64EncodedString()])
-            sound = Data(sound.dropFirst(Self.piece))
+        while sound.count >= (all ? 2 : LiveSession.piece) {
+            send(LiveSession.sound(sound.prefix(LiveSession.piece)))
+            sound = Data(sound.dropFirst(LiveSession.piece))
         }
     }
 
@@ -138,7 +104,7 @@ final class LiveWords: @unchecked Sendable {
                 case .failure(let error): self.failed(error.localizedDescription)
                 case .success(let message):
                     if case .string(let message) = message {
-                        switch Self.event(in: message) {
+                        switch LiveSession.event(in: message) {
                         case .more(let more):
                             self.text += more
                             let text = self.text

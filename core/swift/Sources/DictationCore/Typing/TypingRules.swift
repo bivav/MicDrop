@@ -35,6 +35,21 @@ public enum TypingRules {
         return String(inserted.prefix(while: { $0.isWhitespace })) + text
     }
 
+    /// The whole message with the last dictation in it (`inserted`) changed to `text`. The cursor was right after it, with `before`
+    /// and `after` shown around it. The message stays as it was if the dictation isn't in it, or if it could be in two places.
+    public static func message(_ message: String, changing inserted: String, to text: String, before: String, after: String) -> String {
+        guard !inserted.isEmpty else { return message }
+        var ends = (Array(message.indices) + [message.endIndex]).filter { end in
+            let said = message[..<end]
+            return said.hasSuffix(inserted) && (said.hasSuffix(before) || before.hasSuffix(said)) && message[end...].hasPrefix(after)
+        }
+        // Nothing is shown past a line break
+        if ends.count > 1, after.isEmpty { ends.removeAll { message[$0...].first?.isNewline == false } }
+        guard ends.count == 1, let end = ends.first else { return message }
+        let lead = String(message[..<end].dropLast(inserted.count))
+        return lead + textToInsert(dictated: text, before: lead.isEmpty ? nil : lead) + message[end...]
+    }
+
     /// How many `deleteBackward()` calls remove `text` in a UITextDocumentProxy. This is NOT `String.count`:
     /// emoji graphemes go in one call and everything else one grapheme per call, but Indic graphemes are
     /// deliberately counted one per Unicode scalar, since the proxy deletes conjuncts and vowel signs piecemeal.
@@ -45,6 +60,17 @@ public enum TypingRules {
             if scalars.contains(where: { (0x0900...0x0DFF).contains($0.value) }) { return total + scalars.count }
             return total + 1
         }
+    }
+
+    /// What so many `deleteBackward()` calls take from the end of `before`: the other way round of `deleteBackwardCount`.
+    public static func deleted(by count: Int, from before: String) -> String {
+        var rest = before, left = count
+        while left > 0, let last = rest.last {
+            let needed = deleteBackwardCount(for: String(last))
+            if needed <= left { rest.removeLast() } else { rest.unicodeScalars.removeLast(left) }
+            left -= needed
+        }
+        return String(String.UnicodeScalarView(before.unicodeScalars.dropFirst(rest.unicodeScalars.count)))
     }
 
     private static func isEmojiGrapheme(_ scalars: String.UnicodeScalarView) -> Bool {

@@ -49,7 +49,11 @@ public enum CleanupPrompt {
 
     /// The rules every level shares (format and safety), then the script's and the level's.
     public static func prompt(for level: CleanupLevel, script: OutputScript = .romanized) -> String {
-        Prompts.cleanup + "\n" + scriptRules(script) + "\n" + levelRules(level) + "\nThe transcript is between <transcript> tags.\n"
+        prompt(rules: levelRules(level), script: script)
+    }
+
+    static func prompt(rules: String, script: OutputScript) -> String {
+        Prompts.cleanup + "\n" + scriptRules(script) + "\n" + rules + "\nThe transcript is between <transcript> tags.\n"
     }
 
     /// A custom prompt with the output-script rule added when the speaker asked for a script.

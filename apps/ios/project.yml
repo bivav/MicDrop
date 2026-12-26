@@ -31,6 +31,10 @@ targets:
     platform: iOS
     sources:
       - path: App
+      # Mochi, its movement and its sound: the same code on the Mac and here
+      - path: ../mac/Sources/MicDropMac/Mochi.swift
+      - path: ../mac/Sources/MicDropMac/Wave.swift
+      - path: ../mac/Sources/MicDropMac/Thud.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(MICDROP_ID)
@@ -52,6 +56,10 @@ targets:
       - path: Keyboard
       - path: ../../shared/data/swipe-words.bin
         buildPhase: resources
+      # Mochi, its movement and its sound: the same code on the Mac and here
+      - path: ../mac/Sources/MicDropMac/Mochi.swift
+      - path: ../mac/Sources/MicDropMac/Wave.swift
+      - path: ../mac/Sources/MicDropMac/Thud.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(MICDROP_ID).keyboard
@@ -74,6 +82,10 @@ targets:
         excludes: [Info.plist, Keyboard.entitlements]
       - path: ../../shared/data/swipe-words.bin
         buildPhase: resources
+      # Mochi, its movement and its sound: the same code on the Mac and here
+      - path: ../mac/Sources/MicDropMac/Mochi.swift
+      - path: ../mac/Sources/MicDropMac/Wave.swift
+      - path: ../mac/Sources/MicDropMac/Thud.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(MICDROP_ID).pictures

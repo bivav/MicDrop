@@ -1,5 +1,5 @@
 {
-  "about": "The screens both apps draw with the same content, so their pictures can be compared. Each app's picture test must draw every one.",
+  "about": "The screens both apps draw with the same content, so their pictures can be compared. Each app's picture test must draw every one. Those under an app's own name are only there.",
   "keyboard": [
     "keys-light", "keys-dark", "keys-shift", "symbols", "symbols-more", "suggestions", "fix-offered", "fix-undo",
     "restyle", "error", "voice-starting", "voice-listening", "voice-listening-dark", "voice-writing", "voice-done",
@@ -7,6 +7,7 @@
     "clipboard", "clipboard-dark", "clipboard-hold", "clipboard-edit", "clipboard-off", "clipboard-empty"
   ],
   "app": ["setup", "setup-dark", "history", "history-empty", "settings", "key-entry"],
+  "ios": ["home", "home-dark", "home-large", "history-open", "history-off", "history-off-empty"],
   "content": {
     "suggestions": ["meeting", "meet", "meetings"],
     "error": "No connection — try again",

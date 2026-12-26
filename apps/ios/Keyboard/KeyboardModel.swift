@@ -23,35 +23,46 @@ final class KeyboardModel {
         case error(String)
     }
 
-    /// A style the last dictation can be shown in: the raw transcript, or a cleanup level.
-    enum DictationStyle: Hashable {
-        case raw
-        case level(CleanupLevel)
+    /// What can be chosen in the row after a dictation, or for typed text, and on the pill: the same three.
+    typealias Way = WritingStyle
 
-        var level: CleanupLevel? {
-            if case .level(let level) = self { level } else { nil }
-        }
-    }
-
-    /// The last inserted dictation, kept so it can be re-styled in place.
+    /// The last inserted dictation, or what was typed by hand, for as long as the row is there.
     struct RestyleState: Equatable {
+        /// The words as they were said, and as they were written first.
         let raw: String
-        /// Exactly what is in the text field (after `TypingRules.textToInsert`).
+        let written: String
+        /// "… in Nepali" or "… in Hindi" was said at the end: Shorten and Polish write in those letters too.
+        var script: OutputScript?
+        /// How they were written first. Nil for typed text: nobody wrote that but the user.
+        var first: Way?
+        /// Exactly what is in the text field (after `TypingRules.textToInsert`), until `message` is known.
         var inserted: String
-        /// The style that produced `inserted`; nil when a custom prompt did.
-        var selected: DictationStyle?
-        /// The style being fetched, if any.
-        var pending: DictationStyle?
-        /// Text each style already produced (before insertion spacing), so switching back is instant and identical.
-        var results: [DictationStyle: String] = [:]
-        /// The field `inserted` went into; re-styling only edits that same field.
+        var way: Way?
+        /// The message is being changed.
+        var isWorking = false
+        /// Once something was rewritten.
+        var message: RewrittenMessage?
+        /// What was written for Shorten and Polish, each one a step further. Coming back to one shows its last. Only here,
+        /// and gone with the row.
+        var versions: [Way: [String]] = [:]
+        /// The star opened the row for text that was typed by hand: where the cursor is, until `message` is known. There
+        /// Raw is the text as it was typed.
+        var typedAt: FieldPlace?
+        var isTyped: Bool { typedAt != nil }
+        /// The field `inserted` went into; only that same field is changed.
         let documentID: UUID?
     }
 
-    /// "Fix typos": fetching a fix, or offering Undo after one until the text changes.
-    enum ProofreadState: Equatable {
-        case fixing
-        case undo(original: String, fixed: String, at: FieldPlace)
+    /// The whole message, as it is in the text field.
+    struct RewrittenMessage: Equatable {
+        var text: String
+        /// The same with the dictation as it was said.
+        let raw: String
+        /// The same as it was written first: where the others start.
+        let start: String
+        /// Only the user's keys wrote it: its words are learned, as they are in the end.
+        let isHandTyped: Bool
+        var place: FieldPlace
     }
 
     /// What stands in for the keys, if anything. In emoji search and while a copied text is edited the letters are there,
@@ -66,13 +77,6 @@ final class KeyboardModel {
     }
 
     var mic: MicState = .idle
-    /// The voice screen replaces the keys: entered when a dictation starts, left with ✕ (or ⌨ when idle).
-    private(set) var voiceMode = false {
-        didSet {
-            if voiceMode { mode = .letters }
-            if oldValue != voiceMode { onVoiceModeChange?(voiceMode) }
-        }
-    }
     private(set) var mode = Mode.letters {
         didSet {
             guard oldValue != mode else { return }
@@ -94,17 +98,22 @@ final class KeyboardModel {
     @ObservationIgnored var onEmojiQueryChange: (@MainActor () -> Void)?
     /// The copied text that is being edited, if any. What is typed there reaches nothing else either.
     @ObservationIgnored private(set) var draft: ClipDraft? {
-        didSet { if oldValue != draft { onDraftChange?() } }
+        didSet {
+            guard oldValue != draft else { return }
+            let canBeSaved = draft?.canBeSaved ?? true
+            if canSaveDraft != canBeSaved { canSaveDraft = canBeSaved }
+            onDraftChange?()
+        }
     }
+    /// There is more than space in it.
+    private(set) var canSaveDraft = true
     @ObservationIgnored var onDraftChange: (@MainActor () -> Void)?
     @ObservationIgnored let clips: Clips
     /// There is no clipboard button in password boxes.
     private(set) var hasClipboard = true
     @ObservationIgnored private(set) lazy var emojiHistory = EmojiHistory.load(from: UserDefaults.appGroup ?? .standard)
-    @ObservationIgnored var onVoiceModeChange: (@MainActor (Bool) -> Void)?
-    /// True when enough hand-typed text exists to offer "Fix typos" on the idle strip.
+    /// True when the field has words in it that Fix can correct and the star can polish.
     private(set) var canProofread = false
-    private(set) var proofread: ProofreadState?
     /// Something was typed in this field and is still there: the strip shows suggestions instead of the pill.
     private var isTyping = false
     /// Best first. Not observed: the suggestion bar's labels update from `onSuggestionsChange`.
@@ -112,12 +121,23 @@ final class KeyboardModel {
         didSet { if oldValue != suggestions { onSuggestionsChange?(suggestions) } }
     }
     @ObservationIgnored var onSuggestionsChange: (@MainActor ([String]) -> Void)?
-    /// Non-nil while the re-style chip row is offered on the idle strip.
+    /// Fix is correcting the message. Then nothing else does: not the star, not Undo.
+    private(set) var isFixing = false
+    /// Non-nil while the row for the last dictation or for typed text is there.
     private(set) var restyle: RestyleState?
-    /// Cleanup level shown on the idle strip's pill; mirrors the App Group setting.
-    var cleanupLevel: CleanupLevel = .default
-    /// A custom prompt overrides the level, so the pill shows "Custom" and doesn't cycle.
-    var hasCustomPrompt = false
+    /// The three dots are open: Clipboard, Undo and Redo.
+    private(set) var isMenuOpen = false {
+        didSet { if isMenuOpen, !oldValue { onMenuOpen?() } }
+    }
+    @ObservationIgnored var onMenuOpen: (@MainActor () -> Void)?
+    /// The menu is drawn in place of the dots: until it has closed.
+    var showsMenu = false
+    /// Only kept up to date while the menu is open.
+    private(set) var canUndo = false
+    private(set) var canRedo = false
+    /// How the next dictation is written: what was chosen last, in the row, on the pill or in the app. The pill shows it.
+    /// With Raw, words are typed while they are said.
+    private(set) var style = WritingStyle.default
     @ObservationIgnored private var swipeTyping = true
 
     // Key state is not observed by SwiftUI: the UIKit key grid redraws from `onKeyStateChange`, which fires
@@ -127,8 +147,6 @@ final class KeyboardModel {
     @ObservationIgnored private(set) var page = 0
     @ObservationIgnored private(set) var showsGlobe = true
     @ObservationIgnored private(set) var returnLabel = Strings.Key.returnKey
-    /// The return key is a primary action (send, go, search, done, join, next, route): drawn in the accent.
-    @ObservationIgnored private(set) var returnIsPrimary = false
     /// Called synchronously after any key-state value above changes.
     @ObservationIgnored var onKeyStateChange: (@MainActor () -> Void)?
     /// Recent mic levels (0...1), oldest first, for the level bars.
@@ -157,6 +175,8 @@ final class KeyboardModel {
     @ObservationIgnored private let history: HistoryStore?
     /// One generator, kept prepared so each key's haptic fires without warm-up latency.
     @ObservationIgnored private lazy var haptic = UIImpactFeedbackGenerator(style: .light)
+    /// The Mac's sound of the mic drop. A test counts it.
+    @ObservationIgnored var playThud: @MainActor () -> Void = Thud.play
 
     @ObservationIgnored private var recordingID: UUID?
     /// The field the user began dictating into; the result is only typed into that same field.
@@ -167,8 +187,10 @@ final class KeyboardModel {
     @ObservationIgnored private var pendingStop: Task<TimeInterval?, Never>?
     /// The record being transcribed/cleaned (set between stop and outcome).
     @ObservationIgnored private var currentRecordID: UUID?
-    /// From the mic tap until the recorder runs. The voice screen shows it, so it never looks like listening before it is.
+    /// From the mic tap until the recorder runs. The strip shows it, so it never looks like listening before it is.
     private(set) var isStarting = false
+    /// Mochi is there in place of the mic, or on its way down.
+    var showsMochi = false
     /// When the mic was tapped (or held) to start, so a double tap isn't taken for "done".
     @ObservationIgnored private var startedAt = ContinuousClock.now
     /// Changes when a start is cancelled, so the abandoned start cleans up after itself.
@@ -184,24 +206,30 @@ final class KeyboardModel {
     @ObservationIgnored private var restyleTask: Task<Void, Never>?
     @ObservationIgnored private var restyleExpiry: Task<Void, Never>?
     @ObservationIgnored private var restyleToken = UUID()
-    /// True while `applyRestyle` is editing the field, so its own deletes don't look like a user edit.
+    /// True while the keyboard is replacing text in the field, so its own deletes don't look like a user edit.
     @ObservationIgnored private var isReplacing = false
     /// What the user typed by hand since the last dictation/field change (see `TypedRun`).
-    @ObservationIgnored private var typedRun = TypedRun()
+    @ObservationIgnored private(set) var typedRun = TypedRun()
     /// The field `typedRun` was typed into.
     @ObservationIgnored private var typedRunDocument: UUID?
-    @ObservationIgnored private var proofreadTask: Task<Void, Never>?
-    @ObservationIgnored private var proofreadToken = UUID()
-    /// "Fix typos" is stepping the cursor through the message (a moment): a key now would land in the wrong place.
+    /// What was typed, deleted, dictated and rewritten in `editsField`. Never of a password.
+    @ObservationIgnored private var edits = EditHistory()
+    @ObservationIgnored private var editsField: UUID?
+    /// The row before and after a step of `edits`, by its number, while the row is there.
+    @ObservationIgnored private var rowSteps: [UUID: (before: RestyleState, after: RestyleState?)] = [:]
+    @ObservationIgnored private var undoTask: Task<Void, Never>?
+    /// The last tap on the star, or on an option in the row.
+    @ObservationIgnored private var rowTouchedAt = ContinuousClock.now - .seconds(1)
+    /// The star is stepping the cursor through the message (a moment): a key now would land in the wrong place.
     @ObservationIgnored private var isReadingMessage = false
-    /// Until then, a slow app may still be catching up with a fix.
-    @ObservationIgnored private var undoSettlesBy = Date.distantPast
+    /// Until then, a slow app may still be catching up with a new text.
+    @ObservationIgnored private var settlesBy = Date.distantPast
     @ObservationIgnored private var suggestionTask: Task<Void, Never>?
     /// What `suggestions` are for.
     @ObservationIgnored private var suggestedContext: TypingContext?
     /// The field holds ordinary writing, not a password, code, email...: words are suggested and learned.
     @ObservationIgnored private var fieldTakesWords = true
-    /// The field holds a message, whatever its autocorrection setting: "Fix typos" works in it.
+    /// The field holds a message, whatever its autocorrection setting: the star works in it.
     @ObservationIgnored private var fieldHoldsWriting = true
     /// The space before the cursor came with a picked suggestion.
     @ObservationIgnored private var endsWithAutoSpace = false
@@ -209,6 +237,8 @@ final class KeyboardModel {
     @ObservationIgnored private var swipe: Swipe?
     /// The word just swiped, while it can still be swapped or taken back.
     @ObservationIgnored private var swiped: SwipedWord?
+    /// While Raw is said.
+    @ObservationIgnored var live: LiveTyping?
     /// The dictation just inserted, in its latest style, until its words are learned.
     @ObservationIgnored private var dictated: String?
     @ObservationIgnored private var swipeHabits = WordSuggester.SwipeHabits()
@@ -219,7 +249,7 @@ final class KeyboardModel {
     @ObservationIgnored private var typedDuringShiftHold = false
     @ObservationIgnored private var lastSpaceTap: Date?
     /// Bumped on every appearance; work started in one appearance only touches the text field in that same one.
-    @ObservationIgnored private var session = 0
+    @ObservationIgnored private(set) var session = 0
     @ObservationIgnored private var isVisible = false
 
     init(recorder: WebAudioRecorder, history: HistoryStore?, clips: Clips = Clips()) {
@@ -245,20 +275,27 @@ final class KeyboardModel {
         if let host, let dir = Self.appGroupDirectory {
             try? SetupStatus(fullAccess: host.hasFullAccess).merged(into: dir)
         }
-        let loaded = AppSettings.load(from: UserDefaults.appGroup ?? .standard)
-        cleanupLevel = loaded.cleanupLevel
-        hasCustomPrompt = loaded.hasCustomPrompt
-        swipeTyping = loaded.swipeTyping
+        readSettings()
         evaluateSetup()
         textDidChange()
         clips.opened(hasFullAccess: host?.hasFullAccess == true)
         recoverPending()
     }
 
+    /// Also before the bar is made, or it would first show the default and then move on to what was chosen.
+    func readSettings() {
+        let loaded = AppSettings.load(from: UserDefaults.appGroup ?? .standard)
+        style = loaded.style
+        swipeTyping = loaded.swipeTyping
+    }
+
     func didAppear() {
         Task { await recorder.prepare() }
         guard host?.hasFullAccess == true else { return }
         haptic.prepare()
+        #if DEBUG && targetEnvironment(simulator)
+        if TryOut.isOn { return }
+        #endif
         // Warm up DNS/TLS to OpenAI so the first upload starts faster; the response is ignored.
         var request = URLRequest(url: URL(string: "https://api.openai.com/v1/models")!)
         request.httpMethod = "HEAD"
@@ -268,12 +305,12 @@ final class KeyboardModel {
 
     func willDisappear() {
         isVisible = false
-        voiceMode = false // always reopen on the keys
-        mode = .letters
+        mode = .letters // always reopen on the keys
         clips.closed()
+        closeMenu()
         clearRestyle()
-        cancelProofread()
         resetTypedRun()
+        edits = EditHistory()
         backspaceTask?.cancel()
         backspaceTask = nil
         shiftHeld = false
@@ -287,8 +324,7 @@ final class KeyboardModel {
         guard let proxy else { return }
         let returnType = proxy.returnKeyType ?? .default
         set(\.returnLabel, Self.returnLabel(for: returnType))
-        set(\.returnIsPrimary, Self.isPrimaryReturn(returnType))
-        if restyle != nil, !isReplacing, !restyleTargetMatches() || restyleDeleteCount() == nil { clearRestyle() }
+        if !isReplacing, let state = restyle, !stillThere(state) { clearRestyle() }
         if !isReplacing, !typedRun.text.isEmpty, !typedRunStillMatches() {
             // The cursor moved or the field changed under us: the mirror no longer describes what's there.
             resetTypedRun(stillTyping: proxy.fieldID == typedRunDocument)
@@ -299,17 +335,9 @@ final class KeyboardModel {
         let isPassword = Self.isPassword(proxy)
         if hasClipboard == isPassword { hasClipboard = !isPassword }
         if isPassword, mode == .clipboard || draft != nil { showLetters(leavingDraft: true) }
-        if !isReplacing, case .undo(let original, let fixed, let place) = proofread, place != fieldPlace {
-            let now = fieldPlace
-            if Date() < undoSettlesBy, now.documentID == place.documentID, !now.before.isEmpty,
-               place.before.hasSuffix(now.before) || now.before.hasSuffix(place.before) {
-                proofread = .undo(original: original, fixed: fixed, at: now) // the app caught up with the fix
-            } else {
-                cancelProofread() // sent, or the cursor moved
-            }
-        }
         updateCanProofread()
         if !isReplacing { updateSuggestions() }
+        updateMenu()
         updateAutoCapitalization()
     }
 
@@ -323,14 +351,20 @@ final class KeyboardModel {
         onKeyStateChange?()
     }
 
-    /// Cycle Light → Balanced → Polished and persist it; the next dictation reads it when processing starts.
-    func cycleCleanupLevel() {
-        guard !hasCustomPrompt else { return }
+    func setStyle(_ new: WritingStyle) {
+        guard style != new else { return }
+        style = new
         let defaults = UserDefaults.appGroup ?? .standard
         var settings = AppSettings.load(from: defaults)
-        settings.cleanupLevel = settings.cleanupLevel.next
+        settings.style = new
         settings.save(to: defaults)
-        cleanupLevel = settings.cleanupLevel
+    }
+
+    /// The pill: Raw → Shorten → Polish. A dictation reads it when it ends. One that is already running can't become Raw, and one
+    /// that is starting may be Raw and stay it.
+    func nextStyle() {
+        guard !isStarting else { return }
+        setStyle(style.next(withRaw: mic == .idle))
         keyFeedback()
     }
 
@@ -343,6 +377,13 @@ final class KeyboardModel {
         haptic.impactOccurred()
         haptic.prepare()
         if click { UIDevice.current.playInputClick() }
+    }
+
+    /// The mic lands on the keys. `power`: 0...1, and 1 is the first time: the bounce is in that sound.
+    func thud(_ power: Double) {
+        guard host?.hasFullAccess == true else { return }
+        if power == 1 { playThud() }
+        haptic.impactOccurred(intensity: power)
     }
 
     func type(_ s: String) {
@@ -367,11 +408,10 @@ final class KeyboardModel {
         clearRestyle()
         if endsWithAutoSpace, ".,?!;:)".contains(text), proxy.documentContextBeforeInput?.last == " " {
             // Punctuation goes right after the picked word.
-            proxy.deleteBackward()
-            proxy.insertText(text)
+            change(deleting: 1, inserting: text)
             noteTyped(text, deleting: 1)
         } else {
-            proxy.insertText(text)
+            change(inserting: text)
             noteTyped(text)
         }
         lastSpaceTap = nil
@@ -413,12 +453,11 @@ final class KeyboardModel {
             }
         } else if let last = lastSpaceTap, now.timeIntervalSince(last) < Self.doubleSpaceWindow,
            TypingRules.doubleSpaceReplacement(before: proxy.documentContextBeforeInput) {
-            proxy.deleteBackward()
-            proxy.insertText(". ")
+            change(deleting: 1, inserting: ". ")
             noteTyped(". ", deleting: 1)
             lastSpaceTap = nil
         } else {
-            proxy.insertText(" ")
+            change(inserting: " ")
             noteTyped(" ")
             lastSpaceTap = now
         }
@@ -431,7 +470,7 @@ final class KeyboardModel {
         if draft != nil { return changeDraft { $0.insert("\n") } }
         guard !isReadingMessage else { return }
         clearRestyle()
-        proxy?.insertText("\n")
+        change(inserting: "\n")
         noteTyped("\n")
         lastSpaceTap = nil
         updateAutoCapitalization()
@@ -445,7 +484,7 @@ final class KeyboardModel {
         if draft != nil { return changeDraft { $0.deleteBackward() } }
         guard !isReadingMessage, !takeBackSwipe() else { return }
         clearRestyle()
-        proxy?.deleteBackward()
+        change(deleting: 1, as: .deleting)
         noteTyped("", deleting: 1)
         lastSpaceTap = nil
         updateAutoCapitalization()
@@ -460,7 +499,7 @@ final class KeyboardModel {
         guard let proxy, !isReadingMessage else { return }
         clearRestyle()
         let count = max(1, TypingRules.wordDeletionCount(before: proxy.documentContextBeforeInput))
-        for _ in 0..<count { proxy.deleteBackward() }
+        change(deleting: count, as: .deleting)
         noteTyped("", deleting: count)
         lastSpaceTap = nil
         updateAutoCapitalization()
@@ -537,7 +576,10 @@ final class KeyboardModel {
     }
 
     /// 🔍 on the emoji panel. Its field would be where a copied text is edited, so not then.
-    func searchEmoji() { if draft == nil { mode = .emojiSearch } }
+    func searchEmoji() { if offersSearch { mode = .emojiSearch } }
+
+    /// It takes the place of the strip, which must stay while a dictation runs: it shows that it listens.
+    var offersSearch: Bool { draft == nil && !canCancel }
 
     /// Back to the panel (✕, return).
     func closeEmojiSearch() { if mode == .emojiSearch { mode = .emoji } }
@@ -566,21 +608,19 @@ final class KeyboardModel {
 
     // MARK: - Clipboard
 
-    /// The strip has room for its button: nothing else needs it.
-    var offersClipboard: Bool {
-        hasClipboard && mode != .clipboard && mic == .idle && !isStarting && restyle == nil && proofread == nil && !showsSuggestions
+    /// In the menu of the strip and in the bar of the emoji panel.
+    func openClipboard() {
+        guard hasClipboard, offersSearch else { return }
+        closeMenu()
+        mode = .clipboard
     }
-
-    /// The clipboard button, in the strip and in the bar of the emoji panel.
-    func openClipboard() { if hasClipboard, draft == nil { mode = .clipboard } }
 
     /// Types a copied text exactly as it is. It wasn't typed by hand, so its words aren't learned.
     func typeClip(_ id: UUID) {
-        guard let proxy, !isReadingMessage, let text = clips.text(of: id) else { return }
+        guard !isReadingMessage, let text = clips.text(of: id) else { return }
         clearRestyle()
-        if proofread != nil { cancelProofread() }
         resetTypedRun()
-        proxy.insertText(text)
+        change(inserting: text, as: .whole(UUID()))
         lastSpaceTap = nil
         updateCanProofread()
         showLetters()
@@ -646,18 +686,22 @@ final class KeyboardModel {
         }
     }
 
-    private static func isPrimaryReturn(_ type: UIReturnKeyType) -> Bool {
-        switch type {
-        case .send, .go, .google, .yahoo, .search, .done, .join, .next, .route: true
-        default: false
-        }
-    }
-
     // MARK: - Setup gate
 
     private static var appGroupDirectory: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: AppSettings.appGroupID)
     }
+
+    #if DEBUG && targetEnvironment(simulator)
+    /// Without a key, the simulator gets made-up answers.
+    private static var hasKey: Bool { true }
+    private static var client: OpenAIClient { TryOut.isOn ? TryOut.client : OpenAIClient(secrets: KeychainStore.shared()) }
+    private static var liveLine: any LiveLine { TryOut.isOn ? TryOut.Line() : OpenAILiveLine(secrets: KeychainStore.shared()) }
+    #else
+    private static var hasKey: Bool { (try? KeychainStore.shared().read()) != nil }
+    private static var client: OpenAIClient { OpenAIClient(secrets: KeychainStore.shared()) }
+    private static var liveLine: any LiveLine { OpenAILiveLine(secrets: KeychainStore.shared()) }
+    #endif
 
     /// Disables the mic with a message when something needed for dictation is missing.
     private func evaluateSetup() {
@@ -665,7 +709,7 @@ final class KeyboardModel {
         let message: String?
         if !host.hasFullAccess {
             message = Strings.Message.fullAccessOff
-        } else if (try? KeychainStore.shared().read()) == nil {
+        } else if !Self.hasKey {
             message = Strings.Message.addKey
         } else if let dir = Self.appGroupDirectory, SetupStatus.read(from: dir).micGranted == false {
             message = Strings.Message.allowMicrophone
@@ -689,18 +733,10 @@ final class KeyboardModel {
 
     // MARK: - Mic
 
-    /// ✕ (or ⌨ when idle) on the voice screen: drops a dictation in flight and brings the keys back.
-    func closeVoice() {
-        guard voiceMode else { return }
-        if canCancel { cancelDictation() } else { keyFeedback() }
-        voiceMode = false
-    }
-
     func tapMic() {
         switch mic {
         case .idle, .error:
-            voiceMode = true
-            startRecording(raw: false)
+            startRecording(raw: style == .raw)
         case .recording: finishRecording()
         case .needsSetup, .processing: break
         }
@@ -710,7 +746,6 @@ final class KeyboardModel {
     func longPressMic() {
         switch mic {
         case .idle, .error:
-            voiceMode = true
             startRecording(raw: true)
         case .recording: finishRecording()
         case .needsSetup, .processing: break
@@ -730,6 +765,8 @@ final class KeyboardModel {
         detachRecorder()
         let starting = startTask
         startTask = nil
+        live?.close()
+        live = nil
         pendingStop = Task {
             await starting?.value
             return try? await recorder.stop()
@@ -738,11 +775,12 @@ final class KeyboardModel {
 
     private func startRecording(raw: Bool) {
         guard !isStarting, recordingID == nil, let history else { return }
+        mode = .letters // the keys stay while it listens
         startedAt = .now
         chipTask?.cancel()
         if case .error = mic { mic = .idle } // an earlier message doesn't stay over the new dictation
+        closeMenu()
         clearRestyle()
-        cancelProofread()
         let record: DictationRecord
         do {
             record = try history.begin(mimeType: "audio/mp4", rawMode: raw)
@@ -764,7 +802,7 @@ final class KeyboardModel {
             if let stop = pendingStop {
                 // A wedged stop must not block dictation forever: after the timeout start anyway. The recorder
                 // drops any late level/chunk message from that stale recording (it carries an older generation).
-                _ = await Self.wait(for: stop, timeout: Self.pendingStopTimeout)
+                _ = await Deadline.wait(for: stop, timeout: Self.pendingStopTimeout)
             }
             guard token == startToken else { return discard(record) }
             pendingStop = nil
@@ -772,13 +810,17 @@ final class KeyboardModel {
             recorder.onChunk = { data in try? history.appendAudio(data, to: id) }
             recorder.onLevel = { level in self.levelChanged(level) }
             recorder.onFailure = { self.recorderStoppedByItself() }
-            await recorder.prepare()
-            guard token == startToken else { return discard(record) }
+            let live = newLive(raw: raw, in: startSession)
+            if let live {
+                self.live = live
+                recorder.onSound = { live.add($0) }
+            }
             do {
-                try await recorder.start()
+                try await recorder.start(withSound: live != nil)
             } catch {
                 guard token == startToken else { return discard(record) }
                 detachRecorder()
+                self.live = nil
                 discard(record)
                 showChip(Strings.Message.microphoneUnavailable, for: 3)
                 return
@@ -789,6 +831,7 @@ final class KeyboardModel {
                 updated.mimeType = mime
                 try? history.update(updated)
             }
+            live?.open()
             recordingID = id
             recordingStartedAt = Date()
             levels = Array(repeating: 0, count: Self.levelCount)
@@ -799,8 +842,22 @@ final class KeyboardModel {
         }
     }
 
+    /// For Raw, when it is typed while it is said. Nil when only the recording is sent, at the end.
+    func newLive(raw: Bool, in startSession: Int) -> LiveTyping? {
+        guard AppSettings.load(from: UserDefaults.appGroup ?? .standard).typesLive(raw: raw) else { return nil }
+        return LiveTyping(line: Self.liveLine, field: dictationDocument,
+                          box: { [weak self] in self?.liveBox(startSession) },
+                          onTyped: { [weak self] in self?.typedLive($0, of: $1) })
+    }
+
+    /// Where a word that was just heard may go. Not while the star steps the cursor through the text: the next word brings it.
+    func liveBox(_ startSession: Int) -> (any UITextDocumentProxy)? {
+        isActive(startSession) && !isReadingMessage ? proxy : nil
+    }
+
     private func detachRecorder() {
         recorder.onChunk = nil
+        recorder.onSound = nil
         recorder.onLevel = nil
         recorder.onFailure = nil
     }
@@ -849,14 +906,14 @@ final class KeyboardModel {
         mic = .processing
         let token = UUID()
         dictationToken = token
-        // Read once: the level that cleans this dictation is the one the chip row will highlight.
+        // Read once: the style that writes this dictation is the one the row will highlight.
         let settings = AppSettings.load(from: UserDefaults.appGroup ?? .standard)
 
         let stopTask = Task { try? await recorder.stop() }
         pendingStop = stopTask
         processingTask = Task {
             // A stop that never ends must not hold back what was already recorded.
-            let stopped = await Self.wait(for: stopTask, timeout: Self.stopTimeout)
+            let stopped = await Deadline.wait(for: stopTask, timeout: Self.stopTimeout)
             let duration = (stopped ? await stopTask.value : nil) ?? elapsed
             // After a cancel the model may already be recording again; leave the recorder's callbacks alone.
             guard token == dictationToken else { return }
@@ -867,21 +924,33 @@ final class KeyboardModel {
                 Self.claimed.remove(id)
                 processingTask = nil
                 currentRecordID = nil
+                live?.close()
+                live = nil
                 showChip(cutShort ? Strings.Message.microphoneStopped : Strings.Message.nothingHeard, for: cutShort ? 3 : 2)
                 return
             }
             if var record = history.all().first(where: { $0.id == id }) {
                 record.duration = duration
                 record.status = .pending
+                if settings.style == .raw { record.rawMode = true } // chosen while it was said
                 try? history.update(record)
             }
-            let outcome = await makePipeline(history, settings: settings).process(id)
+            let live = live
+            let heard = await live?.finish()
+            guard token == dictationToken else { return }
+            let outcome = await makePipeline(history, settings: settings).process(id, heard: heard)
             Self.claimed.remove(id)
 
             // Cancelled meanwhile: the record is already deleted and the strip is idle; insert nothing.
             guard token == dictationToken, !Task.isCancelled else { return }
+            var settled: String?
+            if case .insert(let text) = outcome, let live, !live.typed.isEmpty, isActive(stopSession), proxy?.fieldID == documentID {
+                settled = await settle(live, as: text) // ✕ still takes all of it back
+                guard token == dictationToken else { return }
+            }
             processingTask = nil
             currentRecordID = nil
+            self.live = nil
             guard isActive(stopSession) else {
                 // Hidden or reopened elsewhere: never type into another field; the result is in History.
                 mic = .idle
@@ -894,21 +963,70 @@ final class KeyboardModel {
                     showChip(Strings.Message.savedToHistory, for: 2)
                     return
                 }
-                let inserted = TypingRules.textToInsert(dictated: text, before: proxy.documentContextBeforeInput)
-                proxy.insertText(inserted)
+                let inserted: String
+                if let live, !live.typed.isEmpty {
+                    guard let settled else { return showChip(Strings.Message.savedToHistory, for: 2) }
+                    inserted = settled
+                } else {
+                    inserted = TypingRules.textToInsert(dictated: text, before: proxy.documentContextBeforeInput)
+                    change(inserting: inserted, as: .whole(UUID()))
+                }
                 resetTypedRun() // dictated text isn't hand-typed
                 dictated = fieldTakesWords ? text : nil
-                offerRestyle(inserted: inserted, recordID: id, history: history, settings: settings,
-                             documentID: documentID)
+                if let record = history.all().first(where: { $0.id == id }), let raw = record.raw, !raw.isEmpty {
+                    let said = LanguageCommand.parse(raw)
+                    offerRestyle(inserted: inserted, raw: said.asSaid, script: said.script,
+                                 as: record.rawMode || record.status == .rawOnly ? .raw : settings.style)
+                }
+                forget(id, settings)
                 mic = .idle
                 if cutShort { showChip(Strings.Message.microphoneStoppedEarly, for: 4) }
                 updateAutoCapitalization()
             case .nothing:
+                if let record = history.all().first(where: { $0.id == id }), record.status != .empty {
+                    return showChip(Strings.Message.savedToHistory, for: 2) // the app has it: it was opened meanwhile
+                }
+                forget(id, settings)
                 showChip(Strings.Message.nothingHeard, for: 2)
             case .failed(let error):
                 showChip(error.chipText, for: 3)
             }
         }
+    }
+
+    /// With History off, nothing of a dictation stays once it is typed. What failed, or couldn't be typed, does: it would be lost.
+    func forget(_ id: UUID, _ settings: AppSettings) {
+        if !settings.keepsHistory { try? history?.delete(id: id) }
+    }
+
+    /// Makes what was typed live into `text`, if it isn't already: the last words, or all of it after a broken line. What it
+    /// put there, or nil, with nothing changed, when something else was typed meanwhile.
+    func settle(_ live: LiveTyping, as text: String) async -> String? {
+        let typed = live.typed, whole = typed.prefix(while: \.isWhitespace) + text
+        guard whole != typed else { return typed }
+        let token = dictationToken
+        guard await isBeforeCursor(typed), token == dictationToken else { return nil }
+        live.typed = String(whole) // before the app has caught up, so that ✕ knows what to take back
+        guard await replace(typed, with: String(whole), at: fieldPlace, as: .whole(live.id)) != nil else {
+            live.typed = typed
+            return nil
+        }
+        return String(whole)
+    }
+
+    /// `text` just went in at the cursor, while it is said.
+    func typedLive(_ text: String, of dictation: UUID) {
+        resetTypedRun() // dictated text isn't hand-typed
+        guard let proxy else { return }
+        let before = (proxy.documentContextBeforeInput ?? "").unicodeScalars.dropLast(text.unicodeScalars.count)
+        remember(inserted: text, after: String(String.UnicodeScalarView(before)), as: .whole(dictation))
+    }
+
+    private func isBeforeCursor(_ text: String) async -> Bool {
+        guard let proxy else { return false }
+        await ProxyCursor(proxy: proxy).settle()
+        return TypingRules.restyleReplacement(before: proxy.documentContextBeforeInput, inserted: text,
+                                              selected: proxy.selectedText) != nil
     }
 
     // MARK: - Cancel
@@ -946,132 +1064,298 @@ final class KeyboardModel {
             Self.claimed.remove(id)
         }
         mic = .idle
+        if let live { takeBack(live) }
+        live = nil
     }
 
-    // MARK: - Re-style
-
-    /// Remembers the dictation just inserted so the chip row can swap its style.
-    private func offerRestyle(inserted: String, recordID: UUID, history: HistoryStore, settings: AppSettings,
-                              documentID: UUID?) {
-        guard let record = history.all().first(where: { $0.id == recordID }),
-              let raw = record.raw, !raw.isEmpty else { return }
-        let selected: DictationStyle?
-        if record.rawMode || record.status == .rawOnly {
-            selected = .raw
-        } else {
-            selected = settings.hasCustomPrompt ? nil : .level(settings.cleanupLevel)
+    /// Nothing of a cancelled dictation stays, unless something else was typed after it.
+    private func takeBack(_ live: LiveTyping) {
+        live.close()
+        guard !live.typed.isEmpty else { return }
+        Task {
+            while isReadingMessage { try? await Task.sleep(for: .milliseconds(10)) } // its end is still being put right
+            guard proxy?.fieldID == live.field, await isBeforeCursor(live.typed) else { return }
+            _ = await replace(live.typed, with: "", at: fieldPlace, as: .whole(live.id))
         }
+    }
+
+    // MARK: - After a dictation, or for typed text: Raw, Shorten, Polish
+
+    /// Remembers the dictation just inserted, and shows the row.
+    func offerRestyle(inserted: String, raw: String, script: OutputScript? = nil, as way: Way) {
         restyleToken = UUID()
-        var state = RestyleState(raw: raw, inserted: inserted, selected: selected, pending: nil, documentID: documentID)
-        state.results[.raw] = LanguageCommand.parse(raw).text
-        if let selected, let cleaned = record.cleaned, !cleaned.isEmpty { state.results[selected] = cleaned }
-        restyle = state
+        restyle = RestyleState(raw: raw, written: inserted.trimmingCharacters(in: .whitespacesAndNewlines), script: script,
+                               first: way, inserted: inserted, way: way, documentID: proxy?.fieldID)
         scheduleRestyleExpiry()
     }
 
+    // MARK: - Fix
+
+    /// Fix: corrects the mistakes in the whole message and leaves its sentences as they are. Undo is behind the three dots.
+    func fixTypos() {
+        guard restyle == nil, !isFixing, canProofread, !isReadingMessage, mic == .idle else { return }
+        keyFeedback()
+        guard !hasSelection else { return showChip(Strings.Message.deselectFirst, for: 2) }
+        closeMenu()
+        clearRestyle()
+        isFixing = true
+        let token = restyleToken, startSession = session
+        restyleTask = Task {
+            let message = await readMessage(), place = fieldPlace
+            guard token == restyleToken, isActive(startSession) else { return }
+            guard MessageToFix.isWorthFixing(message) else { return endFix(Strings.Message.nothingToFix) }
+            // Only hand-typed words are learned, so the run is kept only if it is the whole message.
+            let original = TypedRun(message), isHandTyped = typedRun.text == message
+            do throws(DictationError) {
+                let fixed = try await Self.client.proofread(original.core).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard token == restyleToken, isActive(startSession) else { return }
+                guard fixed != original.core else { return endFix(Strings.Message.looksGood) }
+                guard ProofreadPrompt.isPlausible(original: original.core, fixed: fixed) else { return endFix(Strings.Message.cannotFix) }
+                let new = original.replacement(fixed: fixed)
+                let newPlace = await replace(message, with: new, at: place, as: .whole(UUID()))
+                guard token == restyleToken else { return }
+                guard newPlace != nil else { return endFix(Strings.Message.changedCannotFix) }
+                settlesBy = Self.settles(after: message)
+                setTypedRun(isHandTyped ? new : "")
+                endFix()
+            } catch {
+                guard token == restyleToken, isActive(startSession) else { return }
+                endFix(Self.proofreadErrorText(error), for: 3)
+            }
+        }
+    }
+
+    /// `text`: a line in the strip for a moment, when the message is as it was.
+    private func endFix(_ text: String? = nil, for seconds: Double = 2) {
+        restyleTask = nil
+        isFixing = false
+        updateCanProofread()
+        updateSuggestions()
+        if let text { showChip(text, for: seconds) }
+    }
+
+    /// The star opens the row for what is in the box. Nothing is changed, read or asked for that.
+    func openStyles() {
+        guard restyle == nil, !isFixing, canProofread, !isReadingMessage, mic == .idle else { return }
+        keyFeedback()
+        closeMenu()
+        restyleToken = UUID()
+        rowTouchedAt = .now
+        settlesBy = max(settlesBy, Self.settles(after: ""))
+        restyle = RestyleState(raw: "", written: "", inserted: "", typedAt: fieldPlace, documentID: proxy?.fieldID)
+    }
+
+    /// Unless something was written for it, or the user opened it: then it stays until it is closed, or something else is typed.
     private func scheduleRestyleExpiry() {
         restyleExpiry?.cancel()
+        guard let restyle, restyle.versions.isEmpty, !restyle.isTyped else { return }
         restyleExpiry = Task { [weak self] in
             do { try await Task.sleep(for: .seconds(Design.Time.restyleOffer)) } catch { return }
             self?.clearRestyle()
         }
     }
 
-    /// Hides the chip row and drops any in-flight re-style result. The dictation is settled now: learn its words.
+    /// Hides the row and drops what the star or Fix is still writing. The dictation is settled now: learn its words.
     private func clearRestyle() {
         if let dictated {
             self.dictated = nil
             Task { await WordSuggester.shared.learn(dictated, isComplete: true, isDictated: true) }
         }
         restyleToken = UUID()
-        restyleTask?.cancel()
+        if !isReadingMessage { restyleTask?.cancel() } // the cursor would be left in the middle: it stops right after, by the token
         restyleTask = nil
         restyleExpiry?.cancel()
         restyleExpiry = nil
+        rowSteps = [:]
+        if isFixing { isFixing = false }
         if restyle != nil { restyle = nil }
     }
 
-    /// A chip was tapped: swap the inserted text for the same dictation in another style.
-    func selectRestyle(_ style: DictationStyle) {
-        guard let state = restyle, state.pending == nil, state.selected != style, mic == .idle else { return }
+    /// The cross: the row goes, the text stays as it is. What the star is writing is dropped.
+    func closeStyles() {
+        guard restyle != nil else { return }
+        keyFeedback(click: true)
+        clearRestyle()
+        updateSuggestions()
+    }
+
+    /// The second tap of a double tap, on the star or on an option, would already write something.
+    func tapOption(_ way: Way) {
+        guard .now - rowTouchedAt > .seconds(Design.Time.doubleTapMic) || restyle?.way != way && restyle?.way != nil else { return }
+        rowTouchedAt = .now
+        choose(way)
+    }
+
+    /// Raw is the words as they were said or typed. Shorten and Polish write their first version, or show the last one they
+    /// wrote; chosen once more, they write the next one. What is chosen is also how the next dictation is written.
+    func choose(_ way: Way) {
+        guard let state = restyle, !state.isWorking, mic == .idle, !isReadingMessage else { return }
+        if state.way == way {
+            guard way != .raw, canProofread else { return }
+            keyFeedback()
+            return rewrite(way)
+        }
         keyFeedback()
-        guard restyleTargetMatches() else {
-            clearRestyle()
-            showChip(Strings.Message.changedCannotReplace, for: 2)
-            return
+        let known = way == .raw ? state.message?.raw : state.versions[way]?.last ?? (way == state.first ? state.message?.start : nil)
+        let old: String, new: String, place: FieldPlace
+        if let message = state.message {
+            guard let known else { return rewrite(way) }
+            (old, new, place) = (message.text, known, message.place)
+        } else {
+            guard way == .raw || way == state.first else { return rewrite(way) }
+            if state.isTyped { // nothing was written yet: it is as it was typed
+                restyle?.way = way
+                return setStyle(way)
+            }
+            guard restyleDeleteCount() != nil else { return lostRestyle() }
+            (old, place) = (state.inserted, fieldPlace) // the rest of the message isn't read for this
+            new = TypingRules.restyleReplacementText(way == .raw ? state.raw : state.written, inserted: old,
+                                                     before: proxy?.documentContextBeforeInput)
         }
-        if let cached = state.results[style] {
-            applyRestyle(cached, style: style)
-            return
+        setStyle(way)
+        restyle?.isWorking = true
+        restyle?.way = way
+        let token = restyleToken
+        let step = UUID()
+        rowSteps[step] = (state, nil)
+        restyleTask = Task {
+            let newPlace = await replace(old, with: new, at: place, as: .whole(step))
+            guard token == restyleToken else { return }
+            guard let newPlace else { return lostRestyle() }
+            settlesBy = Self.settles(after: old)
+            if var message = state.message {
+                message.text = new
+                message.place = newPlace
+                restyle?.message = message
+                setTypedRun(message.isHandTyped ? new : "")
+            } else {
+                restyle?.inserted = new
+                if dictated != nil { dictated = way == .raw ? state.raw : state.written }
+            }
+            finishRestyle()
         }
-        switch style {
-        case .raw:
-            applyRestyle(LanguageCommand.parse(state.raw).text, style: style)
-        case .level(let level):
-            guard let history else { return }
-            restyle?.pending = style
-            let token = UUID()
-            restyleToken = token
-            let startSession = session
-            restyleTask = Task {
-                do throws(DictationError) {
-                    let text = try await makePipeline(history).restyle(rawTranscript: state.raw, level: level)
-                    guard token == restyleToken, isActive(startSession) else { return }
-                    applyRestyle(text, style: style)
-                } catch {
-                    guard token == restyleToken, isActive(startSession) else { return }
-                    restyle?.pending = nil
-                    showChip(error.chipText, for: 3) // the row returns afterwards; the text is untouched
+    }
+
+    /// Shorten or Polish: the first version from the message as it was, the next one from the one before.
+    private func rewrite(_ way: Way) {
+        guard var state = restyle else { return }
+        guard !hasSelection else { return showChip(Strings.Message.deselectFirst, for: 2) }
+        let rewrite: Rewrite = way == .shorter ? .shorter : .polish
+        restyle?.isWorking = true
+        restyle?.way = way
+        restyleExpiry?.cancel()
+        let token = UUID()
+        restyleToken = token
+        let startSession = session
+        let before = proxy?.documentContextBeforeInput ?? "", after = proxy?.documentContextAfterInput ?? ""
+        restyleTask = Task {
+            var message: RewrittenMessage
+            if let known = state.message {
+                message = known
+            } else {
+                let text = await readMessage()
+                guard token == restyleToken, isActive(startSession) else { return }
+                if state.isTyped { restyle?.typedAt = fieldPlace } // the cursor is at the end now
+                message = RewrittenMessage(
+                    text: text, raw: TypingRules.message(text, changing: state.inserted, to: state.raw, before: before, after: after),
+                    start: TypingRules.message(text, changing: state.inserted, to: state.written, before: before, after: after),
+                    isHandTyped: typedRun.text == text, place: fieldPlace)
+                // What the dictation was written as is the first version of that option
+                if let first = state.first, first != .raw { state.versions[first] = [message.start] }
+                state.message = message
+                restyle?.message = message
+                restyle?.versions = state.versions
+            }
+            // Polish has more to work with in what was said than in a short version of it
+            let last = state.versions[way]?.last ?? (state.first == .shorter ? message.raw : message.start), original = TypedRun(last)
+            // What was taken back while it was said isn't written: "at 10:30, no wait, 11:15"
+            let isSpoken = state.versions[way] == nil && (state.first == .raw || state.first == .shorter)
+            guard MessageToFix.isWorthFixing(last) else { return pauseRestyle(Strings.Message.nothingToPolish, way: state.way) }
+            do throws(DictationError) {
+                let answer = try await Self.client.rewrite(original.core, as: rewrite, isSpoken: isSpoken, script: state.script)
+                guard token == restyleToken, isActive(startSession) else { return }
+                var end: String?
+                switch rewrite.verdict(original: original.core, answer: answer, isSpoken: isSpoken) {
+                case .good: break
+                case .noFurther:
+                    end = rewrite == .shorter ? Strings.Message.shortest : Strings.Message.looksGood
+                    if state.versions[way] != nil { return pauseRestyle(end ?? "", way: state.way) }
+                case .refused: return pauseRestyle(Strings.Message.cannotRewrite, way: state.way)
                 }
+                // Already as short or as good as it gets: that is the first version
+                let new = end == nil ? original.replacement(fixed: answer) : last
+                if new != message.text {
+                    let step = UUID()
+                    rowSteps[step] = (state, nil)
+                    let newPlace = await replace(message.text, with: new, at: message.place, as: .whole(step))
+                    guard token == restyleToken else { return }
+                    guard let newPlace else { return lostRestyle() }
+                    settlesBy = Self.settles(after: message.text)
+                    message.text = new
+                    message.place = newPlace
+                }
+                restyle?.versions[way, default: []].append(new)
+                restyle?.message = message
+                setTypedRun(message.isHandTyped ? new : "")
+                setStyle(way)
+                finishRestyle()
+                if let end { showChip(end, for: 2) }
+            } catch {
+                guard token == restyleToken, isActive(startSession) else { return }
+                pauseRestyle(Self.proofreadErrorText(error), way: state.way, for: 3)
             }
         }
     }
 
-    /// True while the cursor is still in the field the dictation was inserted into.
-    private func restyleTargetMatches() -> Bool {
-        guard let proxy, let state = restyle else { return false }
-        return proxy.fieldID == state.documentID
+    private func finishRestyle() {
+        restyleTask = nil
+        restyle?.isWorking = false
+        updateCanProofread()
+        scheduleRestyleExpiry()
+    }
+
+    /// A line in place of the row for a moment; the text is as it was, and so is what was chosen.
+    private func pauseRestyle(_ text: String, way: Way?, for seconds: Double = 2) {
+        restyle?.way = way
+        finishRestyle()
+        showChip(text, for: seconds)
+    }
+
+    /// The text isn't what the keyboard left there: it stays as the user has it.
+    private func lostRestyle() {
+        clearRestyle()
+        showChip(Strings.Message.changedCannotReplace, for: 2)
+    }
+
+    /// True while what the row is about is still in its field, right before the cursor.
+    private func stillThere(_ state: RestyleState) -> Bool {
+        guard let proxy, proxy.fieldID == state.documentID else { return false }
+        if state.isWorking { return true } // checked before anything is replaced
+        guard let message = state.message else {
+            guard let place = state.typedAt else { return restyleDeleteCount() != nil }
+            guard place != fieldPlace else { return true }
+            guard let now = caughtUp(place) else { return false }
+            restyle?.typedAt = now
+            return true
+        }
+        guard message.place != fieldPlace else { return true }
+        guard let now = caughtUp(message.place) else { return false }
+        restyle?.message?.place = now
+        return true
     }
 
     /// How many characters to delete to replace the inserted dictation, or nil when the field no longer matches.
     private func restyleDeleteCount() -> Int? {
-        guard let proxy, let state = restyle else { return nil }
+        guard let proxy, let state = restyle, proxy.fieldID == state.documentID else { return nil }
         return TypingRules.restyleReplacement(before: proxy.documentContextBeforeInput, inserted: state.inserted,
                                               selected: proxy.selectedText)
     }
 
-    /// Replaces the previously inserted text, but only if it is still exactly what precedes the cursor.
-    private func applyRestyle(_ text: String, style: DictationStyle) {
-        guard let proxy, var state = restyle else { return }
-        guard restyleTargetMatches(), let deleteCount = restyleDeleteCount() else {
-            clearRestyle()
-            showChip(Strings.Message.changedCannotReplace, for: 2)
-            return
-        }
-        let replacement = TypingRules.restyleReplacementText(text, inserted: state.inserted,
-                                                             before: proxy.documentContextBeforeInput)
-        isReplacing = true
-        // Not `String.count`: see `TypingRules.deleteBackwardCount` (emoji = 1 call, Indic = 1 per scalar).
-        for _ in 0..<deleteCount { proxy.deleteBackward() }
-        proxy.insertText(replacement)
-        isReplacing = false
-        resetTypedRun()
-        if dictated != nil { dictated = text }
-        state.inserted = replacement
-        state.selected = style
-        state.pending = nil
-        state.results[style] = text
-        restyle = state
-        scheduleRestyleExpiry()
-        lastSpaceTap = nil
-        updateAutoCapitalization()
-    }
-
     // MARK: - Word suggestions
 
-    /// The strip shows suggestions: something is typed, and no message, style chips or Undo needs the space.
+    /// The strip shows suggestions: something is typed, and no message or row needs the space.
     var showsSuggestions: Bool {
-        guard isTyping, mode == .letters, !voiceMode, restyle == nil, proofread == nil else { return false }
+        guard isTyping, mode == .letters, !isStarting, restyle == nil else { return false }
         return switch mic {
         case .idle, .needsSetup: true
         case .recording, .processing, .error: false
@@ -1126,8 +1410,7 @@ final class KeyboardModel {
         let addsSpace = after?.first?.isWhitespace != true
         let text = addsSpace ? word + " " : word
         isReplacing = true
-        for _ in 0..<TypingRules.deleteBackwardCount(for: context.partial) { proxy.deleteBackward() }
-        proxy.insertText(text)
+        change(deleting: TypingRules.deleteBackwardCount(for: context.partial), inserting: text)
         isReplacing = false
         noteTyped(text, deleting: context.partial.count)
         endsWithAutoSpace = addsSpace
@@ -1173,7 +1456,7 @@ final class KeyboardModel {
 
     /// A finger that starts on a letter now may swipe.
     var canSwipe: Bool {
-        swipeTyping && page == 0 && mode == .letters && !voiceMode && fieldHoldsWriting && !isReadingMessage
+        swipeTyping && page == 0 && mode == .letters && fieldHoldsWriting && !isReadingMessage
             && !UIAccessibility.isVoiceOverRunning && Self.swipeWords != nil
     }
 
@@ -1270,8 +1553,7 @@ final class KeyboardModel {
     private func put(_ new: SwipedWord, replacing old: String) {
         guard let proxy else { return }
         isReplacing = true
-        for _ in 0..<TypingRules.deleteBackwardCount(for: old) { proxy.deleteBackward() }
-        if !new.inserted.isEmpty { proxy.insertText(new.inserted) }
+        change(deleting: TypingRules.deleteBackwardCount(for: old), inserting: new.inserted, as: new.inserted.isEmpty ? .deleting : .typing)
         isReplacing = false
         noteTyped(new.inserted, deleting: old.count)
         endsWithAutoSpace = !new.inserted.isEmpty && !new.tail.isEmpty
@@ -1329,11 +1611,10 @@ final class KeyboardModel {
         return type == .password || type == .newPassword
     }
 
-    // MARK: - Fix typos
+    // MARK: - The message
 
-    /// Mirrors a keyboard edit into `typedRun`, drops any Undo offer, and refreshes whether "Fix typos" shows.
+    /// Mirrors a keyboard edit into `typedRun`, and refreshes whether the star is on.
     private func noteTyped(_ inserted: String, deleting: Int = 0) {
-        if proofread != nil { cancelProofread() }
         swiped = nil
         if typedRun.text.isEmpty, !inserted.isEmpty { typedRunDocument = proxy?.fieldID }
         if deleting > 0 { typedRun.deleteBackward(deleting) }
@@ -1364,10 +1645,10 @@ final class KeyboardModel {
         updateCanProofread()
     }
 
-    /// "Fix typos" is on whenever the field has words in it. Runs on every keystroke, so the field is only read
+    /// Fix and the star are on whenever the field has words in it. Runs on every keystroke, so the field is only read
     /// when nothing was typed by hand, and the value is only assigned when it changes.
     private func updateCanProofread() {
-        let can = proofread == nil && fieldHoldsWriting
+        let can = fieldHoldsWriting
             && (MessageToFix.isWorthFixing(typedRun.text)
                 || MessageToFix.isWorthFixing(proxy?.documentContextBeforeInput ?? "")
                 || MessageToFix.isWorthFixing(proxy?.documentContextAfterInput ?? ""))
@@ -1388,42 +1669,6 @@ final class KeyboardModel {
 
     private var hasSelection: Bool { !(proxy?.selectedText?.isEmpty ?? true) }
 
-    /// Drops an in-flight fix and any Undo offer (the text is left as it is).
-    private func cancelProofread() {
-        proofreadToken = UUID()
-        proofreadTask?.cancel()
-        proofreadTask = nil
-        if proofread != nil { proofread = nil }
-        updateCanProofread()
-    }
-
-    /// "Fix typos" tapped: proofread the whole message and replace it in place.
-    func fixTypos() {
-        guard canProofread, proofread == nil, !isReadingMessage, mic == .idle, restyle?.pending == nil else { return }
-        keyFeedback()
-        guard !hasSelection else { return showChip(Strings.Message.deselectFirst, for: 2) }
-        clearRestyle()
-        let token = UUID()
-        proofreadToken = token
-        proofread = .fixing
-        updateCanProofread()
-        let startSession = session
-        proofreadTask = Task {
-            let message = await readMessage()
-            guard token == proofreadToken, isActive(startSession) else { return }
-            guard MessageToFix.isWorthFixing(message) else { return endProofread(Strings.Message.nothingToFix, for: 2) }
-            let place = fieldPlace
-            do throws(DictationError) {
-                let fixed = try await OpenAIClient(secrets: KeychainStore.shared()).proofread(TypedRun(message).core)
-                guard token == proofreadToken, isActive(startSession) else { return }
-                await finishProofread(message, fixed: fixed, place: place, token: token)
-            } catch {
-                guard token == proofreadToken, isActive(startSession) else { return }
-                endProofread(Self.proofreadErrorText(error), for: 3)
-            }
-        }
-    }
-
     /// The whole message, with the cursor left at its end; or, where the app doesn't allow that, what is shown.
     private func readMessage() async -> String {
         guard let proxy else { return "" }
@@ -1437,32 +1682,15 @@ final class KeyboardModel {
         return message ?? MessageToFix.visiblePart(proxy.documentContextBeforeInput ?? "")
     }
 
-    /// Back to idle with a message; the text is as it was.
-    private func endProofread(_ chip: String, for seconds: Double) {
-        cancelProofread()
-        showChip(chip, for: seconds)
-    }
+    /// When a slow app has caught up with a new text for this one: later with more to replace.
+    private static func settles(after old: String) -> Date { Date().addingTimeInterval(0.5 + Double(old.count) / 500) }
 
-    private func finishProofread(_ message: String, fixed: String, place: FieldPlace, token: UUID) async {
-        let original = TypedRun(message)
-        let fixedCore = fixed.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard fixedCore != original.core else { return endProofread(Strings.Message.looksGood, for: 1.5) }
-        guard ProofreadPrompt.isPlausible(original: original.core, fixed: fixedCore) else {
-            return endProofread(Strings.Message.cannotFix, for: 2)
-        }
-        let replacement = original.replacement(fixed: fixedCore)
-        // Only hand-typed words are learned, so the run is kept only if it is the whole message.
-        let isHandTyped = typedRun.text == message
-        guard let newPlace = await replace(message, with: replacement, at: place) else {
-            guard token == proofreadToken else { return }
-            return endProofread(Strings.Message.changedCannotFix, for: 2)
-        }
-        setTypedRun(isHandTyped ? replacement : "")
-        guard token == proofreadToken else { return }
-        proofreadTask = nil
-        undoSettlesBy = Date().addingTimeInterval(0.5 + Double(message.count) / 500) // slower with more to replace
-        proofread = .undo(original: message, fixed: replacement, at: newPlace)
-        updateCanProofread()
+    /// The new place, if a slow app is only catching up with what the keyboard put at `place`. Nil if it is another text.
+    private func caughtUp(_ place: FieldPlace) -> FieldPlace? {
+        let now = fieldPlace
+        guard Date() < settlesBy, now.documentID == place.documentID, !now.before.isEmpty,
+              place.before.hasSuffix(now.before) || now.before.hasSuffix(place.before) else { return nil }
+        return now
     }
 
     private func setTypedRun(_ text: String) {
@@ -1471,36 +1699,155 @@ final class KeyboardModel {
         endsWithAutoSpace = false
     }
 
-    /// "Undo" tapped: put back exactly what was there.
-    func undoProofread() {
-        guard case .undo(let original, let fixed, let place) = proofread, !isReadingMessage else { return }
-        keyFeedback()
-        let wasHandTyped = typedRun.text == fixed
-        Task {
-            guard await replace(fixed, with: original, at: place) != nil else {
-                return endProofread(Strings.Message.changedCannotUndo, for: 2)
-            }
-            setTypedRun(wasHandTyped ? original : "")
-            cancelProofread()
-            updateSuggestions()
-        }
-    }
-
     /// Changes `old`, which ended at the cursor when it was at `place`, into `new`. Nil, with nothing changed, if the
-    /// cursor or the text isn't as it was; otherwise the new place.
-    private func replace(_ old: String, with new: String, at place: FieldPlace) async -> FieldPlace? {
+    /// cursor or the text isn't as it was; otherwise the new place. `kind`: nil when it is a step that is undone or done again.
+    private func replace(_ old: String, with new: String, at place: FieldPlace, as kind: EditHistory.Kind?) async -> FieldPlace? {
         guard let proxy, fieldPlace == place, !hasSelection else { return nil }
         let edit = MessageToFix.edit(from: old, to: new)
         isReplacing = true
         isReadingMessage = true
-        for _ in 0..<edit.deleteCount { proxy.deleteBackward() }
-        if !edit.insert.isEmpty { proxy.insertText(edit.insert) }
-        await ProxyCursor(proxy: proxy).settle(steadyFor: 8)
+        change(deleting: edit.deleteCount, inserting: edit.insert, as: kind, of: old)
+        let cursor = ProxyCursor(proxy: proxy)
+        await cursor.settle(steadyFor: 8)
+        // Safari can go on saying that the box is empty, as it was for a moment. It looks again when the cursor moves.
+        let now = proxy.documentContextBeforeInput ?? ""
+        if !new.isEmpty, now.isEmpty || !(new.hasSuffix(now) || now.hasSuffix(new)) {
+            for offset in [-1, 1] { _ = await cursor.move(by: offset) }
+        }
         isReplacing = false
         isReadingMessage = false
         lastSpaceTap = nil
+        fieldHoldsWriting = Self.holdsWriting(proxy)
         updateAutoCapitalization()
         return fieldPlace
+    }
+
+    /// Everything the keyboard types or deletes in the app goes through here, so that it can be undone. `kind`: nil when it is
+    /// itself an undo. `known`: the text whose end is deleted, when the app may show less of it.
+    private func change(deleting count: Int = 0, inserting text: String = "", as kind: EditHistory.Kind? = .typing, of known: String? = nil) {
+        guard let proxy else { return }
+        if let kind {
+            closeMenu()
+            remember(deleting: count, of: known, inserting: text, as: kind)
+        }
+        for _ in 0..<count { proxy.deleteBackward() }
+        if !text.isEmpty { proxy.insertText(text) }
+    }
+
+    /// Before it is done.
+    private func remember(deleting count: Int, of known: String?, inserting text: String, as kind: EditHistory.Kind) {
+        guard let proxy else { return }
+        let before = proxy.documentContextBeforeInput ?? "", selected = proxy.selectedText ?? ""
+        // The first delete takes what is selected
+        let count = selected.isEmpty ? count : count - 1
+        let shown = known.map { before.hasSuffix($0) ? before : $0 } ?? before
+        let removed = TypingRules.deleted(by: count, from: shown)
+        let isHidden = shown.isEmpty ? proxy.hasText && proxy.documentContextAfterInput?.isEmpty ?? true
+            : TypingRules.deleteBackwardCount(for: removed) < count
+        if count > 0, isHidden {
+            edits = EditHistory() // the app doesn't show what goes, so nothing up to here can be put back
+            return
+        }
+        let lead = String(String.UnicodeScalarView(shown.unicodeScalars.dropLast(removed.unicodeScalars.count)))
+        remember(removed: removed + selected, inserted: text, after: lead, as: kind)
+    }
+
+    private func remember(removed: String = "", inserted: String, after lead: String, as kind: EditHistory.Kind) {
+        guard let proxy, let field = proxy.fieldID else { return }
+        if field != editsField || !hasClipboard { edits = EditHistory() }
+        editsField = field
+        guard hasClipboard else { return } // a password
+        edits.add(removed: removed, inserted: inserted, after: lead, before: proxy.documentContextAfterInput ?? "", as: kind)
+    }
+
+    // MARK: - The three dots
+
+    /// The strip has room for them. Not in password boxes.
+    var offersMenu: Bool {
+        hasClipboard && mode != .clipboard && draft == nil && canWalk && !isStarting
+    }
+
+    /// Undo needs no mic. Before that is set up, its message has the strip unless something is typed.
+    private var canWalk: Bool { if case .needsSetup = mic { showsSuggestions } else { mic == .idle } }
+
+    func openMenu() {
+        guard offersMenu, !isMenuOpen, !isWriting else { return }
+        keyFeedback(click: true)
+        showsMenu = true
+        isMenuOpen = true
+        updateMenu()
+    }
+
+    /// The star or Fix is changing the message.
+    var isWriting: Bool { isFixing || restyle?.isWorking == true }
+
+    func closeMenu() { if isMenuOpen { isMenuOpen = false } }
+
+    private var undoable: EditHistory.Step? { step(\.inserted) { $0.undoable(before: $1, after: $2) } }
+    private var redoable: EditHistory.Step? { step(\.removed) { $0.redoable(before: $1, after: $2) } }
+
+    /// `text`: what has to be in the box for it.
+    private func step(_ text: KeyPath<EditHistory.Step, String>, _ find: (EditHistory, String, String) -> EditHistory.Step?) -> EditHistory.Step? {
+        guard let proxy, let field = proxy.fieldID, field == editsField, !hasSelection else { return nil }
+        let step = find(edits, proxy.documentContextBeforeInput ?? "", proxy.documentContextAfterInput ?? "")
+        // Some apps show nothing after a return. In an empty box, that return has sent it
+        return proxy.hasText || step?[keyPath: text].isEmpty == true ? step : nil
+    }
+
+    private func updateMenu() {
+        guard isMenuOpen, !isReplacing else { return }
+        let (undo, redo) = (undoable != nil, redoable != nil)
+        if canUndo != undo { canUndo = undo }
+        if canRedo != redo { canRedo = redo }
+    }
+
+    /// The last word that was typed, all that was deleted, a dictation, a copied text or a rewrite: back to how it was before.
+    @discardableResult func undo() -> Task<Void, Never>? { walk(isBack: true) }
+    @discardableResult func redo() -> Task<Void, Never>? { walk(isBack: false) }
+
+    /// One step after the other, so that quick taps are all done.
+    private func walk(isBack: Bool) -> Task<Void, Never>? {
+        keyFeedback()
+        let earlier = undoTask, startSession = session
+        undoTask = Task {
+            await earlier?.value
+            guard isActive(startSession), canWalk, !isReadingMessage, !isWriting,
+                  let step = isBack ? undoable : redoable else { return updateMenu() }
+            let (old, new) = isBack ? (step.inserted, step.removed) : (step.removed, step.inserted)
+            guard let place = await replace(old, with: new, at: fieldPlace, as: nil) else { return updateMenu() }
+            if isBack { edits.undo() } else { edits.redo() }
+            settlesBy = Self.settles(after: old)
+            swiped = nil
+            endsWithAutoSpace = false
+            if !typedRun.text.hasSuffix(old) {
+                setTypedRun("")
+            } else if step.kind == .typing || new.isEmpty {
+                typedRun.deleteBackward(old.count)
+                if !new.isEmpty { typedRun.insert(new) }
+            } else {
+                resetTypedRun(stillTyping: true) // what came back may be a dictation or a copied text: nothing to learn from
+            }
+            if let row = restyle { walkRow(row, step.kind, isBack: isBack, at: place) }
+            updateCanProofread()
+            updateSuggestions()
+            updateMenu()
+        }
+        return undoTask
+    }
+
+    /// The row as it was at that step, or none when the step is older than the row.
+    private func walkRow(_ row: RestyleState, _ kind: EditHistory.Kind, isBack: Bool, at place: FieldPlace) {
+        guard case .whole(let number) = kind, let states = rowSteps[number], var state = isBack ? states.before : states.after else {
+            if !row.isTyped { dictated = nil } // it was the dictation: nothing to learn from
+            return clearRestyle()
+        }
+        if isBack { rowSteps[number]?.after = row }
+        state.message?.place = place
+        if state.isTyped { state.typedAt = place }
+        restyle = state
+        if state.message == nil, dictated != nil { dictated = state.way == .raw ? state.raw : state.written }
+        if let way = state.way { setStyle(way) }
+        scheduleRestyleExpiry()
     }
 
     /// The text field's cursor for `MessageToFix`.
@@ -1570,34 +1917,9 @@ final class KeyboardModel {
         ((try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber)?.intValue ?? 0
     }
 
-    /// Waits for `task` up to `timeout`; true if it finished in time. The task itself is left running either way.
-    private static func wait(for task: Task<TimeInterval?, Never>, timeout: Duration) async -> Bool {
-        let race = Race()
-        return await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
-            Task { @MainActor in
-                _ = await task.value
-                if race.finish() { continuation.resume(returning: true) }
-            }
-            Task { @MainActor in
-                try? await Task.sleep(for: timeout)
-                if race.finish() { continuation.resume(returning: false) }
-            }
-        }
-    }
-
-    /// First-caller-wins flag for `wait(for:timeout:)`.
-    @MainActor private final class Race {
-        private var done = false
-        func finish() -> Bool {
-            guard !done else { return false }
-            done = true
-            return true
-        }
-    }
-
     private func makePipeline(_ history: HistoryStore,
                               settings: AppSettings = AppSettings.load(from: UserDefaults.appGroup ?? .standard)) -> DictationPipeline {
-        DictationPipeline(client: OpenAIClient(secrets: KeychainStore.shared()),
+        DictationPipeline(client: Self.client,
                           history: history,
                           settings: settings)
     }
@@ -1617,7 +1939,7 @@ final class KeyboardModel {
     }
 }
 
-private extension UITextDocumentProxy {
+extension UITextDocumentProxy {
     /// `documentIdentifier`, which UIKit declares as never nil but leaves nil for a moment while the field changes.
     /// Reading it then would crash the keyboard.
     var fieldID: UUID? {
@@ -1637,8 +1959,7 @@ extension KeyboardModel {
     func stage(_ scene: String, _ content: SceneContent) {
         chipTask?.cancel()
         mic = .idle
-        cleanupLevel = .balanced
-        hasCustomPrompt = false
+        style = .polish
         shift = .off
         emojiHistory = EmojiHistory()
         switch scene {
@@ -1650,22 +1971,25 @@ extension KeyboardModel {
             isTyping = true
             suggestions = content.suggestions
         case "fix-offered": canProofread = true
-        case "fix-undo": proofread = .undo(original: "", fixed: "", at: FieldPlace(documentID: nil, before: "", after: ""))
-        case "restyle": restyle = RestyleState(raw: "", inserted: "", selected: .level(.balanced), documentID: nil)
+        case "fix-undo":
+            canProofread = true
+            showsMenu = true
+            isMenuOpen = true
+            canUndo = true
+        case "restyle":
+            canProofread = true
+            restyle = RestyleState(raw: "", written: "", inserted: "", way: .shorter, versions: [.shorter: ["", ""]], documentID: nil)
         case "error": mic = .error(content.error)
         case "voice-starting":
             isStarting = true
-            voiceMode = true
         case "voice-listening", "voice-listening-dark":
             levels = Array(repeating: 0.08, count: Self.levelCount)
             mic = .recording(seconds: content.voiceSeconds, level: 0.08, raw: false)
-            voiceMode = true
         case "voice-writing":
             mic = .processing
-            voiceMode = true
         case "voice-done":
-            restyle = RestyleState(raw: "", inserted: "", selected: .level(.balanced), documentID: nil)
-            voiceMode = true
+            canProofread = true
+            restyle = RestyleState(raw: "", written: "", first: .polish, inserted: "", way: .polish, documentID: nil)
         case "emoji-panel": mode = .emoji
         case "emoji-search", "emoji-search-empty":
             mode = .emojiSearch

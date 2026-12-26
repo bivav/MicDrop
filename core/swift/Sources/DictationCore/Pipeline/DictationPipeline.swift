@@ -19,8 +19,8 @@ public struct DictationPipeline: Sendable {
     /// Transcribe -> (cleanup) for a stored record. Safe to call again on `.transcribeFailed`, `.rawOnly` or `.pending`
     /// records; returns `.nothing` without any request for `.done`/`.empty` records and for records another process
     /// (keyboard or app) holds an unexpired lease on. A `.rawOnly` record that has its raw transcript only re-runs
-    /// cleanup.
-    public func process(_ id: UUID) async -> PipelineOutcome {
+    /// cleanup. `heard`: what was heard while it was said, so the recording isn't sent as well.
+    public func process(_ id: UUID, heard: String? = nil) async -> PipelineOutcome {
         let audio = history.audioURL(for: id)
         let audioBytes = (try? audio.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
         let lease = OpenAIClient.transcriptionTimeout(audioBytes: audioBytes) + Self.leaseMargin
@@ -38,6 +38,8 @@ public struct DictationPipeline: Sendable {
         let raw: String
         if let storedRaw {
             raw = storedRaw
+        } else if let heard, !heard.isEmpty {
+            raw = heard
         } else {
             do {
                 raw = try await client.transcribe(audioFile: audio, mimeType: record.mimeType)
@@ -63,12 +65,12 @@ public struct DictationPipeline: Sendable {
         let command = LanguageCommand.parse(raw)
 
         if record.rawMode {
-            record.cleaned = command.text
+            record.cleaned = command.asSaid
             record.status = .done
             record.processingUntil = nil
             try? history.update(record)
             try? history.deleteAudio(for: id)
-            return .insert(command.text)
+            return .insert(command.asSaid)
         }
 
         // Transcription can take most of the lease; renew it for the cleanup call.
@@ -96,21 +98,6 @@ public struct DictationPipeline: Sendable {
         record.lastError = cleanupError.chipText
         record.processingUntil = nil
         try? history.update(record)
-        return .insert(command.text)
-    }
-
-    /// Re-styles a stored raw transcript without re-transcribing. `nil` level means raw: returned as-is, no network.
-    /// A level re-runs cleanup with that level's prompt (a custom prompt is deliberately ignored). An empty cleanup
-    /// result throws `.emptyResponse`, the same way `process` treats it (there it falls back to raw; here the
-    /// caller keeps the text already inserted).
-    /// A trailing language command in the raw transcript applies here too.
-    public func restyle(rawTranscript: String, level: CleanupLevel?) async throws(DictationError) -> String {
-        let command = LanguageCommand.parse(rawTranscript)
-        guard let level else { return command.text }
-        let cleaned = try await client.cleanup(transcript: command.text,
-                                               systemPrompt: CleanupPrompt.prompt(for: level,
-                                                                                  script: command.script ?? .romanized))
-        guard !cleaned.isEmpty else { throw .emptyResponse }
-        return cleaned
+        return .insert(command.asSaid)
     }
 }

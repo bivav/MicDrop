@@ -141,6 +141,9 @@ public object Strings {
         public const val busy: String = "OpenAI is busy — try again"
     }
 
+    public object Home {
+    }
+
     public object Setup {
         public const val title: String = "Setup"
         public const val addKeyboard: String = "Add keyboard"
@@ -214,7 +217,6 @@ public object Strings {
         public const val rawHint: String = "Hold the mic to type your words exactly as they were heard."
         public const val clear: String = "Clear"
         public const val maxLength: String = "Max recording length"
-        public const val length: String = "Length"
         public fun seconds(count: Int): String = "${count} s"
         public const val swipe: String = "Swipe typing"
         public const val swipeSwitch: String = "Swipe to type"

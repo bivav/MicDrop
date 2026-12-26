@@ -175,25 +175,35 @@ final class ClipboardTests: XCTestCase {
         model.clips.delete(try id("three"))
         await settle()
         XCTAssertEqual(recent, ["two"])
-        model.clips.askToClear()
-        XCTAssertTrue(model.clips.asksToClear)
+        XCTAssertTrue(model.clips.canClear)
         model.clips.clear()
         await settle()
         XCTAssertEqual(favourites, ["one"])
         XCTAssertEqual(model.clips.shown?.recent, [])
-        XCTAssertFalse(model.clips.asksToClear)
-        model.clips.askToClear()
-        XCTAssertFalse(model.clips.asksToClear) // there is nothing to clear
+        XCTAssertFalse(model.clips.canClear) // there is nothing left to clear
+        model.clips.clear()
+        await settle()
+        XCTAssertEqual(favourites, ["one"])
     }
 
-    func testLeavingThePanelIsNoAnswer() async throws {
-        try await openPanel(with: "one")
-        model.clips.askToClear()
-        model.showLetters()
-        model.openClipboard()
-        await settle()
-        XCTAssertFalse(model.clips.asksToClear)
-        XCTAssertEqual(recent, ["one"])
+    func testWhatATextIs() {
+        for text in ["See you at 5 then, by the door", "one\ntwo", "https://example.com and more"] { XCTAssertEqual(ClipKind.of(text), .text, text) }
+        for text in ["Gate 14", "2026-12-26", " 48213 "] { XCTAssertEqual(ClipKind.of(text), .short, text) }
+        XCTAssertEqual(ClipKind.of("https://www.example.com/menu?table=4"), .link(site: "example.com", rest: "/menu?table=4"))
+        XCTAssertEqual(ClipKind.of("www.example.com/"), .link(site: "example.com", rest: ""))
+        XCTAssertEqual(ClipKind.of("sam@example.com"), .email)
+        for text in ["+977 1 555 0142", "984-155-0142"] { XCTAssertEqual(ClipKind.of(text), .phone, text) }
+        XCTAssertEqual(ClipKind.of("#FF5C8A"), .color(0xFF5C8A))
+    }
+
+    /// As high as their texts, though never higher than four lines, nor too low to hit.
+    func testCardsAreAsHighAsTheirTexts() async throws {
+        try await openPanel(with: String(repeating: "word ", count: 200), "Can you send me the address when", "ok")
+        let heights = try XCTUnwrap(model.clips.shown?.recent).map { ClipCard.height(of: $0, width: 170) }
+        XCTAssertEqual(try XCTUnwrap(heights.first), 44, accuracy: 1)
+        XCTAssertEqual(heights, heights.sorted())
+        XCTAssertEqual(Set(heights).count, 3)
+        XCTAssertLessThan(try XCTUnwrap(heights.last), 100)
     }
 
     func testTurningItOffKeepsWhatIsThere() async throws {
@@ -211,17 +221,17 @@ final class ClipboardTests: XCTestCase {
     // MARK: - Button
 
     func testTheButtonHidesWhenItsRoomIsNeeded() async throws {
-        XCTAssertTrue(model.offersClipboard)
+        XCTAssertTrue(model.offersMenu)
         model.openClipboard()
-        XCTAssertFalse(model.offersClipboard) // the bin is there
+        XCTAssertFalse(model.offersMenu) // the bin is there
         model.showLetters()
-        XCTAssertTrue(model.offersClipboard)
+        XCTAssertTrue(model.offersMenu)
         model.type("a")
-        XCTAssertTrue(model.showsSuggestions && !model.offersClipboard)
+        XCTAssertTrue(model.showsSuggestions && model.offersMenu) // Undo is wanted while typing
         model.showEmoji()
-        XCTAssertTrue(model.offersClipboard)
+        XCTAssertTrue(model.offersMenu)
         model.mic = .error("A message")
-        XCTAssertFalse(model.offersClipboard)
+        XCTAssertFalse(model.offersMenu)
     }
 
     func testPasswordBoxesHaveNoneAndCloseIt() async throws {
@@ -229,7 +239,7 @@ final class ClipboardTests: XCTestCase {
         box.isSecureTextEntry = true
         model.textDidChange()
         XCTAssertEqual(model.mode, .letters)
-        XCTAssertFalse(model.offersClipboard || model.hasClipboard)
+        XCTAssertFalse(model.offersMenu || model.hasClipboard)
         model.openClipboard()
         XCTAssertEqual(model.mode, .letters)
         box.isSecureTextEntry = false
@@ -238,7 +248,7 @@ final class ClipboardTests: XCTestCase {
         XCTAssertFalse(model.hasClipboard)
         box.textContentType = nil
         model.textDidChange()
-        XCTAssertTrue(model.offersClipboard)
+        XCTAssertTrue(model.offersMenu)
     }
 
     // MARK: - Editing
@@ -316,12 +326,12 @@ final class ClipboardTests: XCTestCase {
     func testTheFieldShowsWholeLines() async throws {
         try await edit("one\ntwo\nthree\nfour")
         let editor = ClipEditorView(model: model)
-        editor.frame = CGRect(x: 0, y: 0, width: 393, height: Design.Size.clipEditor)
+        editor.frame = CGRect(x: 0, y: 0, width: 393, height: KeyboardTheme.editorHeight)
         editor.layoutIfNeeded()
         let text = try XCTUnwrap(scrollViews(in: editor).first as? UITextView), field = try XCTUnwrap(text.superview)
         let line = try XCTUnwrap(text.font).lineHeight
         XCTAssertEqual(text.frame.minY, field.bounds.height - text.frame.maxY, accuracy: 0.01)
-        XCTAssertEqual(text.frame.minY, Design.Size.clipGap, accuracy: 1)
+        XCTAssertGreaterThan(text.frame.minY, 3)
         XCTAssertEqual(text.bounds.height, 2 * line, accuracy: 1)
         XCTAssertEqual(text.contentOffset.y, 2 * line, accuracy: 1) // the cursor is at the end
     }
@@ -378,34 +388,4 @@ private final class PretendClipboard: PhoneClipboard, @unchecked Sendable {
             return allowed ? copied : nil
         }
     }
-}
-
-@MainActor private final class PretendHost: KeyboardHost {
-    let box: PretendBox
-    init(_ box: PretendBox) { self.box = box }
-
-    var textDocumentProxy: any UITextDocumentProxy { box }
-    var hasFullAccess = true
-    var isKeyboardInWindow: Bool { true }
-    func attachInputModeSwitch(to button: UIButton) {}
-}
-
-/// A text box with the cursor at its end.
-@MainActor private final class PretendBox: NSObject, UITextDocumentProxy {
-    var before = ""
-    var documentContextBeforeInput: String? { before }
-    var documentContextAfterInput: String? { nil }
-    var selectedText: String? { nil }
-    var documentInputMode: UITextInputMode? { nil }
-    let documentIdentifier = UUID()
-    var hasText: Bool { !before.isEmpty }
-    var isSecureTextEntry = false
-    var textContentType: UITextContentType! = nil
-    var autocapitalizationType = UITextAutocapitalizationType.sentences
-
-    func insertText(_ text: String) { before += text }
-    func deleteBackward() { _ = before.popLast() }
-    func adjustTextPosition(byCharacterOffset offset: Int) {}
-    func setMarkedText(_ markedText: String, selectedRange: NSRange) {}
-    func unmarkText() {}
 }

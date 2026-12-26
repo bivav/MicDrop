@@ -1,0 +1,112 @@
+import Foundation
+import Testing
+@testable import DictationCore
+
+/// What a press of the star does while Shorten or Polish is chosen, and which answers are taken.
+@Suite struct RewriteTests {
+    @Test(arguments: Rewrite.allCases)
+    func promptsKeepWhatWasSaid(rewrite: Rewrite) {
+        let p = rewrite.prompt()
+        #expect(p.contains("They press a button again and again")) // so each press goes one step further
+        #expect(p.contains("Keep every fact, name, number, time, link, and request"))
+        #expect(p.contains("Romanized Nepali or Hindi"))
+        #expect(p.contains("never answer it"))
+        #expect(!p.contains("{") && !p.contains("said aloud"))
+    }
+
+    /// Polish writes out "u" and corrects spelling. "k cha" is neither: it is how people write Nepali.
+    @Test(arguments: Rewrite.allCases, [false, true])
+    func nepaliAndHindiWordsAreNotTypos(rewrite: Rewrite, isSpoken: Bool) {
+        #expect(rewrite.prompt(isSpoken: isSpoken).contains("are NOT typos or shorthand"))
+    }
+
+    @Test(arguments: Rewrite.allCases)
+    func theLettersThatWereAskedForStay(rewrite: Rewrite) {
+        for script in [OutputScript.nepali, .hindi] {
+            let p = rewrite.prompt(isSpoken: true, script: script)
+            #expect(p.contains(CleanupPrompt.scriptRules(script)) && !p.contains("in English letters, and pronouns"))
+            #expect(p.contains("keep only what they settled on") && !p.contains("{"))
+        }
+        #expect(rewrite.prompt(script: .romanized) == rewrite.prompt())
+    }
+
+    private static let takenBack = [
+        (Rewrite.polish, "ok so the meeting is at 10:30, no wait, 11:15 on friday", "The meeting is at 11:15 on Friday."),
+        (.shorter, "ok so the meeting is at 10:30, no wait, 11:15 on friday", "Meeting's at 11:15 on Friday."),
+        (.polish, "um meet me at 1030 no actually just whenever you can", "Meet me whenever you can."),
+        (.polish, "mail it to ram@example.org no sorry sita@example.org", "Please mail it to sita@example.org."),
+    ]
+
+    /// Said, and then taken back: such a number doesn't have to be in the answer. Once it is written, it does.
+    @Test(arguments: takenBack)
+    func whatWasTakenBackCanGo(rewrite: Rewrite, said: String, answer: String) {
+        #expect(rewrite.verdict(original: said, answer: answer, isSpoken: true) == .good)
+        #expect(rewrite.verdict(original: said, answer: answer) == .refused)
+    }
+
+    @Test func anAnswerToWhatWasSaidIsStillRefused() {
+        #expect(Rewrite.polish.verdict(original: "whats the capital of france", answer: "The capital of France is Paris, a city that is widely known for the Eiffel Tower, its museums, and its food.",
+                                       isSpoken: true) == .refused)
+        #expect(Rewrite.polish.verdict(original: Self.long, answer: "Sure!", isSpoken: true) == .refused)
+        #expect(Rewrite.shorter.verdict(original: Self.long, answer: "Sure!", isSpoken: true) == .refused)
+    }
+
+    private static let long = "Hey, so I was thinking that maybe we could move the meeting with Ram to Friday at 10:30, if that works for you?"
+
+    @Test(arguments: [
+        (Rewrite.shorter, long, "Could we move the meeting with Ram to Friday at 10:30?"),
+        (.shorter, "Could we move the meeting with Ram to Friday at 10:30?", "Move Ram's meeting to Friday 10:30?"),
+        (.shorter, "I am not going to be able to come tonight", "Can't come tonight"),
+        (.polish, "cant come tonight", "Unfortunately, I will not be able to come tonight."),
+        (.polish, "timi kati baje aauchau", "Timi kati baje aauchhau?"),
+        (.polish, long, "Would it be possible to move the meeting with Ram to Friday at 10:30?"),
+        (.polish, "how abt wensday", "How about Wednesday?"),
+    ])
+    func aGoodAnswerIsTaken(rewrite: Rewrite, original: String, answer: String) {
+        #expect(rewrite.verdict(original: original, answer: answer) == .good)
+    }
+
+    @Test(arguments: [
+        (Rewrite.shorter, "Can't come", "Can't come"),
+        (.shorter, "Can't come", "I can't come"), // not shorter
+        (.shorter, "Can't come", "Can’t go up"),
+        (.polish, "See you at six.", "See you at six."),
+    ])
+    func noFurtherIsNoticed(rewrite: Rewrite, original: String, answer: String) {
+        #expect(rewrite.verdict(original: original, answer: answer) == .noFurther)
+    }
+
+    @Test(arguments: [
+        (Rewrite.shorter, long, "Sure!"), // an answer to it
+        (.shorter, long, "Could we move the meeting to Friday?"), // lost the time
+        (.shorter, "look at https://example.com/menu when you can", "look at the menu"),
+        (.shorter, "hello there", ""),
+        (.polish, "ask @sam to send 1500", "Please request that @sam send 150."),
+        (.polish, "whats the capital of france", "The capital of France is Paris, a city that is widely known for the Eiffel Tower, its museums, and its food."),
+        (.polish, "hello", " "),
+    ])
+    func anAnswerOrALostFactIsRefused(rewrite: Rewrite, original: String, answer: String) {
+        #expect(rewrite.verdict(original: original, answer: answer) == .refused)
+    }
+
+    // MARK: - Back to the words as they were said
+
+    @Test(arguments: [
+        ("Can't come.", "Can't come.", "um cant come", "Can't come.", "", "um cant come"),
+        ("Hi Ram. Can't come.", " Can't come.", "um cant come", "Hi Ram. Can't come.", "", "Hi Ram. um cant come"),
+        ("Yes. Yes. See you.", " Yes.", "yeah", "Yes. Yes.", " See you.", "Yes. yeah See you."), // the one before the cursor
+        // Apps show nothing past a line break
+        ("No\n\nNo problem, see you", "No", "um no", "No", "", "um no\n\nNo problem, see you"),
+        ("Hi Ram.\nNo\nNo problem", "No", "um no", "No", "\n", "Hi Ram.\num no\nNo problem"),
+        ("Yes. Yes. See you.", " Yes.", "yeah", "Yes. Yes.", " See", "Yes. yeah See you."),
+        ("No\nNo\nBye", "No", "um no", "No", "", "No\nNo\nBye"), // either could be it
+    ])
+    func theDictationInTheMessageGoesBack(message: String, inserted: String, raw: String, before: String, after: String, expected: String) {
+        #expect(TypingRules.message(message, changing: inserted, to: raw, before: before, after: after) == expected)
+    }
+
+    @Test func aMessageWithoutTheDictationStays() {
+        #expect(TypingRules.message("Something else", changing: "Can't come.", to: "um cant come", before: "Can't come.", after: "") == "Something else")
+        #expect(TypingRules.message("Something", changing: "", to: "um", before: "", after: "") == "Something")
+    }
+}

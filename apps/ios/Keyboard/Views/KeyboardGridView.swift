@@ -30,7 +30,6 @@ final class KeyboardGridView: UIView {
         var shift: ShiftState
         var showsGlobe: Bool
         var returnLabel: String
-        var returnIsPrimary: Bool
         /// Emoji search: return goes back to the emoji panel.
         var isSearching: Bool
     }
@@ -95,66 +94,6 @@ final class KeyboardGridView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    // MARK: - Voice screen transition
-
-    /// Bumped on every melt/unmelt so a superseded animation's completion does nothing.
-    private var meltGeneration = 0
-
-    /// Melted: the keys shrink toward `point` (this view's coordinates, e.g. the mic) and fade, nearest first,
-    /// then the whole grid stays hidden. Unmelted: they spring back out from `point`. Reduce Motion fades.
-    func setMelted(_ melted: Bool, toward point: CGPoint, animated: Bool) {
-        meltGeneration += 1
-        let generation = meltGeneration
-        let views: [UIView] = Array(caps.prefix(keys.count)) + (globe.isHidden ? [] : [globe])
-        if melted { cancelAllTouches() } // also clears pressed keys and the popup
-        isUserInteractionEnabled = false
-        let reset = { for v in views { v.transform = .identity; v.alpha = 1 } }
-
-        guard animated, !UIAccessibility.isReduceMotionEnabled, window != nil else {
-            reset()
-            UIView.animate(withDuration: animated ? 0.2 : 0) { self.alpha = melted ? 0 : 1 }
-            isUserInteractionEnabled = !melted
-            return
-        }
-
-        func distance(_ v: UIView) -> CGFloat { hypot(v.center.x - point.x, v.center.y - point.y) }
-        let maxDistance = max(1, views.map(distance).max() ?? 1)
-        func shrunk(_ v: UIView) -> CGAffineTransform {
-            CGAffineTransform(translationX: (point.x - v.center.x) * 0.6, y: (point.y - v.center.y) * 0.6)
-                .scaledBy(x: 0.12, y: 0.12)
-        }
-
-        if melted {
-            alpha = 1
-            for v in views {
-                UIView.animate(withDuration: Design.Time.melt, delay: Design.Time.meltSpread * distance(v) / maxDistance,
-                               options: [.curveEaseIn, .beginFromCurrentState]) {
-                    v.transform = shrunk(v)
-                    v.alpha = 0
-                }
-            }
-            Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(420))
-                guard let self, self.meltGeneration == generation else { return }
-                self.alpha = 0
-                reset()
-            }
-        } else {
-            for v in views { v.transform = shrunk(v); v.alpha = 0 }
-            alpha = 1
-            for v in views {
-                UIView.animate(withDuration: Design.Time.unmelt, delay: Design.Time.unmeltSpread * distance(v) / maxDistance,
-                               usingSpringWithDamping: 0.78, initialSpringVelocity: 0,
-                               options: [.beginFromCurrentState, .allowUserInteraction]) {
-                    v.transform = .identity
-                    v.alpha = 1
-                }
-            }
-            // Typing works right away; the keys finish settling under the finger.
-            isUserInteractionEnabled = true
-        }
-    }
-
     // MARK: - Model state → keys
 
     /// Re-reads the model's key state and updates only what changed. Called whenever the model reports a change.
@@ -163,7 +102,7 @@ final class KeyboardGridView: UIView {
         let isEditing = model.draft != nil // return makes a line there, whatever it does in the app
         let now = Snapshot(page: model.page, shift: model.shift, showsGlobe: model.showsGlobe,
                            returnLabel: isSearching ? Strings.Key.backToEmoji : isEditing ? Strings.Key.returnKey : model.returnLabel,
-                           returnIsPrimary: !isSearching && !isEditing && model.returnIsPrimary, isSearching: isSearching)
+                           isSearching: isSearching)
         guard now != shown else { return }
         let old = shown
         shown = now
@@ -219,9 +158,7 @@ final class KeyboardGridView: UIView {
         case .period:
             return KeyFace(text: ".", isCharacterFont: true, fill: .character, accessibilityLabel: Strings.Key.period)
         case .returnKey:
-            // ⏎ icon; a send/go/search field still gets the accent fill.
-            return KeyFace(symbol: "return.left", tint: s.returnIsPrimary ? .onAccent : .text,
-                           fill: s.returnIsPrimary ? .primary : .special, accessibilityLabel: s.returnLabel)
+            return KeyFace(symbol: "return.left", accessibilityLabel: s.returnLabel)
         }
     }
 
@@ -232,8 +169,17 @@ final class KeyboardGridView: UIView {
         guard needsKeyLayout || bounds.size != laidOutSize else { return }
         needsKeyLayout = false
         laidOutSize = bounds.size
-        keyFrames = Layouts.frames(rows: rows, page: shown?.page ?? 0, in: bounds.size,
-                                   hGap: KeyboardTheme.horizontalGap, vGap: KeyboardTheme.verticalGap)
+        let inset = KeyboardTheme.keysInset
+        let frames = Layouts.frames(rows: rows, page: shown?.page ?? 0, in: bounds.insetBy(dx: inset, dy: 0).size,
+                                    hGap: KeyboardTheme.horizontalGap, vGap: KeyboardTheme.verticalGap)
+        keyFrames = zip(keys, frames).map { key, frame in
+            var frame = frame.offsetBy(dx: inset, dy: 0)
+            if key.isHeld { // shift and delete
+                frame.size.width -= KeyboardTheme.shiftGap
+                if key == .backspace { frame.origin.x += KeyboardTheme.shiftGap }
+            }
+            return frame
+        }
         for (i, frame) in keyFrames.enumerated() {
             caps[i].frame = frame
             // The globe button covers the whole cell (gaps included) so the system menu gets those touches.
@@ -243,6 +189,25 @@ final class KeyboardGridView: UIView {
         }
         popupLabel.contentsScale = traitCollection.displayScale
         updatePopup()
+    }
+
+    /// The mic falls on the keys: they give way where it lands, and a ring of pink light runs out from there.
+    /// Worked out once, before it falls; iOS then plays it by itself.
+    func shake(_ hits: [MochiDrop.Hit]) {
+        guard !isHidden, window != nil, let end = hits.last?.time else { return }
+        let seconds = end + 1, steps = Int(seconds * 60)
+        for (i, frame) in keyFrames.enumerated() {
+            var down = [CGFloat](repeating: 0, count: steps + 1), lit = [Float](repeating: 0, count: steps + 1)
+            for hit in hits {
+                let far = Double(hypot(frame.midX - hit.place.x, (frame.midY - hit.place.y) * 1.15))
+                for step in 0...steps {
+                    let since = Double(step) / 60 - hit.time, felt = since - far / 900
+                    if felt > 0 { down[step] += 8.5 * hit.power * exp(-far / 175 - 7.5 * felt) * sin(2 * .pi * felt / 0.27) }
+                    if since > 0 { lit[step] += Float(0.85 * hit.power * exp(-pow((since * 620 - far) / 44, 2) - far / 230)) }
+                }
+            }
+            caps[i].shake(down: down, lit: lit.map { min(1, $0) }, seconds: seconds)
+        }
     }
 
     private func key(at point: CGPoint) -> Key? {
@@ -270,8 +235,8 @@ final class KeyboardGridView: UIView {
             // A new touch ends a live backspace repeat for good (also a second backspace press, which then
             // starts its own fresh repeat); the first finger's later lift does nothing.
             if !tracker.endHolds(where: { $0 == .backspace }).isEmpty { model.backspacePressEnded() }
-            // A key above may have switched to the emoji panel: then this touch has no key to land on.
-            guard !isHidden, let key = key(at: touch.location(in: self)), key != .globe else { continue }
+            // A key above may have opened the emoji panel, and the keys are still on their way out: this touch has no key to land on.
+            guard !isHidden, model.mode != .emoji, model.mode != .clipboard, let key = key(at: touch.location(in: self)), key != .globe else { continue }
             model.keyFeedback(click: true)
             if key.isHeld {
                 let id = ObjectIdentifier(touch)
@@ -409,15 +374,18 @@ final class KeyboardGridView: UIView {
 
     private static func isLetter(_ s: String) -> Bool { s.utf8.count == 1 && s.utf8.allSatisfy { 97...122 ~= $0 | 0x20 } }
 
+    /// A tenth of what the rows share.
+    private var keyUnit: CGFloat { max(1, (bounds.width - 2 * KeyboardTheme.keysInset) / 10) }
+
     /// In key widths.
     private func swipePoint(_ touch: UITouch) -> SIMD2<Float> {
-        let point = touch.location(in: self), unit = max(1, bounds.width / 10)
+        let point = touch.location(in: self), unit = keyUnit
         return SIMD2(Float(point.x / unit), Float(point.y / unit))
     }
 
     /// Where the letters are, in key widths; nil if one is missing.
     private var swipeLayout: SwipeLayout? {
-        let unit = max(1, bounds.width / 10)
+        let unit = keyUnit
         let centers = "abcdefghijklmnopqrstuvwxyz".compactMap { letter in
             keyCharacters.firstIndex(of: letter).map {
                 SIMD2(Float(keyFrames[$0].midX / unit), Float(keyFrames[$0].midY / unit))
@@ -460,7 +428,7 @@ final class KeyboardGridView: UIView {
     /// The last third of a second of the path.
     private func drawTrail() {
         guard let swipe, let now = swipe.times.last else { return }
-        let unit = bounds.width / 10
+        let unit = keyUnit
         let first = swipe.times.firstIndex { now - $0 < Design.Time.trailLength } ?? 0
         let path = CGMutablePath()
         path.addLines(between: swipe.path[first...].map { CGPoint(x: CGFloat($0.x) * unit, y: CGFloat($0.y) * unit) })

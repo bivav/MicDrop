@@ -7,25 +7,56 @@ Speak, and a clean message appears in the box you were typing in.
 - Tapping or holding the mic opens the voice screen in place of the keys, and starts the recorder at once.
 - Until the microphone really listens, the wave rests, no time shows, and ✓ is dimmed and does nothing. This lasts only as
   long as the microphone needs. It never looks as if it listens before it does.
+- It never waits forever either. On the iPhone, iOS can freeze or end the hidden page that records while the keyboard sleeps:
+  one that doesn't answer is replaced, and the dictation starts a moment later. Without any microphone, it says so.
 - While listening, the wave follows the voice and the time shows below it, from 0:00. ✓, the mic or the wave finishes.
 - A double tap on the mic doesn't finish: a tap less than `doubleTapMic` after the one that started it is ignored, on ✓, the
   mic and the wave.
 - While writing, the wave calms down and stars run along it. Then the text goes into the box, with a space before it if it
   follows a word, and the voice screen stays open for another one.
 - Less than `shortestRecording`, or nothing said, types nothing. The first costs nothing either.
+- On the iPhone there is no voice screen: the keys stay, and the strip above them listens. The mic is last on the right.
+  While it listens, only the mic grows: it is pink, with the Mac's wave beside it, and ✕ is left of it. A tap on it finishes.
+  There is no time.
+- Then the Mac's Mochi drops out of the mic onto the lowest row of keys, with two or three bounces. The keys give way, and a ring
+  of pink light runs out over them. With Full Access the phone taps softly and makes the Mac's soft thud, with the second knock
+  where it bounces. The thud is quiet in silent mode and never stops music. The keys work meanwhile, and the drop never holds up
+  the text. Three dots move until the text is there. With Reduce Motion, nothing falls.
 
 ## Raw
 
 Holding the mic for `holdForRaw` types what was said as it was heard, without the cleanup. The level pill shows "Raw".
+
+## Raw is typed while it is said
+
+On the iPhone, word by word, when [it is turned on](settings.md#raw-while-you-speak-switch). It is off to begin with, because
+OpenAI asks about four times as much for it. Off, no line to OpenAI is opened while it is said, also when the mic is held: the
+recording is sent at the end, as for the other styles, and the words go in as they were heard. When it is on:
+
+- Choose Raw in the row after a dictation, on the pill or in the app, and it stays on until something else is chosen. Holding
+  the mic does it once.
+- The sound goes to OpenAI while it is said, as with the Mac's [live typing](mac.md#live-typing), instead of after it.
+- Words only go into the box the dictation started in, and never over selected text.
+- Hindi and Nepali go in in English letters, a word at a time. Which of the two it is can become clear later: the end puts the
+  first words right.
+- What comes back at the end is what counts, also where it differs from the words that came before it. It takes their place.
+- It is recorded as always. When the line breaks, the recording is used and takes the place of what was typed. When something
+  else was typed meanwhile, the text is left alone and the whole dictation is in History.
+- ✕ takes back what was typed.
 
 ## Levels
 
 Light, Balanced and Polished decide how much is tidied up. The ✦ pill goes to the next one, also while recording. A custom
 prompt in Settings replaces them. The prompts are in `shared/data/prompts/`.
 
+The iPhone has Raw, Shorten and Polish instead, the same three as in the row [after a dictation](restyle.md#shorten-and-polish).
+Polish is on to begin with and writes as Balanced does; a custom prompt takes its place. Who had Raw on keeps it. The three are
+also on the app's first page, with an example of what each one makes of the same words.
+
 ## Language
 
-"in Nepali" or "in Hindi" at the very end asks for that script, and is not typed. Otherwise both stay in English letters.
+"in Nepali" or "in Hindi" at the very end asks for that script, and is not typed. Otherwise both stay in English letters. On the
+iPhone, Raw does this by rules, the same as on the Mac, and Shorten and Polish in the row afterwards keep to the script as well.
 Nothing is translated unless only English was spoken. The exact rules are in `shared/examples/language.json`.
 
 ## Cancel

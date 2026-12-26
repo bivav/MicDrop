@@ -1,0 +1,60 @@
+import DictationCore
+import XCTest
+@testable import MicDrop
+
+/// What moves on Home: the depth when the phone is turned, and the words that change places.
+@MainActor
+final class HomeTests: XCTestCase {
+    private func turn(_ tilt: Tilt, _ rate: SIMD2<Double>, for seconds: Double) {
+        for _ in 0..<Int(seconds * 60) {
+            tilt.step(rate, 1 / 60)
+            tilt.show(1 / 60)
+        }
+    }
+
+    /// A key that OpenAI refuses is still the next step, and Home says why. Without a connection, nobody has to wait.
+    func testARefusedKeyIsStillTheNextStep() {
+        let model = AppModel()
+        (model.keyboardEnabled, model.micGranted, model.fullAccess, model.maskedKey) = (true, true, true, "sk-…made")
+        XCTAssertNil(model.nextStep)
+        for refused: DictationError in [.invalidAPIKey, .noCredit, .spendLimit, .notAllowed, .unsupportedPlace] {
+            model.checked(refused)
+            XCTAssertEqual(model.nextStep, .key)
+            XCTAssertNotNil(model.keyMessage)
+        }
+        for unknown: DictationError in [.network("offline"), .timeout, .busy, .server(500)] {
+            model.checked(unknown)
+            XCTAssertNil(model.nextStep)
+        }
+        model.checked(nil)
+        XCTAssertNil(model.nextStep)
+        XCTAssertFalse(model.keyIsWrong)
+    }
+
+    func testThingsMoveWithThePhoneAndGoBack() {
+        let tilt = Tilt()
+        turn(tilt, SIMD2(1, -1), for: 0.3)
+        XCTAssertGreaterThan(tilt.x, 0.3)
+        XCTAssertLessThan(tilt.y, -0.3)
+        turn(tilt, .zero, for: 15) // held as it is now
+        XCTAssertEqual(tilt.x, 0, accuracy: 0.02)
+        XCTAssertEqual(tilt.y, 0, accuracy: 0.02)
+    }
+
+    func testAFastTurnStaysWithinItsBounds() {
+        let tilt = Tilt()
+        turn(tilt, SIMD2(40, -40), for: 2)
+        XCTAssertLessThanOrEqual(tilt.x, 1)
+        XCTAssertGreaterThanOrEqual(tilt.y, -1)
+        tilt.stop()
+        XCTAssertEqual(tilt.x, 0)
+    }
+
+    func testEveryStyleReadsAsItsSentence() {
+        for style in WritingStyle.allCases {
+            let words = Sentence.words.filter { $0.orders[style] != nil }.sorted { $0.orders[style]! < $1.orders[style]! }
+            XCTAssertEqual(words.compactMap { $0.texts[style] }.joined(separator: " "), Sentence.written(style))
+            XCTAssertTrue(Sentence.words.allSatisfy { $0.orders[style] != nil || $0.spot != nil }, "A word left out has a place to float")
+        }
+    }
+}
