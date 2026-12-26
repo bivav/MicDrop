@@ -295,6 +295,7 @@
           "StyleRowTests: testATimeThatWasTakenBackCanGo",
           "RewriteTests: promptsKeepWhatWasSaid",
           "RewriteTests: whatWasTakenBackCanGo",
+          "RewriteTests: nepaliAndHindiWordsAreNotTypos",
           "picture: restyle"
         ]
       },

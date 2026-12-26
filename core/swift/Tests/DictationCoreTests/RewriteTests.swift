@@ -14,6 +14,12 @@ import Testing
         #expect(!p.contains("{") && !p.contains("said aloud"))
     }
 
+    /// Polish writes out "u" and corrects spelling. "k cha" is neither: it is how people write Nepali.
+    @Test(arguments: Rewrite.allCases, [false, true])
+    func nepaliAndHindiWordsAreNotTypos(rewrite: Rewrite, isSpoken: Bool) {
+        #expect(rewrite.prompt(isSpoken: isSpoken).contains("are NOT typos or shorthand"))
+    }
+
     @Test(arguments: Rewrite.allCases)
     func theLettersThatWereAskedForStay(rewrite: Rewrite) {
         for script in [OutputScript.nepali, .hindi] {

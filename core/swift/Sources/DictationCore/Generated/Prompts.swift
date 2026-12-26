@@ -79,7 +79,7 @@ enum Prompts {
         The text is between <text> tags.
         """
     static let rewriteRomanized = """
-        Romanized Nepali or Hindi (e.g. k cha, kata, timi, ta, tapai, yaar, kya, tum) stays in that language and in English letters, and pronouns stay as they are. Never translate.
+        Romanized Nepali or Hindi (e.g. k cha, kata, timi, ta, tapai, yaar, kya, tum) stays in that language and in English letters, and pronouns stay as they are. Its words are NOT typos or shorthand: keep them spelled the way the person spells them ("k cha" stays "k cha", never "ke chha"). Never translate.
         """
     static let rewriteSpoken = """
         Some or all of the message was said aloud, and is written word for word as it was heard. Leave out filler (um, uh), stutters, repeated words, and false starts. When they correct themselves, keep only what they settled on: "at 10:30, no wait, 11:15" is "at 11:15". A number or a name they took back is not a fact to keep.
