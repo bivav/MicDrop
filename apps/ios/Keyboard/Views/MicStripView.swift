@@ -1,296 +1,289 @@
 import DictationCore
 import SwiftUI
 
-/// Top strip: word suggestions while typing, the level pill or dictation status on the left; the clipboard, Fix and the mic
-/// on the right. Over the clipboard panel: the way back, its name, the bin and the mic.
+/// The bar above the keys: the style (or word suggestions while typing) on the left, which opens into the row for what was
+/// said or typed and takes the place of the star; the three dots and the mic, always last, on the right. The keys and the style stay there while it
+/// listens: only the mic grows, to have room for the wave, with ✕ beside it. Over the clipboard panel: the way back, its
+/// name, the bin and the mic.
+///
+/// The controls are Liquid Glass, the keys are not. Every round button is 44 wide around a circle of 40, so the first
+/// and last of them end where the first and last key do. Nothing is swapped for something else: glass moves and changes
+/// its shape, and what is on it moves along.
 struct MicStripView: View {
     let model: KeyboardModel
-    /// Resets on its own when the touch ends or is cancelled, so a cancelled hold can't fire later.
-    @GestureState private var isPressing = false
-    @State private var pressTask: Task<Void, Never>?
-    @State private var longPressFired = false
+    /// Of the wave. `MochiStage` moves it on.
+    let motion: WaveMotion
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var width: CGFloat = 393
 
     var body: some View {
-        HStack(spacing: Design.Size.stripGap) {
-            if model.canCancel {
-                cancelButton.transition(.opacity)
-            } else if model.mode == .clipboard {
-                backButton
-            }
-            status
-            if !model.showsSuggestions && (model.restyle == nil || model.mode == .clipboard) { Spacer(minLength: 0) }
-            HStack(spacing: Design.Size.stripButtonGap) {
-                if model.offersClipboard {
-                    circleButton("clipboard", label: Strings.Clipboard.title) { model.openClipboard() }
-                }
-                if model.mode == .clipboard {
-                    circleButton("trash", isOn: model.clips.canClear, label: Strings.Clipboard.clear) { model.clips.askToClear() }
-                } else if showsProofread {
-                    proofreadSlot.transition(.opacity)
-                } else if showsFixButton {
-                    fixButton
-                }
-                micButton
-            }
-            // A gap, or Fix would look like a fourth suggestion.
-            .padding(.leading, model.showsSuggestions ? Design.Size.stripButtonGap : 0)
+        HStack(spacing: Self.gap) {
+            left
+            right
+            MicButton(model: model, motion: motion)
         }
-        .padding(.horizontal, Design.Size.stripPadding)
-        .animation(.easeOut(duration: 0.15), value: model.canCancel)
-        .animation(.easeOut(duration: 0.15), value: showsProofread)
+        .overlay {
+            GeometryReader { bar in
+                StyleSwitch(model: model, form: form, star: starHome(in: bar.size.width))
+                star(in: bar.size.width)
+            }
+        }
+        .padding(.horizontal, KeyboardTheme.sideMargin - Self.air)
+        .offset(y: KeyboardTheme.stripTop - Self.air)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .animation(.glass(isStill: reduceMotion), value: look)
     }
 
-    private var cancelButton: some View {
-        Button { model.cancelDictation() } label: {
-            Image(systemName: "xmark")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.keyboardSecondary)
-                .frame(width: Design.Size.touchTarget, height: Design.Size.touchTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Strings.Voice.cancel)
+    /// Around everything in the bar, so all of it is 8 apart.
+    static let air: CGFloat = 2
+    static let gap: CGFloat = 4
+
+    // MARK: - What it shows
+
+    private enum Left { case style, suggestions, message, clipboard }
+
+    /// What moves the glass when it changes.
+    private struct Look: Equatable {
+        var left: Left, isOpen: Bool, dots: Bool, star: RowStar.Place, cancel: Bool
     }
 
-    // MARK: - Status
+    private var look: Look {
+        Look(left: shown, isOpen: isOpen, dots: showsDots, star: starPlace, cancel: model.canCancel)
+    }
 
-    @ViewBuilder private var status: some View {
-        switch model.mic {
-        case _ where model.showsSuggestions:
-            SuggestionBar(model: model)
-        case .recording(let seconds, _, let raw):
-            HStack(spacing: 8) {
-                LevelBars(levels: model.levels)
-                    .foregroundStyle(Color.keyboardAccent)
-                Text(Self.clock(seconds))
-                    .font(.system(size: Design.Size.stripText).monospacedDigit())
-                if raw {
-                    Text(Strings.Level.raw)
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(Color.keyboardSecondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(Color.keyboardSecondary.opacity(0.18)))
-                }
+    private var shown: Left {
+        if model.canCancel { .style } else if isInClipboard { .clipboard } else if model.showsSuggestions { .suggestions }
+        else if message != nil { .message } else { .style }
+    }
+
+    /// Also behind `ClipEditorView`, which goes back to it.
+    private var isInClipboard: Bool { model.mode == .clipboard || model.mode == .clipEdit }
+
+    /// The row for what was said or typed.
+    private var isOpen: Bool { shown == .style && !model.canCancel && model.restyle != nil }
+
+    private var form: StyleSwitch.Form {
+        switch shown {
+        case .style: isOpen ? .row : .pill
+        case .clipboard: .back
+        case .suggestions, .message: .none
+        }
+    }
+
+    /// `StyleSwitch` lies over it.
+    @ViewBuilder private var left: some View {
+        switch shown {
+        case .style:
+            Spacer(minLength: 0)
+        case .suggestions:
+            SuggestionBar(model: model).frame(height: Design.Size.touchTarget).transition(under)
+        case .message:
+            MessageText(message ?? "").transition(under)
+            Spacer(minLength: 0)
+        case .clipboard:
+            clipboard
+        }
+    }
+
+    /// Words without glass: the row rolls over them.
+    private var under: AnyTransition {
+        .asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.16).delay(0.07)), removal: .opacity.animation(.easeOut(duration: 0.14)))
+    }
+
+    @ViewBuilder private var right: some View {
+        if model.canCancel {
+            GlassButton(label: Strings.Voice.cancel) { model.cancelDictation() } icon: {
+                Image(systemName: "xmark").font(.system(size: 14, weight: .bold)) // not in shared/design: the size of a symbol in its button
             }
-            .foregroundStyle(Color.keyboardText)
-        case .processing:
-            chip(Strings.Strip.processing)
-        case .needsSetup(let message), .error(let message):
-            chip(message)
-        case .idle:
-            if model.mode == .clipboard {
+            .transition(.glass(from: .trailing, isStill: reduceMotion))
+        } else if shown == .clipboard {
+            bin.transition(.glass(from: .trailing, isStill: reduceMotion))
+        } else {
+            if starPlace == .bar { Color.clear.frame(width: Design.Size.touchTarget, height: Design.Size.touchTarget) }
+            if showsDots { dots.transition(.glass(from: .trailing, isStill: reduceMotion)) }
+        }
+    }
+
+    @ViewBuilder private var clipboard: some View {
+        Color.clear.frame(width: Design.Size.touchTarget, height: Design.Size.touchTarget) // the way back: `StyleSwitch`
+        Group {
+            if let message {
+                MessageText(message)
+            } else {
                 Text(Strings.Clipboard.title)
                     .font(.system(size: Design.Size.suggestionText, weight: .semibold))
                     .foregroundStyle(Color.keyboardText)
+                    .padding(.leading, 4)
                     .accessibilityAddTraits(.isHeader)
-            } else if let state = model.restyle {
-                restyleRow(state)
-            } else {
-                levelPill
             }
         }
+        .transition(.glass(from: .leading, isStill: reduceMotion))
+        Spacer(minLength: 0)
     }
 
-    private func restyleRow(_ state: KeyboardModel.RestyleState) -> some View {
-        RestyleChips(model: model, state: state)
-    }
-
-    // MARK: - Clipboard
-
-    private var backButton: some View {
-        Button {
-            model.keyFeedback(click: true)
-            model.showLetters()
+    /// It asks in iOS's own menu, which grows out of it: a keyboard can't show an alert.
+    private var bin: some View {
+        Menu {
+            Section(Strings.Clipboard.clearQuestion) {
+                Button(Strings.Clipboard.clear, systemImage: "trash", role: .destructive) {
+                    model.keyFeedback(click: true)
+                    model.clips.clear()
+                }
+                .tint(.red) // not in shared/design: as iOS shows it, the picture too
+            }
         } label: {
-            Image(systemName: "chevron.left")
-                .font(.system(size: Design.Size.stripMicSymbol, weight: .semibold))
-                .foregroundStyle(Color.keyboardText)
-                .frame(width: Design.Size.touchTarget, height: Design.Size.touchTarget)
-                .contentShape(Rectangle())
+            Image(systemName: "trash").font(.system(size: 16, weight: .medium)).glassCircle(isOn: model.clips.canClear) // not in shared/design: the size of a symbol in its button
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Strings.Clipboard.close)
-    }
-
-    /// The clipboard and its bin: as large as the mic, in the soft fill of Fix.
-    private func circleButton(_ symbol: String, isOn: Bool = true, label: String, action: @escaping () -> Void) -> some View {
-        Button {
-            model.keyFeedback(click: true)
-            action()
-        } label: {
-            Image(systemName: symbol)
-                .font(.system(size: Design.Size.stripMicSymbol, weight: .medium))
-                .foregroundStyle(Color.keyboardAccent)
-                .frame(width: Design.Size.stripMic, height: Design.Size.stripMic)
-                .background(Circle().fill(Color.keyboardAccent.opacity(Design.Opacity.sideButton)))
-                .opacity(isOn ? 1 : Design.Opacity.disabledMic)
-                .frame(minHeight: Design.Size.touchTarget)
-                .contentShape(Rectangle())
-        }
+        .menuStyle(.button)
         .buttonStyle(AsDrawn())
-        .disabled(!isOn)
-        .accessibilityLabel(label)
+        .disabled(!model.clips.canClear)
+        .accessibilityLabel(Strings.Clipboard.clear)
     }
 
-    // MARK: - Fix typos
+    // MARK: - The three dots
 
-    /// A spinner while fixing, then Undo.
-    private var showsProofread: Bool { model.mic == .idle && model.restyle == nil && model.proofread != nil }
-
-    /// Otherwise "Fix", always in the same place beside the mic, dimmed while there is nothing to fix.
-    private var showsFixButton: Bool {
-        switch model.mic {
-        case .idle, .error: true
-        case .needsSetup: model.showsSuggestions
-        case .recording, .processing: false
-        }
+    /// Also while something went wrong, so that nothing else moves. Beside the row and the mic there is no room for them on a
+    /// small iPhone with a larger display.
+    private var showsDots: Bool {
+        guard model.offersMenu || model.hasClipboard && hasError && shown == .message else { return false }
+        guard isOpen else { return true }
+        let inside = width - 2 * (KeyboardTheme.sideMargin - Self.air)
+        return StyleSwitch.width(of: model.restyle) + 2 * Self.air + 2 * (Design.Size.touchTarget + Self.gap) <= inside
     }
 
-    @ViewBuilder private var proofreadSlot: some View {
-        switch model.proofread {
-        case .fixing:
-            HStack(spacing: 6) {
-                ProgressView().controlSize(.mini).tint(Color.keyboardAccent)
-                chip(Strings.Strip.fixing)
+    /// `BarMenu` is in their place while it is open.
+    private var dots: some View {
+        GlassButton(label: Strings.Strip.more, isOn: model.offersMenu && model.restyle?.isWorking != true) { model.openMenu() } icon: {
+            HStack(spacing: BarMenu.dotGap - BarMenu.dot) {
+                ForEach(0..<3) { _ in Circle().frame(width: BarMenu.dot, height: BarMenu.dot) }
             }
-        case .undo:
-            sideButton(Strings.Strip.undo, hint: Strings.Strip.undoHint) { model.undoProofread() }
-        case nil:
-            EmptyView()
+        }
+        .opacity(model.showsMenu ? 0 : 1)
+        .animation(nil, value: model.showsMenu)
+    }
+
+    /// What is missing, or what went wrong.
+    private var message: String? {
+        switch model.mic {
+        case .needsSetup(let text), .error(let text): text
+        case .idle, .recording, .processing: nil
         }
     }
 
-    private var fixButton: some View {
-        sideButton(Strings.Strip.fix, isOn: canFixTypos, hint: Strings.Strip.fixHint) { model.fixTypos() }
-            .accessibilityLabel(Strings.Strip.fixSpoken)
+    private var hasError: Bool {
+        if case .error = model.mic { true } else { false }
     }
 
-    private var canFixTypos: Bool { model.canProofread && model.mic == .idle && model.restyle?.pending == nil }
+    // MARK: - The star
 
-    /// As tall as the mic beside it, so "Fix" is a matching circle ("Undo" is a little wider), but in the soft
-    /// fill: the mic stays the main button. Fainter while there is nothing to do.
-    private func sideButton(_ title: String, isOn: Bool = true, hint: String,
-                             action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: Design.Size.stripButtonText, weight: .semibold))
-                .foregroundStyle(isOn ? Color.keyboardAccent : Color.keyboardSecondary.opacity(Design.Opacity.sideButtonOffText))
-                .fixedSize()
-                .padding(.horizontal, 9)
-                .frame(minWidth: Design.Size.stripMic)
-                .frame(height: Design.Size.stripMic)
-                .background(Capsule().fill(Color.keyboardAccent.opacity(isOn ? Design.Opacity.sideButton : Design.Opacity.sideButtonOff)))
-                .frame(minHeight: Design.Size.touchTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!isOn)
-        .accessibilityLabel(title)
-        .accessibilityHint(hint)
+    /// Before the dots. The row takes its place.
+    private var starPlace: RowStar.Place {
+        if isOpen { return .row }
+        if model.canCancel || isInClipboard { return .away }
+        if case .needsSetup = model.mic, !model.showsSuggestions { return .away }
+        return .bar
     }
 
-    private var levelTitle: String { model.hasCustomPrompt ? Strings.Level.custom : model.cleanupLevel.title }
-
-    private var levelPill: some View {
-        Button { model.cycleCleanupLevel() } label: {
-            Text(Strings.Level.pill(level: levelTitle))
-                .font(.system(size: Design.Size.stripText, weight: .semibold))
-                .foregroundStyle(Color.keyboardAccent)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 5)
-                .background(Capsule().fill(Color.keyboardAccent.opacity(Design.Opacity.pill)))
-                .frame(minHeight: Design.Size.touchTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Strings.Level.spoken(level: levelTitle))
-        .accessibilityHint(model.hasCustomPrompt ? Strings.Level.customHint : Strings.Level.switchHint)
+    /// The middle of it.
+    private func starHome(in width: CGFloat) -> CGFloat {
+        width - Design.Size.touchTarget / 2 - (model.offersMenu || showsDots ? 2 : 1) * (Design.Size.touchTarget + Self.gap)
     }
 
-    private func chip(_ text: String) -> some View {
+    private func star(in width: CGFloat) -> some View {
+        RowStar(model: model, place: starPlace)
+            .position(x: starPlace == .away ? width - 1.5 * Design.Size.touchTarget + 20 : starHome(in: width), // into the mic
+                      y: Design.Size.touchTarget / 2)
+    }
+}
+
+/// One line from the keyboard, where the level is otherwise.
+private struct MessageText: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
         Text(text)
             .font(.system(size: Design.Size.stripText))
             .foregroundStyle(Color.keyboardSecondary)
             .lineLimit(2)
             .minimumScaleFactor(0.8)
+            .padding(.leading, 6)
+    }
+}
+
+/// Tap → `tapMic`; held (`Design.Time.holdForRaw`) → `longPressMic`, which fires while still held; the release then does nothing.
+/// While it listens it is wide, with the wave beside a pink mic, and a tap finishes. Then Mochi drops from here
+/// (`MochiStage`), three dots move while it writes, and the mic comes back.
+private struct MicButton: View {
+    /// While a dictation runs.
+    private static let wide: CGFloat = 112
+    let model: KeyboardModel
+    let motion: WaveMotion
+    /// Resets on its own when the touch ends or is cancelled, so a cancelled hold can't fire later.
+    @GestureState private var isPressing = false
+    @State private var pressTask: Task<Void, Never>?
+    @State private var longPressFired = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Color.clear
+            .frame(width: model.canCancel ? Self.wide : Design.Size.stripMic, height: Design.Size.stripMic)
+            .overlay(alignment: .leading) { beside.frame(width: 66, height: 28).padding(.leading, 10) }
+            .overlay(alignment: .trailing) { sign.frame(width: Design.Size.stripMic, height: Design.Size.stripMic) }
+            .barGlass(.capsule)
+            .padding(.horizontal, MicStripView.air)
+            .frame(height: Design.Size.touchTarget)
+            .contentShape(Rectangle())
+            .givesIn(isPressing)
+            .gesture(DragGesture(minimumDistance: 0)
+                .updating($isPressing) { _, pressing, _ in pressing = true }
+                .onEnded { _ in
+                    cancelLongPress()
+                    if !longPressFired { model.tapMic() }
+                    longPressFired = false
+                })
+            .onChange(of: isPressing) { _, pressing in
+                if pressing { pressBegan() } else { cancelLongPress() }
+            }
+            .onDisappear { cancelLongPress() }
+            .allowsHitTesting(isEnabled)
+            .accessibilityElement()
+            .accessibilityLabel(model.isListening ? Strings.Voice.finish : model.mic == .processing ? Strings.Voice.writing : Strings.Voice.dictate)
+            .accessibilityHint(model.isListening ? Strings.Voice.finishHint : model.mic == .processing ? "" : Strings.Voice.dictateHint)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { model.tapMic() }
     }
 
-    private static func clock(_ seconds: Int) -> String {
-        String(format: "%d:%02d", seconds / 60, seconds % 60)
+    private var sign: some View {
+        Image(systemName: "mic")
+            .font(.system(size: 16, weight: .semibold)) // not in shared/design: the size of a symbol in its button
+            .foregroundStyle(model.isListening ? Design.Color.silkDeep.color : .keyboardText)
+            .opacity(model.showsMochi ? 0 : isEnabled ? 1 : Design.Opacity.disabledMic)
+            .scaleEffect(model.showsMochi ? 0.3 : 1)
+            .animation(model.showsMochi ? .easeOut(duration: 0.08) : .spring(duration: 0.32, bounce: 0.4), value: model.showsMochi)
     }
 
-    // MARK: - Mic button
+    /// Nothing while the microphone starts: nothing says that it listens before it does.
+    private var beside: some View {
+        ZStack {
+            if model.isListening {
+                SilkWave(motion: motion, isStill: reduceMotion)
+                    .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.1)),
+                                            removal: .opacity.animation(.easeOut(duration: 0.3).delay(reduceMotion ? 0 : 0.1))))
+            } else if model.mic == .processing {
+                WritingDots(isStill: reduceMotion)
+                    .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.45)),
+                                            removal: .opacity.animation(.easeOut(duration: 0.1))))
+            }
+        }
+    }
 
     private var isEnabled: Bool {
         switch model.mic {
         case .needsSetup, .processing: false
-        default: true
+        default: !model.isStarting
         }
-    }
-
-    private var isRecording: Bool {
-        if case .recording = model.mic { true } else { false }
-    }
-
-    /// 0...1 glow strength from the live mic level while recording.
-    private var glow: CGFloat {
-        guard case .recording(_, let level, _) = model.mic else { return 0 }
-        return min(1, sqrt(CGFloat(max(0, level))) * 1.8)
-    }
-
-    private var micButton: some View {
-        ZStack {
-            if isRecording {
-                // Recording: a ring that glows with the voice.
-                Circle().fill(Color.keyboardAccent.opacity(0.12))
-                Circle()
-                    .strokeBorder(Color.keyboardAccent, lineWidth: 2)
-                    .shadow(color: Color.keyboardAccent.opacity(0.3 + 0.6 * glow), radius: 1 + 7 * glow)
-                Image(systemName: "stop.fill")
-                    .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color.keyboardAccent)
-            } else {
-                Circle().fill(Color.keyboardAccent)
-                if model.mic == .processing {
-                    Image(systemName: "sparkle")
-                        .font(.system(size: 16, weight: .semibold))
-                        .foregroundStyle(Color.keyboardOnAccent)
-                        .symbolEffect(.pulse)
-                } else {
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: Design.Size.stripMicSymbol, weight: .semibold))
-                        .foregroundStyle(Color.keyboardOnAccent)
-                }
-            }
-        }
-        .frame(width: Design.Size.stripMic, height: Design.Size.stripMic)
-        .animation(.linear(duration: 0.1), value: glow)
-        .opacity(isEnabled ? 1 : Design.Opacity.disabledMic)
-        .contentShape(Circle().inset(by: -6))
-        .gesture(pressGesture)
-        .onChange(of: isPressing) { _, pressing in
-            if pressing { pressBegan() } else { cancelLongPress() }
-        }
-        .onDisappear { cancelLongPress() }
-        .allowsHitTesting(isEnabled)
-        .accessibilityElement()
-        .accessibilityLabel(isRecording ? Strings.Voice.stop : Strings.Voice.dictate)
-        .accessibilityHint(isRecording ? Strings.Voice.stopHint : Strings.Voice.dictateHint)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction { model.tapMic() }
-    }
-
-    /// Tap → `tapMic`; held (`Design.Time.holdForRaw`) → `longPressMic` (fires while still held; the release then does nothing).
-    /// A cancelled touch fires neither: `onEnded` isn't called and `isPressing` resets, cancelling the timer.
-    private var pressGesture: some Gesture {
-        DragGesture(minimumDistance: 0)
-            .updating($isPressing) { _, pressing, _ in pressing = true }
-            .onEnded { _ in
-                cancelLongPress()
-                if !longPressFired { model.tapMic() }
-                longPressFired = false
-            }
     }
 
     private func pressBegan() {
@@ -310,82 +303,4 @@ struct MicStripView: View {
         pressTask?.cancel()
         pressTask = nil
     }
-}
-
-/// Raw · Light · Balanced · Polished: re-styles the last dictation in place. Used by the strip and the voice screen.
-struct RestyleChips: View {
-    let model: KeyboardModel
-    let state: KeyboardModel.RestyleState
-
-
-    private static let restyleStyles: [(KeyboardModel.DictationStyle, String)] = [
-        (.raw, Strings.Level.raw), (.level(.light), Strings.Level.light), (.level(.balanced), Strings.Level.balanced),
-        (.level(.polished), Strings.Level.polished),
-    ]
-
-    var body: some View {
-        HStack(spacing: Design.Size.chipGap) {
-            ForEach(Self.restyleStyles, id: \.1) { style, title in
-                restyleChip(style, title: title, state: state)
-            }
-        }
-    }
-
-    private func restyleChip(_ style: KeyboardModel.DictationStyle, title: String,
-                             state: KeyboardModel.RestyleState) -> some View {
-        let selected = state.selected == style
-        let loading = state.pending == style
-        let blocked = state.pending != nil && !loading
-        return Button { model.selectRestyle(style) } label: {
-            ZStack {
-                Text(title)
-                    .font(.system(size: Design.Size.chipText, weight: .semibold))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .opacity(loading ? 0 : 1)
-                if loading { ProgressView().controlSize(.mini).tint(Color.keyboardAccent) }
-            }
-            .foregroundStyle(selected ? Color.keyboardOnAccent : Color.keyboardAccent)
-            .padding(.horizontal, 8)
-            .frame(maxWidth: .infinity)
-            .frame(height: Design.Size.chipHeight)
-            .background(Capsule().fill(selected ? Color.keyboardAccent : Color.keyboardAccent.opacity(Design.Opacity.pill)))
-            .frame(minHeight: Design.Size.touchTarget)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(state.pending != nil)
-        .opacity(blocked ? 0.4 : 1)
-        .accessibilityLabel(title)
-        .accessibilityHint(selected ? Strings.Level.currentHint : Strings.Level.restyleHint)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-}
-
-/// Recent mic levels as small vertical bars, newest on the right.
-private struct LevelBars: View {
-    let levels: [Float]
-
-    var body: some View {
-        HStack(alignment: .center, spacing: 2) {
-            ForEach(levels.indices, id: \.self) { i in
-                Capsule()
-                    .frame(width: 3, height: Self.height(levels[i]))
-            }
-        }
-        .frame(height: 24)
-        .animation(.linear(duration: 0.1), value: levels)
-    }
-
-    /// Speech RMS is small (≈0.01–0.3), so scale it up and clamp to the 3–24 pt range.
-    private static func height(_ level: Float) -> CGFloat {
-        let scaled = min(1, sqrt(CGFloat(max(0, level))) * 1.8)
-        return 3 + scaled * 21
-    }
-}
-
-/// `.plain` would dim a disabled button a second time.
-private struct AsDrawn: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { configuration.label }
 }

@@ -84,6 +84,12 @@ public struct OpenAIClient: Sendable {
                        length: text.count, timeout: timeout)
     }
 
+    /// Rewrites a message, saying the same: nicer or shorter.
+    public func rewrite(_ text: String, as rewrite: Rewrite, timeout: TimeInterval? = nil) async throws(DictationError) -> String {
+        try await chat(system: rewrite.system, user: PolishPrompt.userMessage(for: text),
+                       length: text.count, timeout: timeout)
+    }
+
     /// `length`: characters in the message itself. The reply is about as long, so its limit and the wait grow with it.
     private func chat(system: String, user: String, length: Int,
                       timeout: TimeInterval?) async throws(DictationError) -> String {

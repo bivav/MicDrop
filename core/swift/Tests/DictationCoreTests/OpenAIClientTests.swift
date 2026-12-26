@@ -98,6 +98,20 @@ extension StubbedNetwork {
         #expect(messages[1]["content"] == "<text>\ni dont no\n</text>")
     }
 
+    @Test(arguments: Rewrite.allCases)
+    func rewriteSendsItsPromptAndTheWrappedText(rewrite: Rewrite) async throws {
+        StubURLProtocol.reset(ok(#"{"choices":[{"message":{"content":"How about Wednesday?\n"}}]}"#))
+        let out = try await client().rewrite("how abt wensday", as: rewrite)
+        #expect(out == "How about Wednesday?")
+        let req = try #require(StubURLProtocol.requests.first)
+        #expect(req.request.url?.path == "/v1/chat/completions")
+        let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
+        #expect(json["store"] as? Bool == false)
+        let messages = try #require(json["messages"] as? [[String: String]])
+        #expect(messages[0]["content"] == rewrite.system)
+        #expect(messages[1]["content"] == "<text>\nhow abt wensday\n</text>")
+    }
+
     @Test func longMessagesGetRoomForTheWholeReply() async throws {
         StubURLProtocol.reset(ok(#"{"choices":[{"message":{"content":"x"},"finish_reason":"stop"}]}"#))
         _ = try await client().proofread(String(repeating: "abcd ", count: 500))

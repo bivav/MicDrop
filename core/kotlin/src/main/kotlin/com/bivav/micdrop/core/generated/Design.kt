@@ -38,6 +38,31 @@ public object Design {
         public val wave4: ThemeColor = ThemeColor(dark = 0xFF8C8C8C.toInt(), light = 0xFF808080.toInt())
         /** Behind the keys. iPhone draws its own; Android uses this. */
         public val panel: ThemeColor = ThemeColor(dark = 0xFF2B2B2B.toInt(), light = 0xFFD1D4D9.toInt())
+        /** Letters and space on iPhone: its own panel shows through. */
+        public val clearKey: ThemeColor = ThemeColor(dark = 0x2BFFFFFF.toInt(), light = 0xE0FFFFFF.toInt())
+        public val clearKeyPressed: ThemeColor = ThemeColor(dark = 0x52FFFFFF.toInt(), light = 0x5C96A0B2.toInt())
+        public val clearSpecialKey: ThemeColor = ThemeColor(dark = 0x14FFFFFF.toInt(), light = 0x5C96A0B2.toInt())
+        public val clearSpecialKeyPressed: ThemeColor = ThemeColor(dark = 0x2BFFFFFF.toInt(), light = 0xE0FFFFFF.toInt())
+        /** The fine shadow under a see-through key. */
+        public val clearKeyEdge: ThemeColor = ThemeColor(dark = 0x59000000.toInt(), light = 0x38000000.toInt())
+        /** Baby pink: the light that runs over the keys when the mic lands. */
+        public val voice: ThemeColor = ThemeColor(dark = 0xFFFFAFC7.toInt(), light = 0xFFFFAFC7.toInt())
+        /** Below the glass buttons on iPhone. */
+        public val glassShadow: ThemeColor = ThemeColor(dark = 0x29000000.toInt(), light = 0x14000000.toInt())
+        /** The mic while it listens. The three ribbons of its wave, and the thread in the middle. */
+        public val silkDeep: ThemeColor = ThemeColor(dark = 0xFFFA4780.toInt(), light = 0xFFE23474.toInt())
+        public val silkMiddle: ThemeColor = ThemeColor(dark = 0xFFFF7096.toInt(), light = 0xFFFF6E9B.toInt())
+        public val silkSoft: ThemeColor = ThemeColor(dark = 0xFFFFAFC7.toInt(), light = 0xFFFF96BA.toInt())
+        public val silkThread: ThemeColor = ThemeColor(dark = 0xFFFFF1F5.toInt(), light = 0xFFB21854.toInt())
+        /** Behind Home on iPhone: soft light in Mochi's colours. The next three drift in it. */
+        public val stage: ThemeColor = ThemeColor(dark = 0xFF0A0709.toInt(), light = 0xFFFFFAF9.toInt())
+        public val stageGlow: ThemeColor = ThemeColor(dark = 0xFF54203A.toInt(), light = 0xFFFFD9E2.toInt())
+        public val stageWarm: ThemeColor = ThemeColor(dark = 0xFF2E1614.toInt(), light = 0xFFFFE9DA.toInt())
+        public val stageCool: ThemeColor = ThemeColor(dark = 0xFF1B1430.toInt(), light = 0xFFEFE8FF.toInt())
+        /** The spotlight on Mochi, and where it falls on the floor. */
+        public val beam: ThemeColor = ThemeColor(dark = 0x24FFDCE6.toInt(), light = 0xB3FFFFFF.toInt())
+        /** The chosen style, in a row on glass. */
+        public val chipSelected: ThemeColor = ThemeColor(dark = 0x33FFFFFF.toInt(), light = 0x17111113.toInt())
     }
 
     public object Size {

@@ -245,12 +245,24 @@ struct SettingsTests {
         let d = try #require(UserDefaults(suiteName: suite))
         defer { d.removePersistentDomain(forName: suite) }
         let defaults = AppSettings.load(from: d)
-        #expect(defaults.cleanupLevel == .balanced)
+        #expect(defaults.style == .polish)
         #expect(defaults.maxRecordingSeconds == 120)
-        AppSettings(cleanupLevel: .light, customCleanupPrompt: "custom", maxRecordingSeconds: 60).save(to: d)
+        AppSettings(style: .shorter, customCleanupPrompt: "custom", maxRecordingSeconds: 60).save(to: d)
         let loaded = AppSettings.load(from: d)
-        #expect(loaded.cleanupLevel == .light && loaded.customCleanupPrompt == "custom")
+        #expect(loaded.style == .shorter && loaded.customCleanupPrompt == "custom")
         #expect(loaded.maxRecordingSeconds == 60)
+        #expect(defaults.keepsHistory && loaded.keepsHistory)
+        AppSettings(keepsHistory: false).save(to: d)
+        #expect(!AppSettings.load(from: d).keepsHistory)
+    }
+
+    /// The clipboard was turned on in the keyboard while Settings was open.
+    @Test func onlyWhatWasChangedIsSaved() {
+        let shown = AppSettings(), stored = AppSettings(style: .raw, keepsClipboard: true)
+        var changed = shown
+        changed.customCleanupPrompt = "short"
+        #expect(stored.taking(from: shown, to: changed) == AppSettings(style: .raw, customCleanupPrompt: "short", keepsClipboard: true))
+        #expect(stored.taking(from: shown, to: shown) == stored)
     }
 
     @Test func setupStatusMergeOverwritesOnlyNonNil() throws {

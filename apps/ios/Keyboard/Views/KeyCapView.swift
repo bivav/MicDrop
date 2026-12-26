@@ -24,22 +24,21 @@ final class KeyCapView: UIView {
     private(set) var face = KeyFace()
     var onActivate: ((Key) -> Void)?
 
-    /// The key's fill, inset 0.5 pt from the top so the layer behind it shows as a fine top highlight.
     private let body = CALayer()
+    /// What shows of the key's shadow: a fine line below it.
+    private let edge = CAShapeLayer()
     private let label = UILabel()
     private let symbolView = UIImageView()
     private let underline = CALayer()
+    /// Pink, while a ring of light passes.
+    private var light: CALayer?
     private var isPressed = false
 
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
         isAccessibilityElement = true
-        layer.cornerRadius = KeyboardTheme.keyCornerRadius
-        layer.cornerCurve = .continuous
-        layer.shadowOffset = CGSize(width: 0, height: 1)
-        layer.shadowRadius = 0
-        layer.shadowOpacity = 1
+        layer.addSublayer(edge)
         body.cornerRadius = KeyboardTheme.keyCornerRadius
         body.cornerCurve = .continuous
         layer.addSublayer(body)
@@ -89,6 +88,28 @@ final class KeyCapView: UIView {
         applyColors()
     }
 
+    /// Something fell on the keys: how far this one goes down and how much pink light is on it, `seconds` in even steps.
+    func shake(down: [CGFloat], lit: [Float], seconds: Double) {
+        func play(_ path: String, _ values: [Any], on layer: CALayer) {
+            let animation = CAKeyframeAnimation(keyPath: path)
+            animation.values = values
+            animation.duration = seconds
+            layer.add(animation, forKey: "shake")
+        }
+        play("transform.translation.y", down, on: layer)
+        let light = light ?? CALayer()
+        if self.light == nil {
+            light.frame = bounds
+            light.cornerRadius = KeyboardTheme.keyCornerRadius
+            light.cornerCurve = .continuous
+            light.opacity = 0
+            layer.insertSublayer(light, above: body)
+            self.light = light
+        }
+        light.backgroundColor = Design.Color.voice.uiColor.cgColor
+        play("opacity", lit, on: light)
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         let b = bounds
@@ -97,9 +118,12 @@ final class KeyCapView: UIView {
         symbolView.frame = b
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        body.frame = CGRect(x: 0, y: 0.5, width: b.width, height: max(0, b.height - 0.5))
+        body.frame = b
+        light?.frame = b
         underline.frame = CGRect(x: b.midX - 7, y: b.midY + 13, width: 14, height: 2)
-        layer.shadowPath = UIBezierPath(roundedRect: b, cornerRadius: KeyboardTheme.keyCornerRadius).cgPath
+        let key = UIBezierPath(roundedRect: b, cornerRadius: KeyboardTheme.keyCornerRadius).cgPath
+        var down = CGAffineTransform(translationX: 0, y: 1)
+        edge.path = key.copy(using: &down)?.subtracting(key)
         CATransaction.commit()
     }
 
@@ -114,14 +138,10 @@ final class KeyCapView: UIView {
         case (.primary, false): KeyboardTheme.accent
         case (.primary, true): KeyboardTheme.accentPressed
         }
-        let resolvedFill = fill.resolvedColor(with: traits)
-        let highlight = KeyboardTheme.keyHighlight.resolvedColor(with: traits)
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        body.backgroundColor = resolvedFill.cgColor
-        // The 0.5 pt strip above `body`: the fill with the highlight laid over it.
-        layer.backgroundColor = Self.blend(highlight, over: resolvedFill).cgColor
-        layer.shadowColor = KeyboardTheme.keyShadow.resolvedColor(with: traits).cgColor
+        body.backgroundColor = fill.resolvedColor(with: traits).cgColor
+        edge.fillColor = KeyboardTheme.keyEdge.resolvedColor(with: traits).cgColor
         underline.backgroundColor = Self.color(face.tint).resolvedColor(with: traits).cgColor
         underline.isHidden = !face.underline
         CATransaction.commit()
@@ -133,15 +153,6 @@ final class KeyCapView: UIView {
         case .secondary: KeyboardTheme.secondaryText
         case .onAccent: KeyboardTheme.onAccent
         }
-    }
-
-    private static func blend(_ top: UIColor, over bottom: UIColor) -> UIColor {
-        var (tr, tg, tb, ta): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
-        var (br, bg, bb, ba): (CGFloat, CGFloat, CGFloat, CGFloat) = (0, 0, 0, 0)
-        top.getRed(&tr, green: &tg, blue: &tb, alpha: &ta)
-        bottom.getRed(&br, green: &bg, blue: &bb, alpha: &ba)
-        return UIColor(red: tr * ta + br * (1 - ta), green: tg * ta + bg * (1 - ta), // not in shared/design: mixed from two that are
-                       blue: tb * ta + bb * (1 - ta), alpha: ba)
     }
 
     // MARK: - Accessibility

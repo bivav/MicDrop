@@ -9,61 +9,85 @@ public struct AppSettings: Sendable, Equatable {
     /// From Info.plist key "AppGroup", which each builder's MICDROP_ID fills in; the fallback is for unit tests.
     public static let appGroupID = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as? String
         ?? "group.com.bivav.dictation"
-    private static let levelKey = "cleanupLevel"
+    private static let styleKey = "writingStyle"
+    /// Before the three options, Raw was a switch of its own beside Light, Balanced and Polished.
+    private static let oldRawKey = "keyboardRaw"
     private static let customPromptKey = "customCleanupPrompt"
     private static let maxSecondsKey = "maxRecordingSeconds"
     private static let swipeKey = "swipeTyping"
     private static let clipboardKey = "keepsClipboard"
+    private static let historyKey = "keepsHistory"
 
-    public var cleanupLevel: CleanupLevel
+    /// How the next dictation is written: chosen on the keyboard or in the app.
+    public var style: WritingStyle
+    /// The user's own words for how Polish writes a dictation.
     public var customCleanupPrompt: String
     public var maxRecordingSeconds: Int
     /// Sliding across the letters of a word types it.
     public var swipeTyping: Bool
     /// Text that is copied is kept in `ClipboardStore`.
     public var keepsClipboard: Bool
+    /// What was said stays in `HistoryStore`. Off, it is deleted once it is typed.
+    public var keepsHistory: Bool
 
-    public init(cleanupLevel: CleanupLevel = .default, customCleanupPrompt: String = "", maxRecordingSeconds: Int = 120,
-                swipeTyping: Bool = true, keepsClipboard: Bool = false) {
-        self.cleanupLevel = cleanupLevel
+    public init(style: WritingStyle = .default, customCleanupPrompt: String = "", maxRecordingSeconds: Int = 120,
+                swipeTyping: Bool = true, keepsClipboard: Bool = false, keepsHistory: Bool = true) {
+        self.style = style
         self.customCleanupPrompt = customCleanupPrompt
         self.maxRecordingSeconds = maxRecordingSeconds
         self.swipeTyping = swipeTyping
         self.keepsClipboard = keepsClipboard
+        self.keepsHistory = keepsHistory
     }
 
-    /// True when a non-blank custom prompt is set (it overrides the level).
+    /// True when a non-blank custom prompt is set (Polish then writes dictations with it).
     public var hasCustomPrompt: Bool {
         !customCleanupPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    /// The system prompt to send: a non-blank custom prompt wins, otherwise the level's prompt.
-    public var effectivePrompt: String {
-        hasCustomPrompt ? customCleanupPrompt : CleanupPrompt.prompt(for: cleanupLevel)
-    }
+    /// The system prompt to send: the style's, or the user's own in place of Polish's.
+    public var effectivePrompt: String { effectivePrompt(script: nil) }
 
     /// The system prompt for a dictation that ended with a language command (`script`), or none (nil).
     public func effectivePrompt(script: OutputScript?) -> String {
-        hasCustomPrompt ? CleanupPrompt.custom(customCleanupPrompt, script: script)
-                        : CleanupPrompt.prompt(for: cleanupLevel, script: script ?? .romanized)
+        hasCustomPrompt && style != .shorter ? CleanupPrompt.custom(customCleanupPrompt, script: script)
+                                             : style.prompt(script: script ?? .romanized)
     }
 
     public static func load(from defaults: UserDefaults) -> AppSettings {
-        let level = defaults.string(forKey: levelKey).flatMap(CleanupLevel.init(rawValue:)) ?? .default
+        let style = defaults.string(forKey: styleKey).flatMap(WritingStyle.init(rawValue:))
+            ?? (defaults.bool(forKey: oldRawKey) ? .raw : .default)
         let seconds = defaults.integer(forKey: maxSecondsKey)
-        return AppSettings(cleanupLevel: level,
+        return AppSettings(style: style,
                            customCleanupPrompt: defaults.string(forKey: customPromptKey) ?? "",
                            maxRecordingSeconds: seconds > 0 ? seconds : 120,
                            swipeTyping: defaults.object(forKey: swipeKey) as? Bool ?? true,
-                           keepsClipboard: defaults.bool(forKey: clipboardKey))
+                           keepsClipboard: defaults.bool(forKey: clipboardKey),
+                           keepsHistory: defaults.object(forKey: historyKey) as? Bool ?? true)
+    }
+
+    /// These, with what changed between `old` and `new` and nothing else: the app and the keyboard both write them.
+    public func taking(from old: AppSettings, to new: AppSettings) -> AppSettings {
+        var all = self
+        func take<Value: Equatable>(_ path: WritableKeyPath<AppSettings, Value>) {
+            if old[keyPath: path] != new[keyPath: path] { all[keyPath: path] = new[keyPath: path] }
+        }
+        take(\.style)
+        take(\.customCleanupPrompt)
+        take(\.maxRecordingSeconds)
+        take(\.swipeTyping)
+        take(\.keepsClipboard)
+        take(\.keepsHistory)
+        return all
     }
 
     public func save(to defaults: UserDefaults) {
-        defaults.set(cleanupLevel.rawValue, forKey: Self.levelKey)
+        defaults.set(style.rawValue, forKey: Self.styleKey)
         defaults.set(customCleanupPrompt, forKey: Self.customPromptKey)
         defaults.set(maxRecordingSeconds, forKey: Self.maxSecondsKey)
         defaults.set(swipeTyping, forKey: Self.swipeKey)
         defaults.set(keepsClipboard, forKey: Self.clipboardKey)
+        defaults.set(keepsHistory, forKey: Self.historyKey)
     }
 }
 

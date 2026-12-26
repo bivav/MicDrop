@@ -1,9 +1,13 @@
 # Settings
 
+On the iPhone everything is on one page, in groups without titles, and no setting opens another page.
+
 ## Cleanup
 
 A slider for the level, with what it does below. A custom prompt replaces the levels, which are then dimmed. Below it, that holding the mic types the
 words as they were heard.
+
+On the iPhone the three styles are on the first page instead, and the custom prompt is for Polish.
 
 ## Longest recording
 
@@ -12,6 +16,10 @@ words as they were heard.
 ## Swipe typing switch
 
 On to begin with.
+
+## History switch
+
+On to begin with, on the iPhone. See [Turned off](history.md#turned-off).
 
 ## Clipboard switch
 

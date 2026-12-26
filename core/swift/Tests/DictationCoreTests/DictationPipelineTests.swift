@@ -16,7 +16,7 @@ extension StubbedNetwork {
     private func ok(_ s: String) -> StubURLProtocol.Result { .response(status: 200, body: Data(s.utf8)) }
     private func chat(_ s: String) -> StubURLProtocol.Result { ok(#"{"choices":[{"message":{"content":"\#(s)"}}]}"#) }
 
-    private func setup(rawMode: Bool = false, level: CleanupLevel = .default, custom: String = "")
+    private func setup(rawMode: Bool = false, style: WritingStyle = .default, custom: String = "")
         throws -> (DictationPipeline, HistoryStore, DictationRecord) {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("pipe-\(UUID().uuidString)")
         let store = HistoryStore(directory: dir)
@@ -24,7 +24,7 @@ extension StubbedNetwork {
         try store.appendAudio(Data("AUDIO".utf8), to: rec.id)
         let client = OpenAIClient(secrets: FakeSecrets(), session: StubURLProtocol.makeSession())
         let pipeline = DictationPipeline(client: client, history: store,
-                                         settings: AppSettings(cleanupLevel: level, customCleanupPrompt: custom, maxRecordingSeconds: 120))
+                                         settings: AppSettings(style: style, customCleanupPrompt: custom, maxRecordingSeconds: 120))
         return (pipeline, store, rec)
     }
     private func current(_ store: HistoryStore, _ id: UUID) throws -> DictationRecord {
@@ -188,6 +188,17 @@ extension StubbedNetwork {
         #expect(r.status == .done && r.cleaned == r.raw)
     }
 
+    @Test func whatWasHeardLiveIsNotSentAgain() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"from the recording"}"#)])
+        let (p, store, rec) = try setup(rawMode: true)
+        #expect(await p.process(rec.id, heard: "hey so um in Nepali") == .insert("hey so um"))
+        #expect(StubURLProtocol.requests.isEmpty)
+        #expect(try current(store, rec.id).status == .done)
+        // Nothing came: the recording may know more
+        let (again, _, other) = try setup(rawMode: true)
+        #expect(await again.process(other.id, heard: "") == .insert("from the recording"))
+    }
+
     @Test func usesCustomPromptFromSettings() async throws {
         StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hi"}"#), cleanupPath: chat("Hi")])
         let (p, _, rec) = try setup(custom: "MY PROMPT")
@@ -200,12 +211,12 @@ extension StubbedNetwork {
 
     @Test func sendsLevelPromptAsSystemMessage() async throws {
         StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hi"}"#), cleanupPath: chat("Hi")])
-        let (p, _, rec) = try setup(level: .light)
+        let (p, _, rec) = try setup(style: .shorter)
         _ = await p.process(rec.id)
         let req = try #require(StubURLProtocol.requests.last)
         let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
         let messages = try #require(json["messages"] as? [[String: String]])
-        #expect(messages[0]["content"] == CleanupPrompt.prompt(for: .light))
+        #expect(messages[0]["content"] == WritingStyle.shorter.prompt())
     }
     private func requestBody(_ req: StubURLProtocol.Captured) throws -> [String: Any] {
         try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])

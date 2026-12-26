@@ -19,8 +19,8 @@ public struct DictationPipeline: Sendable {
     /// Transcribe -> (cleanup) for a stored record. Safe to call again on `.transcribeFailed`, `.rawOnly` or `.pending`
     /// records; returns `.nothing` without any request for `.done`/`.empty` records and for records another process
     /// (keyboard or app) holds an unexpired lease on. A `.rawOnly` record that has its raw transcript only re-runs
-    /// cleanup.
-    public func process(_ id: UUID) async -> PipelineOutcome {
+    /// cleanup. `heard`: what was heard while it was said, so the recording isn't sent as well.
+    public func process(_ id: UUID, heard: String? = nil) async -> PipelineOutcome {
         let audio = history.audioURL(for: id)
         let audioBytes = (try? audio.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
         let lease = OpenAIClient.transcriptionTimeout(audioBytes: audioBytes) + Self.leaseMargin
@@ -38,6 +38,8 @@ public struct DictationPipeline: Sendable {
         let raw: String
         if let storedRaw {
             raw = storedRaw
+        } else if let heard, !heard.isEmpty {
+            raw = heard
         } else {
             do {
                 raw = try await client.transcribe(audioFile: audio, mimeType: record.mimeType)

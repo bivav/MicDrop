@@ -1,7 +1,6 @@
 #!/bin/zsh
 # Draws every iPhone scene into a folder: tools/pictures/ios.sh <folder>
-# Uses the newest installed iOS simulator. Older than the app's minimum? Then it draws from a throwaway copy with a
-# lower minimum, which is good enough to compare before and after a change on the same Mac.
+# Uses the newest installed iOS simulator. It has to be iOS 26 or later: the app is made of glass, which older ones don't have.
 set -euo pipefail
 out=${1:?usage: ios.sh <folder>}; mkdir -p "$out"; out=${out:A}
 root=${0:A:h:h:h}
@@ -22,13 +21,7 @@ PY
 )"
 [[ -n $id ]] || exit 1
 
-source=$root
-if (( version < 26 )); then
-    source=$work/copy
-    rsync -a --delete --exclude .git --exclude .build --exclude .worktrees --exclude docs --exclude apps/android "$root/" "$source/"
-    sed -i '' "s/IPHONEOS_DEPLOYMENT_TARGET = 26.0/IPHONEOS_DEPLOYMENT_TARGET = $version.0/" "$source/apps/ios/MicDrop.xcodeproj/project.pbxproj"
-    sed -i '' "s/\.iOS(\.v26)/.iOS(.v$version)/" "$source/core/swift/Package.swift"
-fi
+(( version >= 26 )) || { echo "The pictures need an iPhone Pro simulator with iOS 26 or later. Xcode has it under Settings > Components."; exit 1; }
 
 # Without animations that never end, such as the pulsing star.
 xcrun simctl boot "$id" 2>/dev/null || true
@@ -37,7 +30,7 @@ xcrun simctl spawn "$id" defaults write com.apple.Accessibility ReduceMotionEnab
 
 rm -f "$out"/*.png(N)
 # Signed to run locally: the scenes need the app's shared folder.
-if ! TEST_RUNNER_PICTURES_OUT=$out xcodebuild test -project "$source/apps/ios/MicDrop.xcodeproj" -scheme MicDrop \
+if ! TEST_RUNNER_PICTURES_OUT=$out xcodebuild test -project "$root/apps/ios/MicDrop.xcodeproj" -scheme MicDrop \
     -destination "id=$id" -derivedDataPath "$work/build" -only-testing:MicDropPictures \
     CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= > "$work/log.txt" 2>&1; then
     grep -E "error:|failed" "$work/log.txt" | sort -u | head -20

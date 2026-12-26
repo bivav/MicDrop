@@ -136,8 +136,8 @@ final class EmojiSearchView: UIView {
         super.layoutSubviews()
         let w = bounds.width, strip = KeyboardTheme.stripHeight
         guard w > 0, bounds.height > strip else { return }
-        closeButton.frame = CGRect(x: w - 48, y: 0, width: 48, height: strip)
-        field.frame = CGRect(x: 8, y: 5, width: w - 48 - 8, height: strip - 9)
+        closeButton.frame = CGRect(x: w - 48, y: 0, width: 48, height: Design.Size.stripMic)
+        field.frame = CGRect(x: 8, y: 2, width: w - 48 - 8, height: Design.Size.stripMic - 4)
         field.layer.cornerRadius = field.bounds.height / 2
         icon.frame = CGRect(x: 8, y: 0, width: 24, height: field.bounds.height)
         layoutQuery()

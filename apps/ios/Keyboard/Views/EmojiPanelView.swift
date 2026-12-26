@@ -81,7 +81,7 @@ final class EmojiPanelView: UIView {
         }, for: .touchUpInside)
         addSubview(lettersButton)
 
-        if model.draft == nil {
+        if model.offersSearch {
             addButton("magnifyingglass", label: Strings.Emoji.search) { $0.searchEmoji() }
             if model.hasClipboard { addButton("clipboard", label: Strings.Clipboard.title) { $0.openClipboard() } }
         }
@@ -157,7 +157,8 @@ final class EmojiPanelView: UIView {
             collection.frame = frame
         }
         let barY = h - Self.barHeight
-        let side = w / 10 * 1.25 // ABC sits exactly where the 123 key was
+        let inset = KeyboardTheme.keysInset // ABC sits exactly where the 123 key was
+        let side = 2 * inset + (w - 2 * inset) / 10 * (Key.page(0, label: "").fixedUnits ?? 1)
         lettersButton.frame = CGRect(x: 0, y: barY, width: side, height: Self.barHeight)
         deleteButton.frame = CGRect(x: w - side, y: barY, width: side, height: Self.barHeight)
         let buttons = otherButtons + categoryButtons

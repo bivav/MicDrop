@@ -11,17 +11,21 @@
 "use strict";
 (function () {
   // Hidden recorder for the keyboard extension. Local file only, no network (see CSP above).
-  // Messages to Swift (handler "rec"): level, chunk, started, stopped, failed, error.
+  // Messages to Swift (handler "rec"): level, chunk, sound, started, stopped, failed, error.
   const MIME_CANDIDATES = ["audio/mp4", "audio/webm;codecs=opus"];
   const LEVEL_INTERVAL_MS = 100;
   const TIMESLICE_MS = 1000;
   // Plenty for speech; the default (~182 kbps measured on device) only slows uploads.
   const AUDIO_BITS_PER_SECOND = 64000;
+  // For words while they are said: LiveSession.rate, 16 bit, mono.
+  const SOUND_RATE = 24000;
+  const LAST_WORD_MS = 120;
 
   let stream = null;
   let recorder = null;
   let audioCtx = null;
   let levelTimer = null;
+  let soundNode = null;
   let chunkChain = Promise.resolve();
   let startedAt = 0;
   let pendingStopResolve = null;
@@ -51,14 +55,37 @@
     return null;
   }
 
-  function startLevels(s) {
-    audioCtx = new AudioContext();
+  // Float samples as base64 of 16 bit ones.
+  function soundToBase64(samples) {
+    const bytes = new Uint8Array(samples.length * 2), view = new DataView(bytes.buffer);
+    for (let i = 0; i < samples.length; i++) {
+      view.setInt16(i * 2, Math.max(-1, Math.min(1, samples[i])) * 32767, true);
+    }
+    let text = "";
+    for (let i = 0; i < bytes.length; i++) text += String.fromCharCode(bytes[i]);
+    return btoa(text);
+  }
+
+  // Not an AudioWorklet: that would load a script, which the CSP blocks.
+  function startSound(source, myGen) {
+    if (audioCtx.sampleRate !== SOUND_RATE) return; // no words meanwhile: the recording is used
+    soundNode = audioCtx.createScriptProcessor(2048, 1, 1);
+    soundNode.onaudioprocess = function (e) {
+      post({ type: "sound", b64: soundToBase64(e.inputBuffer.getChannelData(0)), gen: myGen });
+    };
+    source.connect(soundNode);
+    soundNode.connect(audioCtx.destination); // it only runs when connected; what it plays is silence
+  }
+
+  function startLevels(s, live) {
+    audioCtx = live ? new AudioContext({ sampleRate: SOUND_RATE }) : new AudioContext();
     const source = audioCtx.createMediaStreamSource(s);
     const analyser = audioCtx.createAnalyser();
     analyser.fftSize = 1024;
     source.connect(analyser);
     const buf = new Float32Array(analyser.fftSize);
     const myGen = gen;
+    if (live) startSound(source, myGen);
     audioCtx.resume().catch(function () {});
     levelTimer = setInterval(function () {
       analyser.getFloatTimeDomainData(buf);
@@ -71,13 +98,14 @@
 
   function cleanup() {
     if (levelTimer !== null) { clearInterval(levelTimer); levelTimer = null; }
+    if (soundNode) { soundNode.onaudioprocess = null; soundNode = null; }
     if (audioCtx) { audioCtx.close().catch(function () {}); audioCtx = null; }
     if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
     recorder = null;
   }
 
-  // Resolves {ok:true, mime} or {ok:false, msg}; never rejects.
-  window.recStart = async function (g) {
+  // Resolves {ok:true, mime} or {ok:false, msg}; never rejects. live: also posts the sound itself.
+  window.recStart = async function (g, live) {
     if (recorder) return { ok: false, msg: "already recording" };
     gen = g || 0;
     const myGen = gen;
@@ -116,7 +144,7 @@
       };
       // recStop replaces this: stopping without it means the microphone was taken away.
       recorder.onstop = failed;
-      startLevels(stream);
+      startLevels(stream, live === true);
       recorder.start(TIMESLICE_MS);
       startedAt = performance.now();
       const base = mime.split(";")[0];
@@ -135,6 +163,7 @@
     if (!recorder) return { ok: false, msg: "not recording" };
     const r = recorder;
     try {
+      if (soundNode) await new Promise(function (resolve) { setTimeout(resolve, LAST_WORD_MS); });
       if (r.state !== "inactive") {
         await new Promise(function (resolve) {
           pendingStopResolve = resolve;

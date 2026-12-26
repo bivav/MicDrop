@@ -17,7 +17,7 @@ class FeatureTests(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = pathlib.Path(folder.name)
-        self.write("shared/pictures/scenes.json", json.dumps({"keyboard": ["keys"], "app": ["setup"]}))
+        self.write("shared/pictures/scenes.json", json.dumps({"keyboard": ["keys"], "app": ["setup"], "ios": ["home"]}))
         self.write("shared/features/fix.md", "# Fix\n\n## Button\n\nText\n")
         self.write("core/swift/Tests/DictationCoreTests/FixTests.swift", "@Test func fixes() {}\n@Test(arguments: [1]) func many(n: Int) {}\n")
         self.write("apps/android/app/src/test/kotlin/FixTest.kt", "@Test fun `it fixes, really`() = bench {}\n@Test fun plain() {}\n")
@@ -61,6 +61,14 @@ class FeatureTests(unittest.TestCase):
         self.entry["ios"] = {"done": ["FixTests: many"]}
         self.entry["android"] = {"done": ["FixTest: plain"]}
         self.assertEqual(self.problems(), "")
+
+    def test_a_picture_only_one_app_draws(self):
+        self.entry["ios"] = {"done": ["picture: home"]}
+        self.save()
+        self.assertEqual(parity.feature_problems(self.root), [])
+        self.entry["android"] = {"done": ["picture: home"]}
+        self.save()
+        self.assertEqual(len(parity.feature_problems(self.root)), 1)
 
     def test_a_picture_that_is_not_drawn(self):
         self.entry["ios"] = {"done": ["picture: nothing"]}

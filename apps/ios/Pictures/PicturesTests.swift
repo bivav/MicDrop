@@ -12,7 +12,7 @@ final class PicturesTests: XCTestCase {
             struct Entry: Decodable { let text: String; let seconds: Double }
             let history: [Entry]
         }
-        let keyboard: [String], app: [String], content: Content
+        let keyboard: [String], app: [String], ios: [String], content: Content
     }
 
     private static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "../../..")
@@ -60,20 +60,27 @@ final class PicturesTests: XCTestCase {
 
     func testApp() async throws {
         let store = try XCTUnwrap(HistoryStore.shared(), "sign the app to run locally, so it has its App Group")
-        for name in scenes.app {
+        AppSettings.save(.polish)
+        for name in scenes.app + scenes.ios {
             let model = AppModel()
+            model.keyboardEnabled = true
             try store.clear()
-            let view: AnyView
+            AppSettings.save(keepsHistory: !name.hasPrefix("history-off"))
+            var view: AnyView
             switch name {
-            case "setup", "setup-dark":
-                model.keyboardEnabled = true
-                model.fullAccess = true
-                view = AnyView(OnboardingView())
-            case "history", "history-empty":
-                if name == "history" { try fill(store) }
-                view = AnyView(HistoryView())
-            case "settings": view = AnyView(SettingsView())
-            case "key-entry": view = AnyView(NavigationStack { APIKeyView() })
+            case "setup", "setup-dark": view = AnyView(HomeView())
+            case "home", "home-dark", "home-large":
+                (model.micGranted, model.fullAccess, model.maskedKey) = (true, true, Self.madeUpKey)
+                view = AnyView(HomeView())
+                if name == "home-large" { view = AnyView(view.dynamicTypeSize(.accessibility3)) }
+            case "history-empty", "history-off-empty": view = AnyView(HistoryView())
+            case "history", "history-open", "history-off":
+                let newest = try fill(store, heard: name == "history-open" ? "um so running late, be there in like ten minutes" : nil)
+                view = AnyView(HistoryView(opened: name == "history-open" ? newest : nil))
+            case "settings":
+                model.maskedKey = Self.madeUpKey
+                view = AnyView(SettingsView())
+            case "key-entry": view = AnyView(SettingsView(asksForKey: true))
             default: return XCTFail("no such scene: \(name)")
             }
             let controller = UIHostingController(rootView: view.tint(AppTheme.accent).environment(model))
@@ -81,20 +88,26 @@ final class PicturesTests: XCTestCase {
             try await settle()
             try save(name)
         }
+        AppSettings.save(keepsHistory: true)
         try store.clear()
     }
 
-    /// Fixed dates, so the rows always read the same.
-    private func fill(_ store: HistoryStore) throws {
+    private static let madeUpKey = APIKeyFormat.masked("sk-made-up-for-pictures")
+
+    /// Fixed dates, so the rows always read the same. `heard`: what was said for the newest, which is returned.
+    private func fill(_ store: HistoryStore, heard: String?) throws -> UUID? {
+        var newest: UUID?
         let noon = Date(timeIntervalSince1970: 1_797_940_800)
         for (i, entry) in scenes.content.history.reversed().enumerated() {
             var record = try store.begin(mimeType: "audio/mp4", rawMode: false, now: noon + Double(i) * 3600)
             record.cleaned = entry.text
-            record.raw = entry.text
+            record.raw = i == scenes.content.history.count - 1 ? heard ?? entry.text : entry.text
             record.duration = entry.seconds
             record.status = .done
             try store.update(record)
+            newest = record.id
         }
+        return newest
     }
 
     private func show(_ controller: UIViewController, size: CGSize, dark: Bool) {

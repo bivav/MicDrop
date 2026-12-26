@@ -1,38 +1,62 @@
 import DictationCore
 import SwiftUI
-import UIKit
 
-/// "Black & White" for the app, from `Design`, generated from `shared/design`.
+/// The system's own pages: white groups on light grey, without headings, a small grey line below where one needs it. Nothing
+/// on them opens another page. Only Mochi and the black of the main button are MicDrop's, so everything follows light, dark,
+/// larger text and what iOS looks like next year.
 enum AppTheme {
-    static let background = Design.Color.background.color
-    static let card = Design.Color.card.color
     static let accent = Design.Color.accent.color
-    static let switchOn = Design.Color.switchOn.color
+    static let onAccent = Design.Color.onAccent.color
+}
 
-    /// UIKit chrome SwiftUI doesn't style: New York serif navigation titles and the segmented control.
-    @MainActor static func configureAppearance() {
-        let ink = Design.Color.text.uiColor
-        let bar = UINavigationBar.appearance()
-        bar.largeTitleTextAttributes = [.font: serif(size: 34, weight: .semibold), .foregroundColor: ink]
-        bar.titleTextAttributes = [.font: serif(size: 17, weight: .semibold), .foregroundColor: ink]
-        let segmented = UISegmentedControl.appearance()
-        segmented.selectedSegmentTintColor = Design.Color.accent.uiColor
-        segmented.setTitleTextAttributes([.foregroundColor: Design.Color.onAccent.uiColor], for: .selected)
-    }
-
-    private static func serif(size: CGFloat, weight: UIFont.Weight) -> UIFont {
-        let system = UIFont.systemFont(ofSize: size, weight: weight)
-        guard let descriptor = system.fontDescriptor.withDesign(.serif) else { return system }
-        return UIFont(descriptor: descriptor, size: size)
-    }
+extension Animation {
+    /// As the glass on the keyboard moves.
+    static let app = Animation.spring(duration: 0.45, bounce: 0.08) // not in shared/design: a test on the iPhone first
 }
 
 extension View {
-    /// A List/Form screen on the themed background.
-    func themedBackground() -> some View {
-        scrollContentBackground(.hidden).background(AppTheme.background)
+    /// The one button that matters on a page.
+    func mainButton() -> some View {
+        fontWeight(.semibold)
+            .foregroundStyle(AppTheme.onAccent)
+            .buttonStyle(.glassProminent)
+            .buttonSizing(.flexible)
+            .controlSize(.extraLarge)
+            .tint(AppTheme.accent)
     }
 
-    /// Rows drawn as cards in the character-key color; apply to a Section or row.
-    func themedCard() -> some View { listRowBackground(AppTheme.card) }
+    /// Asks for the key in place, in the system's own alert.
+    func asksForKey(_ isAsking: Binding<Bool>, _ model: AppModel) -> some View { modifier(KeyAlert(isAsking: isAsking, model: model)) }
+}
+
+private struct KeyAlert: ViewModifier {
+    @Binding var isAsking: Bool
+    let model: AppModel
+    @State private var key = ""
+
+    func body(content: Content) -> some View {
+        content.alert(Strings.KeyEntry.title, isPresented: $isAsking) { buttons } message: { Text(Strings.KeyEntry.about) }
+            .onChange(of: isAsking) { if isAsking { model.forgetKeyMessage() } }
+    }
+
+    @ViewBuilder private var buttons: some View {
+        SecureField(Strings.KeyEntry.example, text: $key)
+            .textContentType(.password)
+            .autocorrectionDisabled()
+            .textInputAutocapitalization(.never)
+        Button(role: .cancel) { key = "" }
+        Button(Strings.KeyEntry.save) {
+            model.saveKey(key)
+            key = ""
+        }
+        .disabled(key.allSatisfy(\.isWhitespace))
+    }
+}
+
+/// Deletes something, in a menu or behind a swipe. Its picture is as red as its words: alone it would take the app's colour.
+struct DeleteButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View { Button(title, systemImage: "trash", role: .destructive, action: action).tint(.red) } // not in shared/design: as iOS shows it
 }
