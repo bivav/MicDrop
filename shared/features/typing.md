@@ -29,8 +29,8 @@ Takes away a whole character, also an emoji made of many parts. Held, it repeats
 On the iPhone, behind the three dots of the strip. iOS doesn't let a keyboard use the undo of the app, so MicDrop remembers what
 it did itself (`EditHistory`).
 
-- One step is a word with the space after it, everything that was deleted in one go, a dictation, a copied text, or one rewrite
-  of the star. A correction inside the word being typed belongs to that word. Quick taps are all done.
+- One step is a word with the space after it, everything that was deleted in one go, a dictation, a copied text, one
+  correction of Fix, or one rewrite of the star. A correction inside the word being typed belongs to that word. Quick taps are all done.
 - Redo does the last undone step again, until something else is typed.
 - Only when that text is still right before the cursor. When it was sent, changed by the app, or the cursor is elsewhere, the button
   is dimmed and nothing is touched.

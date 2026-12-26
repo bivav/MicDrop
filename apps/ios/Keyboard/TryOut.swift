@@ -42,6 +42,7 @@ enum TryOut {
     static func answer(to body: String, isAudio: Bool) -> String {
         if isAudio { return spoken }
         if body.contains("Output language: NEPALI") { return body.contains("You shorten") ? "भोलि phone गर" : "मलाई भोलि phone गर है।" }
+        if body.contains("You proofread a chat message") { return polished(text(in: body), leaving: shorthand) }
         if body.contains("You polish a message") {
             let text = text(in: body), further = next(polish, for: text)
             return further == text ? polished(text) : further
@@ -60,6 +61,9 @@ enum TryOut {
     private static let words = ["pls": "please", "u": "you", "ur": "your", "r": "are", "abt": "about", "til": "until", "tmrw": "tomorrow",
                                 "wensday": "Wednesday", "im": "I'm", "i": "I", "ill": "I'll", "dont": "don't", "cant": "can't", "teh": "the",
                                 "thx": "thanks", "plz": "please", "thats": "that's", "whats": "what's", "no": "no"]
+
+    /// Not mistakes: Fix leaves them.
+    private static let shorthand: Set = ["pls", "u", "ur", "r", "abt", "til", "tmrw", "thx", "plz"]
 
     /// One step further for what is "said" here, or the same text when there is no next step.
     private static func next(_ steps: [String: String], for text: String) -> String {
@@ -95,12 +99,12 @@ enum TryOut {
     ]
 
     /// Not what OpenAI writes: a few words made right, so there is something to see.
-    private static func polished(_ text: String) -> String {
+    private static func polished(_ text: String, leaving kept: Set<String> = []) -> String {
         if text == "yes pls, how abt wensday at 6, im at work til 5" { return "Yes please! How about Wednesday at 6? I'm at work until 5." }
         var starts = true
         let tidy = text.split(separator: " ", omittingEmptySubsequences: true).map { word -> String in
             let core = word.trimmingCharacters(in: .punctuationCharacters)
-            var new = words[core.lowercased()].map { word.replacingOccurrences(of: core, with: $0) } ?? String(word)
+            var new = (kept.contains(core.lowercased()) ? nil : words[core.lowercased()]).map { word.replacingOccurrences(of: core, with: $0) } ?? String(word)
             if starts { new = new.prefix(1).uppercased() + new.dropFirst() }
             starts = new.last.map { ".!?".contains($0) } ?? false
             return new
@@ -114,6 +118,8 @@ final class MadeUpAnswers: URLProtocol {
     nonisolated(unsafe) static var wait = 1.6
     /// How often something was asked.
     nonisolated(unsafe) static var asked = 0
+    /// Instead of what `TryOut` would answer.
+    nonisolated(unsafe) static var answer: String?
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -125,7 +131,7 @@ final class MadeUpAnswers: URLProtocol {
         let isAudio = request.url?.path.hasSuffix("transcriptions") == true
         struct Chat: Decodable { struct Message: Decodable { let content: String }; let messages: [Message] }
         let body = isAudio ? "" : (try? JSONDecoder().decode(Chat.self, from: sent()))?.messages.map(\.content).joined(separator: "\n") ?? ""
-        let answer = TryOut.answer(to: body, isAudio: isAudio)
+        let answer = Self.answer ?? TryOut.answer(to: body, isAudio: isAudio)
         let reply: [String: Any] = isAudio ? ["text": answer] : ["choices": [["message": ["content": answer], "finish_reason": "stop"]]]
         guard let url = request.url, let data = try? JSONSerialization.data(withJSONObject: reply),
               let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else { return }

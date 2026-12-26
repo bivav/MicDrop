@@ -313,8 +313,7 @@
         "done": [
           "picture: fix-offered",
           "picture: suggestions"
-        ],
-        "different": "A star, left of the mic. It opens the row of styles."
+        ]
       },
       "android": {
         "done": [
@@ -333,9 +332,13 @@
         "done": [
           "ProofreadTests: readsTheWholeMessageFromAnyCursorPosition",
           "ProofreadTests: plausibilityRejectsRewritesAndReplies",
+          "FixTests: testItCorrectsMistakesAndNothingElse",
+          "FixTests: testUndoBehindTheThreeDotsBringsTheTextBack",
+          "FixTests: testAnAnswerThatIsNoCorrectionIsRefused",
+          "FixTests: testTextThatChangedMeanwhileIsLeftAlone",
           "picture: fix-undo"
         ],
-        "different": "It polishes: more than typos may change. Undo is behind the three dots."
+        "different": "Undo is behind the three dots."
       },
       "android": {
         "done": [

@@ -47,20 +47,43 @@ final class SuggestionBarView: UIView {
 
     /// `words` best first.
     func show(_ words: [String]) {
+        setNeedsLayout()
         for (button, place) in zip(buttons, Self.places) { button.word = place < words.count ? words[place] : nil }
-        dividers[0].isHidden = words.count < 2
-        dividers[1].isHidden = words.count < 3
     }
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        let width = bounds.width / 3
+        let (widths, scale) = split()
+        var x: CGFloat = 0
         for (i, button) in buttons.enumerated() {
-            button.frame = CGRect(x: CGFloat(i) * width, y: 0, width: width, height: bounds.height)
+            let isShown = i < widths.count && widths[i] > 0
+            button.isHidden = !isShown
+            if i > 0 {
+                dividers[i - 1].isHidden = !isShown || button.word == nil || buttons[i - 1].isHidden
+                dividers[i - 1].frame = CGRect(x: x - 0.5, y: bounds.midY - 10, width: 1, height: 20)
+            }
+            guard isShown else { continue }
+            button.scale = scale
+            button.frame = CGRect(x: x, y: 0, width: widths[i], height: bounds.height)
+            x += widths[i]
         }
-        for (i, divider) in dividers.enumerated() {
-            divider.frame = CGRect(x: CGFloat(i + 1) * width - 0.5, y: bounds.midY - 10, width: 1, height: 20)
+    }
+
+    /// A third for each. When a word is too long for that, it gets room from the others, and all of them become smaller
+    /// together. Before they can't be read any more, the last one goes.
+    private func split() -> (widths: [CGFloat], scale: CGFloat) {
+        let third = bounds.width / CGFloat(buttons.count)
+        guard buttons.contains(where: { $0.width(at: 1) > third }) else { return (buttons.map { _ in third }, 1) }
+        for count in stride(from: buttons.filter { $0.word != nil }.count, to: 0, by: -1) {
+            // One word is the best one, which is second
+            let shown = buttons.prefix(max(count, 2))
+            for scale in stride(from: 1, through: WordButton.smallest, by: -0.05) {
+                let widths = shown.map { $0.word == nil || count == 1 && !$0.isBest ? 0 : max(Design.Size.touchTarget, $0.width(at: scale)) }
+                let left = bounds.width - widths.reduce(0, +)
+                if left >= 0 { return (widths.map { $0 == 0 ? 0 : $0 + left / CGFloat(count) }, scale) }
+            }
         }
+        return ([0, bounds.width], WordButton.smallest) // cut off in the middle
     }
 
     @objc private func picked(_ button: WordButton) {
@@ -69,7 +92,21 @@ final class SuggestionBarView: UIView {
 }
 
 private final class WordButton: UIControl {
+    /// How small a word can get.
+    static let smallest: CGFloat = 0.65 // not in shared/design: only the iPhone has it
+    private static let edge: CGFloat = 4 // not in shared/design: only the iPhone has it
+    let isBest: Bool
     private let label = UILabel()
+    private let font: UIFont
+    var scale: CGFloat = 1 {
+        didSet { if scale != oldValue { label.font = font.withSize(font.pointSize * scale) } }
+    }
+
+    /// What it needs, with the letters so large. Small letters are further apart, so it isn't only the scale.
+    func width(at scale: CGFloat) -> CGFloat {
+        guard let word else { return 0 }
+        return (word as NSString).size(withAttributes: [.font: font.withSize(font.pointSize * scale)]).width.rounded(.up) + 1 + 2 * Self.edge
+    }
 
     var word: String? {
         didSet {
@@ -82,14 +119,14 @@ private final class WordButton: UIControl {
     }
 
     init(isBest: Bool) {
+        self.isBest = isBest
+        font = .systemFont(ofSize: Design.Size.suggestionText, weight: isBest ? .semibold : .regular)
         super.init(frame: .zero)
         layer.cornerRadius = KeyboardTheme.keyCornerRadius
         layer.cornerCurve = .continuous
-        label.font = .systemFont(ofSize: Design.Size.suggestionText, weight: isBest ? .semibold : .regular)
+        label.font = font
         label.textColor = isBest ? KeyboardTheme.text : KeyboardTheme.text.withAlphaComponent(Design.Opacity.otherSuggestion)
         label.textAlignment = .center
-        label.adjustsFontSizeToFitWidth = true
-        label.minimumScaleFactor = 0.65
         label.lineBreakMode = .byTruncatingMiddle
         addSubview(label)
         isEnabled = false
@@ -106,6 +143,6 @@ private final class WordButton: UIControl {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        label.frame = bounds.insetBy(dx: 4, dy: 0)
+        label.frame = bounds.insetBy(dx: Self.edge, dy: 0)
     }
 }

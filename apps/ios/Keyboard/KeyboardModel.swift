@@ -112,7 +112,7 @@ final class KeyboardModel {
     /// There is no clipboard button in password boxes.
     private(set) var hasClipboard = true
     @ObservationIgnored private(set) lazy var emojiHistory = EmojiHistory.load(from: UserDefaults.appGroup ?? .standard)
-    /// True when the field has words in it that the star can polish.
+    /// True when the field has words in it that Fix can correct and the star can polish.
     private(set) var canProofread = false
     /// Something was typed in this field and is still there: the strip shows suggestions instead of the pill.
     private var isTyping = false
@@ -121,6 +121,8 @@ final class KeyboardModel {
         didSet { if oldValue != suggestions { onSuggestionsChange?(suggestions) } }
     }
     @ObservationIgnored var onSuggestionsChange: (@MainActor ([String]) -> Void)?
+    /// Fix is correcting the message. Then nothing else does: not the star, not Undo.
+    private(set) var isFixing = false
     /// Non-nil while the row for the last dictation or for typed text is there.
     private(set) var restyle: RestyleState?
     /// The three dots are open: Clipboard, Undo and Redo.
@@ -1087,9 +1089,54 @@ final class KeyboardModel {
         scheduleRestyleExpiry()
     }
 
+    // MARK: - Fix
+
+    /// Fix: corrects the mistakes in the whole message and leaves its sentences as they are. Undo is behind the three dots.
+    func fixTypos() {
+        guard restyle == nil, !isFixing, canProofread, !isReadingMessage, mic == .idle else { return }
+        keyFeedback()
+        guard !hasSelection else { return showChip(Strings.Message.deselectFirst, for: 2) }
+        closeMenu()
+        clearRestyle()
+        isFixing = true
+        let token = restyleToken, startSession = session
+        restyleTask = Task {
+            let message = await readMessage(), place = fieldPlace
+            guard token == restyleToken, isActive(startSession) else { return }
+            guard MessageToFix.isWorthFixing(message) else { return endFix(Strings.Message.nothingToFix) }
+            // Only hand-typed words are learned, so the run is kept only if it is the whole message.
+            let original = TypedRun(message), isHandTyped = typedRun.text == message
+            do throws(DictationError) {
+                let fixed = try await Self.client.proofread(original.core).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard token == restyleToken, isActive(startSession) else { return }
+                guard fixed != original.core else { return endFix(Strings.Message.looksGood) }
+                guard ProofreadPrompt.isPlausible(original: original.core, fixed: fixed) else { return endFix(Strings.Message.cannotFix) }
+                let new = original.replacement(fixed: fixed)
+                let newPlace = await replace(message, with: new, at: place, as: .whole(UUID()))
+                guard token == restyleToken else { return }
+                guard newPlace != nil else { return endFix(Strings.Message.changedCannotFix) }
+                settlesBy = Self.settles(after: message)
+                setTypedRun(isHandTyped ? new : "")
+                endFix()
+            } catch {
+                guard token == restyleToken, isActive(startSession) else { return }
+                endFix(Self.proofreadErrorText(error), for: 3)
+            }
+        }
+    }
+
+    /// `text`: a line in the strip for a moment, when the message is as it was.
+    private func endFix(_ text: String? = nil, for seconds: Double = 2) {
+        restyleTask = nil
+        isFixing = false
+        updateCanProofread()
+        updateSuggestions()
+        if let text { showChip(text, for: seconds) }
+    }
+
     /// The star opens the row for what is in the box. Nothing is changed, read or asked for that.
     func openStyles() {
-        guard restyle == nil, canProofread, !isReadingMessage, mic == .idle else { return }
+        guard restyle == nil, !isFixing, canProofread, !isReadingMessage, mic == .idle else { return }
         keyFeedback()
         closeMenu()
         restyleToken = UUID()
@@ -1108,7 +1155,7 @@ final class KeyboardModel {
         }
     }
 
-    /// Hides the row and drops what the star is still writing. The dictation is settled now: learn its words.
+    /// Hides the row and drops what the star or Fix is still writing. The dictation is settled now: learn its words.
     private func clearRestyle() {
         if let dictated {
             self.dictated = nil
@@ -1120,6 +1167,7 @@ final class KeyboardModel {
         restyleExpiry?.cancel()
         restyleExpiry = nil
         rowSteps = [:]
+        if isFixing { isFixing = false }
         if restyle != nil { restyle = nil }
     }
 
@@ -1222,7 +1270,7 @@ final class KeyboardModel {
             let last = state.versions[way]?.last ?? (state.first == .shorter ? message.raw : message.start), original = TypedRun(last)
             // What was taken back while it was said isn't written: "at 10:30, no wait, 11:15"
             let isSpoken = state.versions[way] == nil && (state.first == .raw || state.first == .shorter)
-            guard MessageToFix.isWorthFixing(last) else { return pauseRestyle(Strings.Message.nothingToFix, way: state.way) }
+            guard MessageToFix.isWorthFixing(last) else { return pauseRestyle(Strings.Message.nothingToPolish, way: state.way) }
             do throws(DictationError) {
                 let answer = try await Self.client.rewrite(original.core, as: rewrite, isSpoken: isSpoken, script: state.script)
                 guard token == restyleToken, isActive(startSession) else { return }
@@ -1597,7 +1645,7 @@ final class KeyboardModel {
         updateCanProofread()
     }
 
-    /// The star is on whenever the field has words in it. Runs on every keystroke, so the field is only read
+    /// Fix and the star are on whenever the field has words in it. Runs on every keystroke, so the field is only read
     /// when nothing was typed by hand, and the value is only assigned when it changes.
     private func updateCanProofread() {
         let can = fieldHoldsWriting
@@ -1723,12 +1771,15 @@ final class KeyboardModel {
     private var canWalk: Bool { if case .needsSetup = mic { showsSuggestions } else { mic == .idle } }
 
     func openMenu() {
-        guard offersMenu, !isMenuOpen, restyle?.isWorking != true else { return }
+        guard offersMenu, !isMenuOpen, !isWriting else { return }
         keyFeedback(click: true)
         showsMenu = true
         isMenuOpen = true
         updateMenu()
     }
+
+    /// The star or Fix is changing the message.
+    var isWriting: Bool { isFixing || restyle?.isWorking == true }
 
     func closeMenu() { if isMenuOpen { isMenuOpen = false } }
 
@@ -1760,7 +1811,7 @@ final class KeyboardModel {
         let earlier = undoTask, startSession = session
         undoTask = Task {
             await earlier?.value
-            guard isActive(startSession), canWalk, !isReadingMessage, restyle?.isWorking != true,
+            guard isActive(startSession), canWalk, !isReadingMessage, !isWriting,
                   let step = isBack ? undoable : redoable else { return updateMenu() }
             let (old, new) = isBack ? (step.inserted, step.removed) : (step.removed, step.inserted)
             guard let place = await replace(old, with: new, at: fieldPlace, as: nil) else { return updateMenu() }

@@ -1,16 +1,20 @@
 # Fix
 
-Corrects typos in the whole message. On the iPhone it polishes it: see below.
+Corrects typos in the whole message. It never writes other sentences: that is [Polish](#polish).
 
 ## Button
 
 A grey circle beside the mic, as high as the mic. It is always there, and dimmed when there is nothing to fix (fewer than a
 few letters, or a password).
 
+On the iPhone it is a circle of glass left of the star and the three dots. Over the row of styles there is no room for it, so it
+comes back when the row closes. Beside it the word suggestions share their room by the length of the words, all in one size, and
+when not all of them can be read, the best stay.
+
 ## Fix and undo
 
 - Takes the whole message around the cursor, or the part near the cursor when it is very long. While it works, "Fixing…"
-  shows.
+  shows. On the iPhone light runs along the word on the button, and the star and Undo wait.
 - Only typos, spelling and punctuation change. Words, tone and Nepali or Hindi in English letters stay.
 - An answer that isn't a correction (a reply, a rewrite) is refused, and nothing changes.
 - **Undo** then takes its place and puts back exactly what was there, until the text changes. On the iPhone it is behind the three
@@ -20,7 +24,7 @@ few letters, or a password).
 
 ## Polish
 
-- On the iPhone the button is a star, left of the mic. It opens the row with [Shorten and Polish](restyle.md#shorten-and-polish). There
+- On the iPhone the star, right of Fix, opens the row with [Shorten and Polish](restyle.md#shorten-and-polish). There
   Polish rewrites the message so it reads well (`shared/data/prompts/polish.txt`), in the same language and with the same meaning.
 - Names, numbers, times, links and @names stay. An answer that lost a number or a link, or is far shorter or longer than the
   message, is refused, and nothing changes.

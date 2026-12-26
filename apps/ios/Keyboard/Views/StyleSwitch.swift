@@ -412,7 +412,7 @@ struct RowStar: View {
         .accessibilityHint(Strings.Strip.rewriteHint)
     }
 
-    private var isOn: Bool { model.canProofread && model.mic == .idle }
+    private var isOn: Bool { model.canProofread && model.mic == .idle && !model.isFixing }
 }
 
 /// Only a place for the finger: what is there is drawn by the glass.

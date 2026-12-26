@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 54;
+	objectVersion = 77;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -67,6 +67,7 @@
 		8DAC814DF024D4798A93E8F6 /* TryOut.swift in Sources */ = {isa = PBXBuildFile; fileRef = A49C43BBF46564F28ACBD69E /* TryOut.swift */; };
 		8F13CB5984FB6E87314A9271 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 992196D9EB92B1DCF94BA01F /* Theme.swift */; };
 		912E3F0C0190019D7D929DA7 /* CaretView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 41C7D5D0F1DC20363A2E5FFA /* CaretView.swift */; };
+		9C622DA31D0C45810076993F /* FixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7881A2CED3D2358DEF5BA81 /* FixTests.swift */; };
 		9E77D3D3CC55F4DE69D5BD3B /* KeyboardGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDC04EE54FFBACC046D006E /* KeyboardGridView.swift */; };
 		A16CA6FD20DFE9E2D46C07B2 /* StyleRowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285043618557CF371411349E /* StyleRowTests.swift */; };
 		A1A45E3A230776FA86849EC3 /* RecorderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57DDD854313019D7A66A5787 /* RecorderTests.swift */; };
@@ -179,6 +180,7 @@
 		D05D5BB4EB44F22CDAB5B85F /* ClipboardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipboardTests.swift; sourceTree = "<group>"; };
 		D38D20F87D4612AF094645C6 /* MicDropPictures.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = MicDropPictures.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D3E3AC4D0815C3D0C1806D91 /* EmojiSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiSearchView.swift; sourceTree = "<group>"; };
+		D7881A2CED3D2358DEF5BA81 /* FixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FixTests.swift; sourceTree = "<group>"; };
 		DB78EF3A92181ABA2491B246 /* WordSuggester.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordSuggester.swift; sourceTree = "<group>"; };
 		DC57C3C0E68FAA6EDD4779A3 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
 		E1EA29C5D4607CA8A80F980B /* MicStripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicStripView.swift; sourceTree = "<group>"; };
@@ -245,6 +247,7 @@
 			isa = PBXGroup;
 			children = (
 				D05D5BB4EB44F22CDAB5B85F /* ClipboardTests.swift */,
+				D7881A2CED3D2358DEF5BA81 /* FixTests.swift */,
 				F43C6EFD3EACC23C8B396EB2 /* HistoryOffTests.swift */,
 				C3E5B4E7714750FD5588A379 /* HomeTests.swift */,
 				4608523C55EDDB9F2F7038D8 /* LiveRawTests.swift */,
@@ -468,7 +471,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					15E77AEA50B597AF585754BF = {
 						ProvisioningStyle = Automatic;
@@ -482,7 +485,6 @@
 				};
 			};
 			buildConfigurationList = 59D7C134E8D99E244EE0024F /* Build configuration list for PBXProject "MicDrop" */;
-			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -494,7 +496,8 @@
 			packageReferences = (
 				5E28BC1B54A9D3D105D6C5AF /* XCLocalSwiftPackageReference "../../core/swift" */,
 			);
-			preferredProjectObjectVersion = 54;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 9F8AB692543B31EF2E07E9B9 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -605,6 +608,7 @@
 				32F5160E002E803E826952BC /* EmojiPanelView.swift in Sources */,
 				57A71CC9C1E6254D9F41857F /* EmojiRenderer.swift in Sources */,
 				469E71C80C509A4FA028C7D8 /* EmojiSearchView.swift in Sources */,
+				9C622DA31D0C45810076993F /* FixTests.swift in Sources */,
 				D98BC1491A0A0D4FF9B33A14 /* Glass.swift in Sources */,
 				3D5B42247249E81260EFC762 /* HistoryOffTests.swift in Sources */,
 				E25535B298420DB8048D851C /* HomeTests.swift in Sources */,
