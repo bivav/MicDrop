@@ -62,8 +62,8 @@
     {"call": "prompt", "in": {"level": "polished", "script": "romanized"}, "out": {"end": "ense the wording, never the content.\n- Keep it casual and in their voice.\n- Do NOT add emojis that weren't spoken.\nThe transcript is between <transcript> tags.\n", "length": 1678}},
     {"call": "prompt", "in": {"level": "polished", "script": "nepali"}, "out": {"end": "ense the wording, never the content.\n- Keep it casual and in their voice.\n- Do NOT add emojis that weren't spoken.\nThe transcript is between <transcript> tags.\n", "length": 2165}},
     {"call": "prompt", "in": {"level": "polished", "script": "hindi"}, "out": {"end": "ense the wording, never the content.\n- Keep it casual and in their voice.\n- Do NOT add emojis that weren't spoken.\nThe transcript is between <transcript> tags.\n", "length": 2176}},
-    {"call": "prompt", "in": {"level": "light", "custom": "MINE", "script": null}, "out": {"end": "MINE", "length": 4}},
-    {"call": "prompt", "in": {"level": "light", "custom": "MINE", "script": "nepali"}, "out": {"end": "epali the way people text, keeping those common English words in English. This is the only case where you translate; otherwise change the script, not the words.", "length": 684}},
+    {"call": "prompt", "in": {"level": "light", "custom": "MINE", "script": null}, "out": {"end": " \"k cha bro, kata ho?\", \"kya kar raha hai yaar\"), never in Devanagari — even when the transcript is in Devanagari.\nThe transcript is between <transcript> tags.\n", "length": 665}},
+    {"call": "prompt", "in": {"level": "light", "custom": "MINE", "script": "nepali"}, "out": {"end": "n English words in English. This is the only case where you translate; otherwise change the script, not the words.\nThe transcript is between <transcript> tags.\n", "length": 1018}},
     {"call": "prompt", "in": {"level": "light", "custom": " \n ", "script": null}, "out": {"end": "sad, sensitive, angry, or work messages, and never inside a sentence. If the tone is neutral or unclear, add none.\nThe transcript is between <transcript> tags.\n", "length": 2183}}
   ]
 }

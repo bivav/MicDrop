@@ -41,6 +41,10 @@ it did itself (`EditHistory`).
 Sends, searches or goes on where the app asks for that, and is then filled with the accent colour. Otherwise it starts a
 new line.
 
+## Boxes for numbers
+
+A box for numbers opens on the numbers, and the next one for writing on the letters. Where the user goes from there stays.
+
 ## Boxes for passwords
 
-Plain typing only.
+Plain typing only. The mic is off, also when a dictation or a message ends while the user is in one.

@@ -100,6 +100,7 @@
           "CleanupLevelTests: thePillGoesThroughAllThree",
           "CleanupLevelTests: whatWasChosenBeforeTheThreeIsTakenOver",
           "DictationPipelineTests: sendsLevelPromptAsSystemMessage",
+          "LanguageCommandTests: customPromptKeepsTheRules",
           "picture: home"
         ],
         "different": "Raw, Shorten and Polish, the same three everywhere."
@@ -107,7 +108,8 @@
       "android": {
         "done": [
           "DictationTest: the level can change until the end",
-          "DictationPipelineTest: theSettingsAndTheCommandChooseThePrompt"
+          "DictationPipelineTest: theSettingsAndTheCommandChooseThePrompt",
+          "SharedExamplesTest: language"
         ]
       },
       "mac": {
@@ -148,7 +150,8 @@
       "title": "Cancel",
       "ios": {
         "done": [
-          "DictationPipelineTests: cancelledProcessLeavesDeletedRecordDeleted"
+          "DictationPipelineTests: cancelledProcessLeavesDeletedRecordDeleted",
+          "RecorderTests: testASlowStartThatWasCancelledDoesNotStopTheNextOne"
         ]
       },
       "android": {
@@ -173,7 +176,11 @@
         "done": [
           "DictationTest: never typed into another box",
           "DictationTest: closing the keyboard keeps what was said, in History",
-          "KeyboardTest: keepsADictationWhenTheBoxChanges"
+          "KeyboardTest: keepsADictationWhenTheBoxChanges",
+          "DictationTest: never typed into another box of the same web page",
+          "DictationTest: a tap in the same box changes nothing",
+          "KeyboardTest: typesAfterATapInTheSameBox",
+          "KeyboardTest: keepsADictationWhenTheBoxOnAPageChanges"
         ]
       },
       "mac": {
@@ -205,7 +212,9 @@
           "MicDropMacTests: theTimeLimitFinishesInsteadOfDropping",
           "InterruptedTests: aRecordingCanBeReadWithoutBeingClosed",
           "InterruptedTests: itWaitsOnTheCard",
-          "InterruptedTests: tryingAgainGivesItsWords"
+          "InterruptedTests: tryingAgainGivesItsWords",
+          "RecorderTests: whatWasSaidIsKept",
+          "MicDropMacTests: aLoneModifierKeepsListeningOnceItIsHeld"
         ],
         "different": "What was interrupted waits on the card for a click."
       }
@@ -485,6 +494,25 @@
         "different": "It isn't a keyboard."
       }
     },
+    "typing.numbers": {
+      "page": "typing.md",
+      "title": "Boxes for numbers",
+      "ios": {
+        "done": [
+          "TypingTests: testABoxForNumbersOpensOnTheNumbers",
+          "TypingTests: testTheNextBoxOpensOnItsOwnKeys",
+          "TypingTests: testThePageStaysWhereTheUserPutIt"
+        ]
+      },
+      "android": {
+        "done": [
+          "TypingTest: a box for numbers opens on the numbers, and the next one on the letters"
+        ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
+      }
+    },
     "typing.passwords": {
       "page": "typing.md",
       "title": "Boxes for passwords",
@@ -494,7 +522,9 @@
       "android": {
         "done": [
           "TypingTest: a password is never read, suggested or learned",
-          "KeyboardTest: keepsOutOfPasswords"
+          "KeyboardTest: keepsOutOfPasswords",
+          "DictationTest: no mic in a password box, also when a dictation ends there",
+          "DictationTest: no mic in a password box, also when a message goes away there"
         ]
       },
       "mac": {

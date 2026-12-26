@@ -97,6 +97,7 @@
       "ready": "Ready. Tap {key}, and talk",
       "closed": "Closed. {key} still works",
       "noMicrophone": "The microphone didn't start",
+      "microphoneStopped": "The microphone stopped. Check the end",
       "silent": "Your microphone is silent",
       "cannotSave": "Couldn't save the recording",
       "nothingHeard": "Didn't catch that",

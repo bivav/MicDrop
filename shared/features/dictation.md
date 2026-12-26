@@ -53,6 +53,10 @@ The iPhone has Raw, Shorten and Polish instead, the same three as in the row [af
 Polish is on to begin with and writes as Balanced does; a custom prompt takes its place. Who had Raw on keeps it. The three are
 also on the app's first page, with an example of what each one makes of the same words.
 
+Some rules hold with a custom prompt too: a question or an instruction that was said is never answered or carried out, and
+only the message comes back. Nothing is translated and Nepali and Hindi stay in English letters, unless the custom prompt
+asks for something else.
+
 ## Language
 
 "in Nepali" or "in Hindi" at the very end asks for that script, and is not typed. Otherwise both stay in English letters. On the
@@ -62,11 +66,14 @@ Nothing is translated unless only English was spoken. The exact rules are in `sh
 ## Cancel
 
 ✕ stops at once, at any point. Nothing is typed, and nothing is kept in History.
+The next dictation can start right away, also when the microphone of the one before was still starting.
 
 ## Never in the wrong place
 
 A dictation only goes into the box it started in. When the user has moved to another box, or closed the keyboard, it goes
-to History instead. When the keyboard closes while recording, what was said until then is kept and finished later.
+to History instead, with a message that says so. A tap in the same box changes nothing. When the app starts its box
+afresh meanwhile, it could be another one on the same web page, so that counts as another box. When the keyboard closes
+while recording, what was said until then is kept and finished later.
 
 ## Interruptions
 

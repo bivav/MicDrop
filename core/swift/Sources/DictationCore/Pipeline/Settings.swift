@@ -52,7 +52,7 @@ public struct AppSettings: Sendable, Equatable {
         !customCleanupPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    /// The system prompt to send: the style's, or the user's own in place of Polish's.
+    /// The system prompt to send: the style's, or the user's own and `CleanupPrompt.custom`'s rules in place of Polish's.
     public var effectivePrompt: String { effectivePrompt(script: nil) }
 
     /// The system prompt for a dictation that ended with a language command (`script`), or none (nil).

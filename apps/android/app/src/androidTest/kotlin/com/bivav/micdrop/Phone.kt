@@ -15,10 +15,12 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
-import android.view.inspector.WindowInspector
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityWindowInfo
+import android.view.inspector.WindowInspector
+import android.webkit.WebView
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.children
@@ -26,7 +28,9 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.bivav.micdrop.TryActivity.Box
 import com.bivav.micdrop.core.HistoryStore
 import com.bivav.micdrop.keyboard.KeyboardView
+import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -93,6 +97,50 @@ class Phone : ExternalResource() {
         hasOpened = true
         find("space")
         waitForItsPlace()
+    }
+
+    /** A web page with two boxes, in place of the others. Android calls them the same box. */
+    fun openPage() {
+        onScreen {
+            root.removeAllViews()
+            page = WebView(this).apply {
+                settings.javaScriptEnabled = true
+                loadData("<style>input{display:block;height:50px;width:90%}</style><input id=first><input id=second>", "text/html", "utf-8")
+            }
+            root.addView(page, LinearLayout.LayoutParams.MATCH_PARENT, 700)
+        }
+        eventually({ "the page doesn't open" }) { onPage("document.querySelectorAll('input').length") == "2" }
+        tapOnPage("first")
+        eventually({ "the keyboard doesn't start on a page" }, within = 30_000) { shows("space") }
+        waitForItsPlace()
+    }
+
+    fun textOnPage(id: String): String = onPage("document.getElementById('$id').value").trim('"')
+
+    fun tapOnPage(id: String) {
+        val (x, y) = onPage("(r => (r.left + 20) + ' ' + (r.top + 20))(document.getElementById('$id').getBoundingClientRect())")
+            .trim('"').split(' ').map(String::toFloat)
+        val zoom = onPage("window.innerWidth").toFloat()
+        val at = IntArray(2)
+        var width = 0
+        onScreen { page.getLocationOnScreen(at); width = page.width }
+        tap(PointF(at[0] + x * width / zoom, at[1] + y * width / zoom))
+    }
+
+    private lateinit var page: WebView
+
+    private fun onPage(script: String): String {
+        val answer = ArrayBlockingQueue<String>(1)
+        onScreen { page.evaluateJavascript(script) { answer.add(it) } }
+        return answer.poll(5, TimeUnit.SECONDS) ?: "\"\""
+    }
+
+    /** Taps a box that has the cursor already. */
+    fun tapInside(box: Box) {
+        val at = IntArray(2)
+        var height = 0
+        onScreen { boxes.getValue(box).run { getLocationOnScreen(at); height = this.height } }
+        tap(PointF(at[0] + 200f, at[1] + height / 2f))
     }
 
     /** Another app, with one box. What is in it is read from the screen. */

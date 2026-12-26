@@ -26,6 +26,7 @@ final class KeyWatcher {
     private var isOurs = false
     private var escIsOurs = false
     private var waiting: TimeInterval?     // since when a lone ⌥ is down
+    private var since: TimeInterval = 0    // when the lone ⌥ that is ours went down
     private var lone: Int64?               // the modifier pressed while picking, until another key joins it
     private var swallowed: Set<Int64> = [] // keys that were picked, until they are let go
 
@@ -80,7 +81,7 @@ final class KeyWatcher {
             if let tap { CGEvent.tapEnable(tap: tap, enable: true) }
             return false
         case .leftMouseDown: // ⌥ with a click is not the shortcut
-            joined()
+            joined(at: Self.time(of: event))
             return false
         case .flagsChanged:
             modifier(event)
@@ -107,7 +108,7 @@ final class KeyWatcher {
             }
             return true
         }
-        if type == .keyDown, !isRepeat { joined() }
+        if type == .keyDown, !isRepeat { joined(at: Self.time(of: event)) }
         let isForTalking = key == shortcut.key && held.rawValue == shortcut.modifiers
         if let onClipboard, type == .keyDown, !isRepeat, held == [.maskControl, .maskCommand], !isForTalking, !machine.isListening,
            KeyLayout.key(for: "v").map(Int64.init) == key {
@@ -135,7 +136,7 @@ final class KeyWatcher {
             return escIsOurs
         }
         if isRepeat { return escIsOurs }
-        guard held.isEmpty, machine.isListening else { return false }
+        guard held.isEmpty || isOurs, machine.isListening else { return false } // held, the shortcut may be ⌥ itself
         escIsOurs = true
         emit(machine.cancel())
         return true
@@ -199,8 +200,8 @@ final class KeyWatcher {
             return
         }
         guard shortcut.isModifier else { return }
-        guard key == shortcut.key, let down = Shortcut.isDown(key, event.flags) else { joined(); return }
         let now = Self.time(of: event)
+        guard key == shortcut.key, let down = Shortcut.isDown(key, event.flags) else { joined(at: now); return }
         if down {
             guard count == 1 else { return }
             waiting = now
@@ -208,6 +209,7 @@ final class KeyWatcher {
                 guard let self, self.waiting == now else { return }
                 self.waiting = nil
                 self.isOurs = true
+                self.since = now
                 self.emit(self.machine.down(at: now))
             }
         } else if let since = waiting {
@@ -220,11 +222,12 @@ final class KeyWatcher {
         }
     }
 
-    /// Another key or a click came with the lone modifier, so it was meant for the app in front.
-    private func joined() {
+    /// Another key or a click came with the lone modifier, so it was meant for the app in front. Unless it has been down
+    /// longer than a tap: then the user is talking, and what was said is kept.
+    private func joined(at now: TimeInterval) {
         guard shortcut.isModifier else { return }
         waiting = nil
-        guard isOurs else { return }
+        guard isOurs, now - since < PressMachine.holdTime else { return }
         isOurs = false
         emit(machine.cancel())
     }

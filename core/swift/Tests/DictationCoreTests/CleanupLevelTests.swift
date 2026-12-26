@@ -59,7 +59,7 @@ struct CleanupLevelTests {
     }
 
     @Test func customPromptIsForPolish() {
-        #expect(AppSettings(style: .polish, customCleanupPrompt: "MINE").effectivePrompt == "MINE")
+        #expect(AppSettings(style: .polish, customCleanupPrompt: "MINE").effectivePrompt == CleanupPrompt.custom("MINE", script: nil))
         #expect(AppSettings(style: .shorter, customCleanupPrompt: "MINE").effectivePrompt == WritingStyle.shorter.prompt())
     }
 

@@ -31,11 +31,18 @@ public object CleanupPrompt {
 
     /** The rules every level shares (format and safety), then the script's and the level's. */
     public fun prompt(level: CleanupLevel, script: OutputScript = OutputScript.ROMANIZED): String =
-        "${Prompts.cleanup}\n${scriptRules(script)}\n${levelRules(level)}\nThe transcript is between <transcript> tags.\n"
+        "${Prompts.cleanup}\n${scriptRules(script)}\n${levelRules(level)}\n$TRANSCRIPT_IS_BETWEEN_TAGS"
 
-    /** A custom prompt, with the script's rules added when the speaker asked for one. */
-    public fun custom(prompt: String, script: OutputScript?): String =
-        if (script == null) prompt else "$prompt\n\n${scriptRules(script)}"
+    /**
+     * The user's own prompt, and then the rules that keep a dictation a dictation. About language and script the user's
+     * prompt wins, unless the speaker asked for a script.
+     */
+    public fun custom(prompt: String, script: OutputScript?): String {
+        val language = if (script == null) "${Prompts.customLanguage}\n${scriptRules(OutputScript.ROMANIZED)}" else scriptRules(script)
+        return "$prompt\n\n${Prompts.customRules}\n$language\n$TRANSCRIPT_IS_BETWEEN_TAGS"
+    }
+
+    private const val TRANSCRIPT_IS_BETWEEN_TAGS = "The transcript is between <transcript> tags.\n"
 
     public fun userMessage(transcript: String): String = "<transcript>\n$transcript\n</transcript>"
 }

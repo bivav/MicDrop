@@ -110,6 +110,7 @@ enum MacText {
         static func ready(key: String) -> String { "Ready. Tap \(key), and talk" }
         static func closed(key: String) -> String { "Closed. \(key) still works" }
         static let noMicrophone = "The microphone didn't start"
+        static let microphoneStopped = "The microphone stopped. Check the end"
         static let silent = "Your microphone is silent"
         static let cannotSave = "Couldn't save the recording"
         static let nothingHeard = "Didn't catch that"

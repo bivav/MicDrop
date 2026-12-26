@@ -133,6 +133,31 @@ class KeyboardTest {
         assertEquals("Hello there.", phone.history.single().cleaned)
     }
 
+    @Test fun typesAfterATapInTheSameBox() {
+        phone.open(Box.MESSAGE)
+        dictateAnd { phone.tapInside(Box.MESSAGE) }
+        phone.assertText("Hello there.")
+    }
+
+    @Test fun keepsADictationWhenTheBoxOnAPageChanges() {
+        phone.openPage()
+        dictateAnd { phone.tapOnPage("second") }
+        phone.eventually({ "nothing in History" }) { phone.history.singleOrNull()?.cleaned == "Hello there." }
+        SystemClock.sleep(1000)
+        assertEquals("", phone.textOnPage("first"))
+        assertEquals("", phone.textOnPage("second"))
+    }
+
+    /** Does [something] while the dictation is written. */
+    private fun dictateAnd(something: () -> Unit) {
+        PretendOpenAI.takes = 1500
+        phone.tap(Strings.Voice.dictate)
+        SystemClock.sleep(3500)
+        phone.tap(Strings.Voice.finish)
+        SystemClock.sleep(500)
+        something()
+    }
+
     @Test fun fixesTheMessageAndTakesItBack() {
         phone.open(Box.MESSAGE)
         phone.type("helo thre")

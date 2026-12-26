@@ -1,3 +1,4 @@
+import DictationCore
 import WebKit
 import XCTest
 
@@ -98,5 +99,33 @@ import XCTest
         XCTAssertFalse(ended)
         try await recorder.start()
         _ = try await recorder.stop()
+    }
+
+    /// ✕ while a slow microphone starts, and the mic again: the first one is ready only when the second already records.
+    func testASlowStartThatWasCancelledDoesNotStopTheNextOne() async throws {
+        microphone("await new Promise(done => setTimeout(done, 4500)); " + tone)
+        recorder.webView.reload()
+        try await Task.sleep(for: .seconds(1))
+        microphone(tone)
+        let folder = FileManager.default.temporaryDirectory.appending(path: "recorder-\(UUID().uuidString)")
+        let box = PretendHost(PretendBox())
+        let model = KeyboardModel(recorder: recorder, history: HistoryStore(directory: folder))
+        model.host = box
+        model.willAppear()
+        model.mic = .idle // without a key it asks for one
+        defer {
+            model.cancelDictation()
+            model.willDisappear()
+            try? FileManager.default.removeItem(at: folder)
+        }
+        model.tapMic()
+        try await Task.sleep(for: .milliseconds(500))
+        model.cancelDictation()
+        model.tapMic()
+        for _ in 0..<80 where model.isStarting { try await Task.sleep(for: .milliseconds(100)) }
+        guard case .recording = model.mic else { return XCTFail("It doesn't record") }
+        try await Task.sleep(for: .seconds(2))
+        let long = try? await recorder.stop()
+        XCTAssertGreaterThan(long ?? 0, 1.5, "It recorded until now")
     }
 }

@@ -8,6 +8,10 @@ The Mac app isn't a keyboard. It types into whatever app is in front, and shows 
   again. Esc drops it.
 - The key can be F1 to F20, Home, Page Up and the like, any key with ⌥ or ⌃, or the right-hand ⌥, ⌘ or ⌃ alone. Keys
   needed for writing, and ⌘ with a letter, are refused.
+- ⌥, ⌘ or ⌃ alone with a click or another key, sooner than a tap takes, was meant for the app in front. Held longer it is for
+  talking, and then clicks and keys go to the app and what was said is kept. Esc drops it.
+- When the microphone goes away while it listens (AirPods that die, say), the talking ends there. What was said is typed, with
+  a note to check the end.
 - It does nothing in a password box: macOS keeps the keys from every app there. The card says so.
 - Since macOS 27.3 MicDrop can be allowed for some apps only. Then macOS shows it no keys, so it reserves the shortcut, and
   Esc while it listens. It sees no other key. ⌥, ⌘ or ⌃ alone can't be reserved: that needs access to all apps, and the

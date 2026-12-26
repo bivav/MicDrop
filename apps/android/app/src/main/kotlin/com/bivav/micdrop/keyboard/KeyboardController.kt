@@ -68,6 +68,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
             fixing.cancel()
         }
         dictation.onStart = fixing::cancel
+        dictation.onRest = ::checkSetup
         box.onChange = { textChanged(wasLearning = box.kind.learns) }
     }
 
@@ -101,7 +102,8 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     /** The user is in a text box. [isSame]: the app started the same one afresh. */
     fun openBox(connection: Connection?, kind: BoxKind, isSame: Boolean, start: Int, end: Int) {
         val wasLearning = box.kind.learns
-        if (!isSame && state.draft.value == null) state.keys.value = state.keys.value.copy(page = if (kind.isNumeric) 1 else 0)
+        val isNew = !isSame || kind.isNumeric != box.kind.isNumeric // or one on the same web page
+        if (isNew && state.draft.value == null) state.keys.value = state.keys.value.copy(page = if (kind.isNumeric) 1 else 0)
         box.open(connection, kind, isSame, start, end)
         state.keys.value = state.keys.value.copy(returnLabel = kind.returnLabel, returnIsPrimary = kind.returnIsPrimary)
         textChanged(wasLearning)

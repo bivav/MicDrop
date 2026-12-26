@@ -41,6 +41,8 @@ final class AppController: NSObject, NSApplicationDelegate {
     private var live: LiveTyping?
     /// What is being recorded. It is in History from the start, so it is still there after a crash.
     private var recording: DictationRecord?
+    /// The microphone went away while the user talked, so the end may be missing.
+    private var wasCut = false
     /// Where the cursor was when the talking started.
     private var start: Task<Place?, Never>?
 
@@ -280,6 +282,7 @@ final class AppController: NSObject, NSApplicationDelegate {
             return
         }
         recording = record
+        wasCut = false
         talk += 1
         let mine = talk
         card.close()
@@ -291,7 +294,12 @@ final class AppController: NSObject, NSApplicationDelegate {
         limit = Timer.scheduledTimer(withTimeInterval: Self.longest, repeats: false) { [weak self] _ in
             MainActor.assumeIsolated { self?.watcher.timeUp() }
         }
-        recorder.start(into: history.audioURL(for: record.id)) { [weak self] ok in
+        let ended: @MainActor @Sendable () -> Void = { [weak self] in
+            guard let self, self.talk == mine, self.watcher.machine.isListening else { return }
+            self.wasCut = true
+            self.watcher.timeUp()
+        }
+        recorder.start(into: history.audioURL(for: record.id), ended: ended) { [weak self] ok in
             guard let self, self.talk == mine, self.watcher.machine.isListening else { return }
             guard ok else {
                 self.recording = nil
@@ -331,14 +339,14 @@ final class AppController: NSObject, NSApplicationDelegate {
         setIcon()
         let target = whereItGoes()
         note.show(.writing)
-        let recording = recording
+        let recording = recording, wasCut = wasCut
         self.recording = nil
         recorder.stop { [weak self] clip in
             guard let self, var record = recording else { return }
             guard let clip, clip.seconds >= 0.3 else {
                 try? self.history.delete(id: record.id)
                 held?.stop()
-                self.settle(nil)
+                self.settle(wasCut ? .message(MacText.Note.noMicrophone, good: false) : nil)
                 return
             }
             if !MochiPointer.drops { self.play("Pop") } // else it is heard when it lands
@@ -347,7 +355,7 @@ final class AppController: NSObject, NSApplicationDelegate {
                 record.duration = clip.seconds
                 record.status = .pending
                 try self.history.update(record)
-                if let held { self.end(held, record, for: target) } else { self.write(record.id, for: target) }
+                if let held { self.end(held, record, for: target, wasCut) } else { self.write(record.id, for: target, wasCut) }
             } catch { held?.stop(); self.settle(.message(MacText.Note.cannotSave, good: false)) }
         }
     }
@@ -377,15 +385,22 @@ final class AppController: NSObject, NSApplicationDelegate {
     // MARK: Writing
 
     /// What the pointer says once a dictation is over.
-    private struct Ending { var message: TalkModel.State?; var seconds: Double = 4 }
+    private struct Ending {
+        var message: TalkModel.State?
+        var seconds: Double = 4
+        /// The words are at the cursor, and nothing is left for the user to do.
+        @MainActor var isTyped: Bool { message == nil || message == AppController.alsoCopied.message }
+    }
 
     /// One after the other, so two quick dictations land in the order they were said.
-    private func inTurn(_ work: @escaping @MainActor () async -> Ending) {
+    /// `wasCut`: once the words are typed, a note says to check the end.
+    private func inTurn(wasCut: Bool = false, _ work: @escaping @MainActor () async -> Ending) {
         jobs += 1
         let before = lastJob
         lastJob = Task {
             await before?.value // which may have changed a setting
-            let end = await work()
+            var end = await work()
+            if wasCut, end.isTyped { end = Ending(message: .message(MacText.Note.microphoneStopped, good: false), seconds: 6) }
             jobs -= 1
             settle(end.message, seconds: end.seconds)
             if card.model.isOpen { showHistory() }
@@ -393,8 +408,8 @@ final class AppController: NSObject, NSApplicationDelegate {
     }
 
     /// After holding: the words are typed already, but for the last ones. They stay as they were said.
-    private func end(_ held: LiveTyping, _ record: DictationRecord, for target: Task<Place?, Never>) {
-        inTurn { [self] in
+    private func end(_ held: LiveTyping, _ record: DictationRecord, for target: Task<Place?, Never>, _ wasCut: Bool) {
+        inTurn(wasCut: wasCut) { [self] in
             @MainActor func keep(_ text: String) {
                 var record = record
                 record.raw = text
@@ -414,8 +429,8 @@ final class AppController: NSObject, NSApplicationDelegate {
         }
     }
 
-    private func write(_ id: UUID, for target: Task<Place?, Never>?) {
-        inTurn { [self] in await run(id, for: target?.value) }
+    private func write(_ id: UUID, for target: Task<Place?, Never>?, _ wasCut: Bool = false) {
+        inTurn(wasCut: wasCut) { [self] in await run(id, for: target?.value) }
     }
 
     private func run(_ id: UUID, for place: Place?) async -> Ending {

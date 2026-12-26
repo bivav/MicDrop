@@ -22,7 +22,7 @@ final class WebAudioRecorder: NSObject {
     private(set) var mimeType: String?
     /// Bumped by every `start()`; level/chunk messages tagged with an older generation (a previous recording
     /// whose stop was abandoned) are dropped, so they can never reach the new recording's callbacks.
-    private var generation = 0
+    private(set) var generation = 0
 
     /// While the keyboard sleeps, iOS can freeze or end what is behind it, and then nothing in it answers any more: `renew`.
     private(set) var webView: WKWebView

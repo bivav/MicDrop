@@ -206,7 +206,7 @@ extension StubbedNetwork {
         let req = try #require(StubURLProtocol.requests.last)
         let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
         let messages = try #require(json["messages"] as? [[String: String]])
-        #expect(messages[0]["content"] == "MY PROMPT")
+        #expect(messages[0]["content"] == CleanupPrompt.custom("MY PROMPT", script: nil))
     }
 
     @Test func sendsLevelPromptAsSystemMessage() async throws {

@@ -234,6 +234,27 @@ class TypingTest {
         assertEquals(Screen.KEYS, screen)
     }
 
+    @Test fun `a box for numbers opens on the numbers, and the next one on the letters`() = bench { box ->
+        val number = PretendBox()
+        go(number, numbers)
+        assertEquals(1, controller.state.keys.value.page)
+        controller.typing.showPage(0)
+        type("a")
+        assertEquals(0, controller.state.keys.value.page) // left as the user picked it
+        go(number, numbers)
+        assertEquals(1, controller.state.keys.value.page)
+        go(box)
+        assertEquals(0, controller.state.keys.value.page)
+        restart(number, numbers) // on the same web page
+        assertEquals(1, controller.state.keys.value.page)
+        restart(number, numbers.copy(returnActs = true)) // some apps do this after every digit
+        assertEquals(1, controller.state.keys.value.page)
+        restart(box)
+        assertEquals(0, controller.state.keys.value.page)
+    }
+
+    private val numbers = BoxKind(holdsWriting = false, suggests = false, capitalizes = false, isNumeric = true)
+
     @Test fun `return sends where the box says so, and starts a line elsewhere`() = bench("a") { box ->
         controller.returnKey()
         assertText("a\n", box)

@@ -45,6 +45,7 @@
 		501EED2951F8A30A251BDCED /* ClipEmpty.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B82D5B2EA2D23F45132449C /* ClipEmpty.swift */; };
 		51AF36177A18DB5C14047A73 /* MicStripView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1EA29C5D4607CA8A80F980B /* MicStripView.swift */; };
 		57A71CC9C1E6254D9F41857F /* EmojiRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 692D20AC6EC35AB5D1CE34E9 /* EmojiRenderer.swift */; };
+		5E93C3823E3ACAB535708529 /* TypingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 137B13E4937E7D632E1EB177 /* TypingTests.swift */; };
 		6102B7B98ACAC357798AC4E5 /* MochiDropTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 931D709BCE5C2694AA8885A6 /* MochiDropTests.swift */; };
 		63EDEFF2C44052D22D955A4F /* swipe-words.bin in Resources */ = {isa = PBXBuildFile; fileRef = 71F6AE0B508E6927F4591190 /* swipe-words.bin */; };
 		6448F67D515FD053EF225111 /* KeyboardViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC57C3C0E68FAA6EDD4779A3 /* KeyboardViewController.swift */; };
@@ -137,6 +138,7 @@
 		12922C783BD91380579B1285 /* ClipPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipPanelView.swift; sourceTree = "<group>"; };
 		12AEE0861BD5EE78E49DE63F /* EmojiPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPanelView.swift; sourceTree = "<group>"; };
 		134D98BF561F5D1D6185BBC7 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		137B13E4937E7D632E1EB177 /* TypingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TypingTests.swift; sourceTree = "<group>"; };
 		1A4021E2B62C9AB0E3CC79FF /* Glass.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Glass.swift; sourceTree = "<group>"; };
 		1C938F9C1533281DA367AABF /* MicDropKeyboard.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = MicDropKeyboard.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1EC3ED480DCC59697549CE0B /* MochiFriend.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MochiFriend.swift; sourceTree = "<group>"; };
@@ -257,6 +259,7 @@
 				57DDD854313019D7A66A5787 /* RecorderTests.swift */,
 				285043618557CF371411349E /* StyleRowTests.swift */,
 				FF0F076D1ABFF265DD3D7F6C /* ThudTests.swift */,
+				137B13E4937E7D632E1EB177 /* TypingTests.swift */,
 				2A1477F11BE5E55C0F689226 /* UndoTests.swift */,
 			);
 			path = Pictures;
@@ -634,6 +637,7 @@
 				3489D55B10A38ED5C30D34D7 /* Thud.swift in Sources */,
 				24C2B92B4114AED42516767B /* ThudTests.swift in Sources */,
 				8DAC814DF024D4798A93E8F6 /* TryOut.swift in Sources */,
+				5E93C3823E3ACAB535708529 /* TypingTests.swift in Sources */,
 				DA22D20CA29274556D588A4E /* UndoTests.swift in Sources */,
 				3F0ADD2632E31359B3E70989 /* Wave.swift in Sources */,
 				C9E6628E25E8072B9D449E0C /* WebAudioRecorder.swift in Sources */,

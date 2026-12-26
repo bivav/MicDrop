@@ -53,14 +53,17 @@ public enum CleanupPrompt {
     }
 
     static func prompt(rules: String, script: OutputScript) -> String {
-        Prompts.cleanup + "\n" + scriptRules(script) + "\n" + rules + "\nThe transcript is between <transcript> tags.\n"
+        Prompts.cleanup + "\n" + scriptRules(script) + "\n" + rules + "\n" + transcriptIsBetweenTags
     }
 
-    /// A custom prompt with the output-script rule added when the speaker asked for a script.
+    /// The user's own prompt, and then the rules that keep a dictation a dictation. About language and script the user's
+    /// prompt wins, unless the speaker asked for a script.
     public static func custom(_ prompt: String, script: OutputScript?) -> String {
-        guard let script else { return prompt }
-        return prompt + "\n\n" + scriptRules(script)
+        let language = script.map(scriptRules) ?? Prompts.customLanguage + "\n" + scriptRules(.romanized)
+        return prompt + "\n\n" + Prompts.customRules + "\n" + language + "\n" + transcriptIsBetweenTags
     }
+
+    private static let transcriptIsBetweenTags = "The transcript is between <transcript> tags.\n"
 
     /// The prompt for the default level.
     public static var `default`: String { prompt(for: .default) }

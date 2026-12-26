@@ -2,7 +2,7 @@ import UIKit
 
 /// Where the keyboard is, in tests.
 @MainActor final class PretendHost: KeyboardHost {
-    let box: PretendBox
+    var box: PretendBox
     init(_ box: PretendBox) { self.box = box }
 
     var textDocumentProxy: any UITextDocumentProxy { box }
@@ -36,6 +36,7 @@ import UIKit
     var documentIdentifier = UUID()
     var hasText: Bool { !isStuck && !(before + after).isEmpty }
     var isSecureTextEntry = false
+    var keyboardType = UIKeyboardType.default
     var textContentType: UITextContentType! = nil
     var autocapitalizationType = UITextAutocapitalizationType.sentences
 

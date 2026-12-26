@@ -154,6 +154,66 @@ class DictationTest {
         assertEquals("Hello there.", history.all().single().cleaned)
     }
 
+    /** Older versions of Android then say that the keyboard came up, though it never went away. */
+    @Test fun `a tap in the same box changes nothing`() = bench { box ->
+        controller.dictation.tapMic()
+        pass(1000)
+        controller.opened()
+        pass(1000)
+        meanwhile = { controller.opened() }
+        controller.dictation.tapMic()
+        assertText("Hello there.", box)
+    }
+
+    /** Android calls it the same box, and only says that it starts afresh. */
+    @Test fun `never typed into another box of the same web page`() {
+        for (whileTalking in listOf(true, false)) for (kind in listOf(BoxKind(), password)) bench { box ->
+            val other = PretendBox()
+            controller.dictation.tapMic()
+            pass(1000)
+            if (whileTalking) restart(other, kind) else meanwhile = { restart(other, kind) }
+            pass(1000)
+            controller.dictation.tapMic()
+            pass(10)
+            assertEquals(Mic.Message(Strings.Message.savedToHistory), mic)
+            assertText("", box)
+            assertText("", other)
+            assertEquals("Hello there.", history.all().single().cleaned)
+        }
+    }
+
+    @Test fun `no mic in a password box, also when a dictation ends there`() = bench { _ ->
+        val other = PretendBox()
+        meanwhile = { go(other, password) }
+        dictate()
+        assertEquals(Mic.Message(Strings.Message.savedToHistory), mic)
+        controller.dictation.tapMic()
+        pass(1000)
+        assertEquals(1, recorder.recordings)
+        assertEquals(Mic.NeedsSetup(Strings.Message.privateBox), mic)
+        go(PretendBox())
+        assertEquals(Mic.Idle, mic)
+    }
+
+    @Test fun `no mic in a password box, also when a message goes away there`() {
+        val ends = listOf<Bench.() -> Unit>(
+            { dictate() },
+            { offline = true; dictate() },
+            { controller.fix() },
+            { controller.closeBox(); controller.dictation.tapMic(); pass(2000); controller.dictation.cancel() },
+        )
+        for (end in ends) bench("helo ther my freind") { _ ->
+            pass(1000)
+            meanwhile = { go(PretendBox(), password) }
+            end()
+            go(PretendBox(), password)
+            pass(6000)
+            assertEquals(Mic.NeedsSetup(Strings.Message.privateBox), mic)
+        }
+    }
+
+    private val password = BoxKind(holdsWriting = false, suggests = false, isPassword = true, capitalizes = false)
+
     @Test fun `closing the keyboard keeps what was said, in History`() = bench { box ->
         controller.dictation.tapMic()
         pass(3000)

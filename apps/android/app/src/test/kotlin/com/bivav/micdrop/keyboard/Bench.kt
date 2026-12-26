@@ -198,6 +198,18 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
     /** The user taps another box. */
     fun go(box: PretendBox, kind: BoxKind = BoxKind()) {
         controller.closeBox()
+        watch(box)
+        controller.openBox(box, kind, isSame = false, box.start, box.end)
+    }
+
+    /** Android starts the keyboard afresh without leaving. The app did that to its box, or [box] is another one on the same web page. */
+    fun restart(box: PretendBox, kind: BoxKind = BoxKind()) {
+        watch(box)
+        controller.openBox(box, kind, isSame = true, box.start, box.end)
+        controller.opened()
+    }
+
+    private fun watch(box: PretendBox) {
         box.told = told@{ oldStart, start, end ->
             if (box.tellsAtOnce) return@told controller.cursorMoved(oldStart, start, end)
             scope.backgroundScope.launch {
@@ -206,7 +218,6 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
             }
         }
         current = box
-        controller.openBox(box, kind, isSame = false, box.start, box.end)
     }
 
     fun type(text: String) {

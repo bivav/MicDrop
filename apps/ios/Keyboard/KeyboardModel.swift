@@ -145,6 +145,8 @@ final class KeyboardModel {
     @ObservationIgnored private(set) var shift: ShiftState = .off
     /// 0 letters, 1 symbols, 2 more symbols.
     @ObservationIgnored private(set) var page = 0
+    /// Nil until the keyboard has opened in a field.
+    @ObservationIgnored private var fieldIsNumeric: Bool?
     @ObservationIgnored private(set) var showsGlobe = true
     @ObservationIgnored private(set) var returnLabel = Strings.Key.returnKey
     /// Called synchronously after any key-state value above changes.
@@ -277,6 +279,7 @@ final class KeyboardModel {
         }
         readSettings()
         evaluateSetup()
+        fieldIsNumeric = nil
         textDidChange()
         clips.opened(hasFullAccess: host?.hasFullAccess == true)
         recoverPending()
@@ -329,6 +332,7 @@ final class KeyboardModel {
             // The cursor moved or the field changed under us: the mirror no longer describes what's there.
             resetTypedRun(stillTyping: proxy.fieldID == typedRunDocument)
         }
+        openOnItsKeys(proxy)
         // After the reset, which learns from what was typed in the field as it was.
         fieldHoldsWriting = Self.holdsWriting(proxy)
         fieldTakesWords = fieldHoldsWriting && proxy.autocorrectionType != .no
@@ -339,6 +343,22 @@ final class KeyboardModel {
         if !isReplacing { updateSuggestions() }
         updateMenu()
         updateAutoCapitalization()
+    }
+
+    /// A field for numbers opens on the numbers, and the next one for writing on the letters. iOS also tells of every key
+    /// typed, and then the page stays where the user put it.
+    private func openOnItsKeys(_ traits: any UITextDocumentProxy) {
+        let isNumeric = Self.isNumeric(traits)
+        guard fieldIsNumeric != isNumeric else { return }
+        fieldIsNumeric = isNumeric
+        if draft == nil, mode != .emojiSearch { set(\.page, isNumeric ? 1 : 0) } // else the keys type somewhere else
+    }
+
+    private static func isNumeric(_ traits: any UITextDocumentProxy) -> Bool {
+        switch traits.keyboardType ?? .default {
+        case .numberPad, .decimalPad, .asciiCapableNumberPad, .phonePad, .numbersAndPunctuation: true
+        default: false
+        }
     }
 
     /// The view controller reports whether the system needs a globe key.
@@ -767,8 +787,11 @@ final class KeyboardModel {
         startTask = nil
         live?.close()
         live = nil
+        let recording = recorder.generation
         pendingStop = Task {
             await starting?.value
+            // It took so long that the next dictation went ahead: the recorder is that one's now.
+            guard recorder.generation == recording else { return nil }
             return try? await recorder.stop()
         }
     }

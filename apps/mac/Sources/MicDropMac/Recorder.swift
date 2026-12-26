@@ -6,11 +6,54 @@ struct Clip: Sendable {
     let peak: Float
 }
 
+/// Records into one file: Apple's recorder, or a pretend one in tests.
+protocol Microphone: AnyObject, Sendable {
+    var isRecording: Bool { get }
+    /// 0 once it has stopped, whoever stopped it.
+    var currentTime: TimeInterval { get }
+    /// In dB, as they were at `updateMeters`.
+    var level: Float { get }
+    var peak: Float { get }
+    func updateMeters()
+    func record() -> Bool
+    func stop()
+    /// Called on any thread when it has stopped, also when that wasn't asked for.
+    func onEnd(_ tell: @escaping @Sendable () -> Void)
+}
+
+private final class AppleMicrophone: NSObject, Microphone, AVAudioRecorderDelegate, @unchecked Sendable {
+    private let recorder: AVAudioRecorder
+    private var tell: (@Sendable () -> Void)?
+
+    init?(file: URL) {
+        guard let recorder = try? AVAudioRecorder(url: file, settings: Recorder.settings) else { return nil }
+        self.recorder = recorder
+        super.init()
+        recorder.isMeteringEnabled = true
+        recorder.delegate = self
+    }
+
+    var isRecording: Bool { recorder.isRecording }
+    var currentTime: TimeInterval { recorder.currentTime }
+    var level: Float { recorder.averagePower(forChannel: 0) }
+    var peak: Float { recorder.peakPower(forChannel: 0) }
+    func updateMeters() { recorder.updateMeters() }
+    func record() -> Bool { recorder.record() }
+    func stop() { recorder.stop() }
+    func onEnd(_ tell: @escaping @Sendable () -> Void) { self.tell = tell }
+
+    func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) { tell?() }
+    func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: (any Error)?) { tell?() }
+}
+
 /// Records the Mac's current microphone. Works on its own queue: starting a Bluetooth mic can take a second, and keys must
 /// not wait for it.
-final class Recorder: NSObject, @unchecked Sendable {
+final class Recorder: @unchecked Sendable {
     private let queue = DispatchQueue(label: "micdrop.recorder", qos: .userInitiated)
-    private var recorder: AVAudioRecorder?
+    private let open: (URL) -> (any Microphone)?
+    private var microphone: (any Microphone)?
+    /// How long it has recorded. Kept, as a microphone that went away says 0.
+    private var seconds: TimeInterval = 0
     private var meter: DispatchSourceTimer?
     private var peak: Float = -160
     /// Set for tests: this file is "heard" instead of the microphone.
@@ -27,15 +70,21 @@ final class Recorder: NSObject, @unchecked Sendable {
     }
     private var file: URL?
 
-    func start(into file: URL, _ done: @escaping @MainActor (Bool) -> Void) {
+    init(open: @escaping (URL) -> (any Microphone)? = { AppleMicrophone(file: $0) }) { self.open = open }
+
+    /// `ended`: the microphone went away meanwhile. What was recorded until then waits for `stop`.
+    func start(into file: URL, ended: @escaping @MainActor @Sendable () -> Void = {}, _ done: @escaping @MainActor (Bool) -> Void) {
         queue.async {
             self.peak = -160
+            self.seconds = 0
             self.file = file
             if self.testAudio != nil { self.testStart = Date(); DispatchQueue.main.async { done(true) }; return }
-            let recorder = try? AVAudioRecorder(url: file, settings: Self.settings)
-            recorder?.isMeteringEnabled = true
-            let ok = recorder?.record() ?? false
-            if ok { self.recorder = recorder; self.startMeter() }
+            let microphone = self.open(file), ok = microphone?.record() ?? false
+            if ok, let microphone {
+                self.microphone = microphone
+                self.startMeter(ended)
+                self.watch(microphone, ended)
+            }
             DispatchQueue.main.async { done(ok) }
         }
     }
@@ -49,26 +98,50 @@ final class Recorder: NSObject, @unchecked Sendable {
                 DispatchQueue.main.async { done(clip) }
                 return
             }
-            guard let recorder = self.recorder else { DispatchQueue.main.async { done(nil) }; return }
-            self.recorder = nil
-            recorder.updateMeters()
-            let clip = Clip(seconds: recorder.currentTime, peak: max(self.peak, recorder.peakPower(forChannel: 0)))
-            recorder.stop()
+            guard let microphone = self.microphone else { DispatchQueue.main.async { done(nil) }; return }
+            self.listen(to: microphone)
+            self.microphone = nil
+            microphone.stop()
+            let clip = Clip(seconds: self.seconds, peak: self.peak)
             DispatchQueue.main.async { done(clip) }
         }
     }
 
     /// The app is closing: waits until the last words are in the file.
-    func close() { queue.sync { recorder?.stop(); recorder = nil } }
+    func close() { queue.sync { microphone?.stop(); microphone = nil } }
 
-    private func startMeter() {
+    /// How long and how loud it is by now.
+    private func listen(to microphone: any Microphone) {
+        guard microphone.isRecording else { return }
+        microphone.updateMeters()
+        seconds = max(seconds, microphone.currentTime)
+        peak = max(peak, microphone.peak)
+    }
+
+    private func watch(_ microphone: any Microphone, _ ended: @escaping @MainActor @Sendable () -> Void) {
+        microphone.onEnd { [weak self, weak microphone] in
+            self?.queue.async { [weak self] in
+                guard let self, let microphone, self.microphone === microphone else { return } // or it was asked to stop
+                self.wentAway(ended)
+            }
+        }
+    }
+
+    /// Once: the meter stops, and with it both ways to notice.
+    private func wentAway(_ ended: @escaping @MainActor @Sendable () -> Void) {
+        guard let meter else { return }
+        meter.cancel(); self.meter = nil
+        DispatchQueue.main.async { ended() }
+    }
+
+    private func startMeter(_ ended: @escaping @MainActor @Sendable () -> Void) {
         let timer = DispatchSource.makeTimerSource(queue: queue)
         timer.schedule(deadline: .now(), repeating: .milliseconds(40))
         timer.setEventHandler { [weak self] in
-            guard let self, let recorder = self.recorder else { return }
-            recorder.updateMeters()
-            self.peak = max(self.peak, recorder.peakPower(forChannel: 0))
-            let level = max(0, min(1, (recorder.averagePower(forChannel: 0) + 50) / 40)) // -50 dB quiet, -10 dB loud
+            guard let self, let microphone = self.microphone else { return }
+            guard microphone.isRecording || self.seconds == 0 else { return self.wentAway(ended) } // not every one says so
+            self.listen(to: microphone)
+            let level = max(0, min(1, (microphone.level + 50) / 40)) // -50 dB quiet, -10 dB loud
             DispatchQueue.main.async { self.onLevel?(level) }
         }
         timer.resume()

@@ -72,6 +72,13 @@ class TextBox(private val scope: CoroutineScope) {
     /** Changes with every box, so that nothing meant for one is typed into the next. */
     var id = 0
         private set
+
+    /**
+     * How often the app started the box afresh. Mostly it is the same one, but the boxes of a web page, and of apps built
+     * like one, are all the same to Android, and nothing tells them apart.
+     */
+    var restarts = 0
+        private set
     var kind = BoxKind()
         private set
 
@@ -90,7 +97,7 @@ class TextBox(private val scope: CoroutineScope) {
 
     /** The user went to a box, or the app started the same one afresh ([isSame]), as chats do after sending. */
     fun open(connection: Connection?, kind: BoxKind, isSame: Boolean, start: Int, end: Int) {
-        if (!isSame) id++
+        if (isSame) restarts++ else id++
         this.connection = connection
         this.kind = kind
         this.start = start

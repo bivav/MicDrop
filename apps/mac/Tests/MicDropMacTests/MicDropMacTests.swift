@@ -397,9 +397,10 @@ struct CardTests {
 
 @MainActor
 struct ShortcutTests {
-    private func event(_ key: CGKeyCode, _ down: Bool, _ flags: CGEventFlags = []) -> CGEvent {
+    private func event(_ key: CGKeyCode, _ down: Bool, _ flags: CGEventFlags = [], at time: TimeInterval? = nil) -> CGEvent {
         let event = CGEvent(keyboardEventSource: CGEventSource(stateID: .privateState), virtualKey: key, keyDown: down)!
         event.flags = flags
+        if let time { event.timestamp = CGEventTimestamp(time * 1_000_000_000) }
         return event
     }
     private let option = CGEventFlags(rawValue: CGEventFlags.maskAlternate.rawValue | 0x40)
@@ -466,14 +467,45 @@ struct ShortcutTests {
         #expect(watcher.machine.isListening)
         _ = watcher.handle(.flagsChanged, event(61, true, option)); _ = watcher.handle(.flagsChanged, event(61, false)) // and another one ends it
         #expect(!watcher.machine.isListening)
-        _ = watcher.handle(.flagsChanged, event(61, true, option))
+        let start = ProcessInfo.processInfo.systemUptime
+        _ = watcher.handle(.flagsChanged, event(61, true, option, at: start))
         try await Task.sleep(for: .seconds(KeyWatcher.aloneTime + 0.1))
         #expect(watcher.machine.isListening) // held
         let ours = event(9, true, .maskCommand)
         ours.setIntegerValueField(.eventSourceUserData, value: Typer.mark)
         #expect(!watcher.handle(.keyDown, ours) && watcher.machine.isListening) // live words are pasted meanwhile
-        _ = watcher.handle(.keyDown, event(8, true, .maskAlternate))
+        _ = watcher.handle(.keyDown, event(8, true, .maskAlternate, at: start + 0.3))
         #expect(!watcher.machine.isListening) // it was for the app after all
+    }
+
+    /// Longer than a tap, it is for talking: a click or a key meanwhile must not throw away what was said.
+    @Test func aLoneModifierKeepsListeningOnceItIsHeld() async throws {
+        let watcher = KeyWatcher(), start = ProcessInfo.processInfo.systemUptime, later = start + PressMachine.holdTime + 0.01
+        var actions: [PressMachine.Action] = []
+        watcher.onAction = { actions.append($0) }
+        watcher.shortcut = Shortcut(key: 61)
+        _ = watcher.handle(.flagsChanged, event(61, true, option, at: start))
+        try await Task.sleep(for: .seconds(KeyWatcher.aloneTime + 0.1))
+        #expect(watcher.machine.isListening)
+        let click = try #require(CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: .zero, mouseButton: .left))
+        click.timestamp = CGEventTimestamp(later * 1_000_000_000)
+        #expect(!watcher.handle(.leftMouseDown, click)) // the app gets it all the same
+        #expect(!watcher.handle(.keyDown, event(8, true, .maskAlternate, at: later)) && watcher.machine.isListening)
+        _ = watcher.handle(.flagsChanged, event(56, true, [option, .maskShift], at: later))
+        #expect(watcher.machine.isListening)
+        _ = watcher.handle(.flagsChanged, event(61, false, at: later + 1))
+        #expect(!watcher.machine.isListening)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(actions == [.start, .finish])
+    }
+
+    @Test func escDropsWhileALoneModifierIsHeld() async throws {
+        let watcher = KeyWatcher(), start = ProcessInfo.processInfo.systemUptime
+        watcher.shortcut = Shortcut(key: 61)
+        _ = watcher.handle(.flagsChanged, event(61, true, option, at: start))
+        try await Task.sleep(for: .seconds(KeyWatcher.aloneTime + 0.1))
+        #expect(watcher.handle(.keyDown, event(53, true, option, at: start + 2)) && !watcher.machine.isListening)
+        #expect(!watcher.handle(.keyDown, event(53, true, .maskCommand)))
     }
 
     @Test func pickingTakesEveryKey() async throws {

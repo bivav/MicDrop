@@ -49,13 +49,17 @@ class Dictation(
         /** When the finger started it, on the [uptime] clock. */
         val touchedAt: Long,
     ) {
-        val box = this@Dictation.box.id
+        private val box = this@Dictation.box.id
+        private val restarts = this@Dictation.box.restarts
         val visit = this@Dictation.visit
         var id: String? = null
 
         /** Completed when it is time to stop listening. True when Android ended it. */
         val end = CompletableDeferred<Boolean>()
         lateinit var job: Job
+
+        /** Still in the box it started in, for sure. */
+        val isInItsBox: Boolean get() = this@Dictation.box.id == box && this@Dictation.box.restarts == restarts
     }
 
     private var take: Take? = null
@@ -63,7 +67,7 @@ class Dictation(
     /** The one before. It may still be letting go of the microphone. */
     private var last: Job? = null
 
-    /** Changes each time the keyboard opens or closes: a message is only typed in the visit it was spoken in. */
+    /** Changes each time the keyboard closes: a message is only typed in the visit it was spoken in. */
     private var visit = 0
     private var isOpen = false
     private var restyling: Job? = null
@@ -77,8 +81,8 @@ class Dictation(
         get() = state.status.value
         set(value) { state.status.value = value }
 
+    /** Older versions of Android also say so at a tap in the box, while it is open. */
     fun opened() {
-        visit++
         isOpen = true
         recover()
     }
@@ -116,6 +120,8 @@ class Dictation(
 
     private fun start(raw: Boolean, touchedAt: Long) {
         if (take != null) return
+        rest()
+        if (status.mic != Mic.Idle) return
         state.screen.value = Screen.VOICE
         message?.cancel()
         endRestyle()
@@ -134,6 +140,14 @@ class Dictation(
 
     /** Called when a dictation begins: Fix and Undo make way. */
     var onStart: () -> Unit = {}
+
+    /** Called when the mic is free again, to see whether it may be used here. */
+    var onRest: () -> Unit = {}
+
+    private fun rest() {
+        status = status.copy(mic = Mic.Idle, isStarting = false)
+        onRest()
+    }
 
     private suspend fun run(take: Take) {
         var recording: Recording? = null
@@ -228,11 +242,10 @@ class Dictation(
         this.take = null
         if (!isOpen || take.visit != visit) {
             // Closed meanwhile: it is in History, and never typed anywhere else.
-            status = status.copy(mic = Mic.Idle)
-            return
+            return rest()
         }
         when (outcome) {
-            is PipelineOutcome.Insert -> if (box.id == take.box) type(outcome.text, record.id, settings, wasCut)
+            is PipelineOutcome.Insert -> if (take.isInItsBox) type(outcome.text, record.id, settings, wasCut)
             else show(Strings.Message.savedToHistory, SHORT)
             PipelineOutcome.Nothing -> show(Strings.Message.nothingHeard, SHORT)
             is PipelineOutcome.Failed -> show(outcome.error.message, LONG)
@@ -244,7 +257,7 @@ class Dictation(
         box.insert(inserted)
         typing.resetRun() // it wasn't typed by hand
         dictated = text.takeIf { box.kind.learns }
-        status = status.copy(mic = Mic.Idle)
+        rest()
         typing.updateCapitals()
         if (wasCut) show(Strings.Message.microphoneStoppedEarly, LONGER)
         val target = box.id
@@ -255,7 +268,7 @@ class Dictation(
     /** Nothing is typed. */
     private fun fail(take: Take, text: String, time: Long) {
         if (this.take === take) this.take = null
-        if (isOpen) show(text, time) else status = status.copy(mic = Mic.Idle, isStarting = false)
+        if (isOpen) show(text, time) else rest()
     }
 
     /** Deletes the record and its recording. */
@@ -277,7 +290,7 @@ class Dictation(
         val take = take ?: return
         this.take = null
         take.job.cancel()
-        status = status.copy(mic = Mic.Idle, isStarting = false)
+        rest()
     }
 
     /** ✕ on the voice screen, or ⌨ when nothing is under way. */
@@ -299,7 +312,7 @@ class Dictation(
         status = status.copy(mic = shown, isStarting = false)
         message = scope.launch {
             delay(time)
-            if (status.mic == shown) status = status.copy(mic = Mic.Idle)
+            if (status.mic == shown) rest()
         }
     }
 
