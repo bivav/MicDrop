@@ -60,6 +60,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         pipeline = { DictationPipeline(phone.client, history, it) },
         scope = scope, files = files, uptime = phone.uptime, now = phone.now,
     )
+    val notes: Notes = Notes(state, history, scope, files, phone.now, write = dictation::writeDown, isBeingWritten = dictation::isBeingWritten)
     private val fixing = Fixing(box, state, typing, phone.client, scope, dictation::show)
     private val undoing = Undoing(box, state, typing, styles)
     private val clipStore = ClipboardStore(phone.directory)
@@ -77,6 +78,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
             undoing.close()
         }
         dictation.onStart = typing.onEdit
+        dictation.onWrittenDown = notes::read
         dictation.onRest = ::checkSetup
         box.onChange = { textChanged(wasLearning = box.kind.learns) }
     }
@@ -92,6 +94,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         clips.opened(now.keepsClipboard)
         checkSetup()
         dictation.opened()
+        notes.opened()
         scope.launch {
             words.refresh() // the app may have cleared them
             typing.swiping.prepare()
@@ -104,6 +107,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         clips.closed()
         state.screen.value = Screen.KEYS
         dictation.closed()
+        notes.closed()
         typing.onEdit()
         box.forgetEdits()
         typing.close()

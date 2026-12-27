@@ -32,7 +32,7 @@ final class WaveDrawingTests: XCTestCase {
     private func listen(loud: Bool) async throws {
         if loud {
             model.stage("voice-listening", .init(suggestions: [], error: "", emojiSearch: "", emojiSearchEmpty: "", voiceSeconds: 0,
-                                                 clipboardFavourites: [], clipboardRecent: [], clipboardEdit: ""))
+                                                 clipboardFavourites: [], clipboardRecent: [], clipboardEdit: "", voiceNote: "", voiceNoteSeconds: 0))
         } else { model.mic = .recording(seconds: 0, level: 0, raw: false) }
         try await Task.sleep(for: .seconds(0.9))
     }

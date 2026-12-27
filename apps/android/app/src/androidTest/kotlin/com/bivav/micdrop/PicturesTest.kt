@@ -90,7 +90,8 @@ class PicturesTest {
     @Test fun keyboard() {
         for (name in scenes.getJSONArray("keyboard").strings()) {
             val rows = Design.Size.keyRows + if (name == "clipboard-edit" || name.startsWith("emoji-search")) 1 else 0
-            val height = (Design.Size.strip + rows * Design.Size.keyRow).toInt()
+            val notes = if (name.startsWith("voice-note")) noteHeight(name) else 0
+            val height = notes + (Design.Size.strip + rows * Design.Size.keyRow).toInt()
             val hold = { view: View -> if (name == "clipboard-hold") (view as KeyboardView).holdClip(favourites.size) } // the first recent one
             draw(name, height, hold) { context ->
                 val controller = KeyboardController(
@@ -145,12 +146,22 @@ class PicturesTest {
                 state.draft.value = Draft("", content.getString("clipboardEdit"))
                 state.screen.value = Screen.CLIPBOARD_EDIT
             }
+            "voice-note", "voice-note-dark" -> state.notes.value = listOf(note())
+            "voice-note-failed" -> state.notes.value = listOf(note().copy(status = DictationRecord.Status.TRANSCRIBE_FAILED, cleaned = null, lastError = content.getString("error")))
             "clipboard-off" -> state.copied.value = Copied(isOn = false, ClipList())
             "clipboard-empty" -> state.copied.value = Copied(isOn = true, ClipList())
             else -> error("no such scene: $name")
         }
         if (name.startsWith("clipboard") && name != "clipboard-edit") state.screen.value = Screen.CLIPBOARD
     }
+
+    private fun note() = DictationRecord(
+        "note", 1_797_940_800_000, content.getDouble("voiceNoteSeconds"), content.getString("voiceNote"), content.getString("voiceNote"),
+        DictationRecord.Status.DONE, mimeType = "audio/ogg", isVoiceNote = true, isUnread = true,
+    )
+
+    /** As much taller as the keyboard is for it: above its words, one or two lines, and below. */
+    private fun noteHeight(name: String) = if (name == "voice-note-failed") 87 else 106
 
     @Test fun app() {
         val phone = PhoneSettings({}, {}, {})
@@ -166,6 +177,7 @@ class PicturesTest {
                     "history", "history-off" -> HistoryScreen(records(), isKept = name == "history", {}, history)
                     "history-open" -> HistoryScreen(records("um so running late, be there in like ten minutes"), isKept = true, {}, history, opened = "0")
                     "history-empty", "history-off-empty" -> HistoryScreen(emptyList(), isKept = name == "history-empty", {}, history)
+                    "history-notes" -> HistoryScreen(records() + note(), isKept = true, {}, history, opened = "note", startsWithNotes = true)
                     "settings" -> SettingsScreen(AppSettings(), {}, all, "1.0", settings)
                     "key-entry" -> Box(contentAlignment = Alignment.Center) {
                         SettingsScreen(AppSettings(), {}, none, "1.0", settings)

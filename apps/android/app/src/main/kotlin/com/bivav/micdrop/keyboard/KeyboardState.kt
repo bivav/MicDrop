@@ -1,5 +1,6 @@
 package com.bivav.micdrop.keyboard
 
+import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.OutputScript
 import com.bivav.micdrop.core.ShiftState
 import com.bivav.micdrop.core.WritingStyle
@@ -32,6 +33,13 @@ class KeyboardState {
 
     /** The copied text that is being edited, if any. What is typed in it reaches nothing else either. */
     val draft = Observed<Draft?>(null)
+
+    /** Voice notes that were shared to MicDrop and not closed yet, the oldest first. */
+    val notes = Observed(emptyList<DictationRecord>())
+
+    /** They are above the strip. Not in password boxes, and not where the keyboard is taller already. */
+    val showsNotes: Boolean
+        get() = notes.value.isNotEmpty() && !status.value.isPassword && screen.value != Screen.EMOJI_SEARCH && draft.value == null
 
     /** How strongly somebody spoke in the last moments, 0 to 1, oldest first. */
     val levels = Observed(List(LEVELS) { 0f })

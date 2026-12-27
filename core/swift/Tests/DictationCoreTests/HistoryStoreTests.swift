@@ -6,6 +6,11 @@ struct HistoryStoreTests {
     private func tempDir() -> URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("hist-\(UUID().uuidString)")
     }
+    private func madeDir() throws -> URL {
+        let dir = tempDir()
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
     private func store(_ dir: URL? = nil) -> HistoryStore { HistoryStore(directory: dir ?? tempDir()) }
     private let now = Date(timeIntervalSince1970: 1_800_000_000)
 
@@ -80,6 +85,61 @@ struct HistoryStoreTests {
         try s.deleteReadVoiceNotes(now: now)
         #expect(Set(s.all().map(\.id)) == [failed.id, fresh.id, dictation.id])
         _ = (read, silent)
+    }
+
+    /// Above the keys, the oldest first.
+    @Test func aVoiceNoteIsThereToBeReadUntilItIsClosed() throws {
+        let s = store(), first = try note(s, at: now.addingTimeInterval(-60), .done), second = try note(s, at: now, .pending)
+        _ = try note(s, at: now.addingTimeInterval(-601), .done)
+        _ = try makeRecord(s, age: 5)
+        #expect(s.unreadVoiceNotes(now: now).map(\.id) == [first.id, second.id])
+        try s.markRead([second.id])
+        var written = second // it was being written down meanwhile
+        written.status = .done
+        try s.update(written)
+        #expect(s.unreadVoiceNotes(now: now).map(\.id) == [first.id])
+        #expect(s.all().first { $0.id == second.id }?.status == .done)
+    }
+
+    /// The part that takes the file runs apart from the keyboard and the app, so it leaves History alone.
+    @Test func aSharedFileGoesToHistoryOnce() throws {
+        let dir = try madeDir(), s = store(dir.appendingPathComponent("History")), inbox = VoiceNoteInbox(directory: dir.appendingPathComponent("Inbox"))
+        let sound = dir.appendingPathComponent("sound.opus")
+        try Data([7, 8]).write(to: sound)
+        inbox.empty(into: s) // nothing was ever shared
+        try inbox.put(sound, mimeType: "audio/ogg", seconds: 42, now: now)
+        #expect(s.all().isEmpty)
+        inbox.empty(into: s)
+        inbox.empty(into: s)
+        let r = try #require(s.all().first)
+        #expect(s.all().count == 1)
+        #expect(r.isVoiceNote == true && r.duration == 42 && r.mimeType == "audio/ogg" && r.status == .pending && r.createdAt == now)
+        #expect(try Data(contentsOf: s.audioURL(for: r.id)) == Data([7, 8]))
+        #expect(FileManager.default.fileExists(atPath: sound.path))
+    }
+
+    /// The keyboard and the app may both be at it.
+    @Test func theSameSharedFileIsNeverThereTwice() throws {
+        let s = store(), id = UUID(), sound = try madeDir().appendingPathComponent("sound")
+        try Data([7]).write(to: sound)
+        let r = try s.addVoiceNote(sound, id: id, mimeType: "audio/ogg", seconds: 1, now: now)
+        var done = r
+        done.status = .done
+        try s.update(done)
+        _ = try s.addVoiceNote(sound, id: id, mimeType: "audio/ogg", seconds: 1, now: now)
+        #expect(s.all().map(\.status) == [.done])
+    }
+
+    @Test func whatCouldNotGoToHistoryWaits() throws {
+        let dir = try madeDir(), inbox = VoiceNoteInbox(directory: dir.appendingPathComponent("Inbox")), sound = dir.appendingPathComponent("sound")
+        try Data([7]).write(to: sound)
+        try inbox.put(sound, mimeType: "audio/ogg", seconds: 1, now: now)
+        let blocked = dir.appendingPathComponent("blocked")
+        try Data().write(to: blocked) // a file where the folder should be
+        inbox.empty(into: store(blocked))
+        let s = store(dir.appendingPathComponent("History"))
+        inbox.empty(into: s)
+        #expect(s.all().count == 1)
     }
 
     @Test func aListFromBeforeVoiceNotesIsRead() throws {

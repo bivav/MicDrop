@@ -89,7 +89,7 @@ class MochiStage(
                 landed = 0
                 droppedAt = MochiView.now()
                 mic.showsSign(false)
-                grid.shake(drop, droppedAt)
+                grid.shake(drop, droppedAt, keyboard.above)
             }
         }
     }
@@ -102,13 +102,13 @@ class MochiStage(
         thread { Thud(again).let { made -> keyboard.post { if (isThudMade) thud = made else made.close() } } }
     }
 
-    /** In dp, from the top left of the keyboard: out of the mic, onto the lowest row. */
-    private fun nextDrop(): MochiDrop {
+    /** In dp, from the top left of the strip: out of the mic, onto the lowest row. */
+    internal fun nextDrop(): MochiDrop {
         fun dp(px: Float) = (px / look.px(1f)).toDouble()
         val row = grid.height / Design.Size.keyRows
         return MochiDrop(
             dp(mic.right.toFloat()) - Design.Size.stripMic / 2, dp(mic.top + mic.height / 2f) - 1.5,
-            dp(keyboard.width * 0.6f), dp(grid.bottom - row / 2) + 4,
+            dp(keyboard.width * 0.6f), dp(grid.bottom - keyboard.above - row / 2) + 4,
         )
     }
 

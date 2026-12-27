@@ -207,12 +207,9 @@ public enum Strings {
         public static let copied = "Copied"
         public static let title = "History"
         public static let empty = "No Dictations Yet"
-        public static let clearQuestion = "Delete every dictation in History?"
+        public static let clearQuestion = "Delete everything in History?"
         public static func row(date: String, seconds: Int) -> String { "\(date) · \(seconds) s" }
-        public static func voiceNoteRow(date: String, seconds: Int) -> String { "Voice note · \(date) · \(seconds) s" }
         public static let writing = "Writing it down…"
-        public static let cannotOpen = "MicDrop can't read this file"
-        public static let tooBig = "This recording is too big for OpenAI"
         public static let recording = "Recording…"
         public static let pending = "Pending"
         public static let failed = "Transcription failed"
@@ -222,6 +219,18 @@ public enum Strings {
         public static let copy = "Copy"
         public static let retry = "Retry"
         public static let retrying = "Retrying…"
+    }
+
+    public enum VoiceNote {
+        public static func length(seconds: Int) -> String { "Voice note · \(seconds) s" }
+        public static let close = "Close voice note"
+        public static let dictations = "Dictations"
+        public static let several = "Voice Notes"
+        public static let search = "Search voice notes"
+        public static let saved = "Saved. Tap the message box to read it above the MicDrop keyboard."
+        public static let cannotRead = "MicDrop can't read this file"
+        public static let tooBig = "This recording is too big for OpenAI"
+        public static let notSaved = "This couldn't be saved"
     }
 
     public enum Settings {

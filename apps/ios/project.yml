@@ -50,6 +50,26 @@ targets:
         product: DictationCore
       - target: MicDropKeyboard
         embed: true
+      - target: MicDropShare
+        embed: true
+
+  # Takes a voice note that another app shares. It has the App Group, but not the Keychain group of the OpenAI key.
+  MicDropShare:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Share
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(MICDROP_ID).share
+        PRODUCT_NAME: MicDropShare
+        INFOPLIST_FILE: Share/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Share/Share.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        APPLICATION_EXTENSION_API_ONLY: YES
+    dependencies:
+      - package: Core
+        product: DictationCore
 
   MicDropKeyboard:
     type: app-extension
@@ -82,6 +102,8 @@ targets:
       - path: Pictures
       - path: Keyboard
         excludes: [Info.plist, Keyboard.entitlements]
+      - path: Share
+        excludes: [Info.plist, Share.entitlements]
       - path: ../../shared/data/swipe-words.bin
         buildPhase: resources
       # Mochi, its movement and its sound: the same code on the Mac and here
@@ -104,6 +126,7 @@ schemes:
       targets:
         MicDrop: all
         MicDropKeyboard: all
+        MicDropShare: all
     test:
       targets: [MicDropPictures]
       language: en

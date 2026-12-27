@@ -365,19 +365,39 @@ class Dictation(
 
     // Recovery
 
-    /** Finishes what was left when the keyboard was killed or there was no connection. It goes to History only. */
+    /**
+     * Finishes what was left when the keyboard was killed or there was no connection, and voice notes that were shared. It goes
+     * to History only.
+     */
     private fun recover() {
-        if (status.mic is Mic.NeedsSetup) return
+        // A voice note needs no microphone, and says itself when the key is missing.
+        val needsSetup = status.mic is Mic.NeedsSetup
         scope.launch {
-            val ids = withContext(files) { history.recoverable(now()) }.map { it.id } - claimed
-            claimed += ids
+            writeDown(withContext(files) { history.recoverable(now()) }.filter { !needsSetup || it.isVoiceNote }.map { it.id })
+        }
+    }
+
+    /** Into History. What is being written down already is left out. */
+    fun writeDown(found: List<String>) {
+        val ids = found - claimed
+        claimed += ids
+        scope.launch {
             try {
-                for (id in ids) withContext(files) { pipeline(settings.load()).process(id) }
+                for (id in ids) {
+                    withContext(files) { pipeline(settings.load()).process(id) }
+                    claimed -= id
+                    onWrittenDown()
+                }
             } finally {
                 claimed -= ids.toSet()
             }
         }
     }
+
+    fun isBeingWritten(id: String): Boolean = id in claimed
+
+    /** Called after each that [writeDown] did. */
+    var onWrittenDown: () -> Unit = {}
 
     companion object {
         const val SHORT = 2000L

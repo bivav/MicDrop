@@ -205,12 +205,9 @@ public object Strings {
         public const val copied: String = "Copied"
         public const val title: String = "History"
         public const val empty: String = "No dictations yet"
-        public const val clearQuestion: String = "Delete every dictation in History?"
+        public const val clearQuestion: String = "Delete everything in History?"
         public fun row(date: String, seconds: Int): String = "${date} · ${seconds} s"
-        public fun voiceNoteRow(date: String, seconds: Int): String = "Voice note · ${date} · ${seconds} s"
         public const val writing: String = "Writing it down…"
-        public const val cannotOpen: String = "MicDrop can't read this file"
-        public const val tooBig: String = "This recording is too big for OpenAI"
         public const val recording: String = "Recording…"
         public const val pending: String = "Pending"
         public const val failed: String = "Transcription failed"
@@ -220,6 +217,18 @@ public object Strings {
         public const val copy: String = "Copy"
         public const val retry: String = "Retry"
         public const val retrying: String = "Retrying…"
+    }
+
+    public object VoiceNote {
+        public fun length(seconds: Int): String = "Voice note · ${seconds} s"
+        public const val close: String = "Close voice note"
+        public const val dictations: String = "Dictations"
+        public const val several: String = "Voice notes"
+        public const val search: String = "Search voice notes"
+        public const val saved: String = "Saved. Tap the message box to read it above the MicDrop keyboard."
+        public const val cannotRead: String = "MicDrop can't read this file"
+        public const val tooBig: String = "This recording is too big for OpenAI"
+        public const val notSaved: String = "This couldn't be saved"
     }
 
     public object Settings {

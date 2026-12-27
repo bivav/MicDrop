@@ -24,6 +24,8 @@ public data class DictationRecord(
     val processingUntil: Long? = null,
     /** Someone else's words, shared from another app. */
     val isVoiceNote: Boolean = false,
+    /** A voice note that wasn't closed above the keys. */
+    val isUnread: Boolean = false,
 ) {
     public enum class Status { RECORDING, PENDING, TRANSCRIBE_FAILED, RAW_ONLY, DONE, EMPTY }
 
@@ -53,7 +55,7 @@ public class HistoryStore(private val directory: File) {
         audio.mkdirs()
         val record = DictationRecord(
             UUID.randomUUID().toString(), createdAt = now, seconds = seconds, status = DictationRecord.Status.PENDING, rawMode = true,
-            mimeType = mimeType, isVoiceNote = true,
+            mimeType = mimeType, isVoiceNote = true, isUnread = true,
         )
         try {
             sound.copyTo(audioFile(record.id))
@@ -63,6 +65,15 @@ public class HistoryStore(private val directory: File) {
             throw error
         }
         record
+    }
+
+    /** The ones for above the keys, the oldest first: not closed yet, and not shared long ago. */
+    public fun unreadVoiceNotes(now: Long): List<DictationRecord> =
+        all().filter { it.isUnread && now - it.createdAt < Design.Time.voiceNoteShown }.reversed()
+
+    /** @throws IOException */
+    public fun markRead(ids: Set<String>) {
+        synchronized(lock) { save(load().map { if (it.id in ids) it.copy(isUnread = false) else it }) }
     }
 
     /** With History off, the ones that were there to be read for `voiceNoteStays`. One that failed stays. @throws IOException */
@@ -82,7 +93,8 @@ public class HistoryStore(private val directory: File) {
     public fun update(record: DictationRecord) {
         synchronized(lock) {
             val records = load()
-            if (records.any { it.id == record.id }) save(records.map { if (it.id == record.id) record else it })
+            // It may have been closed while it was written down.
+            if (records.any { it.id == record.id }) save(records.map { if (it.id == record.id) record.copy(isUnread = record.isUnread && it.isUnread) else it })
         }
     }
 

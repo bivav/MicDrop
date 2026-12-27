@@ -41,17 +41,35 @@ public final class HistoryStore: @unchecked Sendable {
         }
     }
 
-    /// Copies the sound file of a voice note, to be written down. The file itself stays where it is.
-    public func addVoiceNote(_ sound: URL, mimeType: String, seconds: TimeInterval, now: Date = Date()) throws -> DictationRecord {
+    /// Copies the sound file of a voice note, to be written down. The file itself stays where it is. With an `id` that is already there,
+    /// that one stays as it is.
+    public func addVoiceNote(_ sound: URL, id: UUID = UUID(), mimeType: String, seconds: TimeInterval, now: Date = Date()) throws -> DictationRecord {
         try locked {
-            let record = DictationRecord(createdAt: now, duration: seconds, status: .pending, rawMode: true, mimeType: mimeType, isVoiceNote: true)
-            let copy = audioURL(for: record.id)
+            let records = try loadRecords()
+            if let there = records.first(where: { $0.id == id }) { return there }
+            let record = DictationRecord(id: id, createdAt: now, duration: seconds, status: .pending, rawMode: true, mimeType: mimeType,
+                                         isVoiceNote: true, isUnread: true)
+            let copy = audioURL(for: id)
+            try? FileManager.default.removeItem(at: copy) // from a time when it didn't work out
             try FileManager.default.copyItem(at: sound, to: copy)
-            do { try save(pruned(try loadRecords(), to: Self.maxEntries - 1, now: now) + [record]) } catch {
+            do { try save(pruned(records, to: Self.maxEntries - 1, now: now) + [record]) } catch {
                 try? FileManager.default.removeItem(at: copy)
                 throw error
             }
             return record
+        }
+    }
+
+    /// The ones for above the keys, the oldest first: not closed yet, and not shared long ago.
+    public func unreadVoiceNotes(now: Date) -> [DictationRecord] {
+        all().filter { $0.isUnread == true && now.timeIntervalSince($0.createdAt) < Design.Time.voiceNoteShown }.reversed()
+    }
+
+    public func markRead(_ ids: Set<UUID>) throws {
+        try locked {
+            var records = try loadRecords()
+            for i in records.indices where ids.contains(records[i].id) { records[i].isUnread = nil }
+            try save(records)
         }
     }
 
@@ -80,7 +98,9 @@ public final class HistoryStore: @unchecked Sendable {
         try locked {
             var records = try loadRecords()
             guard let i = records.firstIndex(where: { $0.id == record.id }) else { return }
+            let isRead = records[i].isUnread != true
             records[i] = record
+            if isRead { records[i].isUnread = nil } // closed while it was written down
             try save(records)
         }
     }

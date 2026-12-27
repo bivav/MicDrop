@@ -7,16 +7,25 @@ struct HistoryView: View {
     @Environment(AppModel.self) private var model
     @State private var searched = ""
     @State private var open: UUID?
+    @State private var showsNotes = false
     @State private var isKept = AppSettings.current.keepsHistory
     @State private var asksToClear = false
     @Environment(\.scenePhase) private var scenePhase
 
-    /// `opened` is for pictures.
-    init(opened: UUID? = nil) { _open = State(initialValue: opened) }
+    /// Both are for pictures.
+    init(opened: UUID? = nil, showsNotes: Bool = false) {
+        _open = State(initialValue: opened)
+        _showsNotes = State(initialValue: showsNotes)
+    }
+
+    private var hasNotes: Bool { model.records.contains { $0.isVoiceNote == true } }
+    private var isOnNotes: Bool { showsNotes && hasNotes }
+    /// Someone else's words are apart from what was said here.
+    private var listed: [DictationRecord] { model.records.filter { ($0.isVoiceNote == true) == isOnNotes } }
 
     private var found: [DictationRecord] {
         let words = searched.trimmingCharacters(in: .whitespaces)
-        return words.isEmpty ? model.records : model.records.filter {
+        return words.isEmpty ? listed : listed.filter {
             ($0.cleaned ?? "").localizedStandardContains(words) || ($0.raw ?? "").localizedStandardContains(words)
         }
     }
@@ -29,6 +38,16 @@ struct HistoryView: View {
     var body: some View {
         NavigationStack {
             List {
+                if hasNotes {
+                    Picker(Strings.History.title, selection: $showsNotes.animation(.app)) {
+                        Text(Strings.VoiceNote.dictations).tag(false)
+                        Text(Strings.VoiceNote.several).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .listRowBackground(Color.clear)
+                    .listRowInsets(EdgeInsets())
+                }
                 if !isKept, !model.records.isEmpty {
                     Section {
                         Toggle(Strings.History.keep, isOn: $isKept).tint(.green) // not in shared/design: as iOS shows it
@@ -63,19 +82,20 @@ struct HistoryView: View {
                     }
                 } else if model.records.isEmpty {
                     ContentUnavailableView(Strings.History.empty, systemImage: "waveform", description: Text(Strings.History.emptyHint))
+                } else if listed.isEmpty {
+                    ContentUnavailableView(Strings.History.empty, systemImage: "waveform", description: Text(Strings.History.emptyHint))
                 } else if found.isEmpty {
                     ContentUnavailableView.search(text: searched)
                 }
             }
             .navigationTitle(Strings.History.title)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { menu } }
-            .modifier(Searchable(isOn: !model.records.isEmpty, text: $searched))
+            .modifier(Searchable(isOn: !model.records.isEmpty, prompt: isOnNotes ? Strings.VoiceNote.search : Strings.History.search, text: $searched))
         }
         .animation(.app, value: isKept)
         .onAppear(perform: reload)
         .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
         .onChange(of: model.historyRevision) { model.reloadHistory() }
-        .onChange(of: model.voiceNote, initial: true) { _, shared in if let shared { (open, searched) = (shared, "") } }
         .onChange(of: isKept) { AppSettings.save(keepsHistory: isKept) }
     }
 
@@ -101,10 +121,10 @@ struct HistoryView: View {
     }
 
     private struct Searchable: ViewModifier {
-        let isOn: Bool
+        let isOn: Bool, prompt: String
         @Binding var text: String
         func body(content: Content) -> some View {
-            if isOn { content.searchable(text: $text, prompt: Strings.History.search) } else { content }
+            if isOn { content.searchable(text: $text, prompt: prompt) } else { content }
         }
     }
 }
@@ -138,7 +158,7 @@ private struct DictationRow: View {
             }
             .sensoryFeedback(.success, trigger: copies)
         if isOpen {
-            if let raw = record.raw, !raw.isEmpty, raw != record.text {
+            if record.isVoiceNote != true, let raw = record.raw, !raw.isEmpty, raw != record.text {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(Strings.History.youSaid).font(.footnote).foregroundStyle(.secondary)
                     Text(raw)
@@ -150,7 +170,7 @@ private struct DictationRow: View {
                 .contextMenu { copy(raw) }
             }
             if record.isVoiceNote == true { copy(record.text) }
-            if canRetry, !(record.isVoiceNote == true && isBusy) {
+            if canRetry {
                 Button(isBusy ? Strings.History.retrying : Strings.History.retry, systemImage: "arrow.clockwise") { model.retry(record.id) }
                     .disabled(isBusy)
             }
@@ -177,8 +197,7 @@ private struct DictationRow: View {
     }
 
     private var time: String {
-        let date = Self.date.string(from: record.createdAt), seconds = Int(record.duration.rounded())
-        return record.isVoiceNote == true ? Strings.History.voiceNoteRow(date: date, seconds: seconds) : Strings.History.row(date: date, seconds: seconds)
+        Strings.History.row(date: Self.date.string(from: record.createdAt), seconds: Int(record.duration.rounded()))
     }
 
     /// Today at 14:02, 24 December 2026 at 9:15: in the phone's language.

@@ -28,6 +28,7 @@ import androidx.core.view.children
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bivav.micdrop.TryActivity.Box
 import com.bivav.micdrop.core.HistoryStore
+import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.keyboard.KeyboardView
 import com.bivav.micdrop.keyboard.MenuView
@@ -90,6 +91,16 @@ class Phone : ExternalResource() {
     private fun onScreen(act: TryActivity.() -> Unit) = instrumentation.runOnMainSync { activity.act() }
 
     // The app
+
+    /** Starts something from the app, as sharing does. */
+    fun start(intent: Intent) = onScreen { startActivity(intent) }
+
+    /** The app is in front, and nothing covers it. */
+    val isInFront: Boolean get() {
+        var isInFront = false
+        onScreen { isInFront = lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED }
+        return isInFront
+    }
 
     /** Taps a box, and waits for the keyboard. */
     fun open(box: Box) {
@@ -305,6 +316,18 @@ class Phone : ExternalResource() {
             inKeyboard(MochiView::class.java) { has = true }
             return has
         }
+
+    /** How far the middle of the lowest row of keys is below the place where Mochi would lie, in dp. */
+    fun missedByMochi(): Double {
+        var missed = Double.NaN
+        inKeyboard(KeyboardView::class.java) { keyboard ->
+            val grid = keyboard.children.first { it is com.bivav.micdrop.keyboard.KeyGridView }
+            val mochi = keyboard.children.first { it is MochiView }
+            val dp = keyboard.resources.displayMetrics.density
+            missed = (grid.bottom - grid.height / Design.Size.keyRows / 2 - mochi.top) / dp - keyboard.stage.nextDrop().hits.first().y
+        }
+        return missed
+    }
 
     fun isEnabled(name: String) = node(name)?.isEnabled == true
 

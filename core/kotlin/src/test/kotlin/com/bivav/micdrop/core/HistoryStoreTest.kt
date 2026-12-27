@@ -122,6 +122,19 @@ class HistoryStoreTest {
         assertEquals(stay.map { it.id }.toSet(), ids().toSet())
     }
 
+    /** Above the keys, the oldest first. */
+    @Test fun aVoiceNoteIsThereToBeReadUntilItIsClosed() {
+        val first = note(60_000, Status.DONE)
+        val second = note(0, Status.PENDING)
+        note(601_000, Status.DONE)
+        record(5)
+        assertEquals(listOf(first.id, second.id), store.unreadVoiceNotes(now).map { it.id })
+        store.markRead(setOf(second.id))
+        store.update(second.copy(status = Status.DONE)) // it was being written down meanwhile
+        assertEquals(listOf(first.id), store.unreadVoiceNotes(now).map { it.id })
+        assertEquals(Status.DONE, store.all().first { it.id == second.id }.status)
+    }
+
     @Test fun clearLeavesNothing() {
         val record = record(5)
         File(folder, "records.damaged-1.json").writeText("old")

@@ -4,9 +4,10 @@
     "keys-light", "keys-dark", "keys-shift", "symbols", "symbols-more", "suggestions", "fix-offered", "fix-undo",
     "restyle", "error", "voice-starting", "voice-listening", "voice-listening-dark", "voice-writing", "voice-done",
     "emoji-panel", "emoji-search", "emoji-search-empty",
-    "clipboard", "clipboard-dark", "clipboard-hold", "clipboard-edit", "clipboard-off", "clipboard-empty"
+    "clipboard", "clipboard-dark", "clipboard-hold", "clipboard-edit", "clipboard-off", "clipboard-empty",
+    "voice-note", "voice-note-dark", "voice-note-failed"
   ],
-  "app": ["setup", "setup-dark", "home", "home-dark", "history", "history-open", "history-empty", "history-off", "history-off-empty", "settings", "key-entry"],
+  "app": ["setup", "setup-dark", "home", "home-dark", "history", "history-open", "history-empty", "history-off", "history-off-empty", "history-notes", "settings", "key-entry"],
   "ios": ["home-large"],
   "content": {
     "suggestions": ["meeting", "meet", "meetings"],
@@ -17,6 +18,8 @@
     "clipboardFavourites": ["12 Example Street, Kathmandu", "Thanks, I'll get back to you today."],
     "clipboardRecent": ["Meeting moved to 3 pm on Friday", "https://example.com/menu", "Timi k gardai?", "Order 48213"],
     "clipboardEdit": "Meeting moved to 4 pm on Friday",
+    "voiceNote": "Bholi aaija na, 5 baje tira. Ani aauda dudh pani lyaidinu hai, ghar ma sakkyo.",
+    "voiceNoteSeconds": 7,
     "history": [
       {"text": "Running late, be there in 10 minutes 🙏", "seconds": 4},
       {"text": "Timi k gardai? Bholi bhetne?", "seconds": 3},

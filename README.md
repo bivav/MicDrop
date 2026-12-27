@@ -224,8 +224,12 @@ Text you copy, ready to use again. It is behind the three dots above the keys, a
 
 ### Voice notes
 
-Got a voice note and can't listen now? In an app that can share it as a sound file, tap Share and choose MicDrop. The app opens and
-shows what was said, also in Nepali and Hindi, with a Copy button. It is sent to OpenAI only, and only when you share it.
+Got a voice note and can't listen now? In WhatsApp, or any app that can share a sound file, forward or share it to MicDrop. You stay in
+your chat: tap the message box, and what was said is above the keys, also in Nepali and Hindi, while you type or say your answer. ✕
+closes it, and it stays in History under Voice Notes. It is sent to OpenAI only, and only when you share it.
+
+On an iPhone MicDrop may be behind **More** in the share menu. Tap **More**, then **Edit**, and add it to the favourites to keep it in
+front.
 
 ### History and settings
 
@@ -326,7 +330,7 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 15. **Mac, History: list.** It can be searched and turned off, and doesn't show how long each one was.
 16. **Mac, History: turned off.** The switch is with the list on the card.
 17. **Mac, History: try again.** What was interrupted waits for a click.
-18. **Android, Voice notes: open one.** A kind of sound that OpenAI doesn't take isn't opened.
+18. **Android, Voice notes: share one.** A kind of sound that OpenAI doesn't take isn't kept.
 19. **Mac, Voice notes.** Voice notes come to the phone, so they are read there.
 20. **iPhone, Clipboard: panel.** The question of the bin is iOS's own menu, and the cards fly into the bin.
 21. **iPhone, Clipboard: favourites, edit and delete.** iOS's own menu instead of a bubble.

@@ -36,6 +36,20 @@
                ReferencedContainer = "container:MicDrop.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "832AC8EF86CF7CC5E828A210"
+               BuildableName = "MicDropShare.appex"
+               BlueprintName = "MicDropShare"
+               ReferencedContainer = "container:MicDrop.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction

@@ -76,9 +76,12 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** [isKept]: what is said is kept, and [keep] turns that on or off. A tap opens one where it is, and a swipe to the left shows what can be done with it. */
+/** [isKept]: what is said is kept, and [keep] turns that on or off. A tap opens one where it is, and a swipe to the left shows what can be done with it. [opened] and [startsWithNotes] are for pictures. */
 @Composable
-fun HistoryScreen(records: List<DictationRecord>, isKept: Boolean, keep: (Boolean) -> Unit, acts: HistoryActs, opened: String? = null) {
+fun HistoryScreen(
+    records: List<DictationRecord>, isKept: Boolean, keep: (Boolean) -> Unit, acts: HistoryActs, opened: String? = null, startsWithNotes: Boolean = false,
+) {
+    var showsNotes by rememberSaveable { mutableStateOf(startsWithNotes) }
     var asksToClear by rememberSaveable { mutableStateOf(false) }
     var searched by rememberSaveable { mutableStateOf("") }
     var open by rememberSaveable { mutableStateOf(opened) }
@@ -98,15 +101,22 @@ fun HistoryScreen(records: List<DictationRecord>, isKept: Boolean, keep: (Boolea
         return
     }
     val words = searched.trim()
-    val found = if (words.isEmpty()) records else records.filter { record ->
+    val hasNotes = records.any { it.isVoiceNote }
+    val isOnNotes = showsNotes && hasNotes
+    val listed = records.filter { it.isVoiceNote == isOnNotes } // someone else's words are apart from what was said here
+    val found = if (words.isEmpty()) listed else listed.filter { record ->
         listOfNotNull(record.cleaned, record.raw).any { it.contains(words, ignoreCase = true) }
     }
     val days = found.groupBy { Instant.ofEpochMilli(it.createdAt).atZone(ZoneId.systemDefault()).toLocalDate() }
     CardScreen(Strings.History.title, menu) {
         if (!isKept) item { Card(note = Strings.History.offNote) { SwitchRow(Strings.History.keep, false, keep) } }
-        item { Card { Field(searched, { searched = it }, hint = Strings.History.search, name = Strings.History.search, isOneLine = true) } }
+        if (hasNotes) item {
+            Choice(Strings.History.title, listOf(false, true), isOnNotes, { if (it) Strings.VoiceNote.several else Strings.VoiceNote.dictations }) { showsNotes = it }
+        }
+        val search = if (isOnNotes) Strings.VoiceNote.search else Strings.History.search
+        item { Card { Field(searched, { searched = it }, hint = search, name = search, isOneLine = true) } }
         if (found.isEmpty()) item {
-            Text(Strings.History.notFound(words), Modifier.fillMaxWidth().padding(top = 40.dp), color = Design.Color.secondaryText.shown, textAlign = TextAlign.Center)
+            Text(if (listed.isEmpty()) Strings.History.empty else Strings.History.notFound(words), Modifier.fillMaxWidth().padding(top = 40.dp), color = Design.Color.secondaryText.shown, textAlign = TextAlign.Center)
         }
         for ((day, those) in days) item(key = day.toString()) {
             Card {
@@ -183,8 +193,7 @@ private fun Dictation(record: DictationRecord, isOpen: Boolean, swiped: MutableS
                 } else {
                     // Today, yesterday, or the date, in the phone's language.
                     val date = format.format(Date(record.createdAt))
-                    val seconds = record.seconds.roundToInt()
-                    Note(if (record.isVoiceNote) Strings.History.voiceNoteRow(date, seconds) else Strings.History.row(date, seconds))
+                    Note(Strings.History.row(date, record.seconds.roundToInt()))
                 }
             }
             if (isOpen && text != null) record.lastError?.let { Note(it, color = MaterialTheme.colorScheme.error) }

@@ -11,6 +11,7 @@ final class PicturesTests: XCTestCase {
         struct Content: Decodable {
             struct Entry: Decodable { let text: String; let seconds: Double }
             let history: [Entry]
+            let voiceNote: String, voiceNoteSeconds: Double
         }
         let keyboard: [String], app: [String], ios: [String], content: Content
     }
@@ -83,6 +84,13 @@ final class PicturesTests: XCTestCase {
             case "history", "history-open", "history-off":
                 let newest = try fill(store, heard: name == "history-open" ? "um so running late, be there in like ten minutes" : nil)
                 view = AnyView(HistoryView(opened: name == "history-open" ? newest : nil))
+            case "history-notes":
+                _ = try fill(store, heard: nil)
+                let sound = Self.root.appending(path: "shared/pictures/voice-note.opus"), day = Date(timeIntervalSince1970: 1_797_940_800)
+                var note = try store.addVoiceNote(sound, mimeType: "audio/ogg", seconds: scenes.content.voiceNoteSeconds, now: day)
+                (note.cleaned, note.status) = (scenes.content.voiceNote, .done)
+                try store.update(note)
+                view = AnyView(HistoryView(opened: note.id, showsNotes: true))
             case "settings":
                 model.maskedKey = Self.madeUpKey
                 view = AnyView(SettingsView())

@@ -21,6 +21,9 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     private var menu: OverlayView?
     private var height: NSLayoutConstraint?
     private var stripHeight: NSLayoutConstraint?
+    /// As much as the voice notes above it need.
+    private var stripTop: NSLayoutConstraint?
+    private var notes: UIView?
 
     /// The keyboard's root view is a `UIInputView` that adopts `UIInputViewAudioFeedback`, which is what
     /// lets `UIDevice.playInputClick()` sound (with Full Access and the user's Keyboard Clicks setting).
@@ -87,17 +90,20 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         model.onModeChange = { [weak self] mode in self?.modeChanged(mode) }
         model.onDraftChange = { [weak self] in self?.editor?.draftChanged() }
         model.onMenuOpen = { [weak self] in self?.showMenu() }
+        model.onNotesChange = { [weak self] in self?.showNotes() }
 
         let height = view.heightAnchor.constraint(equalToConstant: KeyboardTheme.totalHeight)
         height.priority = UILayoutPriority(999)
         self.height = height
         let stripHeight = strip.view.heightAnchor.constraint(equalToConstant: KeyboardTheme.stripHeight)
         self.stripHeight = stripHeight
+        let stripTop = strip.view.topAnchor.constraint(equalTo: view.topAnchor)
+        self.stripTop = stripTop
         NSLayoutConstraint.activate([
             height,
             strip.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             strip.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            strip.view.topAnchor.constraint(equalTo: view.topAnchor),
+            stripTop,
             stripHeight,
             grid.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             grid.trailingAnchor.constraint(equalTo: view.trailingAnchor),
@@ -106,10 +112,10 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
             wave.widthAnchor.constraint(equalToConstant: SilkWaveView.size.width),
             wave.heightAnchor.constraint(equalToConstant: SilkWaveView.size.height),
             wave.leadingAnchor.constraint(equalTo: view.trailingAnchor, constant: MicButton.waveAt - MicButton.wide - KeyboardTheme.sideMargin),
-            wave.centerYAnchor.constraint(equalTo: view.topAnchor, constant: KeyboardTheme.stripTop + Design.Size.stripMic / 2),
+            wave.centerYAnchor.constraint(equalTo: strip.view.topAnchor, constant: KeyboardTheme.stripTop + Design.Size.stripMic / 2),
             stage.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             stage.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            stage.topAnchor.constraint(equalTo: view.topAnchor),
+            stage.topAnchor.constraint(equalTo: strip.view.topAnchor),
             stage.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
     }
@@ -149,6 +155,8 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     override func viewWillLayoutSubviews() {
         super.viewWillLayoutSubviews()
         model?.setShowsGlobe(needsInputModeSwitchKey)
+        if let notes, notes.bounds.width != view.bounds.width { showNotes() } // other lines
+        placeMenu()
     }
 
     override func textDidChange(_ textInput: (any UITextInput)?) {
@@ -214,6 +222,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
            close: { [weak model] in model?.closeMenu() })
         menu.cover(view)
         self.menu = menu
+        placeMenu()
         UIAccessibility.post(notification: .screenChanged, argument: menu)
     }
 
@@ -222,7 +231,36 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
 
     private func setStripHeight(_ new: CGFloat) {
         stripHeight?.constant = new
-        height?.constant = new + KeyboardTheme.keysHeight
+        showNotes()
+    }
+
+    /// Voice notes, above everything else. The keyboard is as much taller as they need.
+    private func showNotes() {
+        guard let model, let stripHeight, let stripTop else { return }
+        if model.showsNotes, notes == nil {
+            let card = UIHostingController(rootView: VoiceNoteCard(model: model))
+            card.view.backgroundColor = .clear
+            card.safeAreaRegions = []
+            card.view.autoresizingMask = .flexibleWidth
+            addChild(card)
+            view.addSubview(card.view)
+            card.didMove(toParent: self)
+            notes = card.view
+        } else if !model.showsNotes, let notes {
+            children.first { $0.view === notes }?.removeFromParent()
+            notes.removeFromSuperview()
+            self.notes = nil
+        }
+        let room = notes == nil ? 0 : VoiceNoteCard.height(of: model.notes, width: view.bounds.width)
+        notes?.frame = CGRect(x: 0, y: 0, width: view.bounds.width, height: room)
+        stripTop.constant = room
+        height?.constant = room + stripHeight.constant + KeyboardTheme.keysHeight
+        placeMenu()
+    }
+
+    /// Over the bar and the keys, not over the voice notes.
+    private func placeMenu() {
+        menu?.frame = view.bounds.inset(by: UIEdgeInsets(top: stripTop?.constant ?? 0, left: 0, bottom: 0, right: 0))
     }
 
     /// `card`: where the text was held. It becomes the field.

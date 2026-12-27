@@ -15,7 +15,7 @@ import kotlin.math.roundToInt
 /**
  * The whole keyboard: the strip above the keys, and what stands in for them (the emoji panel, emoji search, the
  * clipboard). Emoji search and a copied text that is edited stand in place of the strip and make the keyboard
- * one row taller, so that all the keys stay. Follows the state of [controller].
+ * one row taller, so that all the keys stay. Voice notes are above all of it, and make it as much taller. Follows the state of [controller].
  */
 @SuppressLint("ViewConstructor")
 class KeyboardView(
@@ -30,12 +30,16 @@ class KeyboardView(
     private val motion = WaveMotion()
     private val strip = StripView(look, controller, feedback, motion) { (panel as? ClipboardPanelView)?.ask() }
     private val grid = KeyGridView(look, controller, feedback, switchKeyboard, chooseKeyboard)
-    private val stage = MochiStage(this, look, controller.state, strip.mic, grid, motion, feedback)
+
+    /** How high the voice notes above the strip are. */
+    val above: Int get() = strip.top
+    internal val stage = MochiStage(this, look, controller.state, strip.mic, grid, motion, feedback)
 
     /** The emoji panel, emoji search or the clipboard, while it is open. */
     private var panel: View? = null
     private var editor: ClipEditorView? = null
     private var menu: MenuView? = null
+    private var notes: NotesView? = null
     private var screen = Screen.KEYS
 
     /** Android's own bar below the keyboard. */
@@ -58,6 +62,7 @@ class KeyboardView(
         follow()
         showEditor()
         showMenu()
+        showNotes()
         show(controller.state.screen.value, moves = false)
     }
 
@@ -69,6 +74,7 @@ class KeyboardView(
             strip.refresh()
             stage.follow()
             showMenu()
+            showNotes()
             (panel as? EmojiPanelView)?.refresh()
         }
         state.suggestions.onChange = strip::showSuggestions
@@ -77,8 +83,18 @@ class KeyboardView(
             strip.refresh()
             (panel as? ClipboardPanelView)?.refresh()
         }
-        state.draft.onChange = { showEditor() }
-        state.screen.onChange = { show(it, moves = isAttachedToWindow && Look.moves) }
+        state.draft.onChange = {
+            showEditor()
+            showNotes()
+        }
+        state.notes.onChange = {
+            showNotes()
+            notes?.refresh()
+        }
+        state.screen.onChange = {
+            show(it, moves = isAttachedToWindow && Look.moves)
+            showNotes()
+        }
         strip.showSuggestions(state.suggestions.value)
     }
 
@@ -124,6 +140,14 @@ class KeyboardView(
         requestLayout()
     }
 
+    private fun showNotes() {
+        val shows = controller.state.showsNotes
+        if (shows == (notes != null)) return
+        notes?.let(::removeView)
+        notes = if (shows) NotesView(look, controller, feedback).also { addView(it) } else null
+        requestLayout()
+    }
+
     private fun show(now: Screen, moves: Boolean) {
         val before = screen
         screen = now
@@ -165,13 +189,19 @@ class KeyboardView(
         panel?.let { if (it != tall) measure(it, keys) }
         tall?.let { measure(it, strip + row) }
         for (view in children) if (view is MenuView || view is MochiView) measure(view, strip + keys + if (tall == null) 0 else row)
-        setMeasuredDimension(width, height + bottomInset + if (tall == null) 0 else row)
+        notes?.let {
+            it.room = (resources.displayMetrics.heightPixels * 0.75f).roundToInt() - height
+            it.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+        }
+        setMeasuredDimension(width, (notes?.measuredHeight ?: 0) + height + bottomInset + if (tall == null) 0 else row)
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
         val tall = tallStrip
         val top = (tall ?: strip).measuredHeight
-        fun place(view: View, y: Int) = view.layout(0, y, view.measuredWidth, y + view.measuredHeight)
+        val above = notes?.measuredHeight ?: 0
+        fun place(view: View, y: Int) = view.layout(0, above + y, view.measuredWidth, above + y + view.measuredHeight)
+        notes?.layout(0, 0, width, above)
         place(strip, 0)
         place(grid, top)
         panel?.let { place(it, if (it == tall) 0 else top) }

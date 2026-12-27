@@ -135,6 +135,9 @@ public enum Design {
         /// The field an item is edited in: the strip and one more row of keys.
         public static let clipEditor: CGFloat = 103
         public static let clipEditorText: CGFloat = 17
+        public static let voiceNoteText: CGFloat = 16
+        /// Of a voice note above the keys. More of it scrolls.
+        public static let voiceNoteLines: CGFloat = 5
     }
 
     public enum Opacity {
@@ -161,6 +164,8 @@ public enum Design {
         public static let longestRest: TimeInterval = 1
         /// How long the last dictation can be re-styled.
         public static let restyleOffer: TimeInterval = 30
+        /// How long after it was shared a voice note is above the keys, when it isn't closed.
+        public static let voiceNoteShown: TimeInterval = 600
         /// With History off, a voice note that was written down can be read for this long.
         public static let voiceNoteStays: TimeInterval = 3600
         /// Anything shorter is dropped without asking OpenAI.

@@ -3,7 +3,6 @@ package com.bivav.micdrop.app
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.getValue
@@ -212,31 +211,6 @@ class AppModel(private val app: MicDropApplication) {
             retrying -= id
         }
         readHistory()
-    }
-
-    /** A sound file that was shared to MicDrop: see `shared/features/voice-notes.md`. [open] gets its place in History. */
-    fun take(sound: Uri?, open: (String) -> Unit, tell: (String) -> Unit) {
-        app.scope.launch {
-            val id = try {
-                withContext(Dispatchers.IO) {
-                    val note = VoiceNote.read(app, sound ?: throw VoiceNote.Unreadable())
-                    try {
-                        app.history.addVoiceNote(note.file, note.mimeType, note.seconds, System.currentTimeMillis()).id
-                    } finally {
-                        note.file.delete()
-                    }
-                }
-            } catch (_: VoiceNote.Unreadable) {
-                return@launch tell(Strings.History.cannotOpen)
-            } catch (_: VoiceNote.TooBig) {
-                return@launch tell(Strings.History.tooBig)
-            } catch (_: IOException) {
-                return@launch tell(Strings.Message.storageUnavailable)
-            }
-            readHistory()
-            open(id)
-            retry(id)
-        }
     }
 
     fun startRetrying(id: String) {

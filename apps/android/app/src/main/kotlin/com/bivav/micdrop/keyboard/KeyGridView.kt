@@ -296,9 +296,9 @@ class KeyGridView(
 
     private var shake: Shake? = null
 
-    /** The keys give way where it lands, and a ring of pink light runs out from there. [began]: on the clock of [MochiView]. */
-    fun shake(drop: MochiDrop, began: Double) {
-        shake = Shake(drop, began, left.toFloat(), top.toFloat())
+    /** The keys give way where it lands, and a ring of pink light runs out from there. [began]: on the clock of [MochiView]. [above]: where the drop is measured from. */
+    fun shake(drop: MochiDrop, began: Double, above: Int) {
+        shake = Shake(drop, began, left.toFloat(), (top - above).toFloat())
         postInvalidateOnAnimation()
     }
 

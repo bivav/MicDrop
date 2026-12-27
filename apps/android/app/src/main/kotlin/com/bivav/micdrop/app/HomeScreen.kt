@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -43,8 +42,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -63,7 +60,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.TransformOrigin
@@ -151,7 +147,7 @@ fun HomeScreen(
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
                 if (step == null) {
                     Small(style.summary, 15)
-                    StylePicker(style) {
+                    Choice(Strings.Home.stylePicker, WritingStyle.entries, style, WritingStyle::title) {
                         focus.clearFocus() // the keyboard reads it when it opens
                         choose(it)
                     }
@@ -165,7 +161,7 @@ fun HomeScreen(
     }
 }
 
-private fun <T> moving() = spring<T>(0.86f, 200f)
+internal fun <T> moving() = spring<T>(0.86f, 200f)
 
 @Composable
 private fun Small(text: String, size: Int) =
@@ -314,25 +310,6 @@ private fun MainButton(step: Step, setup: AppModel.Setup, phone: PhoneSettings, 
 }
 
 // How it writes
-
-/** The three styles beside each other. The light behind the chosen one slides. */
-@Composable
-private fun StylePicker(chosen: WritingStyle, choose: (WritingStyle) -> Unit) = BoxWithConstraints(
-    Modifier.fillMaxWidth().height(48.dp).background(Design.Color.stageTrack.shown, CircleShape).padding(2.dp).selectableGroup()
-        .semantics { contentDescription = Strings.Home.stylePicker },
-) {
-    val wide = maxWidth / WritingStyle.entries.size
-    val x by animateDpAsState(wide * chosen.ordinal, moving(), label = "")
-    Box(Modifier.offset { androidx.compose.ui.unit.IntOffset(x.roundToPx(), 0) }.size(wide, maxHeight).shadow(1.dp, CircleShape).background(Design.Color.stageChosen.shown, CircleShape))
-    Row {
-        for (style in WritingStyle.entries) {
-            Box(
-                Modifier.weight(1f).fillMaxHeight().clip(CircleShape).selectable(style == chosen, role = Role.RadioButton) { choose(style) },
-                Alignment.Center,
-            ) { Text(style.title, fontSize = 14.sp, fontWeight = if (style == chosen) FontWeight.SemiBold else FontWeight.Medium) }
-        }
-    }
-}
 
 /** To try it at once. While someone writes in it, the keyboard can be closed beside it. */
 @Composable

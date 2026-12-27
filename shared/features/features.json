@@ -932,23 +932,51 @@
         ]
       }
     },
-    "voiceNotes.open": {
+    "voiceNotes.share": {
       "page": "voice-notes.md",
-      "title": "Open one",
+      "title": "Share one",
       "ios": {
         "done": [
-          "VoiceNoteTests: testOtherAppsOfferMicDropForSound",
-          "VoiceNoteTests: testItIsWrittenDownInHistory",
+          "VoiceNoteTests: testItWaitsForTheKeyboard",
           "VoiceNoteTests: testAnotherKindIsMadeIntoOneOpenAITakes",
-          "VoiceNoteTests: testTheCopyThatIOSMadeIsDeleted"
+          "VoiceNoteTests: testWhatTakesTheFileCannotReadTheKey",
+          "HistoryStoreTests: aSharedFileGoesToHistoryOnce",
+          "HistoryStoreTests: theSameSharedFileIsNeverThereTwice"
         ]
       },
       "android": {
         "done": [
-          "VoiceNoteTest: isWrittenDownInHistory",
+          "VoiceNoteTest: otherAppsOfferMicDropForSound",
+          "VoiceNoteTest: isReadAboveTheKeysWhileTheAnswerIsTyped",
           "VoiceNoteTest: aPathIsNotOpened"
         ],
-        "different": "A kind of sound that OpenAI doesn't take isn't opened."
+        "different": "A kind of sound that OpenAI doesn't take isn't kept."
+      },
+      "mac": {
+        "different": "Voice notes come to the phone, so they are read there."
+      }
+    },
+    "voiceNotes.read": {
+      "page": "voice-notes.md",
+      "title": "Read it above the keys",
+      "ios": {
+        "done": [
+          "VoiceNoteTests: testItIsReadAboveTheKeys",
+          "VoiceNoteTests: testItStaysUntilItIsClosed",
+          "VoiceNoteTests: testSeveralAreBelowEachOther",
+          "VoiceNoteTests: testWithoutAConnectionItCanBeTriedAgain",
+          "VoiceNoteTests: testItIsNotThereInAPasswordBox",
+          "VoiceNoteTests: testTheKeyboardIsTallerForIt"
+        ]
+      },
+      "android": {
+        "done": [
+          "VoiceNoteTest: isReadAboveTheKeysWhileTheAnswerIsTyped",
+          "VoiceNoteTest: theAnswerCanBeSaid",
+          "VoiceNoteTest: canBeTriedAgain",
+          "VoiceNoteTest: leavesRoomOnItsSide",
+          "HistoryStoreTest: aVoiceNoteIsThereToBeReadUntilItIsClosed"
+        ]
       },
       "mac": {
         "different": "Voice notes come to the phone, so they are read there."
@@ -979,7 +1007,7 @@
           "HistoryStoreTests: aVoiceNoteIsCopiedAndWaits",
           "HistoryStoreTests: readVoiceNotesGoAndTheOthersStay",
           "DictationPipelineTests: aVoiceNoteThatFailedCanBeTriedAgain",
-          "VoiceNoteTests: testWithoutAConnectionItCanBeTriedAgain",
+          "VoiceNoteTests: testTheAppWritesItDownToo",
           "VoiceNoteTests: testWithHistoryOffItGoesAfterItWasRead"
         ]
       },
@@ -987,7 +1015,8 @@
         "done": [
           "HistoryStoreTest: aVoiceNoteIsCopiedAndWaits",
           "HistoryStoreTest: readVoiceNotesGoAndTheOthersStay",
-          "VoiceNoteTest: canBeTriedAgain",
+          "AppTest: showsVoiceNotesApart",
+          "VoiceNoteTest: theAppWritesItDownToo",
           "VoiceNoteTest: withHistoryOffItGoesAfterItWasRead"
         ]
       },
@@ -997,17 +1026,17 @@
     },
     "voiceNotes.refused": {
       "page": "voice-notes.md",
-      "title": "When it can't be opened",
+      "title": "When it can't be read",
       "ios": {
         "done": [
           "VoiceNoteTests: testWhatIsNotSoundIsNotKept",
-          "VoiceNoteTests: testWhatIsTooBigIsNotSent"
+          "VoiceNoteTests: testWhatIsTooBigIsNotKept"
         ]
       },
       "android": {
         "done": [
           "VoiceNoteTest: whatIsNoSoundIsNotKept",
-          "VoiceNoteTest: whatIsTooBigIsNotSent"
+          "VoiceNoteTest: whatIsTooBigIsNotKept"
         ]
       },
       "mac": {

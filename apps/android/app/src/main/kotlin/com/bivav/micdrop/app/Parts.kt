@@ -1,25 +1,33 @@
 package com.bivav.micdrop.app
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
@@ -45,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
@@ -56,6 +65,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bivav.micdrop.R
@@ -126,6 +136,25 @@ fun CardRow(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
     modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = side, vertical = 12.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     content = content,
 )
+
+/** One of a few, beside each other. The light behind the chosen one slides. */
+@Composable
+fun <T> Choice(name: String, all: List<T>, chosen: T, title: (T) -> String, choose: (T) -> Unit) = BoxWithConstraints(
+    Modifier.fillMaxWidth().height(48.dp).background(Design.Color.stageTrack.shown, CircleShape).padding(2.dp).selectableGroup()
+        .semantics { contentDescription = name },
+) {
+    val wide = maxWidth / all.size
+    val x by animateDpAsState(wide * all.indexOf(chosen), moving(), label = "")
+    Box(Modifier.offset { IntOffset(x.roundToPx(), 0) }.size(wide, maxHeight).shadow(1.dp, CircleShape).background(Design.Color.stageChosen.shown, CircleShape))
+    Row {
+        for (each in all) {
+            Box(
+                Modifier.weight(1f).fillMaxHeight().clip(CircleShape).selectable(each == chosen, role = Role.RadioButton) { choose(each) },
+                Alignment.Center,
+            ) { Text(title(each), fontSize = 14.sp, fontWeight = if (each == chosen) FontWeight.SemiBold else FontWeight.Medium) }
+        }
+    }
+}
 
 /** A field to write in, with [hint] while it is empty. */
 @Composable

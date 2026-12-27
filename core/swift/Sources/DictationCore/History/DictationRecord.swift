@@ -17,14 +17,16 @@ public struct DictationRecord: Codable, Identifiable, Equatable, Sendable {
     public var processingUntil: Date?
     /// Someone else's words, shared from another app. Nil for a dictation.
     public var isVoiceNote: Bool?
+    /// A voice note that wasn't closed above the keys.
+    public var isUnread: Bool?
 
     public init(id: UUID = UUID(), createdAt: Date = Date(), duration: TimeInterval = 0, raw: String? = nil,
                 cleaned: String? = nil, status: Status = .recording, rawMode: Bool = false,
                 mimeType: String, lastError: String? = nil, processingUntil: Date? = nil,
-                isVoiceNote: Bool? = nil) {
+                isVoiceNote: Bool? = nil, isUnread: Bool? = nil) {
         self.id = id; self.createdAt = createdAt; self.duration = duration; self.raw = raw; self.cleaned = cleaned
         self.status = status; self.rawMode = rawMode; self.mimeType = mimeType; self.lastError = lastError
-        self.processingUntil = processingUntil; self.isVoiceNote = isVoiceNote
+        self.processingUntil = processingUntil; self.isVoiceNote = isVoiceNote; self.isUnread = isUnread
     }
 
     /// True while another process holds the processing lease.

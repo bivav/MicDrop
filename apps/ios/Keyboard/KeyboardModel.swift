@@ -110,7 +110,17 @@ final class KeyboardModel {
     @ObservationIgnored var onDraftChange: (@MainActor () -> Void)?
     @ObservationIgnored let clips: Clips
     /// There is no clipboard button in password boxes.
-    private(set) var hasClipboard = true
+    private(set) var hasClipboard = true {
+        didSet { if oldValue != hasClipboard { onNotesChange?() } }
+    }
+    /// Voice notes that were shared to MicDrop and not closed yet, the oldest first.
+    private(set) var notes: [DictationRecord] = [] {
+        didSet { if oldValue != notes { onNotesChange?() } }
+    }
+    @ObservationIgnored var onNotesChange: (@MainActor () -> Void)?
+    /// Not in password boxes, and not where the keyboard is taller for something else.
+    var showsNotes: Bool { !notes.isEmpty && hasClipboard && mode != .emojiSearch && draft == nil }
+    @ObservationIgnored private var notesTask: Task<Void, Never>?
     @ObservationIgnored private(set) lazy var emojiHistory = EmojiHistory.load(from: UserDefaults.appGroup ?? .standard)
     /// True when the field has words in it that Fix can correct and the star can polish.
     private(set) var canProofread = false
@@ -183,6 +193,7 @@ final class KeyboardModel {
 
     @ObservationIgnored private let recorder: WebAudioRecorder
     @ObservationIgnored private let history: HistoryStore?
+    @ObservationIgnored private let inbox: VoiceNoteInbox?
     /// One generator, kept prepared so each key's haptic fires without warm-up latency.
     @ObservationIgnored private lazy var haptic = UIImpactFeedbackGenerator(style: .light)
     /// The Mac's sound of the mic drop. A test counts it.
@@ -262,8 +273,9 @@ final class KeyboardModel {
     @ObservationIgnored private(set) var session = 0
     @ObservationIgnored private var isVisible = false
 
-    init(recorder: WebAudioRecorder, history: HistoryStore?, clips: Clips = Clips()) {
+    init(recorder: WebAudioRecorder, history: HistoryStore?, clips: Clips = Clips(), inbox: VoiceNoteInbox? = .shared()) {
         self.recorder = recorder
+        self.inbox = inbox
         self.history = history
         self.clips = clips
     }
@@ -291,7 +303,9 @@ final class KeyboardModel {
         fieldIsNumeric = nil
         textDidChange()
         clips.opened(hasFullAccess: host?.hasFullAccess == true)
+        if let history { inbox?.empty(into: history) }
         recoverPending()
+        readNotes()
         sayWhatIsUntold()
     }
 
@@ -1940,8 +1954,13 @@ final class KeyboardModel {
     /// Processes records left pending (or orphaned mid-recording) into History, without inserting anything.
     private func recoverPending() {
         guard let history else { return }
-        if case .needsSetup = mic { return }
-        let ids = history.recoverable(now: Date()).map(\.id).filter { !Self.claimed.contains($0) }
+        // A voice note needs no microphone, and says itself when the key is missing.
+        let needsSetup = if case .needsSetup = mic { true } else { false }
+        process(history.recoverable(now: Date()).filter { !needsSetup || $0.isVoiceNote == true }.map(\.id), in: history)
+    }
+
+    private func process(_ found: [UUID], in history: HistoryStore) {
+        let ids = found.filter { !Self.claimed.contains($0) }
         guard !ids.isEmpty else { return }
         Self.claimed.formUnion(ids)
         let pipeline = makePipeline(history)
@@ -1949,7 +1968,39 @@ final class KeyboardModel {
             for id in ids {
                 _ = await pipeline.process(id)
                 Self.claimed.remove(id)
+                Self.open?.readNotes() // iOS may have made a new keyboard meanwhile
             }
+        }
+    }
+
+    // MARK: - Voice notes
+
+    private func readNotes() {
+        notesTask?.cancel()
+        notes = history?.unreadVoiceNotes(now: Date()) ?? []
+        guard notes.contains(where: { $0.status == .pending && !Self.claimed.contains($0.id) }) else { return }
+        notesTask = Task { [weak self] in // the app is writing it down
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            if self?.isVisible == true { self?.readNotes() }
+        }
+    }
+
+    /// ✕. They stay in History.
+    func closeNotes() {
+        keyFeedback()
+        try? history?.markRead(Set(notes.map(\.id)))
+        notes = []
+    }
+
+    func retryNotes() {
+        guard let history else { return }
+        keyFeedback()
+        let failed = notes.filter { $0.status == .transcribeFailed }.map(\.id)
+        process(failed, in: history)
+        notes = notes.map { note in
+            var note = note
+            if failed.contains(note.id) { note.status = .pending }
+            return note
         }
     }
 
@@ -2011,6 +2062,7 @@ extension KeyboardModel {
     struct SceneContent: Decodable {
         let suggestions: [String], error: String, emojiSearch: String, emojiSearchEmpty: String, voiceSeconds: Int
         let clipboardFavourites: [String], clipboardRecent: [String], clipboardEdit: String
+        let voiceNote: String, voiceNoteSeconds: Double
     }
 
     /// Puts the keyboard into a scene of `shared/pictures/scenes.json`, without a text field, recorder, clipboard or network.
@@ -2019,6 +2071,7 @@ extension KeyboardModel {
         mic = .idle
         style = .default
         shift = .off
+        notes = []
         emojiHistory = EmojiHistory()
         switch scene {
         case "keys-light", "keys-dark": break
@@ -2051,6 +2104,10 @@ extension KeyboardModel {
         case "voice-done":
             canProofread = true
             restyle = RestyleState(raw: "", written: "", first: .balanced, inserted: "", way: .balanced, documentID: nil)
+        case "voice-note", "voice-note-dark":
+            notes = [DictationRecord(duration: content.voiceNoteSeconds, cleaned: content.voiceNote, status: .done, mimeType: "audio/ogg", isVoiceNote: true)]
+        case "voice-note-failed":
+            notes = [DictationRecord(duration: content.voiceNoteSeconds, status: .transcribeFailed, mimeType: "audio/ogg", lastError: content.error, isVoiceNote: true)]
         case "emoji-panel": mode = .emoji
         case "emoji-search", "emoji-search-empty":
             mode = .emojiSearch

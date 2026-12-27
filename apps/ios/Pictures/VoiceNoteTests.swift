@@ -1,29 +1,47 @@
 import AVFoundation
 import DictationCore
+import UIKit
 import XCTest
 @testable import MicDrop
 
-/// A sound file that another app shared, with made-up answers (`TryOut`).
+/// A sound file that another app shares, until it is read above the keys. With made-up answers (`TryOut`).
 @MainActor
 final class VoiceNoteTests: XCTestCase {
     private static let note = URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "../../../shared/pictures/voice-note.opus")
+    private let box = PretendBox()
+    private lazy var host = PretendHost(box)
+    private let views = UIView()
     private var folder: URL!
     private var store: HistoryStore!
-    private var model: AppModel!
+    private var inbox: VoiceNoteInbox!
+    private var keyboard: KeyboardModel!
 
     override func setUp() async throws {
+        try XCTSkipUnless(TryOut.isOn, "With a key, OpenAI would be asked")
         MadeUpAnswers.wait = 0.05
-        MadeUpAnswers.answer = nil
+        MadeUpAnswers.answer = "um bholi aaija, in Nepali"
         MadeUpAnswers.isOffline = false
         folder = FileManager.default.temporaryDirectory.appending(path: "note-\(UUID().uuidString)")
         store = HistoryStore(directory: folder.appending(path: "History"))
-        model = AppModel(history: { [store] in store }, client: { TryOut.client })
+        inbox = VoiceNoteInbox(directory: folder.appending(path: "Inbox"))
+        keyboard = newKeyboard()
     }
 
     override func tearDown() async throws {
+        keyboard?.willDisappear()
         MadeUpAnswers.answer = nil
         MadeUpAnswers.isOffline = false
-        try? FileManager.default.removeItem(at: folder)
+        if let folder { try? FileManager.default.removeItem(at: folder) }
+    }
+
+    private func newKeyboard() -> KeyboardModel {
+        let model = KeyboardModel(recorder: WebAudioRecorder(hostView: views), history: store, inbox: inbox)
+        model.host = host
+        return model
+    }
+
+    private func share(_ files: URL...) async throws -> String? {
+        await SharedSounds.save(try files.map { try XCTUnwrap(NSItemProvider(contentsOf: $0)) }, to: inbox)
     }
 
     private func sound(_ name: String, _ data: Data) throws -> URL {
@@ -32,33 +50,27 @@ final class VoiceNoteTests: XCTestCase {
         return file
     }
 
-    func testItIsWrittenDownInHistory() async throws {
-        MadeUpAnswers.answer = "um bholi aaija, in Nepali"
-        await model.take(Self.note)
-        let record = try XCTUnwrap(store.all().first)
-        XCTAssertEqual(store.all().count, 1)
-        XCTAssertEqual(record.cleaned, "um bholi aaija, in Nepali")
-        XCTAssertEqual(record.status, .done)
-        XCTAssertEqual(record.mimeType, "audio/ogg")
-        XCTAssertEqual(record.duration, 2, accuracy: 0.1)
-        XCTAssertEqual(model.page, .history)
-        XCTAssertEqual(model.voiceNote, record.id, "It is open")
-        XCTAssertEqual(model.records.first?.cleaned, record.cleaned, "The page shows it")
-        XCTAssertNil(model.voiceNoteProblem)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: Self.note.path))
+    private func wait(until isTrue: () -> Bool) async throws {
+        for _ in 0..<500 where !isTrue() { try await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(isTrue())
     }
 
-    func testWithoutAConnectionItCanBeTriedAgain() async throws {
-        MadeUpAnswers.isOffline = true
-        await model.take(Self.note)
+    // MARK: - Sharing
+
+    func testItWaitsForTheKeyboard() async throws {
+        let asked = MadeUpAnswers.asked, problem = try await share(Self.note)
+        XCTAssertNil(problem)
+        XCTAssertTrue(store.all().isEmpty, "Two programs must not write History at once")
+        XCTAssertEqual(MadeUpAnswers.asked, asked, "It can't ask OpenAI")
+        inbox.empty(into: store)
         let record = try XCTUnwrap(store.all().first)
-        XCTAssertEqual(record.status, .transcribeFailed)
-        XCTAssertTrue(FileManager.default.fileExists(atPath: store.audioURL(for: record.id).path))
+        XCTAssertEqual(record.mimeType, "audio/ogg")
+        XCTAssertEqual(record.duration, 2, accuracy: 0.1)
+        XCTAssertEqual(try Data(contentsOf: store.audioURL(for: record.id)), try Data(contentsOf: Self.note))
     }
 
     /// OpenAI takes neither this one nor what Voice Memos can make.
     func testAnotherKindIsMadeIntoOneOpenAITakes() async throws {
-        MadeUpAnswers.isOffline = true // so that the sound is still there
         let file = folder.appending(path: "memo.caf"), format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1))
         do {
             let sound = try AVAudioFile(forWriting: file, settings: format.settings)
@@ -67,60 +79,137 @@ final class VoiceNoteTests: XCTestCase {
             try sound.write(from: silence)
         }
         XCTAssertNil(SoundFile.type(start: try Data(contentsOf: file)))
-        await model.take(file)
+        let problem = try await share(file)
+        XCTAssertNil(problem)
+        inbox.empty(into: store)
         let record = try XCTUnwrap(store.all().first)
         XCTAssertEqual(record.mimeType, "audio/mp4")
         XCTAssertEqual(SoundFile.type(start: try Data(contentsOf: store.audioURL(for: record.id))), "audio/mp4")
     }
 
     func testWhatIsNotSoundIsNotKept() async throws {
-        await model.take(try sound("letter.opus", Data("Dear all".utf8)))
-        XCTAssertEqual(model.voiceNoteProblem, Strings.History.cannotOpen)
+        for file in [try sound("letter.opus", Data("Dear all".utf8)), try sound("letter.txt", Data("Dear all".utf8))] {
+            let problem = try await share(file)
+            XCTAssertEqual(problem, Strings.VoiceNote.cannotRead)
+        }
+        inbox.empty(into: store)
         XCTAssertTrue(store.all().isEmpty)
-        XCTAssertEqual(model.page, .home, "There is nothing to see")
     }
 
-    func testWhatIsTooBigIsNotSent() async throws {
+    func testWhatIsTooBigIsNotKept() async throws {
         var wav = Data("RIFF".utf8)
         func number(_ value: UInt32, bytes: Int = 4) { wav.append(contentsOf: withUnsafeBytes(of: value.littleEndian) { Array($0.prefix(bytes)) }) }
         let size = UInt32(SoundFile.mostBytes)
         number(size + 36); wav.append(Data("WAVEfmt ".utf8)); number(16); number(1, bytes: 2); number(1, bytes: 2)
         number(16_000); number(32_000); number(2, bytes: 2); number(16, bytes: 2); wav.append(Data("data".utf8)); number(size)
         wav.append(Data(count: Int(size)))
-        let asked = MadeUpAnswers.asked
-        await model.take(try sound("long.wav", wav))
-        XCTAssertEqual(model.voiceNoteProblem, Strings.History.tooBig)
+        let problem = try await share(try sound("long.wav", wav))
+        XCTAssertEqual(problem, Strings.VoiceNote.tooBig)
+        inbox.empty(into: store)
         XCTAssertTrue(store.all().isEmpty)
-        XCTAssertEqual(MadeUpAnswers.asked, asked)
     }
 
-    /// iOS puts a copy in the app's own folder and leaves it there.
-    func testTheCopyThatIOSMadeIsDeleted() async throws {
-        let inbox = URL.documentsDirectory.appending(path: "Inbox")
-        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
-        let copy = inbox.appending(path: "\(UUID().uuidString).opus")
-        try FileManager.default.copyItem(at: Self.note, to: copy)
-        await model.take(copy)
-        XCTAssertEqual(store.all().first?.status, .done)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: copy.path))
+    /// Of what the app has, only the folder that it shares with the keyboard.
+    func testWhatTakesTheFileCannotReadTheKey() throws {
+        let plugIns = try XCTUnwrap(Bundle.main.builtInPlugInsURL), share = try XCTUnwrap(Bundle(url: plugIns.appending(path: "MicDropShare.appex")))
+        XCTAssertNotNil(share.object(forInfoDictionaryKey: "AppGroup"))
+        XCTAssertNil(share.object(forInfoDictionaryKey: "KeychainAccessGroup"))
+        let rights = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent().appending(path: "../Share/Share.entitlements"), encoding: .utf8)
+        XCTAssertFalse(rights.contains("keychain"))
+        XCTAssertNil(Bundle.main.object(forInfoDictionaryKey: "CFBundleDocumentTypes"), "Or MicDrop would be there twice")
+    }
+
+    // MARK: - Above the keys
+
+    func testItIsReadAboveTheKeys() async throws {
+        _ = try await share(Self.note)
+        keyboard.willAppear()
+        XCTAssertEqual(keyboard.notes.map(\.status), [.pending], "It says that it is being written down")
+        XCTAssertTrue(keyboard.showsNotes)
+        try await wait { keyboard.notes.first?.status == .done }
+        XCTAssertEqual(VoiceNoteCard.words(of: keyboard.notes), "um bholi aaija, in Nepali")
+        XCTAssertEqual(box.before, "", "It is never typed")
+        keyboard.type("h")
+        XCTAssertEqual(box.before.lowercased(), "h", "The keys type the answer")
+        XCTAssertTrue(keyboard.showsNotes)
+    }
+
+    func testItStaysUntilItIsClosed() async throws {
+        _ = try await share(Self.note)
+        keyboard.willAppear()
+        try await wait { keyboard.notes.first?.status == .done }
+        keyboard.willDisappear()
+        keyboard = newKeyboard()
+        keyboard.willAppear()
+        XCTAssertEqual(keyboard.notes.count, 1)
+        keyboard.closeNotes()
+        XCTAssertFalse(keyboard.showsNotes)
+        keyboard.willDisappear()
+        keyboard = newKeyboard()
+        keyboard.willAppear()
+        XCTAssertTrue(keyboard.notes.isEmpty)
+        XCTAssertEqual(store.all().map(\.cleaned), ["um bholi aaija, in Nepali"], "It is in History")
+    }
+
+    func testSeveralAreBelowEachOther() async throws {
+        _ = try await share(Self.note, Self.note)
+        keyboard.willAppear()
+        try await wait { keyboard.notes.map(\.status) == [.done, .done] }
+        XCTAssertEqual(VoiceNoteCard.words(of: keyboard.notes), "um bholi aaija, in Nepali\n\num bholi aaija, in Nepali")
+    }
+
+    func testWithoutAConnectionItCanBeTriedAgain() async throws {
+        MadeUpAnswers.isOffline = true
+        _ = try await share(Self.note)
+        keyboard.willAppear()
+        try await wait { keyboard.notes.first?.status == .transcribeFailed }
+        let record = try XCTUnwrap(store.all().first)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: store.audioURL(for: record.id).path))
+        MadeUpAnswers.isOffline = false
+        keyboard.retryNotes()
+        XCTAssertEqual(keyboard.notes.map(\.status), [.pending])
+        try await wait { keyboard.notes.first?.status == .done }
+    }
+
+    func testItIsNotThereInAPasswordBox() async throws {
+        _ = try await share(Self.note)
+        box.isSecureTextEntry = true
+        keyboard.willAppear()
+        XCTAssertFalse(keyboard.showsNotes)
+        box.isSecureTextEntry = false
+        keyboard.textDidChange()
+        XCTAssertTrue(keyboard.showsNotes)
+    }
+
+    /// All the keys stay where they are, below it.
+    func testTheKeyboardIsTallerForIt() async throws {
+        let short = VoiceNoteCard.height(of: [DictationRecord(cleaned: "Hi", status: .done, mimeType: "")], width: 393)
+        let long = [DictationRecord(cleaned: String(repeating: "Bholi aaija na. ", count: 100), status: .done, mimeType: "")]
+        XCTAssertGreaterThan(VoiceNoteCard.height(of: long, width: 393), short)
+        XCTAssertLessThan(VoiceNoteCard.height(of: long, width: 393), short + 5 * 25, "The rest scrolls")
+    }
+
+    // MARK: - History
+
+    func testTheAppWritesItDownToo() async throws {
+        _ = try await share(Self.note)
+        let app = AppModel(history: { [store] in store }, client: { TryOut.client }, inbox: inbox)
+        app.didBecomeActive()
+        try await wait { store.all().first?.status == .done }
+        XCTAssertEqual(store.all().map(\.isVoiceNote), [true])
     }
 
     func testWithHistoryOffItGoesAfterItWasRead() async throws {
         let kept = AppSettings.current.keepsHistory
         defer { AppSettings.save(keepsHistory: kept) }
+        let app = AppModel(history: { [store] in store }, client: { TryOut.client }, inbox: inbox)
         for keeps in [true, false] {
             var old = try store.addVoiceNote(Self.note, mimeType: "audio/ogg", seconds: 2, now: Date().addingTimeInterval(-2 * 3600))
             old.status = .done
             try store.update(old)
             AppSettings.save(keepsHistory: keeps)
-            model.didBecomeActive()
+            app.didBecomeActive()
             XCTAssertEqual(store.all().contains { $0.id == old.id }, keeps)
         }
-    }
-
-    func testOtherAppsOfferMicDropForSound() throws {
-        let types = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleDocumentTypes") as? [[String: Any]])
-        XCTAssertEqual(types.flatMap { $0["LSItemContentTypes"] as? [String] ?? [] }, ["public.audio"])
-        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "LSSupportsOpeningDocumentsInPlace") as? Bool, false)
     }
 }

@@ -136,6 +136,9 @@ public object Design {
         /** The field an item is edited in: the strip and one more row of keys. */
         public const val clipEditor: Float = 103f
         public const val clipEditorText: Float = 17f
+        public const val voiceNoteText: Float = 16f
+        /** Of a voice note above the keys. More of it scrolls. */
+        public const val voiceNoteLines: Float = 5f
     }
 
     public object Opacity {
@@ -163,6 +166,8 @@ public object Design {
         public const val longestRest: Long = 1000L
         /** How long the last dictation can be re-styled. */
         public const val restyleOffer: Long = 30000L
+        /** How long after it was shared a voice note is above the keys, when it isn't closed. */
+        public const val voiceNoteShown: Long = 600000L
         /** With History off, a voice note that was written down can be read for this long. */
         public const val voiceNoteStays: Long = 3600000L
         /** Anything shorter is dropped without asking OpenAI. */

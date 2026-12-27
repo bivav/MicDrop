@@ -203,12 +203,9 @@
     "copied": "Copied",
     "title": "History",
     "empty": {"ios": "No Dictations Yet", "android": "No dictations yet", "why": "titles have capitals on iPhone"},
-    "clearQuestion": "Delete every dictation in History?",
+    "clearQuestion": "Delete everything in History?",
     "row": "{date} · {seconds:int} s",
-    "voiceNoteRow": "Voice note · {date} · {seconds:int} s",
     "writing": "Writing it down…",
-    "cannotOpen": "MicDrop can't read this file",
-    "tooBig": "This recording is too big for OpenAI",
     "recording": "Recording…",
     "pending": "Pending",
     "failed": "Transcription failed",
@@ -218,6 +215,17 @@
     "copy": "Copy",
     "retry": "Retry",
     "retrying": "Retrying…"
+  },
+  "voiceNote": {
+    "length": "Voice note · {seconds:int} s",
+    "close": "Close voice note",
+    "dictations": "Dictations",
+    "several": {"ios": "Voice Notes", "android": "Voice notes", "why": "titles have capitals on iPhone"},
+    "search": "Search voice notes",
+    "saved": "Saved. Tap the message box to read it above the MicDrop keyboard.",
+    "cannotRead": "MicDrop can't read this file",
+    "tooBig": "This recording is too big for OpenAI",
+    "notSaved": "This couldn't be saved"
   },
   "settings": {
     "ownWordsHint": "How Polish should write, in your words.",

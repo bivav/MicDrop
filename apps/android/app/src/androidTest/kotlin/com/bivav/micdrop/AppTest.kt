@@ -264,6 +264,23 @@ class AppTest {
         waitFor(Strings.History.youSaid)
     }
 
+    /** Someone else's words don't stand between what was said here. */
+    @Test fun showsVoiceNotesApart() {
+        remember("My message", DictationRecord.Status.DONE)
+        val note = remember("Their words", DictationRecord.Status.DONE)
+        app.history.update(note.copy(isVoiceNote = true, raw = "um their words"))
+        open()
+        screen.onNodeWithText(Strings.History.title).performClick()
+        waitFor("My message")
+        assertEquals(0, screen.onAllNodesWithText("Their words").fetchSemanticsNodes().size)
+        screen.onNodeWithText(Strings.VoiceNote.several).performClick()
+        waitFor("Their words")
+        assertEquals(0, screen.onAllNodesWithText("My message").fetchSemanticsNodes().size)
+        screen.onNodeWithText("Their words").performClick()
+        waitFor(Strings.History.copy)
+        assertEquals(0, screen.onAllNodesWithText(Strings.History.youSaid).fetchSemanticsNodes().size)
+    }
+
     @Test fun findsWhatWasSaid() {
         remember("First message", DictationRecord.Status.DONE)
         remember("Second message", DictationRecord.Status.DONE)
