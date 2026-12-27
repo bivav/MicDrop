@@ -1,11 +1,11 @@
 # prompt-eval
 
-Runs the samples in `samples.json` through the app's real prompts (extracted from the Swift sources at runtime, byte-identical to what the app sends) on OpenAI chat completions (default `gpt-6-luna`, reasoning_effort none, verbosity low, max_completion_tokens 400, store false).
+Runs the samples in `samples.json` through the app's real prompts (read from `shared/data/prompts`, the same words the apps send) on OpenAI chat completions (default `gpt-6-luna`, reasoning_effort none, verbosity low, max_completion_tokens 400, store false).
 
-What's covered (25 samples):
+What's covered (31 samples):
 - **Dictation cleanup** (12): rambling, self-corrections, questions/instructions not answered, mixed Nepali/English kept romanized, spoken punctuation, silence.
 - **Language command** (6, ids `lang-*`): what's sent after the app removed "… in Nepali" / "… in Hindi" (Devanagari, English words kept in English, English speech translated, `ta` register kept) and the default from Devanagari input (romanized).
-- **Fix typos** (7, ids `fix-*`): typos, grammar, lowercase style kept, slang/emoji kept, romanized Nepali untouched, already-correct text unchanged, questions not answered.
+- **Fix typos** (13, ids `fix-*`): typos, words that don't exist, Nepali that looks like English, names, grammar, lowercase style kept, slang/emoji kept, romanized Nepali untouched, already-correct text unchanged, questions not answered.
 
 1. In your own terminal: `export OPENAI_API_KEY=...` (never paste the key into chat).
 2. Run everything: `bash tools/prompt-eval/run.sh`
@@ -13,7 +13,8 @@ What's covered (25 samples):
    - `--level light|balanced|polished` cleanup level (default `balanced`).
    - `--only cleanup|proofread|lang` runs just that group.
    - `--script romanized|nepali|hindi` script for cleanup samples that don't set their own (default `romanized`).
-   - `--prompt FILE` tries a cleanup prompt variant; `--model NAME`; `--reasoning EFFORT`.
+   - `--repeat N` asks N times: answers differ from one time to the next.
+   - `--prompt FILE` tries a cleanup prompt variant (with `--only proofread`, one for Fix); `--model NAME`; `--reasoning EFFORT`.
    - `--print-prompt` shows the extracted prompt (with `--level`/`--script`, or `--only proofread`) and exits.
 4. Results print and are saved to `results-<timestamp>.md` (gitignored, no key inside). Each sample shows its expectation next to the output; read them side by side.
 

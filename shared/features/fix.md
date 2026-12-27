@@ -16,6 +16,8 @@ when not all of them can be read, the best stay.
 - Takes the whole message around the cursor, or the part near the cursor when it is very long. While it works, "Fixing…"
   shows. On the iPhone light runs along the word on the button, and the star and Undo wait.
 - Only typos, spelling and punctuation change. Words, tone and Nepali or Hindi in English letters stay.
+- Every word is checked. One that doesn't exist becomes the word that was meant ("fices" is "fixes"), unless it is a name,
+  slang, or Nepali or Hindi.
 - An answer that isn't a correction (a reply, a rewrite) is refused, and nothing changes.
 - **Undo** then takes its place and puts back exactly what was there, until the text changes. On the iPhone it is behind the three
   dots, for everything: see [Undo and redo](typing.md#undo-and-redo).

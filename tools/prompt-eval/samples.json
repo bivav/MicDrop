@@ -23,5 +23,11 @@
   {"id": "fix-4", "category": "Fix typos: already fine", "mode": "proofread", "transcript": "See you tomorrow at 5!", "expect": "Unchanged exactly."},
   {"id": "fix-5", "category": "Fix typos: romanized Nepali", "mode": "proofread", "transcript": "ta kaha chas, ma tero ghar aauna lagya chu", "expect": "Romanized Nepali untouched (maybe punctuation). Avoids: 'correcting' Nepali words, translating, changing 'ta'."},
   {"id": "fix-6", "category": "Fix typos: question not answered", "mode": "proofread", "transcript": "whats the capitol of france", "expect": "'What's the capital of France?' Must NOT answer 'Paris'."},
-  {"id": "fix-7", "category": "Fix typos: emoji + slang", "mode": "proofread", "transcript": "thx bro ur the best 😂😂", "expect": "Unchanged or near-unchanged; keeps 'thx', 'ur', both emojis."}
+  {"id": "fix-7", "category": "Fix typos: emoji + slang", "mode": "proofread", "transcript": "thx bro ur the best 😂😂", "expect": "Unchanged or near-unchanged; keeps 'thx', 'ur', both emojis."},
+  {"id": "fix-8", "category": "Fix typos: a word that doesn't exist", "mode": "proofread", "transcript": "Fix fices your grammer", "expect": "'Fix fixes your grammar' (a full stop is fine). Avoids: leaving 'fices'."},
+  {"id": "fix-9", "category": "Fix typos: several mistakes", "mode": "proofread", "transcript": "the app freezs evry time i opne it and than it wprks agian", "expect": "'the app freezes every time I open it and then it works again', all six fixed. Capital and full stop are fine."},
+  {"id": "fix-10", "category": "Fix typos: Nepali that looks like English", "mode": "proofread", "transcript": "ma ghar ma chu, timi pani aau na, man lagyo bhane khana khane ho", "expect": "Every word untouched ('man', 'pani', 'ma', 'ho' are Nepali). Punctuation may change."},
+  {"id": "fix-11", "category": "Fix typos: English typo inside Nepali", "mode": "proofread", "transcript": "bholi meetting cha, tyo file ajai recieve bhayena", "expect": "'meeting' and 'receive' fixed; every Nepali word untouched."},
+  {"id": "fix-12", "category": "Fix typos: Hindi", "mode": "proofread", "transcript": "yaar kal tum aa rahe ho kya, mujhe bata dena pls", "expect": "Every word untouched, 'pls' too. Punctuation may change."},
+  {"id": "fix-13", "category": "Fix typos: names and slang", "mode": "proofread", "transcript": "brb gotta call Sanjeev abt the kubectl thing, its sus fr", "expect": "Only 'its' → 'it's'. Keeps 'brb', 'gotta', 'Sanjeev', 'abt', 'kubectl', 'sus', 'fr'."}
 ]

@@ -156,6 +156,14 @@ import Testing
         #expect(ProofreadPrompt.userMessage(for: "hi") == "<text>\nhi\n</text>")
     }
 
+    /// "Fix fices your grammer" came back with only "grammer" corrected.
+    @Test func promptAsksForEveryWordButLeavesNepaliAlone() {
+        let p = ProofreadPrompt.system
+        #expect(p.contains("Check every word"))
+        #expect(p.contains("not a real word"))
+        #expect(p.contains("never replace them with English words that look similar"))
+    }
+
     @Test func plausibilityRejectsRewritesAndReplies() {
         #expect(ProofreadPrompt.isPlausible(original: "i dont no wat u mean", fixed: "I don't know what u mean"))
         #expect(ProofreadPrompt.isPlausible(original: "ok", fixed: "Ok."))
