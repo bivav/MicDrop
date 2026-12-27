@@ -1,37 +1,24 @@
 package com.bivav.micdrop.core
 
 import com.bivav.micdrop.core.generated.Prompts
-import com.bivav.micdrop.core.generated.Strings
-
-/** How much the cleanup step is allowed to change what was said. */
-public enum class CleanupLevel(public val title: String, public val summary: String) {
-    LIGHT(Strings.Level.light, Strings.Level.lightSummary),
-    BALANCED(Strings.Level.balanced, Strings.Level.balancedSummary),
-    POLISHED(Strings.Level.polished, Strings.Level.polishedSummary),
-    ;
-
-    /** The next level when cycling from the keyboard (wraps around). */
-    public val next: CleanupLevel get() = entries[(ordinal + 1) % entries.size]
-}
 
 /** The words are in `shared/data/prompts`. */
 public object CleanupPrompt {
     /** Which script Nepali and Hindi are written in. */
-    private fun scriptRules(script: OutputScript) = when (script) {
+    internal fun scriptRules(script: OutputScript) = when (script) {
         OutputScript.ROMANIZED -> Prompts.scriptRomanized
         OutputScript.NEPALI -> Prompts.scriptNepali
         OutputScript.HINDI -> Prompts.scriptHindi
     }
 
-    private fun levelRules(level: CleanupLevel) = when (level) {
-        CleanupLevel.LIGHT -> Prompts.levelLight
-        CleanupLevel.BALANCED -> Prompts.levelBalanced
-        CleanupLevel.POLISHED -> Prompts.levelPolished
+    /**
+     * The rules every style shares (format and safety), then the script's and the style's. Raw asks nothing; when a dictation
+     * needs a prompt anyway, it is Balanced.
+     */
+    public fun prompt(style: WritingStyle, script: OutputScript = OutputScript.ROMANIZED): String {
+        val rules = if (style == WritingStyle.POLISH) Prompts.levelPolished else Prompts.levelBalanced
+        return "${Prompts.cleanup}\n${scriptRules(script)}\n$rules\n$TRANSCRIPT_IS_BETWEEN_TAGS"
     }
-
-    /** The rules every level shares (format and safety), then the script's and the level's. */
-    public fun prompt(level: CleanupLevel, script: OutputScript = OutputScript.ROMANIZED): String =
-        "${Prompts.cleanup}\n${scriptRules(script)}\n${levelRules(level)}\n$TRANSCRIPT_IS_BETWEEN_TAGS"
 
     /**
      * The user's own prompt, and then the rules that keep a dictation a dictation. About language and script the user's

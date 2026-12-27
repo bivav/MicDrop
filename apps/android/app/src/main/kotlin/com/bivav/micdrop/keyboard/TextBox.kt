@@ -1,5 +1,6 @@
 package com.bivav.micdrop.keyboard
 
+import com.bivav.micdrop.core.EditHistory
 import com.bivav.micdrop.core.MessageToFix
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.core.lengthToDelete
@@ -13,6 +14,9 @@ interface Connection {
     /** The last [units] UTF-16 units before the cursor. Null when the app doesn't say. */
     fun before(units: Int): String?
     fun after(units: Int): String?
+
+    /** What is selected. Null when the app doesn't say. */
+    fun selected(): String?
 
     /** Puts [text] at the cursor, in place of what is selected. */
     fun insert(text: String)
@@ -57,6 +61,8 @@ data class BoxKind(
  * where these edits put it, nothing is asked.
  *
  * Before more than one character is deleted, the app is asked again: nothing that can't be seen is ever deleted.
+ *
+ * It remembers what the keyboard changed, so that it can be undone. Only in memory, and nothing of a password.
  */
 class TextBox(private val scope: CoroutineScope) {
     /** Where the cursor is, as far as the keyboard can tell. */
@@ -68,6 +74,7 @@ class TextBox(private val scope: CoroutineScope) {
     private var check: Job? = null
     private var beforeIsCut = false
     private var afterIsCut = false
+    private var edits = EditHistory()
 
     /** Changes with every box, so that nothing meant for one is typed into the next. */
     var id = 0
@@ -98,16 +105,18 @@ class TextBox(private val scope: CoroutineScope) {
     /** The user went to a box, or the app started the same one afresh ([isSame]), as chats do after sending. */
     fun open(connection: Connection?, kind: BoxKind, isSame: Boolean, start: Int, end: Int) {
         if (isSame) restarts++ else id++
+        if (!isSame) forgetEdits()
         this.connection = connection
         this.kind = kind
         this.start = start
         this.end = end
         check?.cancel()
-        read()
+        if (read()) forgetEdits() // sent, or another box of the same web page
     }
 
     fun close() {
         id++
+        forgetEdits()
         connection = null
         check?.cancel()
         read()
@@ -128,14 +137,17 @@ class TextBox(private val scope: CoroutineScope) {
 
     // Edits. The copy changes first: in MicDrop's own boxes, Android can say where the cursor went before an edit returns.
 
-    fun insert(text: String) {
+    /** [kind]: what of it is undone at once. */
+    fun insert(text: String, kind: EditHistory.Kind = EditHistory.Kind.Typing) {
         if (connection == null || text.isEmpty()) return
+        remember(selected(), text, before, after, kind)
         noteInserted(text)
         connection?.insert(text)
         checkSoon()
     }
 
     fun pressReturn() {
+        forgetEdits() // it is sent, and Redo would type it once more
         connection?.pressReturn()
         checkSoon()
     }
@@ -144,6 +156,7 @@ class TextBox(private val scope: CoroutineScope) {
     fun deleteBackward(): String {
         val length = if (hasSelection) 0 else lengthToDelete(before)
         if (length == 0) {
+            remember(selected(), "", before, after, EditHistory.Kind.Deleting)
             if (hasSelection) moveTo(minOf(start, end))
             connection?.pressDelete()
             checkSoon()
@@ -154,6 +167,7 @@ class TextBox(private val scope: CoroutineScope) {
 
     /** Deletes [length] UTF-16 units that are known to be there. */
     private fun deleteBefore(length: Int) {
+        remember(before.takeLast(length), "", before.dropLast(length), after, EditHistory.Kind.Deleting)
         noteDeleted(length)
         connection?.delete(length, 0)
         checkSoon()
@@ -163,13 +177,28 @@ class TextBox(private val scope: CoroutineScope) {
      * Puts [new] in place of [old], if that is really what stands before the cursor and nothing is selected. Otherwise
      * nothing changes and this returns false.
      */
-    fun replaceBefore(old: String, new: String): Boolean = replaceAround(old, "", new)
+    fun replaceBefore(old: String, new: String, kind: EditHistory.Kind = EditHistory.Kind.Typing): Boolean = replaceAround(old, "", new, kind, kept = 0)
 
-    /** The same for [oldBefore] and [oldAfter] on both sides of the cursor, which ends up after [new]. */
-    fun replaceAround(oldBefore: String, oldAfter: String, new: String): Boolean {
+    /**
+     * The same for a whole message, of which [beforeCursor] is before the cursor. Everything before the first difference
+     * stays: mentions and formatting there survive. The cursor ends up after it.
+     */
+    fun replaceMessage(old: String, beforeCursor: Int, new: String, kind: EditHistory.Kind?): Boolean {
+        val kept = minOf(MessageToFix.edit(old, new).kept.length, beforeCursor)
+        return replaceAround(old.take(beforeCursor), old.substring(beforeCursor), new, kind, kept)
+    }
+
+    /**
+     * [all] and [oldAfter] have to be on both sides of the cursor, and [whole] goes in their place. The first [kept] units
+     * are the same in both and aren't touched. [kind]: null when it isn't a step of its own.
+     */
+    private fun replaceAround(all: String, oldAfter: String, whole: String, kind: EditHistory.Kind?, kept: Int): Boolean {
         val connection = connection ?: return false
-        read(beforeUnits = maxOf(LIMIT, oldBefore.length + 1), afterUnits = maxOf(AFTER_LIMIT, oldAfter.length + 1))
-        if (hasSelection || !before.endsWith(oldBefore) || !after.startsWith(oldAfter)) return false
+        read(beforeUnits = maxOf(LIMIT, all.length + 1), afterUnits = maxOf(AFTER_LIMIT, oldAfter.length + 1))
+        if (hasSelection || !before.endsWith(all) || !after.startsWith(oldAfter)) return false
+        val oldBefore = all.substring(kept)
+        val new = whole.substring(kept)
+        if (kind != null) remember(oldBefore + oldAfter, new, before.dropLast(oldBefore.length), after.drop(oldAfter.length), kind)
         noteDeleted(oldBefore.length)
         after = after.drop(oldAfter.length)
         noteInserted(new)
@@ -185,6 +214,40 @@ class TextBox(private val scope: CoroutineScope) {
     fun message(): MessageToFix.Message {
         read(beforeUnits = 2 * MessageToFix.MAX_LENGTH, afterUnits = 2 * MessageToFix.MAX_AHEAD)
         return MessageToFix.around(before, after)
+    }
+
+    // Undo and redo
+
+    /** Before the copy changes. [removed]: null when the app doesn't say what goes, so nothing up to here can be put back. */
+    private fun remember(removed: String?, inserted: String, lead: String, tail: String, kind: EditHistory.Kind) {
+        if (isReadable && removed != null) edits.add(removed, inserted, lead, tail, kind) else forgetEdits()
+    }
+
+    fun forgetEdits() {
+        edits = EditHistory()
+    }
+
+    private fun selected(): String? = if (hasSelection) connection.takeIf { !kind.isPassword }?.selected()?.ifEmpty { null } else ""
+
+    /** The step that is next, when what it put there is still right before the cursor. */
+    private fun step(isBack: Boolean): EditHistory.Step? {
+        if (!isReadable || hasSelection) return null
+        val step = (if (isBack) edits.undoable(before, after) else edits.redoable(before, after)) ?: return null
+        val there = if (isBack) step.inserted else step.removed
+        return step.takeIf { before.endsWith(there) || beforeIsCut && there.endsWith(before) }
+    }
+
+    /** There is something to undo ([isBack]), or to do again. */
+    fun canWalk(isBack: Boolean): Boolean = step(isBack) != null
+
+    /** Takes the last step back, or does it again. Returns it, or null when nothing changed. */
+    fun walk(isBack: Boolean): EditHistory.Step? {
+        val step = step(isBack) ?: return null
+        val old = if (isBack) step.inserted else step.removed
+        val new = if (isBack) step.removed else step.inserted
+        if (!replaceMessage(old, old.length, new, kind = null)) return null
+        if (isBack) edits.undo() else edits.redo()
+        return step
     }
 
     // The copy

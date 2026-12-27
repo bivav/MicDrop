@@ -19,7 +19,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -35,10 +38,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -125,6 +132,38 @@ fun Line() = HorizontalDivider(Modifier.padding(start = side), color = MaterialT
 fun CardRow(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = Column(
     modifier.fillMaxWidth().heightIn(min = 50.dp).padding(horizontal = side, vertical = 12.dp), Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     content = content,
+)
+
+/** One of a few, side by side. */
+@Composable
+fun <T> Choice(all: List<T>, chosen: T, name: (T) -> String, modifier: Modifier = Modifier, choose: (T) -> Unit) = Row(
+    modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Design.Color.background.shown).padding(3.dp).selectableGroup(),
+) {
+    for (each in all) {
+        val isChosen = each == chosen
+        Box(
+            Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (isChosen) Design.Color.accent.shown else Color.Transparent)
+                .selectable(isChosen, role = Role.RadioButton) { choose(each) }.heightIn(min = 42.dp),
+            Alignment.Center,
+        ) {
+            Text(name(each), color = if (isChosen) Design.Color.onAccent.shown else Design.Color.text.shown, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        }
+    }
+}
+
+/** A field to write in, with [hint] while it is empty. */
+@Composable
+fun Field(text: String, change: (String) -> Unit, hint: String, name: String, modifier: Modifier = Modifier, isOneLine: Boolean = false) = BasicTextField(
+    text, change, modifier.fillMaxWidth().semantics { contentDescription = name }, singleLine = isOneLine,
+    textStyle = TextStyle(color = Design.Color.text.shown, fontSize = 16.sp, lineHeight = 22.sp), cursorBrush = SolidColor(Design.Color.accent.shown),
+    decorationBox = { field ->
+        CardRow {
+            Box {
+                if (text.isEmpty()) Text(hint, Modifier.clearAndSetSemantics {}, color = Design.Color.secondaryText.shown)
+                field()
+            }
+        }
+    },
 )
 
 /** A row that opens something: another screen, or more rows below it ([isOpen]). */

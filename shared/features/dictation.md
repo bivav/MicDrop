@@ -26,14 +26,15 @@ Speak, and a clean message appears in the box you were typing in.
 
 ## Raw
 
-Holding the mic for `holdForRaw` types what was said as it was heard, without the cleanup. The level pill shows "Raw".
+Holding the mic for `holdForRaw` types what was said as it was heard, without the cleanup. The pill shows "Raw".
 
 ## Raw is typed while it is said
 
-On the iPhone, word by word, when [it is turned on](settings.md#raw-while-you-speak-switch). It is off to begin with, because
+Word by word, when [it is turned on](settings.md#raw-while-you-speak-switch). It is off to begin with, because
 OpenAI asks about four times as much for it. Off, no line to OpenAI is opened while it is said, also when the mic is held: the
 recording is sent at the end, as for the other styles, and the words go in as they were heard. When it is on:
 
+- On Android the recording is a WAV file then, eight times as big, because the sound is needed while it is said.
 - Choose Raw in the row after a dictation, on the pill or in the app, and it stays on until something else is chosen. Holding
   the mic does it once.
 - The sound goes to OpenAI while it is said, as with the Mac's [live typing](mac.md#live-typing), instead of after it.
@@ -47,13 +48,12 @@ recording is sent at the end, as for the other styles, and the words go in as th
 
 ## Levels
 
-Light, Balanced and Polished decide how much is tidied up. The ✦ pill goes to the next one, also while recording. A custom
-prompt in Settings replaces them. The prompts are in `shared/data/prompts/`.
+Raw, Balanced and Polish, the same three as in the row [after a dictation](restyle.md#balanced-and-polish). The ✦ pill goes to the next
+one, also while recording, but one that is said can't become Raw any more. The prompts are in `shared/data/prompts/`.
 
-The iPhone has Raw, Balanced and Polish instead, the same three as in the row [after a dictation](restyle.md#balanced-and-polish).
-Balanced is on to begin with, and keeps everything that was said. Polish writes as Polished does: what was meant, in fewer words.
-A custom prompt takes the place of Polish. Who had Raw on keeps it, and who had Shorten on has Balanced. The three are also on the
-app's first page, with an example of what each one makes of the same words.
+Balanced is on to begin with, and keeps everything that was said. Polish writes what was meant, in fewer words. A custom prompt takes
+the place of Polish. Who had Raw on keeps it, and who had Light or Shorten on has Balanced. The three are also on the app's first page,
+with an example of what each one makes of the same words.
 
 No level writes an em dash (—): a comma, a full stop or a new sentence does it. Balanced and Polish in the row add none either.
 
@@ -63,8 +63,8 @@ asks for something else.
 
 ## Language
 
-"in Nepali" or "in Hindi" at the very end asks for that script, and is not typed. Otherwise both stay in English letters. On the
-iPhone, Raw does this by rules, the same as on the Mac, and Balanced and Polish in the row afterwards keep to the script as well.
+"in Nepali" or "in Hindi" at the very end asks for that script, and is not typed. Otherwise both stay in English letters.
+Raw does this by rules, the same everywhere, and Balanced and Polish in the row afterwards keep to the script as well.
 Nothing is translated unless only English was spoken. The exact rules are in `shared/examples/language.json`.
 
 ## Cancel

@@ -1,7 +1,8 @@
 package com.bivav.micdrop.keyboard
 
-import com.bivav.micdrop.core.CleanupLevel
+import com.bivav.micdrop.core.OutputScript
 import com.bivav.micdrop.core.ShiftState
+import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Strings
 
 /** A value that tells one listener when it changes. */
@@ -35,15 +36,19 @@ class KeyboardState {
     /** How strongly somebody spoke in the last moments, 0 to 1, oldest first. */
     val levels = Observed(List(LEVELS) { 0f })
 
-    /** The strip shows suggestions: something is typed, and no message, style chips or Undo needs the space. */
+    /** The strip shows suggestions: something is typed, and no message or row needs the space. */
     val showsSuggestions: Boolean
         get() = with(status.value) {
-            isTyping && restyle == null && fix == null && (mic == Mic.Idle || mic is Mic.NeedsSetup) && screen.value == Screen.KEYS
+            isTyping && row == null && !isStarting && (mic == Mic.Idle || mic is Mic.NeedsSetup) && screen.value == Screen.KEYS
         }
 
-    /** The strip has room for the clipboard button: nothing else needs it. */
-    val offersClipboard: Boolean
-        get() = with(status.value) { mic == Mic.Idle && !isBusy && restyle == null && fix == null && !isPassword } && !showsSuggestions
+    /**
+     * The strip has room for the three dots. Not in password boxes. Undo needs no mic, but before that is set up, what is
+     * missing has the strip unless something is typed.
+     */
+    val offersMenu: Boolean
+        get() = with(status.value) { !isPassword && !isStarting && (mic == Mic.Idle || mic is Mic.NeedsSetup && showsSuggestions) } &&
+            screen.value != Screen.CLIPBOARD && draft.value == null
 
     companion object {
         const val LEVELS = 12
@@ -78,56 +83,72 @@ sealed interface Mic {
     data class Message(val text: String) : Mic
 }
 
-/** How a dictation is written: as it was said, or at a cleanup level. */
-enum class Style(val level: CleanupLevel?, val title: String) {
-    RAW(null, Strings.Level.raw),
-    LIGHT(CleanupLevel.LIGHT, CleanupLevel.LIGHT.title),
-    BALANCED(CleanupLevel.BALANCED, CleanupLevel.BALANCED.title),
-    POLISHED(CleanupLevel.POLISHED, CleanupLevel.POLISHED.title),
-    ;
-
-    companion object {
-        fun of(level: CleanupLevel): Style = entries.first { it.level == level }
-    }
-}
-
-/** The dictation just typed, which can still be changed to another style. */
-data class Restyle(
-    val transcript: String,
-    /** Exactly what went into the text box. */
-    val inserted: String,
-    /** Null when a custom prompt wrote it. */
-    val selected: Style?,
-    val pending: Style? = null,
-    /** What each style gave, so that going back is instant and the same. */
-    val results: Map<Style, String> = emptyMap(),
-    val box: Int = 0,
+/** The row for the dictation just typed, or for what is in the box: ✕ · Raw · Balanced · Polish. */
+data class StyleRow(
+    /** The words as they were said, and as they were written first. */
+    val raw: String,
+    val written: String,
+    /** "… in Nepali" or "… in Hindi" was said at the end: Balanced and Polish write in those letters too. */
+    val script: OutputScript? = null,
+    /** How they were written first. Null for typed text: nobody wrote that but the user. */
+    val first: WritingStyle? = null,
+    /** Exactly what went into the text box, until [message] is known. */
+    val inserted: String = "",
+    /** What is chosen. */
+    val way: WritingStyle? = null,
+    /** The message is being rewritten. */
+    val isWorking: Boolean = false,
+    /** Once something was rewritten. */
+    val message: Rewritten? = null,
+    /**
+     * What was written for Balanced, and for Polish, there each one a step further. Coming back to one shows its last. Only
+     * here, and gone with the row.
+     */
+    val versions: Map<WritingStyle, List<String>> = emptyMap(),
+    /** The star opened it, for text that was typed by hand. There Raw is the text as it was typed. */
+    val isTyped: Boolean = false,
+    /** The box and the text around the cursor. */
+    val place: TextBox.Place,
 )
 
-sealed interface Fix {
-    data object Fixing : Fix
+/** The whole message, as it is in the text box. */
+data class Rewritten(
+    val text: String,
+    val beforeCursor: Int,
+    /** The same with the dictation as it was said. */
+    val raw: String,
+    /** The same as it was written first: where Polish starts. */
+    val start: String,
+    /** Only the user's keys wrote it: its words are learned, as they are in the end. */
+    val isHandTyped: Boolean,
+)
 
-    /** It is done and can be taken back, until the text changes. */
-    data class Undo(val original: String, val fixed: String, val place: TextBox.Place) : Fix
-}
+/** The three dots are open. */
+data class Menu(val canUndo: Boolean, val canRedo: Boolean)
 
 data class Status(
     val mic: Mic = Mic.Idle,
     /** From the tap on the mic until it records. Nothing may look as if it listens yet. */
     val isStarting: Boolean = false,
-    val level: CleanupLevel = CleanupLevel.BALANCED,
-    val hasCustomPrompt: Boolean = false,
-    /** There is something for Fix to work on. */
-    val canFix: Boolean = false,
-    val fix: Fix? = null,
+    /** How the next dictation is written: what was chosen last, in the row, on the pill or in the app. */
+    val style: WritingStyle = WritingStyle.BALANCED,
+    /** There are words in the box that Fix can correct and the star can polish. */
+    val canRewrite: Boolean = false,
+    val isFixing: Boolean = false,
     /** Something was typed in this box and is still there. */
     val isTyping: Boolean = false,
-    val restyle: Restyle? = null,
+    val row: StyleRow? = null,
+    val menu: Menu? = null,
     /** The cursor is in a password box. */
     val isPassword: Boolean = false,
 ) {
     /** A dictation is under way. */
     val isBusy: Boolean get() = isStarting || mic is Mic.Recording || mic == Mic.Processing
-    val levelTitle: String
-        get() = if ((mic as? Mic.Recording)?.isRaw == true) Strings.Level.raw else if (hasCustomPrompt) Strings.Level.custom else level.title
+
+    /** The row or Fix is changing the message. Then nothing else does. */
+    val isWriting: Boolean get() = isFixing || row?.isWorking == true
+    val canFix: Boolean get() = canRewrite && !isFixing && row == null && mic == Mic.Idle && !isStarting
+
+    /** What the pill shows. */
+    val shownStyle: WritingStyle get() = if ((mic as? Mic.Recording)?.isRaw == true) WritingStyle.RAW else style
 }

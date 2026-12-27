@@ -2,9 +2,11 @@ package com.bivav.micdrop
 
 import android.app.Application
 import android.graphics.Paint
+import android.icu.text.Transliterator
 import com.bivav.micdrop.app.AppModel
 import com.bivav.micdrop.core.ClipboardStore
 import com.bivav.micdrop.core.EmojiCategory
+import com.bivav.micdrop.core.EnglishLetters
 import com.bivav.micdrop.core.HistoryStore
 import com.bivav.micdrop.core.LearnedWordsStore
 import com.bivav.micdrop.core.OpenAIClient
@@ -21,6 +23,13 @@ import okhttp3.OkHttpClient
 
 /** What the keyboard and the app share. They run in one process. */
 open class MicDropApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        // Only for a letter that is neither English nor Devanagari. Made then, not at the start.
+        val letters by lazy { Transliterator.getInstance("Any-Latin; NFD; [:Nonspacing Mark:] Remove; NFC") }
+        EnglishLetters.otherScripts = { text -> synchronized(letters) { letters.transliterate(text) } }
+    }
+
     /** For work that must not stop when a screen or the keyboard closes. */
     val scope: CoroutineScope = MainScope()
     open val vault by lazy { KeyVault(directory) }

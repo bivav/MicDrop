@@ -175,38 +175,16 @@ class ClipsTest {
         assertEquals(listOf("two"), texts(saved.clips))
     }
 
-    // The button
-
-    @Test fun `the button hides when its room is needed`() = bench("hello there") {
-        fun offered() = controller.state.offersClipboard
-        assertTrue(offered())
-        controller.fix()
-        assertFalse(offered(), "Fixing…")
-        pass(100)
-        assertFalse(offered(), "Undo")
-        type(" a")
-        pass(100)
-        assertFalse(offered(), "suggestions")
-        dictate()
-        assertFalse(offered(), "styles")
-        controller.dictation.closeVoice()
-        controller.dictation.endRestyle()
-        pass(10)
-        assertTrue(offered())
-        controller.dictation.show("A message", 1000)
-        assertFalse(offered(), "a message")
-    }
-
     @Test fun `password boxes have none, and close it`() = bench {
         openWith("one")
         go(PretendBox(), BoxKind(isPassword = true, isPrivate = true, suggests = false, holdsWriting = false))
         assertEquals(Screen.KEYS, screen)
         assertTrue(shown.isPassword)
-        assertFalse(controller.state.offersClipboard)
+        assertFalse(controller.state.offersMenu)
         clips.show()
         assertEquals(Screen.KEYS, screen)
         go(PretendBox())
-        assertTrue(controller.state.offersClipboard)
+        assertTrue(controller.state.offersMenu)
     }
 
     // Editing

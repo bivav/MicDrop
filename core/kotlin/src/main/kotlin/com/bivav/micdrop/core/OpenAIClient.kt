@@ -96,6 +96,16 @@ public class OpenAIClient(
         chat(ProofreadPrompt.SYSTEM, ProofreadPrompt.userMessage(text), text.characterCount)
 
     /**
+     * Rewrites a message, saying the same (see [Rewrite.prompt]).
+     * @throws DictationError
+     */
+    public suspend fun rewrite(text: String, rewrite: Rewrite, isSpoken: Boolean = false, script: OutputScript? = null): String =
+        chat(rewrite.prompt(isSpoken, script), ProofreadPrompt.userMessage(text), text.characterCount)
+
+    /** For words that come while they are being said. */
+    public fun liveLine(): LiveLine = OpenAILiveLine(http, LiveSession.address(baseUrl), readKey = readKey)
+
+    /**
      * Whether the key works. Reading the list of models works without credit, so this also asks for a word (a tiny part
      * of a cent).
      * @throws DictationError

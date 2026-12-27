@@ -3,6 +3,7 @@ package com.bivav.micdrop.keyboard
 import com.bivav.micdrop.core.AppSettings
 import com.bivav.micdrop.core.HistoryStore
 import com.bivav.micdrop.core.LearnedWordsStore
+import com.bivav.micdrop.core.LiveLine
 import com.bivav.micdrop.core.OpenAIClient
 import com.bivav.micdrop.core.SettingsStore
 import com.bivav.micdrop.core.SwipeWords
@@ -47,6 +48,8 @@ class PretendBox(var text: String = "", var start: Int = text.length, var end: I
     override fun before(units: Int): String? = if (isSilent) null else text.take(minOf(start, end)).takeLast(units).also { reads++ }
     override fun after(units: Int): String? = if (isSilent) null else text.drop(maxOf(start, end)).take(units).also { reads++ }
 
+    override fun selected(): String? = if (isSilent) null else text.substring(minOf(start, end), maxOf(start, end)).also { reads++ }
+
     override fun insert(text: String) = put(changes(text), minOf(start, end), maxOf(start, end))
     override fun delete(before: Int, after: Int) {
         val cursor = start
@@ -81,7 +84,8 @@ class PretendBox(var text: String = "", var start: Int = text.length, var end: I
 }
 
 class PretendRecorder(private val uptime: () -> Long) : Recorder {
-    override val mimeType = "audio/ogg"
+    override fun mimeType(isLive: Boolean) = if (isLive) "audio/wav" else "audio/ogg"
+    var wasLive = false
     var fails = false
 
     /** Until it completes, the microphone doesn't start. */
@@ -93,12 +97,13 @@ class PretendRecorder(private val uptime: () -> Long) : Recorder {
     /** How loud it is, 0 to 1. */
     var loudness = 0.2f
 
-    override suspend fun start(file: File, onStopped: () -> Unit): Recording {
+    override suspend fun start(file: File, onSound: ((ByteArray) -> Unit)?, onStopped: () -> Unit): Recording {
         starts?.await()
         if (fails) throw IOException("No microphone")
         check(!isRecording) { "Two recordings at once" }
         isRecording = true
         recordings++
+        wasLive = onSound != null
         takeAway = onStopped
         val began = uptime()
         file.writeBytes(ByteArray(0))
@@ -106,9 +111,40 @@ class PretendRecorder(private val uptime: () -> Long) : Recorder {
             override suspend fun level() = loudness
             override suspend fun stop() {
                 isRecording = false
+                onSound?.invoke(ByteArray(100))
                 file.writeBytes(ByteArray(((uptime() - began) * 4).toInt()))
             }
         }
+    }
+}
+
+/** OpenAI hears while someone speaks. */
+class PretendLine : LiveLine {
+    private var onText: (String) -> Unit = {}
+    private var all = ""
+    var end = LiveLine.Heard("", isWhole = false)
+    var opened = 0
+    var closed = 0
+    var sounds = 0
+
+    /** [more] was heard. */
+    fun say(more: String) {
+        all += more
+        onText(all)
+    }
+
+    override fun open(onText: (String) -> Unit) {
+        opened++
+        this.onText = onText
+    }
+
+    override fun add(sound: ByteArray) {
+        sounds++
+    }
+
+    override suspend fun finish() = end
+    override fun close() {
+        closed++
     }
 }
 
@@ -135,6 +171,7 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
     val uptime: () -> Long = { scope.testScheduler.currentTime + 1_000_000 }
     val recorder = PretendRecorder(uptime)
     val clipboard = PretendClipboard()
+    val line = PretendLine()
     private val began = System.currentTimeMillis()
     var key: String? = "sk-test"
     var hasMicrophone = true
@@ -145,6 +182,15 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
     var status = 200
     var offline = false
     val asked = mutableListOf<String>()
+
+    /** What it was asked to write, as it was sent. */
+    val sent = mutableListOf<String>()
+
+    /** What OpenAI answers next, one after the other. */
+    fun answers(vararg texts: String) {
+        val left = ArrayDeque(texts.toList())
+        answer = { left.removeFirst() }
+    }
 
     private var current: PretendBox? = null
 
@@ -163,6 +209,7 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
             path.endsWith("transcriptions") -> """{"text":"$transcript"}"""
             path.endsWith("completions") -> {
                 val sent = okio.Buffer().also { chain.request().body!!.writeTo(it) }.readUtf8()
+                this.sent += sent
                 """{"choices":[{"message":{"content":"${answer(sent)}"}}]}"""
             }
             else -> "{}"
@@ -178,7 +225,7 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
             folder, recorder, feedback,
             OpenAIClient(OkHttpClient.Builder().dispatcher(Dispatcher(AtOnce)).addInterceptor(openAI).build()) { key },
             list, hasKey = { key != null }, hasMicrophone = { hasMicrophone }, uptime,
-            clipboard, now = { began + scope.testScheduler.currentTime },
+            clipboard, liveLine = { line }, now = { began + scope.testScheduler.currentTime },
         ),
         scope.backgroundScope, dispatcher, dispatcher,
     )

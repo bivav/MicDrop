@@ -27,6 +27,7 @@ import androidx.core.view.children
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bivav.micdrop.TryActivity.Box
 import com.bivav.micdrop.core.HistoryStore
+import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.keyboard.KeyboardView
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CopyOnWriteArrayList
@@ -298,6 +299,12 @@ class Phone : ExternalResource() {
 
     /** Not a title with the same name: that of the clipboard can still be there when its list is about to close. */
     fun tap(name: String, hold: Long = 40) = tap(find(name, name, canBeTapped = true), hold)
+
+    /** Behind the three dots. */
+    fun openClipboard() {
+        tap(Strings.Strip.more)
+        tap(Strings.Clipboard.title)
+    }
 
     fun tap(at: PointF, hold: Long = 40) {
         val down = SystemClock.uptimeMillis()

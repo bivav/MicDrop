@@ -19,9 +19,10 @@ public class DictationPipeline(
 ) {
     /**
      * Can be called again after a failure. Does nothing for a finished record, or one someone else is working on. When
-     * only the cleanup failed, only the cleanup is done again.
+     * only the cleanup failed, only the cleanup is done again. [heard]: what was heard while it was said, so the recording
+     * isn't sent as well.
      */
-    public suspend fun process(id: String): PipelineOutcome {
+    public suspend fun process(id: String, heard: String? = null): PipelineOutcome {
         val audio = history.audioFile(id)
         val wait = OpenAIClient.transcriptionTimeout(audio.length())
         val leased = try {
@@ -33,7 +34,7 @@ public class DictationPipeline(
         var record = leased.copy(status = DictationRecord.Status.PENDING, lastError = null)
         save(record)
 
-        val raw = storedRaw ?: try {
+        val raw = storedRaw ?: heard?.ifEmpty { null } ?: try {
             client.transcribe(audio, record.mimeType)
         } catch (error: DictationError) {
             save(record.copy(status = DictationRecord.Status.TRANSCRIBE_FAILED, lastError = error.message, processingUntil = null))
@@ -46,8 +47,8 @@ public class DictationPipeline(
         // "… in Nepali" at the end picks the script. The command itself is never typed.
         val command = LanguageCommand.parse(raw)
         if (record.rawMode) {
-            finish(record.copy(status = DictationRecord.Status.DONE, raw = raw, cleaned = command.text))
-            return PipelineOutcome.Insert(command.text)
+            finish(record.copy(status = DictationRecord.Status.DONE, raw = raw, cleaned = command.asSaid))
+            return PipelineOutcome.Insert(command.asSaid)
         }
 
         // Writing it down can take most of the time allowed, so take more for the cleanup.
@@ -64,19 +65,7 @@ public class DictationPipeline(
             error
         }
         save(record.copy(status = DictationRecord.Status.RAW_ONLY, lastError = error.message, processingUntil = null))
-        return PipelineOutcome.Insert(command.text)
-    }
-
-    /**
-     * Writes a transcript in another style, without listening again. No [level] means raw: as it was said, without asking
-     * OpenAI. A custom prompt is left out on purpose. A language command at the end counts here too.
-     * @throws DictationError
-     */
-    public suspend fun restyle(transcript: String, level: CleanupLevel?): String {
-        val command = LanguageCommand.parse(transcript)
-        if (level == null) return command.text
-        val prompt = CleanupPrompt.prompt(level, command.script ?: OutputScript.ROMANIZED)
-        return client.cleanup(command.text, prompt).ifEmpty { throw DictationError.EmptyResponse }
+        return PipelineOutcome.Insert(command.asSaid)
     }
 
     private fun until(seconds: Long) = now() + (seconds + OpenAIClient.LEASE_MARGIN) * 1000

@@ -6,8 +6,8 @@
     "emoji-panel", "emoji-search", "emoji-search-empty",
     "clipboard", "clipboard-dark", "clipboard-hold", "clipboard-edit", "clipboard-off", "clipboard-empty"
   ],
-  "app": ["setup", "setup-dark", "history", "history-empty", "settings", "key-entry"],
-  "ios": ["home", "home-dark", "home-large", "history-open", "history-off", "history-off-empty"],
+  "app": ["setup", "setup-dark", "home", "home-dark", "history", "history-empty", "history-off", "history-off-empty", "settings", "key-entry"],
+  "ios": ["home-large", "history-open"],
   "content": {
     "suggestions": ["meeting", "meet", "meetings"],
     "error": "No connection — try again",

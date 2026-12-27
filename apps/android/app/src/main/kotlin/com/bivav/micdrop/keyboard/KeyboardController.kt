@@ -8,9 +8,11 @@ import com.bivav.micdrop.core.EmojiHistoryStore
 import com.bivav.micdrop.core.EmojiTone
 import com.bivav.micdrop.core.HistoryStore
 import com.bivav.micdrop.core.LearnedWordsStore
+import com.bivav.micdrop.core.LiveLine
 import com.bivav.micdrop.core.OpenAIClient
 import com.bivav.micdrop.core.SettingsStore
 import com.bivav.micdrop.core.SwipeWords
+import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Strings
 import java.io.File
 import java.io.IOException
@@ -31,6 +33,8 @@ class Phone(
     /** Milliseconds on a clock that never jumps. */
     val uptime: () -> Long,
     val clipboard: PhoneClipboard,
+    /** For Raw, when it is typed while it is said. */
+    val liveLine: () -> LiveLine = client::liveLine,
     /** Milliseconds since 1970. */
     val now: () -> Long = System::currentTimeMillis,
 )
@@ -48,12 +52,16 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     private val history = HistoryStore(File(phone.directory, HISTORY_FOLDER))
     private val box = TextBox(scope)
     val typing = Typing(box, state, words, scope, background, feedback, phone.uptime)
-    val dictation = Dictation(
-        box, state, typing, words, phone.recorder, history, settings,
+    val styles: Styles = Styles(
+        box, state, typing, words, phone.client, scope, phone.uptime, show = { text, time -> dictation.show(text, time) }, setStyle = ::setStyle,
+    )
+    val dictation: Dictation = Dictation(
+        box, state, typing, styles, phone.recorder, phone.liveLine, history, settings,
         pipeline = { DictationPipeline(phone.client, history, it) },
         scope = scope, files = files, uptime = phone.uptime, now = phone.now,
     )
     private val fixing = Fixing(box, state, typing, phone.client, scope, dictation::show)
+    private val undoing = Undoing(box, state, typing, styles)
     private val clipStore = ClipboardStore(phone.directory)
     val clips = Clips(
         state, typing, Copies(phone.clipboard, settings, clipStore, phone.now), settings, clipStore, scope, files, phone.now, go = ::go,
@@ -64,10 +72,11 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
 
     init {
         typing.onEdit = {
-            dictation.endRestyle()
+            styles.end()
             fixing.cancel()
+            undoing.close()
         }
-        dictation.onStart = fixing::cancel
+        dictation.onStart = typing.onEdit
         dictation.onRest = ::checkSetup
         box.onChange = { textChanged(wasLearning = box.kind.learns) }
     }
@@ -95,13 +104,15 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         clips.closed()
         state.screen.value = Screen.KEYS
         dictation.closed()
-        fixing.cancel()
+        typing.onEdit()
+        box.forgetEdits()
         typing.close()
     }
 
     /** The user is in a text box. [isSame]: the app started the same one afresh. */
     fun openBox(connection: Connection?, kind: BoxKind, isSame: Boolean, start: Int, end: Int) {
         val wasLearning = box.kind.learns
+        if (!isSame) undoing.close()
         val isNew = !isSame || kind.isNumeric != box.kind.isNumeric // or one on the same web page
         if (isNew && state.draft.value == null) state.keys.value = state.keys.value.copy(page = if (kind.isNumeric) 1 else 0)
         box.open(connection, kind, isSame, start, end)
@@ -122,9 +133,9 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     fun cursorMoved(oldStart: Int, start: Int, end: Int) = box.cursorMoved(oldStart, start, end)
 
     private fun textChanged(wasLearning: Boolean) {
-        dictation.textChanged()
-        fixing.textChanged()
+        styles.textChanged()
         typing.textChanged(wasLearning)
+        undoing.textChanged()
     }
 
     /** Turns the mic off, with the reason, while something it needs is missing. */
@@ -159,28 +170,64 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         }
     }
 
-    /** ✦: the next cleanup level. It is read when a dictation ends, so it can still change while talking. */
-    fun nextLevel() {
-        if (state.status.value.hasCustomPrompt) return
+    // Styles, Fix, Undo
+
+    /**
+     * The pill: Raw → Balanced → Polish. It is read when a dictation ends. One that is already running can't become Raw, and
+     * one that is starting may be Raw and stay it.
+     */
+    fun nextStyle() {
+        val status = state.status.value
+        if (status.isStarting) return
         feedback.button()
-        ignoringFullStorage { useSettings(settings.update { it.copy(cleanupLevel = it.cleanupLevel.next) }) }
+        setStyle(status.style.next(withRaw = !status.isBusy))
+    }
+
+    private fun setStyle(style: WritingStyle) {
+        if (style == state.status.value.style) return
+        state.status.value = state.status.value.copy(style = style)
+        ignoringFullStorage { settings.update { it.copy(style = style) } }
     }
 
     private fun useSettings(settings: AppSettings) {
-        state.status.value = state.status.value.copy(level = settings.cleanupLevel, hasCustomPrompt = settings.hasCustomPrompt)
+        state.status.value = state.status.value.copy(style = settings.style)
     }
 
-    // Fix
+    /** The star. */
+    fun openStyles() {
+        feedback.button()
+        undoing.close()
+        styles.open()
+    }
+
+    /** The three dots. */
+    fun openMenu() {
+        feedback.button()
+        undoing.open()
+    }
+
+    fun closeMenu() = undoing.close()
 
     fun fix() {
         feedback.button()
-        if (state.status.value.restyle?.pending == null) dictation.endRestyle()
+        undoing.close()
         fixing.fix()
     }
 
-    fun undoFix() {
+    /** Clipboard, in the menu. */
+    fun openClipboard() {
         feedback.button()
-        fixing.undo()
+        clips.show()
+    }
+
+    fun undo() {
+        feedback.button()
+        undoing.walk(isBack = true)
+    }
+
+    fun redo() {
+        feedback.button()
+        undoing.walk(isBack = false)
     }
 
     // Emoji
@@ -200,6 +247,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     }
 
     private fun go(screen: Screen) {
+        undoing.close()
         val searchChanges = (state.screen.value == Screen.EMOJI_SEARCH) != (screen == Screen.EMOJI_SEARCH)
         state.screen.value = screen
         if (searchChanges) typing.targetChanged()

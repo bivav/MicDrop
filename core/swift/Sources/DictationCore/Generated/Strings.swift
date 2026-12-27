@@ -8,17 +8,10 @@ public enum Strings {
 
     public enum Level {
         public static let raw = "Raw"
-        public static let light = "Light"
         public static let balanced = "Balanced"
-        public static let polished = "Polished"
         public static func pill(level: String) -> String { "✦ \(level)" }
-        public static let lightSummary = "Your words, cleaned. Removes um/uh and stutters, fixes grammar, keeps every thought."
-        public static let balancedSummary = "Reads naturally. Also applies your self-corrections and tidies run-on sentences."
-        public static let polishedSummary = "A tidy, concise message. Settles rambling into what you meant."
         public static func spoken(level: String) -> String { "Style: \(level)" }
         public static let switchHint = "Double tap for the next style"
-        public static let currentHint = "Current style"
-        public static let restyleHint = "Rewrites the last dictation in this style"
     }
 
     public enum Strip {

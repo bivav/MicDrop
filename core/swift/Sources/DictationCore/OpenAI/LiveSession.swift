@@ -8,12 +8,7 @@ public enum LiveSession {
     public static let piece = 4_800
 
     /// Said in Hindi and Nepali too, but written in English. Without these the model writes them in Hindi letters.
-    private static let english = """
-        mic drop, meeting, cancel, message, call, video, reel, post, story, event, ticket, webinar, session, link, email, WhatsApp, Instagram, YouTube, \
-        Zoom, app, website, online, payment, amount, invoice, account, bank, order, booking, office, team, client, plan, project, design, \
-        poster, script, edit, upload, download, send, share, group, number, time, date, phone, laptop, computer, English, Hindi, Nepali, please, \
-        sorry, thank you, okay, update, check, start, stop, change, problem, idea, free, late, ready, confirm, week, month, minute
-        """.components(separatedBy: ", ")
+    private static let english = Prompts.liveWords.components(separatedBy: ", ")
 
     public static func url(server: URL) -> URL {
         var parts = URLComponents(url: server.appendingPathComponent("realtime"), resolvingAgainstBaseURL: false)!

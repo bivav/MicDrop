@@ -24,7 +24,7 @@ class PromptTests(unittest.TestCase):
         self.assertEqual(result.stdout.rstrip("\n"), words("proofread"))
 
     def test_dictation(self):
-        for level in ("light", "balanced", "polished"):
+        for level in ("balanced", "polished"):
             for script in ("romanized", "nepali", "hindi"):
                 with self.subTest(level=level, script=script):
                     result = printed("--level", level, "--script", script)

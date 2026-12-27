@@ -11,19 +11,10 @@ public object Strings {
 
     public object Level {
         public const val raw: String = "Raw"
-        public const val light: String = "Light"
         public const val balanced: String = "Balanced"
-        public const val polished: String = "Polished"
-        public const val custom: String = "Custom"
         public fun pill(level: String): String = "✦ ${level}"
-        public const val lightSummary: String = "Your words, cleaned. Removes um/uh and stutters, fixes grammar, keeps every thought."
-        public const val balancedSummary: String = "Reads naturally. Also applies your self-corrections and tidies run-on sentences."
-        public const val polishedSummary: String = "A tidy, concise message. Settles rambling into what you meant."
-        public fun spoken(level: String): String = "Cleanup level: ${level}"
-        public const val customHint: String = "Custom prompt is on"
-        public const val switchHint: String = "Double tap to switch level"
-        public const val currentHint: String = "Current style"
-        public const val restyleHint: String = "Rewrites the last dictation in this style"
+        public fun spoken(level: String): String = "Style: ${level}"
+        public const val switchHint: String = "Double tap for the next style"
     }
 
     public object Strip {
@@ -33,8 +24,18 @@ public object Strings {
         public const val undo: String = "Undo"
         public const val fixSpoken: String = "Fix typos"
         public const val fixHint: String = "Fixes spelling, grammar and punctuation only"
-        public const val undoHint: String = "Puts back exactly what was there"
         public const val suggestionHint: String = "Suggestion"
+        public const val polish: String = "Polish"
+        public const val rawHint: String = "The words as you said them. What you say next stays that way too"
+        public const val rewrite: String = "Rewrite what I wrote"
+        public const val rewriteHint: String = "Shows Raw, Balanced and Polish"
+        public const val typedRawHint: String = "The text as you typed it"
+        public const val balancedHint: String = "Tidies the message up and keeps everything in it"
+        public const val polishHint: String = "Makes the message read better, and polishes it again with every tap"
+        public fun version(option: String, number: String): String = "${option}, version ${number}"
+        public const val closeStyles: String = "Close these options"
+        public const val more: String = "More"
+        public const val redo: String = "Redo"
     }
 
     public object Voice {
@@ -119,11 +120,12 @@ public object Strings {
         public const val savedToHistory: String = "Saved to History"
         public const val changedCannotReplace: String = "Text changed — can't replace"
         public const val changedCannotFix: String = "Text changed — can't fix"
-        public const val changedCannotUndo: String = "Text changed — can't undo"
         public const val deselectFirst: String = "Deselect the text first"
         public const val nothingToFix: String = "Nothing to fix here"
+        public const val nothingToPolish: String = "Nothing to polish here"
         public const val looksGood: String = "Looks good ✓"
         public const val cannotFix: String = "Couldn't fix that"
+        public const val cannotRewrite: String = "Couldn't rewrite that — nothing changed"
         public const val keyRejected: String = "OpenAI key rejected — update it in the app"
         public const val keyNotAllowed: String = "Your OpenAI key can't use the models"
         public const val unsupportedPlace: String = "OpenAI doesn't work in this country"
@@ -142,6 +144,12 @@ public object Strings {
     }
 
     public object Home {
+        public const val title: String = "Home"
+        public const val tryField: String = "Tap here and talk"
+        public const val stylePicker: String = "Style"
+        public const val exampleSaid: String = "um so can you maybe send me the files from yesterday"
+        public const val exampleBalanced: String = "Can you maybe send me the files from yesterday?"
+        public const val examplePolish: String = "Could you send me yesterday's files?"
     }
 
     public object Setup {
@@ -184,10 +192,19 @@ public object Strings {
     }
 
     public object History {
+        public const val search: String = "Search what you said"
+        public const val emptyHint: String = "Tap the mic on the MicDrop keyboard and talk."
+        public const val share: String = "Share"
+        public const val keep: String = "Keep history"
+        public const val more: String = "More"
+        public const val off: String = "History is off"
+        public const val offHint: String = "What you say is deleted once it is typed."
+        public const val offNote: String = "New dictations are not kept."
+        public const val turnOn: String = "Turn on"
         public const val title: String = "History"
         public const val empty: String = "No dictations yet"
         public fun footer(count: Int): String = "Kept for 30 days, up to the last ${count}. Hold one to delete it."
-        public const val clear: String = "Clear"
+        public const val clear: String = "Clear history"
         public const val clearQuestion: String = "Delete every dictation in History?"
         public const val clearExplanation: String = "This can't be undone. Messages you already sent stay where they are."
         public const val deleteAll: String = "Delete all"
@@ -209,11 +226,15 @@ public object Strings {
     }
 
     public object Settings {
+        public const val ownWordsHint: String = "How Polish should write, in your words."
+        public const val historyHint: String = "What you say, for 30 days, on this phone only. Off, it is deleted once it is typed."
+        public const val ownWords: String = "Your own instructions"
         public const val title: String = "Settings"
-        public const val cleanup: String = "Cleanup"
-        public const val customIsOn: String = "Your custom prompt is on, so this level isn't used."
-        public const val customPrompt: String = "Custom prompt (advanced)"
-        public const val customPromptHint: String = "Leave empty to use the level above."
+        public const val liveRawSwitch: String = "Type Raw while you speak"
+        public const val liveRawHint: String = "Each word goes in as you say it. OpenAI charges about four times as much for this."
+        public const val rawSummary: String = "Your exact words, just as you said them."
+        public const val balancedSummary: String = "Everything you said, tidied up."
+        public const val polishSummary: String = "What you meant, clear and to the point."
         public const val rawHint: String = "Hold the mic to type your words exactly as they were heard."
         public const val clear: String = "Clear"
         public const val maxLength: String = "Max recording length"

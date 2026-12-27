@@ -6,15 +6,9 @@ enum Nepali {
     // MARK: Which language is it?
 
     /// Words and endings that only one of the two languages has. "के", "को" and "आज" are in both.
-    private static let words = set("""
-        छ छु छन् छौ छौं छौँ छस् छैन छैनन् छैनौ छिन् म तँ तिमी तपाईं तपाई तपाईँ हामी उनी यो त्यो यी ती पनि अनि तर किन कसरी कस्तो यस्तो त्यस्तो जस्तो भयो भए गयो थियो थिए
-        थिइन् हुन् होइन हैन मेरो तिम्रो हाम्रो तेरो आफ्नो अहिले कहिले भोलि हिजो राम्रो नराम्रो धेरै अलि सबै लागि मलाई मैले उनले उनलाई उसले उसलाई यसले कसले कसलाई त्यसले त्यसैले सँग बाट सम्म भन्दा र नि त ल कति केही कोही कुरा मान्छे छिन पर्ख हजुर ठूलो ठुलो सानो
-        """)
-    private static let hindi = set("""
-        है हैं हूँ हूं था थी थे थीं का की में से पर ने नहीं और यह वह ये वो मैं तू तुम आप हम क्या क्यों कैसे कैसा कैसी कब कौन कर करो करना रहा रही रहे गया गयी गई गए होगा होगी चाहिए अच्छा बहुत अभी
-        कुछ कोई मुझे तुझे तुम्हें हमें उसे इसे मेरा मेरी तेरा तेरी हमारा तुम्हारा आपका अपना लिए साथ भी तो जो बात यार कल परसों
-        """)
-    private static let endings = list("न्छ र्छ ँछ ं्छ क्छ ग्छ ख्छ प्छ त्छ ल्छ स्छ ड्छ ेछ एछ ्छु ँछु ्छन् ँछन् ्छौ ँछौ ्छौं ँछौं ्छस् ्दै ँदै ँदैन ्दैन ्यो ियो ्यौं ्यौँ ेको एको हरू हरु हरूलाई हरुलाई सँग बाट ्नु ्ने उनु उने होस् होला एर")
+    private static let words = set(DevanagariData.nepaliWords)
+    private static let hindi = set(DevanagariData.hindiWords)
+    private static let endings = list(DevanagariData.nepaliEndings)
 
     /// Whether this one word can only be Nepali.
     static func isCertain(_ word: String) -> Bool {
@@ -35,19 +29,10 @@ enum Nepali {
     // MARK: How it is written
 
     /// Where people write something else than what the rules give, and where the last "a" stays or goes against them.
-    private static let usual = pairs("""
-        के k, संग sanga, सँग sanga, अब aba, आज aaja, तर tara, किन kina, तिर tira, बाट bata, भित्र bhitra, बाहिर bahira, अझ ajha, बिहान bihana, गर gara, भन bhana, सुन suna, हेर hera, जान jana,
-        खान khana, लिन lina, हुन huna, दुख dukha, दुःख dukha, सुख sukha, पाँच paach, साँझ sanjh, महँगो mahango, ख्याल khyal, हालखबर halkhabar, धन्यवाद dhanyabad, एकदम ekdam, वटा wata, वाह wah, आमा aama, हरेक harek, मनपर्छ manparcha, मनपर्यो manparyo, मनपर्ने manparne,
-        नेपाल Nepal, नेपाली Nepali, काठमाडौं Kathmandu, काठमाडौँ Kathmandu, काठमान्डु Kathmandu, पोखरा Pokhara, सरकार sarkar, दरबार darbar, राजनीति rajniti, कमजोर kamjor, जानकारी jankari, परिवार pariwar,
-        ट्रेन train, बैंक bank, बैङ्क bank, चैन chain, शेर sher, फिल्म film, पार्क park, ट्राफिक traffic, मोबाइल mobile, कम्प्युटर computer, अफिस office, स्कुल school, कलेज college, मिनेट minute, फेसबुक Facebook, इन्टरनेट internet, म्यासेज message, मिटिङ meeting, मिटिंग meeting, भिडियो video,
-        गुगल Google, ट्याक्सी taxi, होटल hotel, डाक्टर doctor, पेमेन्ट payment, प्रोजेक्ट project, इमेल email, एप app, इभेन्ट event, टिम team, प्लान plan
-        """)
+    private static let usual = pairs(DevanagariData.nepaliUsual)
 
     /// Joined to a word. The word before them ends as if it stood alone: घर is "ghar", so घरमा is "gharma".
-    private static let joined = pairs("""
-        हरूलाई harulai, हरुलाई harulai, भन्दा bhanda, सम्म samma, लाई lai, हरू haru, हरु haru, सँग sanga, संग sanga, बाट bata, तिर tira, पछि pachi, अघि aghi, भित्र bhitra, मात्र matra, चाहिँ chahi, को ko, का ka,
-        की ki, ले le, मा ma, मै mai, कै kai
-        """).sorted { $0.key.unicodeScalars.count > $1.key.unicodeScalars.count }
+    private static let joined = pairs(DevanagariData.nepaliJoined).sorted { $0.key.unicodeScalars.count > $1.key.unicodeScalars.count }
 
     private static let consonants: [Character: String] = Hinglish.consonants.merging(["छ": "ch", "फ": "f", "व": "w"]) { $1 }
     private static let signs: [Character: String] = [
@@ -108,7 +93,7 @@ enum Nepali {
         text.unicodeScalars.split { CharacterSet.whitespacesAndNewlines.contains($0) }.map { String(String.UnicodeScalarView($0)).decomposedStringWithCanonicalMapping }
     }
     private static func set(_ text: String) -> Set<String> { Set(list(text)) }
-    private static func pairs(_ text: String) -> [String: String] {
+    static func pairs(_ text: String) -> [String: String] {
         text.split(separator: ",").reduce(into: [:]) { all, pair in
             let two = list(String(pair))
             if two.count == 2 { all[two[0]] = two[1] }

@@ -67,7 +67,7 @@ import Testing
         #expect(nepali.contains("NEPALI in Devanagari"))
         #expect(!nepali.contains("never in Devanagari"))
         #expect(nepali.contains("Editing level: BALANCED"))
-        #expect(CleanupPrompt.prompt(for: .light, script: .hindi).contains("HINDI in Devanagari"))
+        #expect(CleanupPrompt.prompt(for: .polish, script: .hindi).contains("HINDI in Devanagari"))
     }
 
     /// The user's own words come first, and what keeps a dictation a dictation stays.

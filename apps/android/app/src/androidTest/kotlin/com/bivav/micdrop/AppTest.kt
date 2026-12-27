@@ -1,6 +1,11 @@
 package com.bivav.micdrop
 
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
@@ -16,9 +21,13 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.core.app.ActivityScenario
 import com.bivav.micdrop.app.AppModel
+import com.bivav.micdrop.app.HomeScreen
 import com.bivav.micdrop.app.MainActivity
+import com.bivav.micdrop.app.MicDropTheme
+import com.bivav.micdrop.app.PhoneSettings
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.LearnedWordsStore
+import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Strings
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -53,6 +62,10 @@ class AppTest {
     private fun waitForButton(text: String) =
         screen.waitUntil(6000) { screen.onAllNodes(hasText(text) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
 
+    private fun scrollTo(text: String) {
+        screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
+    }
+
     private fun waitWhile(isTrue: () -> Boolean) = screen.waitUntil(6000) { !isTrue() }
 
     @Test fun refusesWhatIsNoKey() {
@@ -86,8 +99,14 @@ class AppTest {
         screen.onNodeWithText(Strings.Settings.seconds(30)).performClick()
         screen.onNodeWithText(Strings.Settings.swipeSwitch).performClick()
         waitWhile { app.settings.load().run { maxRecordingSeconds != 30 || swipeTyping } }
-        screen.onNodeWithText(Strings.Settings.customPrompt).performClick()
-        screen.onNodeWithContentDescription(Strings.Settings.customPrompt).performTextInput("Write like a pirate")
+        scrollTo(Strings.Settings.liveRawSwitch)
+        screen.onNodeWithText(Strings.Settings.liveRawSwitch).performClick()
+        waitWhile { !app.settings.load().typesRawLive }
+        scrollTo(Strings.History.keep)
+        screen.onNodeWithText(Strings.History.keep).performClick()
+        waitWhile { app.settings.load().keepsHistory }
+        screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(Strings.Settings.ownWords))
+        screen.onNodeWithContentDescription(Strings.Settings.ownWords).performTextInput("Write like a pirate")
         waitWhile { app.settings.load().customPrompt != "Write like a pirate" }
         waitForButton(Strings.Settings.clear)
         screen.onNodeWithText(Strings.Settings.clear).performScrollTo().performClick()
@@ -108,7 +127,8 @@ class AppTest {
         open()
         copy("copied before")
         screen.onNodeWithText(Strings.Settings.title).performClick()
-        screen.onNodeWithText(Strings.Settings.clearClipboard).performScrollTo().assertIsNotEnabled()
+        scrollTo(Strings.Settings.clearClipboard)
+        screen.onNodeWithText(Strings.Settings.clearClipboard).assertIsNotEnabled()
         assertTrue(keptCopies.clips.isEmpty())
         screen.onNodeWithText(Strings.Settings.clipboardSwitch).performScrollTo().performClick()
         waitWhile { keptCopies.recent.map { it.text } != listOf("copied before") }
@@ -164,11 +184,53 @@ class AppTest {
         waitForButton(Strings.History.deleteOne)
         screen.onNodeWithText(Strings.History.deleteOne).performClick()
         waitWhile { app.history.all().size != 1 }
+        screen.onNodeWithContentDescription(Strings.History.more).performClick()
+        waitForButton(Strings.History.clear)
         screen.onNodeWithText(Strings.History.clear).performClick()
         waitForButton(Strings.History.deleteAll)
         screen.onNodeWithText(Strings.History.deleteAll).performClick()
         waitFor(Strings.History.empty)
         assertTrue(app.history.all().isEmpty())
+    }
+
+    @Test fun findsWhatWasSaid() {
+        remember("First message", DictationRecord.Status.DONE)
+        remember("Second message", DictationRecord.Status.DONE)
+        open()
+        screen.onNodeWithText(Strings.History.title).performClick()
+        waitFor("First message")
+        screen.onNodeWithContentDescription(Strings.History.search).performTextInput("second")
+        waitWhile { screen.onAllNodesWithText("First message").fetchSemanticsNodes().isNotEmpty() }
+        screen.onNodeWithText("Second message").assertExists()
+    }
+
+    @Test fun turnsHistoryOffAndOn() {
+        open()
+        screen.onNodeWithText(Strings.History.title).performClick()
+        waitFor(Strings.History.empty)
+        screen.onNodeWithContentDescription(Strings.History.more).performClick()
+        waitForButton(Strings.History.keep)
+        screen.onNodeWithText(Strings.History.keep).performClick()
+        waitFor(Strings.History.off)
+        waitWhile { app.settings.load().keepsHistory }
+        screen.onNodeWithText(Strings.History.turnOn).performClick()
+        waitFor(Strings.History.empty)
+        waitWhile { !app.settings.load().keepsHistory }
+    }
+
+    /** What each style makes of one sentence. Choosing it there is the setting itself. */
+    @Test fun choosesHowItWritesOnTheFirstPage() {
+        open()
+        val done = AppModel.Setup(isTurnedOn = true, isChosen = true, hasMicrophone = true, key = "sk-…")
+        var style by mutableStateOf(WritingStyle.BALANCED)
+        activity!!.onActivity { it.setContent { MicDropTheme { HomeScreen(done, style, { chosen -> style = chosen }, PhoneSettings({}, {}, {})) {} } } }
+        waitFor(Strings.Home.exampleBalanced)
+        for ((next, example) in listOf(WritingStyle.POLISH to Strings.Home.examplePolish, WritingStyle.RAW to Strings.Home.exampleSaid)) {
+            screen.onNodeWithText(next.title).performClick()
+            waitFor(example)
+            screen.onNodeWithText(next.summary).assertExists()
+            assertEquals(next, style)
+        }
     }
 
     @Test fun triesAFailedDictationAgain() {

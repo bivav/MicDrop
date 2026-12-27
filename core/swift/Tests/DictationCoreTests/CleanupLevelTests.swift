@@ -9,8 +9,6 @@ struct CleanupLevelTests {
         return (d, { d.removePersistentDomain(forName: suite) })
     }
 
-    // MARK: - The iPhone's three options
-
     @Test func thereAreThreeAndBalancedIsOnToBeginWith() throws {
         let (d, done) = try defaults(); defer { done() }
         #expect(WritingStyle.allCases.map(\.title) == ["Raw", "Balanced", "Polish"])
@@ -31,8 +29,8 @@ struct CleanupLevelTests {
 
     @Test func whatWasChosenBeforeTheThreeIsTakenOver() throws {
         let (d, done) = try defaults(); defer { done() }
-        for level in CleanupLevel.allCases {
-            d.set(level.rawValue, forKey: "cleanupLevel")
+        for level in ["light", "balanced", "polished"] {
+            d.set(level, forKey: "cleanupLevel")
             #expect(AppSettings.load(from: d).style == .balanced)
         }
         d.set(true, forKey: "keyboardRaw")
@@ -60,8 +58,9 @@ struct CleanupLevelTests {
     /// Nothing that was said gets lost in Balanced. Polish says it with less.
     @Test func eachWritesAsItsNameSays() {
         for script in OutputScript.allCases {
-            #expect(WritingStyle.balanced.prompt(script: script) == CleanupPrompt.prompt(for: .balanced, script: script))
-            #expect(WritingStyle.polish.prompt(script: script) == CleanupPrompt.prompt(for: .polished, script: script))
+            #expect(WritingStyle.balanced.prompt(script: script).contains(Prompts.levelBalanced))
+            #expect(WritingStyle.polish.prompt(script: script).contains(Prompts.levelPolished))
+            #expect(WritingStyle.raw.prompt(script: script) == WritingStyle.balanced.prompt(script: script))
         }
         #expect(WritingStyle.balanced.prompt().contains("Do NOT condense or summarize; keep every point they made."))
     }
@@ -83,8 +82,6 @@ struct CleanupLevelTests {
         #expect(s.effectivePrompt == WritingStyle.polish.prompt())
     }
 
-    // MARK: - Android's levels
-
     @Test func hasCustomPromptIgnoresBlank() {
         #expect(!AppSettings().hasCustomPrompt)
         #expect(!AppSettings(customCleanupPrompt: " \n ").hasCustomPrompt)
@@ -100,8 +97,8 @@ struct CleanupLevelTests {
     }
 
     @Test func promptsAreDistinctAndShareRules() {
-        let prompts = CleanupLevel.allCases.map { CleanupPrompt.prompt(for: $0) }
-        #expect(Set(prompts).count == 3)
+        let prompts = [WritingStyle.balanced, .polish].map { $0.prompt() }
+        #expect(Set(prompts).count == 2)
         for p in prompts {
             #expect(p.contains("never answer it"))
             #expect(p.contains("<transcript>"))
@@ -112,7 +109,7 @@ struct CleanupLevelTests {
     @Test func nothingAddsAnEmDash() {
         var prompts = [ProofreadPrompt.system]
         for script in OutputScript.allCases {
-            prompts += CleanupLevel.allCases.map { CleanupPrompt.prompt(for: $0, script: script) }
+            prompts += WritingStyle.allCases.map { $0.prompt(script: script) }
             prompts += [CleanupPrompt.custom("MINE", script: script)]
             prompts += [Rewrite.balanced, .polish].map { $0.prompt(isSpoken: true, script: script) }
         }
@@ -124,20 +121,14 @@ struct CleanupLevelTests {
         #expect(!TranscriptionHint.default.contains("—"))
     }
 
-    @Test func nextCycles() {
-        #expect(CleanupLevel.light.next == .balanced)
-        #expect(CleanupLevel.balanced.next == .polished)
-        #expect(CleanupLevel.polished.next == .light)
-    }
-
     /// Dev aid: with DUMP_PROMPTS_DIR set, writes each level's prompt for byte-comparison with prompt-eval/run.sh.
     @Test func dumpPromptsWhenRequested() throws {
         guard let dir = ProcessInfo.processInfo.environment["DUMP_PROMPTS_DIR"] else { return }
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-        for level in CleanupLevel.allCases {
+        for (level, style) in [("balanced", WritingStyle.balanced), ("polished", .polish)] {
             for script in OutputScript.allCases {
-                try Data(CleanupPrompt.prompt(for: level, script: script).utf8)
-                    .write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(level.rawValue)-\(script.rawValue).txt"))
+                try Data(style.prompt(script: script).utf8)
+                    .write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(level)-\(script.rawValue).txt"))
             }
         }
         try Data(ProofreadPrompt.system.utf8).write(to: URL(fileURLWithPath: dir).appendingPathComponent("proofread.txt"))

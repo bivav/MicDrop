@@ -28,6 +28,24 @@ public object TypingRules {
         return inserted.takeWhile { it.isSpace() } + text
     }
 
+    /**
+     * The whole [message] with the last dictation in it ([inserted]) changed to [text]. The cursor was right after it, with
+     * [before] and [after] shown around it. The message stays as it was if the dictation isn't in it, or if it could be in two
+     * places.
+     */
+    public fun message(message: String, inserted: String, text: String, before: String, after: String): String {
+        if (inserted.isEmpty()) return message
+        var ends = message.characters().runningFold(0) { end, character -> end + character.length }.filter { end ->
+            val said = message.substring(0, end)
+            said.endsWith(inserted) && (said.endsWith(before) || before.endsWith(said)) && message.startsWith(after, end)
+        }
+        // Nothing is shown past a line break
+        if (ends.size > 1 && after.isEmpty()) ends = ends.filter { message.getOrNull(it)?.isNewline() ?: true }
+        val end = ends.singleOrNull() ?: return message
+        val lead = message.substring(0, end - inserted.length)
+        return lead + textToInsert(text, lead) + message.substring(end)
+    }
+
     /** Puts a space before the text when it goes after a word. */
     public fun textToInsert(dictated: String, before: String?): String {
         val last = before?.lastOrNull()

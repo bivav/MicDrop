@@ -1,15 +1,17 @@
 package com.bivav.micdrop.keyboard
 
 import com.bivav.micdrop.core.AppSettings
-import com.bivav.micdrop.core.DictationError
 import com.bivav.micdrop.core.DictationPipeline
 import com.bivav.micdrop.core.DictationRecord
+import com.bivav.micdrop.core.EditHistory
 import com.bivav.micdrop.core.HistoryStore
 import com.bivav.micdrop.core.LanguageCommand
+import com.bivav.micdrop.core.LiveLine
 import com.bivav.micdrop.core.PipelineOutcome
 import com.bivav.micdrop.core.SettingsStore
 import com.bivav.micdrop.core.TypingRules
 import com.bivav.micdrop.core.VoiceMeter
+import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.Strings
 import java.io.IOException
@@ -27,13 +29,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** From a tap on the mic to a message in the text box, and changing its style afterwards. */
+/** From a tap on the mic to a message in the text box. */
 class Dictation(
     private val box: TextBox,
     private val state: KeyboardState,
     private val typing: Typing,
-    private val words: WordSuggester,
+    private val styles: Styles,
     private val recorder: Recorder,
+    private val liveLine: () -> LiveLine,
     private val history: HistoryStore,
     private val settings: SettingsStore,
     private val pipeline: (AppSettings) -> DictationPipeline,
@@ -55,6 +58,9 @@ class Dictation(
         val visit = this@Dictation.visit
         var id: String? = null
 
+        /** Raw, typed while it is said. */
+        var live: LiveTyping? = null
+
         /** Completed when it is time to stop listening. True when Android ended it. */
         val end = CompletableDeferred<Boolean>()
         lateinit var job: Job
@@ -71,12 +77,7 @@ class Dictation(
     /** Changes each time the keyboard closes: a message is only typed in the visit it was spoken in. */
     private var visit = 0
     private var isOpen = false
-    private var restyling: Job? = null
-    private var restyleOffer: Job? = null
     private var message: Job? = null
-
-    /** The dictation just typed, in its latest style, until its words are learned. */
-    private var dictated: String? = null
 
     private var status
         get() = state.status.value
@@ -93,7 +94,6 @@ class Dictation(
         visit++
         isOpen = false
         leaveVoice()
-        endRestyle()
         take?.end?.complete(false)
     }
 
@@ -107,7 +107,7 @@ class Dictation(
 
     private fun press(raw: Boolean, touchedAt: Long) {
         when (status.mic) {
-            Mic.Idle, is Mic.Message -> start(raw, touchedAt)
+            Mic.Idle, is Mic.Message -> start(raw || status.style == WritingStyle.RAW, touchedAt)
             is Mic.Recording -> finish(touchedAt)
             is Mic.NeedsSetup, Mic.Processing -> Unit
         }
@@ -125,7 +125,6 @@ class Dictation(
         if (status.mic != Mic.Idle) return
         state.screen.value = Screen.VOICE
         message?.cancel()
-        endRestyle()
         onStart()
         val take = Take(raw, touchedAt)
         this.take = take
@@ -139,7 +138,7 @@ class Dictation(
         last = take.job
     }
 
-    /** Called when a dictation begins: Fix and Undo make way. */
+    /** Called when a dictation begins: the row, Fix and the menu make way. */
     var onStart: () -> Unit = {}
 
     /** Called when the mic is free again, to see whether it may be used here. */
@@ -154,14 +153,18 @@ class Dictation(
         var recording: Recording? = null
         var record: DictationRecord? = null
         try {
+            val isLive = take.isRaw && withContext(files) { settings.load().typesRawLive }
             withContext(NonCancellable) {
-                record = withContext(files) { begin(take.isRaw) }
+                record = withContext(files) { begin(take.isRaw, isLive) }
                 take.id = record?.id?.also { claimed += it }
             }
             val started = record ?: return fail(take, Strings.Message.storageUnavailable, LONG)
+            val live = if (isLive) live(take, started.id) else null
+            take.live = live
             try {
                 withContext(NonCancellable) {
-                    recording = recorder.start(history.audioFile(started.id)) { take.end.complete(true) }
+                    live?.open()
+                    recording = recorder.start(history.audioFile(started.id), live?.let { it::add }) { take.end.complete(true) }
                 }
             } catch (_: IOException) {
                 drop(take)
@@ -185,12 +188,21 @@ class Dictation(
             }
             throw cancelled
         } finally {
+            take.live?.close()
             take.id?.let { claimed -= it }
         }
     }
 
-    private fun begin(raw: Boolean): DictationRecord? = try {
-        history.begin(recorder.mimeType, raw, now())
+    private fun live(take: Take, id: String) = LiveTyping(
+        liveLine(), box, id, scope, mayType = { isOpen && take.visit == visit && take.isInItsBox },
+        onTyped = {
+            typing.resetRun() // it wasn't typed by hand
+            typing.updateCanRewrite()
+        },
+    )
+
+    private fun begin(raw: Boolean, isLive: Boolean): DictationRecord? = try {
+        history.begin(recorder.mimeType(isLive), raw, now())
     } catch (_: IOException) {
         null
     }
@@ -231,40 +243,62 @@ class Dictation(
             drop(take)
             return if (wasCut) fail(take, Strings.Message.microphoneStopped, LONG) else fail(take, Strings.Message.nothingHeard, SHORT)
         }
-        // Read once: the level that cleans it up is the one the style chips will show.
+        // Read once: the style that writes it is the one the row will show.
         val settings = settings.load()
+        val heard = take.live?.finish()
         val outcome = withContext(files) {
             try {
-                history.update(record.copy(seconds = seconds, status = DictationRecord.Status.PENDING))
+                // Raw may have been chosen while it was said.
+                val isRaw = record.rawMode || settings.style == WritingStyle.RAW
+                history.update(record.copy(seconds = seconds, status = DictationRecord.Status.PENDING, rawMode = isRaw))
             } catch (_: IOException) {
                 // The storage is full. The message can still be typed.
             }
-            pipeline(settings).process(record.id)
+            pipeline(settings).process(record.id, heard)
         }
+        val written = withContext(files) { history.all().find { it.id == record.id } } ?: record
         this.take = null
         if (!isOpen || take.visit != visit) {
             // Closed meanwhile: it is in History, and never typed anywhere else.
             return rest()
         }
         when (outcome) {
-            is PipelineOutcome.Insert -> if (take.isInItsBox) type(outcome.text, record.id, settings, wasCut)
-            else show(Strings.Message.savedToHistory, SHORT)
-            PipelineOutcome.Nothing -> show(Strings.Message.nothingHeard, SHORT)
+            is PipelineOutcome.Insert -> {
+                val inserted = if (take.isInItsBox) put(outcome.text, record.id, take.live) else null
+                if (inserted == null) return show(Strings.Message.savedToHistory, SHORT)
+                typed(inserted, written, settings, wasCut)
+                forget(record.id, settings)
+            }
+            PipelineOutcome.Nothing -> {
+                // The app was opened meanwhile, and did it.
+                if (written.status == DictationRecord.Status.DONE) return show(Strings.Message.savedToHistory, SHORT)
+                show(Strings.Message.nothingHeard, SHORT)
+                if (written.status == DictationRecord.Status.EMPTY) forget(record.id, settings)
+            }
             is PipelineOutcome.Failed -> show(outcome.error.message, LONG)
         }
     }
 
-    private suspend fun type(text: String, id: String, settings: AppSettings, wasCut: Boolean) {
-        val inserted = TypingRules.textToInsert(text, box.before)
-        box.insert(inserted)
+    /** What of the message is in the box now, with the space before it. Null when something else was typed between its words. */
+    private fun put(text: String, id: String, live: LiveTyping?): String? {
+        if (live != null && live.typed.isNotEmpty()) return live.settle(text)
+        return TypingRules.textToInsert(text, box.before).also { box.insert(it, EditHistory.Kind.Whole(id)) }
+    }
+
+    /** With History off, nothing of a dictation stays once it is typed. What failed, or couldn't be typed, does: it would be lost. */
+    private suspend fun forget(id: String, settings: AppSettings) {
+        if (!settings.keepsHistory) withContext(files) { delete(id) }
+    }
+
+    private fun typed(inserted: String, record: DictationRecord, settings: AppSettings, wasCut: Boolean) {
         typing.resetRun() // it wasn't typed by hand
-        dictated = text.takeIf { box.kind.learns }
+        typing.updateCanRewrite()
         rest()
         typing.updateCapitals()
+        val said = LanguageCommand.parse(record.raw.orEmpty())
+        val isRaw = record.rawMode || record.status == DictationRecord.Status.RAW_ONLY
+        styles.offer(inserted, said.asSaid, said.script, if (isRaw) WritingStyle.RAW else settings.style)
         if (wasCut) show(Strings.Message.microphoneStoppedEarly, LONGER)
-        val target = box.id
-        val record = withContext(files) { history.all().find { it.id == id } }
-        if (box.id == target && take == null && box.before.endsWith(inserted)) offerRestyle(inserted, record, settings)
     }
 
     /** Nothing is typed. */
@@ -292,6 +326,7 @@ class Dictation(
         val take = take ?: return
         this.take = null
         take.job.cancel()
+        take.live?.takeBack()
         rest()
     }
 
@@ -316,86 +351,6 @@ class Dictation(
             delay(time)
             if (status.mic == shown) rest()
         }
-    }
-
-    // Styles
-
-    private fun offerRestyle(inserted: String, record: DictationRecord?, settings: AppSettings) {
-        val transcript = record?.raw?.ifEmpty { null } ?: return
-        val selected = when {
-            record.rawMode || record.status == DictationRecord.Status.RAW_ONLY -> Style.RAW
-            settings.hasCustomPrompt -> null
-            else -> Style.of(settings.cleanupLevel)
-        }
-        val results = buildMap {
-            put(Style.RAW, LanguageCommand.parse(transcript).text)
-            val cleaned = record.cleaned
-            if (selected != null && !cleaned.isNullOrEmpty()) put(selected, cleaned)
-        }
-        status = status.copy(restyle = Restyle(transcript, inserted, selected, results = results, box = box.id))
-        endOfferLater()
-    }
-
-    private fun endOfferLater() {
-        restyleOffer?.cancel()
-        restyleOffer = scope.launch {
-            delay(Design.Time.restyleOffer)
-            endRestyle()
-        }
-    }
-
-    /** The dictation is settled: its words are learned, and its style no longer changes. */
-    fun endRestyle() {
-        dictated?.let { text -> scope.launch { words.learn(text, isComplete = true, isDictated = true) } }
-        dictated = null
-        restyling?.cancel()
-        restyleOffer?.cancel()
-        if (status.restyle != null) status = status.copy(restyle = null)
-    }
-
-    /** Something else changed the text or the cursor. */
-    fun textChanged() {
-        val offer = status.restyle
-        if (offer == null) {
-            if (dictated != null && !box.before.endsWith(dictated.orEmpty())) endRestyle()
-        } else if (offer.box != box.id || !TypingRules.canReplace(box.before, offer.inserted, if (box.hasSelection) "x" else null)) {
-            endRestyle()
-        }
-    }
-
-    /** Puts the same dictation there in another style. */
-    fun restyle(style: Style) {
-        val offer = status.restyle ?: return
-        if (offer.pending != null || offer.selected == style || status.mic != Mic.Idle) return
-        offer.results[style]?.let { return apply(it, style) }
-        status = status.copy(restyle = offer.copy(pending = style))
-        val startedIn = visit
-        restyling = scope.launch {
-            val text = try {
-                pipeline(settings.load()).restyle(offer.transcript, style.level)
-            } catch (error: DictationError) {
-                status = status.copy(restyle = status.restyle?.copy(pending = null))
-                show(error.message, LONG) // the styles come back afterwards
-                return@launch
-            }
-            if (visit == startedIn) apply(text, style)
-        }
-    }
-
-    private fun apply(text: String, style: Style) {
-        val offer = status.restyle ?: return
-        val new = TypingRules.replacementText(text, offer.inserted, box.before)
-        if (offer.box != box.id || !box.replaceBefore(offer.inserted, new)) {
-            endRestyle()
-            return show(Strings.Message.changedCannotReplace, SHORT)
-        }
-        typing.resetRun()
-        if (dictated != null) dictated = text
-        status = status.copy(
-            restyle = offer.copy(inserted = new, selected = style, pending = null, results = offer.results + (style to text)),
-        )
-        endOfferLater()
-        typing.updateCapitals()
     }
 
     // Recovery

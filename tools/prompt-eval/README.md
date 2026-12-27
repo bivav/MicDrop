@@ -11,7 +11,7 @@ What's covered (33 samples):
 1. In your own terminal: `export OPENAI_API_KEY=...` (never paste the key into chat).
 2. Run everything: `bash tools/prompt-eval/run.sh`
 3. Flags:
-   - `--level light|balanced|polished` cleanup level (default `balanced`).
+   - `--level balanced|polished` cleanup level (default `balanced`).
    - `--only cleanup|proofread|lang` runs just that group.
    - `--script romanized|nepali|hindi` script for cleanup samples that don't set their own (default `romanized`).
    - `--repeat N` asks N times: answers differ from one time to the next.

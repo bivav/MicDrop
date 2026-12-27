@@ -17,6 +17,7 @@ class ImeConnection(
 
     override fun before(units: Int): String? = if (wantsOnlyKeys) null else connection.getTextBeforeCursor(units, 0)?.toString()
     override fun after(units: Int): String? = if (wantsOnlyKeys) null else connection.getTextAfterCursor(units, 0)?.toString()
+    override fun selected(): String? = if (wantsOnlyKeys) null else connection.getSelectedText(0)?.toString()
 
     override fun insert(text: String) {
         connection.commitText(text, 1)

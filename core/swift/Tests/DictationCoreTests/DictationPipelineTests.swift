@@ -216,7 +216,7 @@ extension StubbedNetwork {
         let req = try #require(StubURLProtocol.requests.last)
         let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
         let messages = try #require(json["messages"] as? [[String: String]])
-        #expect(messages[0]["content"] == CleanupPrompt.prompt(for: .polished))
+        #expect(messages[0]["content"] == CleanupPrompt.prompt(for: .polish))
     }
     private func requestBody(_ req: StubURLProtocol.Captured) throws -> [String: Any] {
         try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])

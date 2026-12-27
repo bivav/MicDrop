@@ -53,15 +53,6 @@ enum Prompts {
         - Do NOT condense or summarize; keep every point they made.
         - Emojis: when the message is clearly casual and friendly (a joke or laughter, thanks, excitement, agreement, or warmth), end it with 1 fitting emoji (at most 2), e.g. 😂 for something funny, 🙏 for thanks, 👍 for agreeing, 🎉 for excitement, ❤️ for warmth. Never add emojis to serious, sad, sensitive, angry, or work messages, and never inside a sentence. If the tone is neutral or unclear, add none.
         """
-    static let levelLight = """
-        Editing level: LIGHT: change as little as possible.
-        - Remove only filler sounds (um, uh, er, hmm), stutters, and words repeated by accident ("I'll I'll").
-        - Fix capitalization, punctuation, and clear grammar mistakes.
-        - Keep everything else as spoken: every thought, hedge, and hesitation ("I don't know, maybe seven"), self-corrections as said ("six, no, seven" stays), word choice, and sentence order.
-        - Do NOT shorten, merge, reorder, or reword sentences.
-        - Where the speaker pauses or trails between thoughts, use ".." instead of a comma (e.g. "okay.. maybe we don't need so much").
-        - Emojis: when the message is clearly casual and friendly (a joke or laughter, thanks, excitement, agreement, or warmth), end it with 1 fitting emoji (at most 2), e.g. 😂 for something funny, 🙏 for thanks, 👍 for agreeing, 🎉 for excitement, ❤️ for warmth. Never add emojis to serious, sad, sensitive, angry, or work messages, and never inside a sentence. If the tone is neutral or unclear, add none.
-        """
     static let levelPolished = """
         Editing level: POLISHED: a clean, concise message.
         - Remove filler, stutters, repeated words, false starts, and rambling.
@@ -70,6 +61,9 @@ enum Prompts {
         - Keep every fact, name, number, time, and request. Condense the wording, never the content.
         - Keep it casual and in their voice.
         - Do NOT add emojis that weren't spoken.
+        """
+    static let liveWords = """
+        mic drop, meeting, cancel, message, call, video, reel, post, story, event, ticket, webinar, session, link, email, WhatsApp, Instagram, YouTube, Zoom, app, website, online, payment, amount, invoice, account, bank, order, booking, office, team, client, plan, project, design, poster, script, edit, upload, download, send, share, group, number, time, date, phone, laptop, computer, English, Hindi, Nepali, please, sorry, thank you, okay, update, check, start, stop, change, problem, idea, free, late, ready, confirm, week, month, minute
         """
     static let polish = """
         You polish a message that someone wrote on their phone: rewrite it so that it reads well and says the same. They press a button again and again until it is as good as they want, so each time judge how well it reads now, and take it one clear step further: rough, then correct and natural, then smooth and well put, then as polished as a careful professional would write it.

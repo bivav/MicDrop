@@ -16,7 +16,7 @@ SCRIPT="romanized"
 ONLY=""
 REPEAT=1
 
-need_val() { [ "$#" -ge 2 ] || { echo "missing value for $1" >&2; echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level light|balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|lang] [--repeat N] [--print-prompt]" >&2; exit 2; }; }
+need_val() { [ "$#" -ge 2 ] || { echo "missing value for $1" >&2; echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|lang] [--repeat N] [--print-prompt]" >&2; exit 2; }; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -28,12 +28,12 @@ while [ $# -gt 0 ]; do
     --repeat) need_val "$@"; REPEAT="${2:-}"; shift 2 ;;
     --only) need_val "$@"; ONLY="${2:-}"; shift 2 ;;
     --print-prompt) PRINT_PROMPT=1; shift ;;
-    -h|--help) echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level light|balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|lang] [--repeat N] [--print-prompt]"; exit 0 ;;
+    -h|--help) echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|lang] [--repeat N] [--print-prompt]"; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
-case "$LEVEL" in light|balanced|polished) ;; *) echo "invalid --level '$LEVEL' (use light|balanced|polished)" >&2
-  echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level light|balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|lang] [--repeat N] [--print-prompt]" >&2; exit 2 ;; esac
+case "$LEVEL" in balanced|polished) ;; *) echo "invalid --level '$LEVEL' (use balanced|polished)" >&2
+  echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|lang] [--repeat N] [--print-prompt]" >&2; exit 2 ;; esac
 
 case "$SCRIPT" in romanized|nepali|hindi) ;; *) echo "invalid --script '$SCRIPT' (use romanized|nepali|hindi)" >&2; exit 2 ;; esac
 case "$REPEAT" in [1-9]|[1-9][0-9]) ;; *) echo "invalid --repeat '$REPEAT' (use 1 to 99)" >&2; exit 2 ;; esac

@@ -5,14 +5,16 @@ import java.io.IOException
 
 /** The microphone. */
 interface Recorder {
-    val mimeType: String
+    /** Of the file it makes. [isLive]: the sound is handed out as well. */
+    fun mimeType(isLive: Boolean): String
 
     /**
      * Records into [file], which holds what was said so far at any moment. [onStopped]: Android took the microphone away
-     * (a call, or another app), and nothing more is heard.
+     * (a call, or another app), and nothing more is heard. [onSound] gets the sound while it is said, as a `LiveLine` wants it, on
+     * a thread of its own.
      * @throws IOException when the microphone can't be used
      */
-    suspend fun start(file: File, onStopped: () -> Unit): Recording
+    suspend fun start(file: File, onSound: ((ByteArray) -> Unit)?, onStopped: () -> Unit): Recording
 }
 
 interface Recording {

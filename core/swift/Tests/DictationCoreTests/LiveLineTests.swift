@@ -1,6 +1,7 @@
 @testable import DictationCore
 import Foundation
 import Network
+import Synchronization
 import Testing
 
 struct LiveLineTests {
@@ -69,9 +70,12 @@ struct LiveLineTests {
         let server = try PretendOpenAI(streamed: streamed, early: early, final: final)
         defer { server.stop() }
         let line = OpenAILiveLine(secrets: MadeUpKey(), server: try await server.start(), patience: 3)
+        let heard = Mutex(false)
+        await MainActor.run { line.onText = { _ in heard.withLock { $0 = true } } }
         line.open()
         line.add(Data(count: LiveSession.piece))
-        for _ in 0..<200 where !server.hasStreamed { try await Task.sleep(for: .milliseconds(10)) }
+        // Sent isn't heard yet
+        for _ in 0..<200 where !(server.hasStreamed && (streamed.isEmpty || heard.withLock { $0 })) { try await Task.sleep(for: .milliseconds(10)) }
         return await line.finish()
     }
 
@@ -105,8 +109,8 @@ struct LiveLineTests {
                 guard error == nil, let data else { return }
                 let event = (try? JSONSerialization.jsonObject(with: data) as? [String: Any])?["type"] as? String
                 if event == "input_audio_buffer.append", !said {
-                    if !streamed.isEmpty { tell("delta", ["delta": streamed], to: connection) }
                     if let early { tell("completed", ["transcript": early], to: connection) }
+                    if !streamed.isEmpty { tell("delta", ["delta": streamed], to: connection) }
                     said = true
                 } else if event == "input_audio_buffer.commit" {
                     tell("completed", ["transcript": final], to: connection)

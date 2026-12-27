@@ -10,9 +10,12 @@ import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.MediaRecorder
 import android.os.Build
+import com.bivav.micdrop.core.LiveSession
 import com.bivav.micdrop.core.WavFile
 import java.io.File
 import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.concurrent.Executor
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.abs
@@ -21,16 +24,21 @@ import kotlinx.coroutines.withContext
 
 /**
  * Records speech as Opus in an Ogg file. Some phones with Android 10 can't make Opus: there it is WAV, which needs nothing
- * but is eight times as big. Both are complete at any moment: a crash loses at most the last second.
+ * but is eight times as big, and so it is when the sound is needed while it is said. Both are complete at any moment: a crash
+ * loses at most the last second.
  */
 class MicRecorder(private val context: Context, private val files: CoroutineDispatcher, private val usesOpus: Boolean = makesOpus) : Recorder {
-    override val mimeType get() = if (usesOpus) "audio/ogg" else "audio/wav"
+    override fun mimeType(isLive: Boolean) = if (usesOpus && !isLive) "audio/ogg" else "audio/wav"
 
     /** Everything about the microphone is said on the main thread. */
     private val main: Executor = context.mainExecutor
 
-    override suspend fun start(file: File, onStopped: () -> Unit): Recording = withContext(files) {
-        if (usesOpus) startOpus(file, onStopped) else startWav(file, onStopped)
+    override suspend fun start(file: File, onSound: ((ByteArray) -> Unit)?, onStopped: () -> Unit): Recording = withContext(files) {
+        when {
+            onSound != null -> startWav(file, LiveSession.RATE, onSound, onStopped)
+            usesOpus -> startOpus(file, onStopped)
+            else -> startWav(file, WAV_RATE, null, onStopped)
+        }
     }
 
     /** Android doesn't stop a recording when a call or another app takes the microphone: it goes on in silence. */
@@ -91,11 +99,11 @@ class MicRecorder(private val context: Context, private val files: CoroutineDisp
     }
 
     @SuppressLint("MissingPermission") // asked for before every dictation, and refused below without it
-    private fun startWav(file: File, onStopped: () -> Unit): Recording {
-        val smallest = AudioRecord.getMinBufferSize(WAV_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+    private fun startWav(file: File, rate: Int, onSound: ((ByteArray) -> Unit)?, onStopped: () -> Unit): Recording {
+        val smallest = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
         if (smallest <= 0) throw IOException("No microphone")
         val microphone = try {
-            AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, WAV_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(smallest, WAV_RATE * 2))
+            AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(smallest, rate * 2))
         } catch (error: IllegalArgumentException) {
             throw IOException(error)
         }
@@ -104,7 +112,7 @@ class MicRecorder(private val context: Context, private val files: CoroutineDisp
             microphone.registerAudioRecordingCallback(main, whenSilenced(onStopped))
             microphone.startRecording()
             if (microphone.recordingState != AudioRecord.RECORDSTATE_RECORDING) throw IOException("The microphone is taken")
-            return RunningWav(microphone, WavFile(file, WAV_RATE)) { main.execute(onStopped) }.apply { start() }
+            return RunningWav(microphone, WavFile(file, rate), rate, onSound) { main.execute(onStopped) }.apply { start() }
         } catch (error: IllegalStateException) {
             microphone.release()
             throw IOException(error)
@@ -114,7 +122,10 @@ class MicRecorder(private val context: Context, private val files: CoroutineDisp
         }
     }
 
-    private inner class RunningWav(private val microphone: AudioRecord, private val wav: WavFile, private val failed: () -> Unit) : Recording {
+    private inner class RunningWav(
+        private val microphone: AudioRecord, private val wav: WavFile, private val rate: Int,
+        private val onSound: ((ByteArray) -> Unit)?, private val failed: () -> Unit,
+    ) : Recording {
         private val loudest = AtomicInteger()
         @Volatile private var isOver = false
         private val listening = Thread(::listen, "microphone")
@@ -122,12 +133,13 @@ class MicRecorder(private val context: Context, private val files: CoroutineDisp
         fun start() = listening.start()
 
         private fun listen() {
-            val samples = ShortArray(WAV_RATE / 10)
+            val samples = ShortArray(rate / 10)
             try {
                 while (!isOver) {
                     val count = microphone.read(samples, 0, samples.size)
                     if (count < 0) throw IOException("The microphone stopped: $count")
                     wav.write(samples, count)
+                    onSound?.invoke(bytes(samples, count))
                     val peak = (0 until count).maxOfOrNull { abs(samples[it].toInt()) } ?: 0
                     loudest.accumulateAndGet(peak, ::maxOf)
                 }
@@ -135,6 +147,9 @@ class MicRecorder(private val context: Context, private val files: CoroutineDisp
                 if (!isOver) failed()
             }
         }
+
+        private fun bytes(samples: ShortArray, count: Int) =
+            ByteBuffer.allocate(2 * count).order(ByteOrder.LITTLE_ENDIAN).apply { asShortBuffer().put(samples, 0, count) }.array()
 
         override suspend fun level(): Float = loudest.getAndSet(0) / 32_768f * PEAK_TO_AVERAGE
 

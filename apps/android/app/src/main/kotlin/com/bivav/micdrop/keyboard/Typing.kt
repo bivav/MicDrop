@@ -1,5 +1,6 @@
 package com.bivav.micdrop.keyboard
 
+import com.bivav.micdrop.core.EditHistory
 import com.bivav.micdrop.core.MessageToFix
 import com.bivav.micdrop.core.ShiftState
 import com.bivav.micdrop.core.TypedRun
@@ -7,6 +8,7 @@ import com.bivav.micdrop.core.TypingContext
 import com.bivav.micdrop.core.TypingRules
 import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.lengthToDelete
+import java.util.UUID
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -24,7 +26,7 @@ class Typing(
     /** Milliseconds on a clock that never jumps. */
     private val uptime: () -> Long,
 ) {
-    /** Called before the keyboard changes the text, other than by dictation or Fix. */
+    /** Called before the keyboard changes the text, other than by dictation, Fix, the row or Undo. */
     var onEdit: () -> Unit = {}
 
     /** The word swiped last, while it can be swapped or taken back. */
@@ -95,8 +97,8 @@ class Typing(
     fun paste(text: String) {
         onEdit()
         resetRun()
-        box.insert(text)
-        updateCanFix()
+        box.insert(text, EditHistory.Kind.Whole(UUID.randomUUID().toString()))
+        updateCanRewrite()
         updateCapitals()
     }
 
@@ -182,7 +184,7 @@ class Typing(
         draft?.let { return deleteInDraft(it, it.before.length - withoutLastWord(it.before).length) }
         onEdit()
         val word = box.before.substring(withoutLastWord(box.before).length)
-        if (word.isEmpty() || !box.replaceBefore(word, "")) return backspace()
+        if (word.isEmpty() || !box.replaceBefore(word, "", EditHistory.Kind.Deleting)) return backspace()
         note("", deleting = word)
         lastSpaceTap = null
         updateCapitals()
@@ -290,7 +292,7 @@ class Typing(
         }
         endsWithAutoSpace = false
         lastSpaceTap = null
-        state.status.value = state.status.value.copy(isTyping = true, canFix = canFix())
+        state.status.value = state.status.value.copy(isTyping = true, canRewrite = canRewrite())
         updateSuggestions()
     }
 
@@ -314,7 +316,26 @@ class Typing(
         runBox = box.id
         endsWithAutoSpace = false
         lastSpaceTap = null
-        updateCanFix()
+        updateCanRewrite()
+    }
+
+    /** Undo or Redo put [new] in place of [old]. [isTyped]: both were typed by hand. */
+    fun walked(old: String, new: String, isTyped: Boolean) {
+        swiping.forget()
+        if (!run.text.endsWith(old)) {
+            setRun("")
+        } else if (isTyped || new.isEmpty()) {
+            if (run.text.isEmpty()) runBox = box.id
+            run.deleteBackward(old.length)
+            if (new.isNotEmpty()) run.insert(new, box.before.dropLast(new.length).takeLast(8))
+        } else {
+            resetRun(stillTyping = true) // what came back may be a dictation or a copied text: nothing to learn from
+        }
+        endsWithAutoSpace = false
+        lastSpaceTap = null
+        updateCanRewrite()
+        updateSuggestions()
+        updateCapitals()
     }
 
     /** Something else changed the text or the cursor. [wasLearning]: whether the words of the box before may be learned. */
@@ -323,16 +344,16 @@ class Typing(
         if (run.text.isNotEmpty() && !(isSameBox && TypingRules.canReplace(box.before, run.text, if (box.hasSelection) "x" else null))) {
             resetRun(stillTyping = isSameBox, learns = wasLearning)
         }
-        updateCanFix()
+        updateCanRewrite()
         updateSuggestions()
         updateCapitals()
     }
 
-    fun updateCanFix() {
-        state.status.value = state.status.value.copy(canFix = canFix())
+    fun updateCanRewrite() {
+        state.status.value = state.status.value.copy(canRewrite = canRewrite())
     }
 
-    private fun canFix() = state.status.value.fix == null && box.kind.holdsWriting &&
+    private fun canRewrite() = box.kind.holdsWriting &&
         (MessageToFix.isWorthFixing(box.before.takeLast(GLANCE)) || MessageToFix.isWorthFixing(box.before) ||
             MessageToFix.isWorthFixing(box.after))
 

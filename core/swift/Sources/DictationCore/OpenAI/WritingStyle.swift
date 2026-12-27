@@ -31,8 +31,6 @@ public enum WritingStyle: String, CaseIterable, Sendable, Codable {
         return all.firstIndex(of: self).map { all[($0 + 1) % all.count] } ?? all[0]
     }
 
-    /// The prompt for a dictation. Raw asks nothing; when a dictation needs one anyway, it is Balanced.
-    public func prompt(script: OutputScript = .romanized) -> String {
-        CleanupPrompt.prompt(for: self == .polish ? .polished : .balanced, script: script)
-    }
+    /// The prompt for a dictation.
+    public func prompt(script: OutputScript = .romanized) -> String { CleanupPrompt.prompt(for: self, script: script) }
 }

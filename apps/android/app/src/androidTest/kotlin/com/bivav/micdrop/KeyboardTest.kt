@@ -1,13 +1,14 @@
 package com.bivav.micdrop
 
-import android.os.Build
-import android.os.SystemClock
 import android.app.UiAutomation
 import android.media.MediaExtractor
 import android.media.MediaFormat
+import android.os.Build
+import android.os.SystemClock
 import com.bivav.micdrop.TryActivity.Box
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.LearnedWordsStore
+import com.bivav.micdrop.core.LiveSession
 import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.keyboard.MicRecorder
@@ -85,8 +86,8 @@ class KeyboardTest {
         phone.open(Box.MESSAGE)
         val file = File(app.directory, "sound.wav")
         val recorder = MicRecorder(app, Dispatchers.IO, usesOpus = false)
-        assertEquals("audio/wav", recorder.mimeType)
-        val recording = recorder.start(file) {}
+        assertEquals("audio/wav", recorder.mimeType(isLive = false))
+        val recording = recorder.start(file, null) {}
         delay(1500)
         fun seconds() = MediaExtractor().run {
             setDataSource(file.path)
@@ -162,11 +163,69 @@ class KeyboardTest {
         phone.open(Box.MESSAGE)
         phone.type("helo thre")
         PretendOpenAI.answer = "Hello there"
+        phone.tap(Strings.Strip.more)
         phone.eventually({ "Fix stays off" }) { phone.isEnabled(Strings.Strip.fixSpoken) }
         phone.tap(Strings.Strip.fixSpoken)
         phone.assertText("Hello there")
+        phone.eventually({ "Fix never ends" }) { phone.isEnabled(Strings.Strip.more) }
+        phone.tap(Strings.Strip.more)
         phone.tap(Strings.Strip.undo)
         phone.assertText("Helo thre")
+        phone.tap(Strings.Strip.redo) // the menu stays for the next tap
+        phone.assertText("Hello there")
+    }
+
+    /** A touch beside the menu only closes it: no key is typed. */
+    @Test fun aTouchBesideTheMenuOnlyClosesIt() {
+        phone.open(Box.MESSAGE)
+        phone.type("hi")
+        val letter = phone.find("a")
+        phone.tap(Strings.Strip.more)
+        phone.find(Strings.Strip.undo)
+        phone.tap(letter)
+        phone.eventually({ "the menu stays" }) { !phone.shows(Strings.Strip.undo) }
+        phone.assertStays("Hi", Box.MESSAGE, 500)
+        phone.tap(letter)
+        phone.assertText("Hia")
+    }
+
+    @Test fun theStarPolishesWhatWasTyped() {
+        phone.open(Box.MESSAGE)
+        phone.type("helo thre")
+        PretendOpenAI.answer = "Hello there"
+        phone.eventually({ "the star stays off" }) { phone.isEnabled(Strings.Strip.rewrite) }
+        phone.tap(Strings.Strip.rewrite)
+        SystemClock.sleep(Design.Time.doubleTapMic + 100) // sooner, it is the star's own double tap
+        phone.tap(Strings.Strip.polish)
+        phone.assertText("Hello there")
+        phone.tap(Strings.Level.raw)
+        phone.assertText("Helo thre")
+        phone.tap(Strings.Strip.closeStyles)
+        phone.find(Strings.Strip.rewrite)
+    }
+
+    /** The pretend OpenAI has no line for words that come while they are said. The recording is used then. */
+    @Test fun rawComesFromTheRecordingWhenTheLineBreaks() {
+        app.settings.update { it.copy(typesRawLive = true) }
+        phone.open(Box.MESSAGE)
+        phone.tap(Strings.Voice.dictate, hold = Design.Time.holdForRaw + 300)
+        SystemClock.sleep(3500)
+        phone.tap(Strings.Voice.finish)
+        phone.assertText("so um hello there")
+        assertEquals(listOf("RIFF"), PretendOpenAI.recordings.toList())
+    }
+
+    @Test fun handsOutTheSoundWhileItRecords() = runBlocking {
+        phone.open(Box.MESSAGE)
+        val file = File(app.directory, "sound.wav")
+        val bytes = java.util.concurrent.atomic.AtomicInteger()
+        val recorder = MicRecorder(app, Dispatchers.IO)
+        assertEquals("audio/wav", recorder.mimeType(isLive = true))
+        val recording = recorder.start(file, { bytes.addAndGet(it.size) }) {}
+        delay(1500)
+        assertTrue(bytes.get() > LiveSession.RATE, "while it still records: ${bytes.get()}")
+        recording.stop()
+        assertEquals(file.length() - 44, bytes.get().toLong(), "all that is in the file")
     }
 
     @Test fun keepsOutOfPasswords() {
@@ -175,6 +234,7 @@ class KeyboardTest {
         phone.assertText("secretly", Box.PASSWORD)
         assertTrue(phone.shows(Strings.Message.privateBox))
         assertFalse(phone.isEnabled(Strings.Voice.dictate))
+        assertFalse(phone.shows(Strings.Strip.more))
         assertFalse(phone.shows(Strings.Clipboard.title))
         phone.tap(Strings.Key.emoji)
         phone.find(Strings.Emoji.search)
@@ -235,7 +295,7 @@ class KeyboardTest {
     @Test fun keepsNoSecretsAndNothingUntilItIsTurnedOn() {
         copy("before")
         phone.open(Box.MESSAGE)
-        phone.tap(Strings.Clipboard.title)
+        phone.openClipboard()
         phone.find(Strings.Clipboard.off)
         assertTrue(keptCopies.clips.isEmpty())
         phone.tap(Strings.Clipboard.turnOn)
@@ -253,10 +313,10 @@ class KeyboardTest {
         phone.open(Box.MESSAGE)
         phone.copyAndWait("one two")
         phone.copyAndWait("three")
-        phone.tap(Strings.Clipboard.title)
+        phone.openClipboard()
         phone.tap("one two")
         phone.assertText("one two")
-        phone.tap(Strings.Clipboard.title)
+        phone.openClipboard()
         phone.tap("three", hold = Design.Time.clipHold + 300)
         phone.tap(Strings.Clipboard.favourite)
         phone.find(Strings.Clipboard.favourites)
@@ -292,7 +352,7 @@ class KeyboardTest {
         phone.open(Box.MESSAGE)
         phone.copyAndWait("one")
         val before = phone.keyboardHeight
-        phone.tap(Strings.Clipboard.title)
+        phone.openClipboard()
         phone.tap("one", hold = Design.Time.clipHold + 300)
         phone.tap(Strings.Clipboard.edit)
         phone.find("q")
@@ -315,7 +375,7 @@ class KeyboardTest {
         keepCopies()
         phone.open(Box.MESSAGE)
         phone.copyAndWait(text)
-        phone.tap(Strings.Clipboard.title)
+        phone.openClipboard()
         phone.tap(text, hold = Design.Time.clipHold + 300)
         phone.tap(Strings.Clipboard.edit)
         phone.find("x")
@@ -337,7 +397,7 @@ class KeyboardTest {
         phone.type("two")
         phone.assertText("two", Box.SEARCH)
         phone.tap(Strings.Key.emoji)
-        phone.tap(Strings.Clipboard.title)
+        phone.openClipboard()
         phone.tap(Strings.Clipboard.turnOn)
         phone.copyAndWait("copied")
         phone.tap("copied", hold = Design.Time.clipHold + 300)

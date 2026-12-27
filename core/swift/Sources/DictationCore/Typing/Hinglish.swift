@@ -19,22 +19,10 @@ public enum Hinglish {
         "अ": "a", "आ": "A", "इ": "i", "ई": "I", "उ": "u", "ऊ": "U", "ऋ": "ri", "ए": "e", "ऐ": "ai", "ओ": "o", "औ": "au", "ऑ": "o", "ऍ": "e"]
 
     /// Where people write something else than what the rules give.
-    private static let usual = [
-        "में": "mein", "नहीं": "nahi", "यह": "yeh", "वह": "woh", "हम": "hum", "क्यों": "kyun", "छह": "chhe", "छः": "chhe", "परसों": "parso",
-        "पहले": "pehle", "तुम्हें": "tumhe", "उन्हें": "unhe", "इन्हें": "inhe", "जिन्हें": "jinhe", "हमें": "humein", "आ": "aa", "थीं": "thi",
-        "दोनों": "dono", "बहन": "behen", "न": "na", "व": "va", "ज़्यादा": "zyada", "ज्यादा": "zyada", "हूं": "hoon", "यहीं": "yahi", "वहीं": "wahi", "कहीं": "kahi"]
-        .reduce(into: [String: String]()) { $0[$1.key.decomposedStringWithCanonicalMapping] = $1.value }
+    private static let usual = Nepali.pairs(DevanagariData.hindiUsual)
 
     /// English words, for when they are heard in Hindi or Nepali letters.
-    static let english = [
-        "फ्री": "free", "मीटिंग": "meeting", "मैसेज": "message", "कैंसल": "cancel", "कैंसिल": "cancel", "कॉल": "call", "वीडियो": "video", "रील": "reel",
-        "पोस्ट": "post", "फोन": "phone", "फ़ोन": "phone", "टाइम": "time", "ऑफिस": "office", "ऑफ़िस": "office", "टिकट": "ticket", "इवेंट": "event", "सॉरी": "sorry",
-        "प्लीज": "please", "प्लीज़": "please", "ओके": "okay", "इंग्लिश": "English", "हिंदी": "Hindi", "हिन्दी": "Hindi", "टीम": "team", "क्लाइंट": "client", "लिंक": "link",
-        "शेयर": "share", "ग्रुप": "group", "डिज़ाइन": "design", "डिजाइन": "design", "पोस्टर": "poster", "प्रॉब्लम": "problem", "फाइल": "file", "फ़ाइल": "file",
-        "ईमेल": "email", "वेबसाइट": "website", "ऑनलाइन": "online", "पेमेंट": "payment", "अपडेट": "update", "चेक": "check", "सेशन": "session", "स्क्रिप्ट": "script",
-        "स्टोरी": "story", "ऐप": "app", "एप": "app", "लेट": "late", "रेडी": "ready", "कन्फर्म": "confirm", "सेंड": "send", "एडिट": "edit", "लैपटॉप": "laptop",
-        "यूट्यूब": "YouTube", "इंस्टाग्राम": "Instagram", "व्हाट्सएप": "WhatsApp", "व्हाट्सऐप": "WhatsApp"]
-        .reduce(into: [String: String]()) { $0[$1.key.decomposedStringWithCanonicalMapping] = $1.value }
+    static let english = Nepali.pairs(DevanagariData.englishWords)
 
     public static func write(_ text: String) -> String {
         var parts = [(text: "", isWord: false)]

@@ -4,13 +4,13 @@ import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.PersistableBundle
 import android.view.WindowManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,41 +18,41 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicSecureTextField
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,15 +71,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bivav.micdrop.R
 import com.bivav.micdrop.core.AppSettings
-import com.bivav.micdrop.core.CleanupLevel
 import com.bivav.micdrop.core.ClipList
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.HistoryStore
@@ -91,20 +93,23 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 private enum class Tab(val title: String, @param:DrawableRes val icon: Int) {
-    SETUP(Strings.Setup.title, R.drawable.ic_setup),
+    HOME(Strings.Home.title, R.drawable.ic_setup),
     HISTORY(Strings.History.title, R.drawable.ic_recent),
     SETTINGS(Strings.Settings.title, R.drawable.ic_settings),
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AppScreens(model: AppModel, phone: PhoneSettings) {
-    var tab by rememberSaveable { mutableStateOf(Tab.SETUP) }
+    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var entersKey by rememberSaveable { mutableStateOf(false) }
     var dictation by rememberSaveable { mutableStateOf<String?>(null) }
     BackHandler(entersKey || dictation != null) {
         entersKey = false
         dictation = null
     }
+    val isWriting = WindowInsets.isImeVisible
+    LaunchedEffect(isWriting) { if (!isWriting) model.readSettings() }
     Scaffold(
         bottomBar = {
             NavigationBar(containerColor = Design.Color.card.shown, tonalElevation = 0.dp) {
@@ -133,9 +138,10 @@ fun AppScreens(model: AppModel, phone: PhoneSettings) {
             val opened = model.history.find { it.id == dictation }
             when {
                 entersKey -> KeyScreen(model) { entersKey = false }
-                tab == Tab.SETUP -> SetupScreen(model.setup, phone) { entersKey = true }
+                tab == Tab.HOME -> HomeScreen(model.setup, model.settings.style, { style -> model.change { it.copy(style = style) } }, phone) { entersKey = true }
                 tab == Tab.HISTORY && opened != null -> DictationScreen(opened, opened.id in model.retrying, { model.startRetrying(opened.id) }) { dictation = null }
-                tab == Tab.HISTORY -> HistoryScreen(model.history, { dictation = it }, model::delete, model::clearHistory)
+                tab == Tab.HISTORY -> HistoryScreen(model.history, model.settings.keepsHistory, { isOn -> model.change { it.copy(keepsHistory = isOn) } },
+                    { dictation = it }, model::delete, model::clearHistory)
                 else -> SettingsScreen(model.settings, model::change, model.learnedCount, model::clearLearnedWords,
                     ClipboardSettings(model.canClearClipboard, model::keepClipboard, model::clearClipboard)) { entersKey = true }
             }
@@ -145,17 +151,7 @@ fun AppScreens(model: AppModel, phone: PhoneSettings) {
 
 @Composable
 fun SetupScreen(setup: AppModel.Setup, phone: PhoneSettings, enterKey: () -> Unit) = CardScreen(Strings.Setup.title) {
-    item {
-        Card {
-            Row(Modifier.padding(16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
-                Image(painterResource(R.drawable.logo), contentDescription = null, Modifier.size(60.dp).clip(RoundedCornerShape(14.dp)))
-                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text(Strings.App.name, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                    Text(Strings.App.motto, color = Design.Color.secondaryText.shown, fontSize = 15.sp, lineHeight = 20.sp)
-                }
-            }
-        }
-    }
+    item { Motto() }
     item {
         Card {
             Step(Strings.Setup.addKeyboard, Strings.Setup.addKeyboardHint, setup.isTurnedOn, phone.turnOnKeyboard)
@@ -279,24 +275,37 @@ fun KeyContent(saved: String?, save: suspend (String) -> AppModel.KeyMessage, de
     }
 }
 
+/** [isKept]: what is said is kept, and [keep] turns that on or off. */
 @Composable
-fun HistoryScreen(records: List<DictationRecord>, open: (String) -> Unit, delete: (String) -> Unit, clear: () -> Unit) {
+fun HistoryScreen(
+    records: List<DictationRecord>, isKept: Boolean, keep: (Boolean) -> Unit, open: (String) -> Unit, delete: (String) -> Unit, clear: () -> Unit,
+) {
     var asksToClear by rememberSaveable { mutableStateOf(false) }
+    var searched by rememberSaveable { mutableStateOf("") }
+    val menu = @Composable { HistoryMenu(isKept, keep, canClear = records.isNotEmpty()) { asksToClear = true } }
     if (records.isEmpty()) {
-        CardScreen(Strings.History.title) {
+        CardScreen(Strings.History.title, action = menu) {
             item {
                 Column(Modifier.fillParentMaxSize(), Arrangement.spacedBy(14.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
                     Symbol(R.drawable.ic_recent, Design.Color.secondaryText.shown, 48.dp)
-                    Text(Strings.History.empty, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (isKept) Strings.History.empty else Strings.History.off, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (isKept) Strings.History.emptyHint else Strings.History.offHint, color = Design.Color.secondaryText.shown, textAlign = TextAlign.Center)
+                    if (!isKept) Button({ keep(true) }) { Text(Strings.History.turnOn) }
                 }
             }
         }
         return
     }
-    CardScreen(Strings.History.title, action = { TextButton({ asksToClear = true }) { Text(Strings.History.clear, fontSize = 16.sp) } }) {
-        item {
+    val words = searched.trim()
+    val found = if (words.isEmpty()) records else records.filter { record ->
+        listOfNotNull(record.cleaned, record.raw).any { it.contains(words, ignoreCase = true) }
+    }
+    CardScreen(Strings.History.title, action = menu) {
+        if (!isKept) item { Card { SwitchRow(Strings.History.keep, Strings.History.offNote, false, keep) } }
+        item { Card { Field(searched, { searched = it }, hint = Strings.History.search, name = Strings.History.search, isOneLine = true) } }
+        if (found.isNotEmpty()) item {
             Card(note = Strings.History.footer(HistoryStore.MAX_ENTRIES)) {
-                records.forEachIndexed { i, record ->
+                found.forEachIndexed { i, record ->
                     if (i > 0) Line()
                     HistoryRow(record, { open(record.id) }) { delete(record.id) }
                 }
@@ -305,6 +314,28 @@ fun HistoryScreen(records: List<DictationRecord>, open: (String) -> Unit, delete
     }
     if (asksToClear) {
         Question(Strings.History.clearQuestion, Strings.History.clearExplanation, Strings.History.deleteAll, clear) { asksToClear = false }
+    }
+}
+
+/** The three dots of the page. */
+@Composable
+private fun HistoryMenu(isKept: Boolean, keep: (Boolean) -> Unit, canClear: Boolean, clear: () -> Unit) = Box {
+    var isOpen by remember { mutableStateOf(false) }
+    IconButton({ isOpen = true }) { Icon(painterResource(R.drawable.ic_more), contentDescription = Strings.History.more, Modifier.size(22.dp)) }
+    DropdownMenu(isOpen, { isOpen = false }, containerColor = Design.Color.card.shown) {
+        DropdownMenuItem(
+            { Text(Strings.History.keep) },
+            {
+                isOpen = false
+                keep(!isKept)
+            },
+            Modifier.semantics { toggleableState = ToggleableState(isKept) },
+            trailingIcon = { if (isKept) Symbol(R.drawable.ic_check, Design.Color.text.shown, 18.dp) },
+        )
+        DropdownMenuItem({ Text(Strings.History.clear, color = if (canClear) MaterialTheme.colorScheme.error else Color.Unspecified) }, {
+            isOpen = false
+            clear()
+        }, enabled = canClear)
     }
 }
 
@@ -365,6 +396,8 @@ private fun TextCard(title: String, text: String) = Card(title) {
     SelectionContainer { CardRow { Text(text) } }
     Line()
     ButtonRow(Strings.History.copy) { copy(context, text) }
+    Line()
+    ButtonRow(Strings.History.share) { share(context, text) }
 }
 
 /** Marked as private, so that Android doesn't show it as it copies. */
@@ -374,6 +407,12 @@ private fun copy(context: Context, text: String) {
         clip.description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
     }
     context.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip)
+}
+
+/** Android shows where it can go. */
+private fun share(context: Context, text: String) {
+    val message = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    context.startActivity(Intent.createChooser(message, null))
 }
 
 /** [keep] turns it on or off, [clear] leaves the favourites. */
@@ -387,27 +426,26 @@ fun SettingsScreen(
     var asksToClear by rememberSaveable { mutableStateOf(false) }
     var asksToClearClipboard by rememberSaveable { mutableStateOf(false) }
     CardScreen(Strings.Settings.title) {
-        item { CleanupCard(settings, change) }
         item {
-            Card(Strings.Settings.maxLength) {
-                Row(Modifier.fillMaxWidth().padding(10.dp).clip(RoundedCornerShape(12.dp)).background(Design.Color.background.shown).padding(3.dp)) {
-                    for (length in AppSettings.recordingLengths) {
-                        val isSelected = settings.maxRecordingSeconds == length
-                        Box(
-                            Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (isSelected) Design.Color.accent.shown else Color.Transparent)
-                                .selectable(isSelected, role = Role.RadioButton) { change { it.copy(maxRecordingSeconds = length) } }.heightIn(min = 42.dp),
-                            Alignment.Center,
-                        ) {
-                            Text(Strings.Settings.seconds(length), color = if (isSelected) Design.Color.onAccent.shown else Design.Color.text.shown,
-                                fontSize = 14.sp, fontWeight = FontWeight.Medium)
-                        }
-                    }
+            Card(Strings.Settings.maxLength, note = Strings.Settings.rawHint) {
+                Choice(AppSettings.recordingLengths, settings.maxRecordingSeconds, Strings.Settings::seconds, Modifier.padding(10.dp)) { length ->
+                    change { it.copy(maxRecordingSeconds = length) }
                 }
+            }
+        }
+        item {
+            Card {
+                SwitchRow(Strings.Settings.liveRawSwitch, Strings.Settings.liveRawHint, settings.typesRawLive) { isOn -> change { it.copy(typesRawLive = isOn) } }
             }
         }
         item {
             Card(Strings.Settings.swipe) {
                 SwitchRow(Strings.Settings.swipeSwitch, Strings.Settings.swipeHint, settings.swipeTyping) { isOn -> change { it.copy(swipeTyping = isOn) } }
+            }
+        }
+        item {
+            Card(Strings.History.title) {
+                SwitchRow(Strings.History.keep, Strings.Settings.historyHint, settings.keepsHistory) { isOn -> change { it.copy(keepsHistory = isOn) } }
             }
         }
         item {
@@ -417,6 +455,7 @@ fun SettingsScreen(
                 ButtonRow(Strings.Settings.clearClipboard, clipboard.canClear, isDestructive = true) { asksToClearClipboard = true }
             }
         }
+        item { OwnWords(settings, change) }
         item {
             Card(Strings.Settings.suggestions) {
                 CardRow {
@@ -450,53 +489,19 @@ private fun SwitchRow(title: String, hint: String, isOn: Boolean, turn: (Boolean
     ))
 }
 
+/** The user's own words for how Polish writes. */
 @Composable
-private fun CleanupCard(settings: AppSettings, change: ((AppSettings) -> AppSettings) -> Unit) = Card(Strings.Settings.cleanup) {
-    val levels = CleanupLevel.entries
-    CardRow {
-        Slider(
-            value = settings.cleanupLevel.ordinal.toFloat(),
-            onValueChange = { value -> change { it.copy(cleanupLevel = levels[value.roundToInt().coerceIn(levels.indices)]) } },
-            Modifier.alpha(if (settings.hasCustomPrompt) 0.4f else 1f).semantics {
-                contentDescription = Strings.Settings.cleanup
-                stateDescription = settings.cleanupLevel.title
-            },
-            valueRange = 0f..levels.lastIndex.toFloat(), steps = levels.size - 2,
-            colors = SliderDefaults.colors(inactiveTrackColor = Design.Color.secondaryText.shown.copy(alpha = Design.Opacity.divider)),
-        )
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            for (level in levels) {
-                val isSelected = level == settings.cleanupLevel
-                Text(level.title, color = if (isSelected) Design.Color.text.shown else Design.Color.secondaryText.shown, fontSize = 13.sp,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal)
-            }
-        }
-        Note(settings.cleanupLevel.summary)
-        if (settings.hasCustomPrompt) Note(Strings.Settings.customIsOn)
-        Note(Strings.Settings.rawHint)
+private fun OwnWords(settings: AppSettings, change: ((AppSettings) -> AppSettings) -> Unit) = Card(Strings.Settings.ownWords) {
+    // Its own copy: what is typed must not wait for the file.
+    var words by rememberSaveable(settings.customPrompt.isEmpty()) { mutableStateOf(settings.customPrompt) }
+    val set = { new: String ->
+        words = new
+        change { it.copy(customPrompt = new) }
     }
-    Line()
-    var isOpen by rememberSaveable { mutableStateOf(false) }
-    OpenRow(Strings.Settings.customPrompt, isOpen) { isOpen = !isOpen }
-    if (isOpen) {
-        // Its own copy: what is typed must not wait for the file.
-        var prompt by rememberSaveable { mutableStateOf(settings.customPrompt) }
-        BasicTextField(
-            prompt,
-            {
-                prompt = it
-                change { old -> old.copy(customPrompt = it) }
-            },
-            Modifier.fillMaxWidth().heightIn(min = 200.dp).padding(horizontal = 16.dp).semantics { contentDescription = Strings.Settings.customPrompt },
-            textStyle = TextStyle(color = Design.Color.text.shown, fontSize = 16.sp, lineHeight = 22.sp),
-            cursorBrush = SolidColor(Design.Color.accent.shown),
-        )
-        CardRow { Note(Strings.Settings.customPromptHint) }
+    Field(words, set, hint = Strings.Settings.ownWordsHint, name = Strings.Settings.ownWords)
+    if (words.isNotEmpty()) {
         Line()
-        ButtonRow(Strings.Settings.clear, prompt.isNotEmpty()) {
-            prompt = ""
-            change { it.copy(customPrompt = "") }
-        }
+        ButtonRow(Strings.Settings.clear) { set("") }
     }
 }
 

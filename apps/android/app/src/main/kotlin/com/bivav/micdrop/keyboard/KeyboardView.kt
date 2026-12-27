@@ -9,6 +9,7 @@ import android.view.animation.DecelerateInterpolator
 import android.view.animation.OvershootInterpolator
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.children
 import com.bivav.micdrop.core.generated.Design
 import kotlin.math.roundToInt
 
@@ -34,6 +35,7 @@ class KeyboardView(
     /** The emoji panel, emoji search or the clipboard, while it is open. */
     private var panel: View? = null
     private var editor: ClipEditorView? = null
+    private var menu: MenuView? = null
     private var screen = Screen.KEYS
 
     /** Android's own bar below the keyboard. */
@@ -56,6 +58,7 @@ class KeyboardView(
         }
         follow()
         showEditor()
+        showMenu()
         show(controller.state.screen.value, moves = false)
     }
 
@@ -69,6 +72,7 @@ class KeyboardView(
         state.status.onChange = {
             strip.refresh()
             voice.refresh()
+            showMenu()
             (panel as? EmojiPanelView)?.refresh()
         }
         state.suggestions.onChange = strip::showSuggestions
@@ -95,6 +99,21 @@ class KeyboardView(
     /** For pictures. */
     fun holdWave(seconds: Double) = voice.holdWave(seconds)
     fun holdClip(place: Int) = (panel as ClipboardPanelView).holdItem(place)
+
+    private fun showMenu() {
+        val isOpen = controller.state.status.value.menu != null
+        val open = menu
+        if (isOpen && open == null) {
+            menu = MenuView(look, controller, strip.dots).also {
+                addView(it)
+                if (isAttachedToWindow && Look.moves) it.grow()
+            }
+        } else if (!isOpen && open != null) {
+            menu = null
+            if (isAttachedToWindow && Look.moves) open.shrink { removeView(open) } else removeView(open)
+        }
+        menu?.refresh()
+    }
 
     private fun showEditor() {
         val isEditing = controller.state.draft.value != null
@@ -178,6 +197,7 @@ class KeyboardView(
         val tall = tallStrip
         panel?.let { if (it != tall) measure(it, keys) }
         tall?.let { measure(it, strip + row) }
+        for (view in children) if (view is MenuView) measure(view, height)
         setMeasuredDimension(width, height + bottomInset + if (tall == null) 0 else row)
     }
 
@@ -190,5 +210,6 @@ class KeyboardView(
         place(voice, 0)
         panel?.let { place(it, if (it == tall) 0 else top) }
         editor?.let { place(it, 0) }
+        for (view in children) if (view is MenuView) place(view, 0)
     }
 }

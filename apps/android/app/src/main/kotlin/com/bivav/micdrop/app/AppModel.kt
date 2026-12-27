@@ -32,7 +32,9 @@ class AppModel(private val app: MicDropApplication) {
         val isMicrophoneBlocked: Boolean = false,
         /** Only its last characters. */
         val key: String? = null,
-    )
+    ) {
+        val isDone: Boolean get() = isTurnedOn && isChosen && hasMicrophone && key != null
+    }
 
     var setup by mutableStateOf(Setup())
         private set
@@ -71,7 +73,7 @@ class AppModel(private val app: MicDropApplication) {
         )
         app.scope.launch {
             readKey()
-            settings = withContext(Dispatchers.IO) { app.settings.load() }
+            settings = withContext(oneByOne) { app.settings.load() }
             learnedCount = withContext(Dispatchers.IO) { app.learnedWords.load().count }
             readClipboard()
             readHistory()
@@ -84,6 +86,11 @@ class AppModel(private val app: MicDropApplication) {
     }
 
     // Settings
+
+    /** The pill on the keyboard changes how it writes, also while the app is open. */
+    fun readSettings() {
+        app.scope.launch { settings = withContext(oneByOne) { app.settings.load() } }
+    }
 
     fun change(change: (AppSettings) -> AppSettings) {
         settings = change(settings) // at once, so that a slider follows the finger

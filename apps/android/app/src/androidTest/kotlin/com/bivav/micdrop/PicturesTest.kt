@@ -22,30 +22,30 @@ import androidx.test.core.app.ActivityScenario
 import com.bivav.micdrop.app.AppModel
 import com.bivav.micdrop.app.ClipboardSettings
 import com.bivav.micdrop.app.HistoryScreen
+import com.bivav.micdrop.app.HomeScreen
 import com.bivav.micdrop.app.KeyContent
 import com.bivav.micdrop.app.MicDropTheme
 import com.bivav.micdrop.app.PhoneSettings
 import com.bivav.micdrop.app.SettingsScreen
-import com.bivav.micdrop.app.SetupScreen
 import com.bivav.micdrop.core.AppSettings
 import com.bivav.micdrop.core.Clip
 import com.bivav.micdrop.core.ClipList
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.ShiftState
+import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.keyboard.Copied
 import com.bivav.micdrop.keyboard.Draft
 import com.bivav.micdrop.keyboard.Feedback
-import com.bivav.micdrop.keyboard.Fix
 import com.bivav.micdrop.keyboard.KeyboardController
 import com.bivav.micdrop.keyboard.KeyboardState
 import com.bivav.micdrop.keyboard.KeyboardView
+import com.bivav.micdrop.keyboard.Menu
 import com.bivav.micdrop.keyboard.Mic
 import com.bivav.micdrop.keyboard.MicRecorder
-import com.bivav.micdrop.keyboard.Restyle
 import com.bivav.micdrop.keyboard.Screen
 import com.bivav.micdrop.keyboard.Status
-import com.bivav.micdrop.keyboard.Style
+import com.bivav.micdrop.keyboard.StyleRow
 import com.bivav.micdrop.keyboard.TextBox
 import java.io.File
 import java.util.Locale
@@ -103,7 +103,8 @@ class PicturesTest {
     )
 
     private fun stage(name: String, state: KeyboardState) {
-        val written = Restyle("", "", Style.BALANCED)
+        fun row(way: WritingStyle, versions: Int = 1) =
+            Status(canRewrite = true, row = StyleRow("", "", way = way, versions = mapOf(way to List(versions) { "" }), place = TextBox.Place(0, "", "")))
         fun status(status: Status) = run { state.status.value = status }
         fun search(query: String) {
             state.emojiQuery.value = content.getString(query)
@@ -118,9 +119,9 @@ class PicturesTest {
                 status(Status(isTyping = true))
                 state.suggestions.value = content.getJSONArray("suggestions").strings()
             }
-            "fix-offered" -> status(Status(canFix = true))
-            "fix-undo" -> status(Status(fix = Fix.Undo("", "", TextBox.Place(0, "", ""))))
-            "restyle" -> status(Status(restyle = written))
+            "fix-offered" -> status(Status(canRewrite = true, menu = Menu(canUndo = false, canRedo = false)))
+            "fix-undo" -> status(Status(canRewrite = true, menu = Menu(canUndo = true, canRedo = false)))
+            "restyle" -> status(row(WritingStyle.POLISH, versions = 2))
             "error" -> status(Status(mic = Mic.Message(content.getString("error"))))
             "voice-starting" -> status(Status(isStarting = true))
             "voice-listening", "voice-listening-dark" -> {
@@ -128,7 +129,7 @@ class PicturesTest {
                 status(Status(mic = Mic.Recording(content.getInt("voiceSeconds"), isRaw = false)))
             }
             "voice-writing" -> status(Status(mic = Mic.Processing))
-            "voice-done" -> status(Status(restyle = written))
+            "voice-done" -> status(row(WritingStyle.BALANCED))
             "emoji-panel" -> state.screen.value = Screen.EMOJI
             "emoji-search" -> search("emojiSearch")
             "emoji-search-empty" -> search("emojiSearchEmpty")
@@ -147,12 +148,15 @@ class PicturesTest {
 
     @Test fun app() {
         val phone = PhoneSettings({}, {}, {})
+        val none = AppModel.Setup(isTurnedOn = true, isChosen = true)
+        val all = AppModel.Setup(isTurnedOn = true, isChosen = true, hasMicrophone = true, key = "sk-…")
         for (name in scenes.getJSONArray("app").strings()) {
             compose(name) {
                 when (name) {
-                    "setup", "setup-dark" -> SetupScreen(AppModel.Setup(isTurnedOn = true, isChosen = true), phone) {}
-                    "history" -> HistoryScreen(records(), {}, {}, {})
-                    "history-empty" -> HistoryScreen(emptyList(), {}, {}, {})
+                    "setup", "setup-dark" -> HomeScreen(none, WritingStyle.BALANCED, {}, phone) {}
+                    "home", "home-dark" -> HomeScreen(all, WritingStyle.BALANCED, {}, phone) {}
+                    "history", "history-off" -> HistoryScreen(records(), isKept = name == "history", {}, {}, {}, {})
+                    "history-empty", "history-off-empty" -> HistoryScreen(emptyList(), isKept = name == "history-empty", {}, {}, {}, {})
                     "settings" -> SettingsScreen(AppSettings(), {}, 0, {}, ClipboardSettings(canClear = false, {}, {}), {})
                     "key-entry" -> KeyContent(null, { error("not here") }, { error("not here") }, {})
                     else -> error("no such scene: $name")

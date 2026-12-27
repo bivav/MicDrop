@@ -88,10 +88,10 @@ class DictationPipelineTest {
 
     @Test fun theSettingsAndTheCommandChooseThePrompt() {
         said("k cha bro in Nepali")
-        process(begin(), AppSettings(CleanupLevel.LIGHT))
+        process(begin(), AppSettings(WritingStyle.BALANCED))
         assertContains(openAI.seen.last().body, """<transcript>\nk cha bro\n</transcript>""")
         assertContains(openAI.seen.last().body, "Devanagari")
-        process(begin(), AppSettings(customPrompt = "MY PROMPT"))
+        process(begin(), AppSettings(WritingStyle.POLISH, "MY PROMPT"))
         assertContains(openAI.seen.last().body, "MY PROMPT")
     }
 
@@ -125,14 +125,35 @@ class DictationPipelineTest {
         assertEquals(PipelineOutcome.Nothing, pipeline().process(id))
     }
 
-    @Test fun restyleLeavesOutTheCustomPromptAndRawAsksNobody() = runBlocking {
-        val pipeline = pipeline(AppSettings(customPrompt = "MY PROMPT"))
-        assertEquals("Hey, yeah.", pipeline.restyle("hey", CleanupLevel.POLISHED))
-        assertFalse("MY PROMPT" in openAI.seen.single().body)
-        assertEquals("um hi", pipeline.restyle("um hi in Nepali", null))
-        assertEquals(1, openAI.seen.size)
+    /** Raw is in English letters too, however it was heard, unless others were asked for. */
+    @Test fun rawIsInEnglishLetters() {
+        for ((heard, typed) in listOf("मलाई भोलि phone गर है" to "malai bholi phone gara hai", "मलाई भोलि phone गर है in Nepali" to "मलाई भोलि phone गर है")) {
+            said(heard)
+            val id = begin(rawMode = true)
+            assertEquals(PipelineOutcome.Insert(typed), process(id))
+            assertEquals(listOf<String?>(heard, typed), listOf(stored(id).raw, stored(id).cleaned))
+        }
+        said("मलाई भोलि phone गर है")
         openAI.chat = FakeOpenAI.answer("")
-        assertFailsWith<DictationError.EmptyResponse> { pipeline.restyle("hi", CleanupLevel.LIGHT) }
-        Unit
+        assertEquals(PipelineOutcome.Insert("malai bholi phone gara hai"), process(begin()))
+    }
+
+    @Test fun whatWasHeardWhileItWasSaidIsNotAskedForAgain() = runBlocking {
+        val id = begin(rawMode = true)
+        assertEquals(PipelineOutcome.Insert("um hi"), pipeline().process(id, heard = "um hi"))
+        assertTrue(openAI.seen.isEmpty())
+        assertEquals(Status.DONE, stored(id).status)
+        assertFalse(store.audioFile(id).exists())
+        // Nothing was heard: the recording is asked instead
+        assertEquals(PipelineOutcome.Insert("hey so um yeah"), pipeline().process(begin(rawMode = true), heard = ""))
+        assertEquals(listOf(FakeOpenAI.TRANSCRIBE), openAI.seen.map { it.path })
+    }
+
+    @Test fun aRewriteIsAskedForWithItsOwnPrompt() = runBlocking {
+        openAI.chat = FakeOpenAI.answer("Meeting at 5.")
+        assertEquals("Meeting at 5.", openAI.client().rewrite("the meeting is at 5", Rewrite.POLISH, isSpoken = true))
+        assertContains(openAI.seen.single().body, """<text>\nthe meeting is at 5\n</text>""")
+        assertContains(openAI.seen.single().body, "They press a button again and again")
+        assertContains(openAI.seen.single().body, "said aloud")
     }
 }

@@ -20,7 +20,7 @@ private const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
  * Stands in for the keys while dictating and afterwards.
  *
  * ```
- *   (✕)            ✦ Light            (✓)     ✕ drops it · the pill changes the style · ✓ writes it
+ *   (✕)            ✦ Polish           (✓)     ✕ drops it · the pill changes the style · ✓ writes it
  *
  *    ～～～～～～～～～～～～～～～～～～～～～～
  *                     0:07
@@ -43,12 +43,13 @@ class VoiceView(private val look: Look, private val controller: KeyboardControll
         background = look.pill(look.color(Design.Color.accent))
         round(Design.Size.voiceButtonSymbol)
     }
-    private val level = TextButton(context, controller::nextLevel).apply {
+    private val pill = TextButton(context, controller::nextStyle).apply {
         setTextDp(Design.Size.voicePillText)
         typeface = Look.medium
         setTextColor(look.color(Design.Color.text))
         background = look.pill(look.color(Design.Color.key, Design.Opacity.voicePill), margin = (Design.Size.voiceTopBar - Design.Size.voicePill) / 2)
         setPadding(look.round(18f), 0, look.round(18f), 0)
+        setSpokenHint(Strings.Level.switchHint)
     }
     private val wave = WaveView(look)
     private val message = TextView(context).apply {
@@ -61,7 +62,7 @@ class VoiceView(private val look: Look, private val controller: KeyboardControll
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
     }
     private val area = Area()
-    private val styles = StyleChips(look, controller, feedback)
+    private val styles = StyleRowView(look, controller, feedback).apply { gravity = Gravity.CENTER }
     private val returnKey = key { controller.returnKey() }
     private val below = LinearLayout(context).apply { orientation = VERTICAL }
 
@@ -74,7 +75,7 @@ class VoiceView(private val look: Look, private val controller: KeyboardControll
             setPadding(side, 0, side, 0)
             addView(close, LayoutParams(button, button))
             addView(Space(context), LayoutParams(0, 1, 1f))
-            addView(level, LayoutParams(WRAP, MATCH))
+            addView(pill, LayoutParams(WRAP, MATCH))
             addView(Space(context), LayoutParams(0, 1, 1f))
             addView(main, LayoutParams(button, button))
         }
@@ -145,11 +146,10 @@ class VoiceView(private val look: Look, private val controller: KeyboardControll
         main.alpha = if (main.isEnabled) 1f else if (isWriting) 0.85f else 0.35f
         area.isEnabled = isMicOn
 
-        level.text = Strings.Level.pill(status.levelTitle)
-        level.contentDescription = Strings.Level.spoken(status.levelTitle)
-        level.setSpokenHint(if (status.hasCustomPrompt) Strings.Level.customHint else Strings.Level.switchHint)
-        level.isEnabled = !isWriting && (mic as? Mic.Recording)?.isRaw != true
-        level.alpha = if (isWriting) 0.5f else 1f
+        pill.text = Strings.Level.pill(status.shownStyle.title)
+        pill.contentDescription = Strings.Level.spoken(status.shownStyle.title)
+        pill.isEnabled = !isWriting && !status.isStarting && (mic as? Mic.Recording)?.isRaw != true
+        pill.alpha = if (isWriting) 0.5f else 1f
 
         wave.phase = if (isWriting) WaveView.Phase.WRITING else if (isListening) WaveView.Phase.LISTENING else WaveView.Phase.RESTING
         message.text = when (mic) {
@@ -157,15 +157,15 @@ class VoiceView(private val look: Look, private val controller: KeyboardControll
             Mic.Processing -> Strings.Voice.writing
             is Mic.NeedsSetup -> mic.message
             is Mic.Message -> mic.text
-            Mic.Idle -> if (isBusy) "" else if (status.restyle == null) Strings.Voice.hint else Strings.Voice.done
+            Mic.Idle -> if (isBusy) "" else if (status.row == null) Strings.Voice.hint else Strings.Voice.done
         }
         area.contentDescription = if (isListening) Strings.Voice.stop else Strings.Voice.dictate
         area.stateDescription(message.text)
         area.setSpokenHint(if (isListening) Strings.Voice.stopHint else Strings.Voice.dictateHint)
 
         below.isShown(!isBusy)
-        styles.visibility = if (mic == Mic.Idle && status.restyle != null) View.VISIBLE else View.INVISIBLE
-        status.restyle?.let(styles::show)
+        styles.visibility = if (mic == Mic.Idle && status.row != null) View.VISIBLE else View.INVISIBLE
+        styles.show(status.row)
         returnKey.text = controller.state.keys.value.returnLabel
     }
 

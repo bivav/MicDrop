@@ -1,14 +1,13 @@
 package com.bivav.micdrop.keyboard
 
-import com.bivav.micdrop.core.CleanupLevel
 import com.bivav.micdrop.core.DictationRecord.Status
+import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Strings
 import java.io.File
 import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 
@@ -29,7 +28,7 @@ class DictationTest {
         assertText("Hey. Hello there.", box)
         assertEquals(listOf("transcriptions", "completions"), asked)
         assertEquals(Status.DONE, history.all().single().status)
-        assertEquals(Style.BALANCED, shown.restyle?.selected)
+        assertEquals(WritingStyle.BALANCED, shown.row?.way)
         assertEquals(Screen.VOICE, screen)
         controller.dictation.closeVoice()
         assertEquals(Screen.KEYS, screen)
@@ -303,87 +302,7 @@ class DictationTest {
         assertTrue(history.all().isEmpty())
     }
 
-    // Styles
-
-    @Test fun `another style replaces the text, and going back asks nothing`() = bench("Hey.") { box ->
-        dictate()
-        answer = { "Hi." }
-        controller.dictation.restyle(Style.POLISHED)
-        assertText("Hey. Hi.", box)
-        asked.clear()
-        controller.dictation.restyle(Style.BALANCED)
-        assertText("Hey. Hello there.", box)
-        controller.dictation.restyle(Style.RAW)
-        assertText("Hey. so um hello there", box)
-        assertTrue(asked.isEmpty())
-    }
-
-    @Test fun `styles go away once the text changes or time passes`() = bench { box ->
-        dictate()
-        controller.typing.type("x")
-        assertNull(shown.restyle)
-        dictate()
-        box.select(0)
-        pass(50)
-        assertNull(shown.restyle)
-        box.select(box.text.length)
-        pass(50)
-        dictate()
-        pass(29_000)
-        assertTrue(shown.restyle != null)
-        pass(2000)
-        assertNull(shown.restyle)
-    }
-
-    @Test fun `text changed while another style is written stays as the user left it`() = bench { box ->
-        dictate()
-        meanwhile = { box.text = "Something else"; box.select(3) }
-        controller.dictation.restyle(Style.LIGHT)
-        assertText("Something else", box)
-    }
-
-    @Test fun `dictated words are learned once settled`() = bench { _ ->
-        answer = { "Timi kasto chau" }
-        dictate()
-        pass(31_000)
-        assertEquals(3, learned.count)
-    }
-
-    @Test fun `the level can change until the end`() = bench { _ ->
-        controller.dictation.tapMic()
-        pass(2000)
-        controller.nextLevel()
-        assertEquals(CleanupLevel.POLISHED, shown.level)
-        controller.dictation.tapMic()
-        pass(10)
-        assertEquals(Style.POLISHED, shown.restyle?.selected)
-    }
-
     // Fix
-
-    @Test fun `fix and undo`() = bench("helo ther my freind") { box ->
-        answer = { "Hello there, my friend." }
-        assertTrue(shown.canFix)
-        controller.fix()
-        pass(10)
-        assertText("Hello there, my friend.", box)
-        assertTrue(shown.fix is Fix.Undo)
-        controller.undoFix()
-        assertText("helo ther my freind", box)
-        assertNull(shown.fix)
-        assertTrue(shown.canFix)
-    }
-
-    @Test fun `fix works on the whole message with the cursor in the middle`() = bench("helo ther my freind ok") { box ->
-        box.select(10)
-        pass(50)
-        answer = { "Hello there my friend ok" }
-        controller.fix()
-        pass(10)
-        assertText("Hello there my friend ok", box)
-        controller.undoFix()
-        assertText("helo ther my freind ok", box)
-    }
 
     @Test fun `what changed meanwhile is left alone`() = bench("helo") { box ->
         answer = { "Hello" }
@@ -399,12 +318,8 @@ class DictationTest {
         meanwhile = { controller.typing.type("x") }
         controller.fix()
         assertText("helox", box)
-        assertNull(shown.fix)
-        controller.fix()
-        pass(10)
-        assertTrue(shown.fix is Fix.Undo)
-        typing.space()
-        assertNull(shown.fix)
+        assertFalse(shown.isFixing)
+        assertTrue(shown.canFix)
     }
 
     @Test fun `an answer that isn't a correction is refused`() = bench("helo") { box ->
@@ -422,13 +337,34 @@ class DictationTest {
         assertText("a\uFFFCHello", box)
     }
 
-    @Test fun `restyles in MicDrop's own boxes`() = bench { box ->
-        box.tellsAtOnce = true
+    // History off
+
+    private fun Bench.files() = File(folder, KeyboardController.HISTORY_FOLDER).walk().filter { it.isFile && it.extension != "json" }.toList()
+
+    @Test fun `with History off, nothing of a dictation is kept`() = bench("Hey.") { box ->
         dictate()
-        controller.dictation.restyle(Style.RAW) // before the keyboard compares its copy with the app
-        pass(10)
-        assertEquals("so um hello there", box.text)
-        repeat(2) { typing.backspace() }
-        assertText("so um hello the", box)
+        settings { it.copy(keepsHistory = false) }
+        dictate()
+        assertText("Hey. Hello there. Hello there.", box)
+        assertEquals(1, history.all().size) // what was kept before stays
+        assertEquals(emptyList(), files())
+        controller.styles.choose(WritingStyle.RAW) // the row has what it needs
+        assertText("Hey. Hello there. so um hello there", box)
+        transcript = ""
+        dictate()
+        assertEquals(1, history.all().size)
+    }
+
+    @Test fun `with History off, what couldn't be typed waits there`() = bench { box ->
+        settings { it.copy(keepsHistory = false) }
+        offline = true
+        dictate()
+        assertEquals(Status.TRANSCRIBE_FAILED, history.all().single().status)
+        assertEquals(1, files().size)
+        offline = false
+        meanwhile = { go(PretendBox()) }
+        dictate()
+        assertEquals("", box.text)
+        assertEquals("Hello there.", history.all().first { it.status == Status.DONE }.cleaned)
     }
 }

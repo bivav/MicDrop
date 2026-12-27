@@ -92,10 +92,47 @@ struct SharedExamplesTests {
         case "fixEdit": return MessageToFix.edit(from: i.text("from"), to: i.text("to")).insert
         case "isWorthFixing": return MessageToFix.isWorthFixing(i.text("text"))
         case "isPlausibleFix": return ProofreadPrompt.isPlausible(original: i.text("original"), fixed: i.text("fixed"))
+        case "messageWithRaw":
+            return TypingRules.message(i.text("message"), changing: i.text("inserted"), to: i.text("raw"), before: i.text("before"), after: i.text("after"))
+        case "undo": return undo(i)
         case "normalizedKey": return orNull(APIKeyFormat.normalized(i.text("key")))
         case "maskedKey": return APIKeyFormat.masked(i.text("key"))
         default: return nil
         }
+    }
+
+    /// Keys, dictations and rewrites in a box, and then Undo and Redo: the text after each of those, or "nothing" when it can't.
+    private static func undo(_ i: Input) -> [String] {
+        var history = EditHistory(), before = i.text("before"), after = "", numbers: [String: UUID] = [:], log: [String] = []
+        func dropping(_ end: String) -> String { String(String.UnicodeScalarView(before.unicodeScalars.dropLast(end.unicodeScalars.count))) }
+        func change(_ inserted: String, _ removed: String, _ kind: EditHistory.Kind) {
+            before = dropping(removed)
+            history.add(removed: removed, inserted: inserted, after: before, before: after, as: kind)
+            before += inserted
+        }
+        for step in i.inputs("steps") {
+            let whole = step.optionalText("whole").map { name in
+                numbers[name] = numbers[name] ?? UUID()
+                return EditHistory.Kind.whole(numbers[name]!)
+            }
+            for key in step.text("type") { change(String(key), "", .typing) }
+            for _ in 0..<Int(step.number("delete")) { change("", TypingRules.deleted(by: 1, from: before), .deleting) }
+            if let text = step.optionalText("insert") { change(text, step.text("for"), whole ?? .typing) }
+            if let text = step.optionalText("before") { (before, after) = (text, step.text("after")) }
+            for _ in 0..<Int(step.number("undo")) {
+                guard let last = history.undoable(before: before, after: after) else { log.append("nothing"); continue }
+                before = dropping(last.inserted) + last.removed
+                history.undo()
+                log.append(before)
+            }
+            for _ in 0..<Int(step.number("redo")) {
+                guard let next = history.redoable(before: before, after: after) else { log.append("nothing"); continue }
+                before = dropping(next.removed) + next.inserted
+                history.redo()
+                log.append(before)
+            }
+        }
+        return log
     }
 
     // MARK: - Clipboard
@@ -124,16 +161,19 @@ struct SharedExamplesTests {
 
     private static func language(_ call: String, _ i: Input) -> Any? {
         let script = i.optionalText("script").flatMap(OutputScript.init(rawValue:))
+        let style = WritingStyle(rawValue: i.text("style")) ?? .default, rewrite: Rewrite = i.text("rewrite") == "polish" ? .polish : .balanced
+        func short(_ prompt: String) -> [String: Any] { ["length": prompt.unicodeScalars.count, "end": String(prompt.suffix(160))] }
         switch call {
         case "languageCommand":
             let parsed = LanguageCommand.parse(i.text("transcript"))
-            return ["text": parsed.text, "script": orNull(parsed.script?.rawValue)]
+            return ["text": parsed.text, "script": orNull(parsed.script?.rawValue), "asSaid": parsed.asSaid]
         case "prompt":
-            let custom = AppSettings(style: .polish, customCleanupPrompt: i.text("custom"))
-            let prompt = custom.hasCustomPrompt ? custom.effectivePrompt(script: script)
-                : CleanupPrompt.prompt(for: CleanupLevel(rawValue: i.text("level")) ?? .default, script: script ?? .romanized)
-            return ["length": prompt.unicodeScalars.count, "end": String(prompt.suffix(160))]
-        case "nextLevel": return CleanupLevel(rawValue: i.text("level"))!.next.rawValue
+            return short(AppSettings(style: style, customCleanupPrompt: i.text("custom")).effectivePrompt(script: script))
+        case "nextStyle": return style.next(withRaw: !i.bool("isListening")).rawValue
+        case "englishLetters": return EnglishLetters.spellOut(i.text("text"))
+        case "rewritePrompt": return short(rewrite.prompt(isSpoken: i.bool("isSpoken"), script: script))
+        case "rewriteVerdict":
+            return "\(rewrite.verdict(original: i.text("original"), answer: i.text("answer"), isSpoken: i.bool("isSpoken")))"
         default: return nil
         }
     }
@@ -287,6 +327,17 @@ struct SharedExamplesTests {
         case "chatRequest":
             let body = try OpenAIClient.chatBody(model: "m", system: i.text("system"), user: i.text("user"), length: Int(i.number("length")))
             return try JSONSerialization.jsonObject(with: body)
+        case "liveAddress": return LiveSession.url(server: URL(string: i.text("server"))!).absoluteString
+        case "liveSettings": return LiveSession.settings(words: i.texts("words"))
+        case "liveSound": return LiveSession.sound(Data(i.text("sound").utf8))
+        case "liveEnd": return LiveSession.end
+        case "liveEvent":
+            switch LiveSession.event(in: i.text("message")) {
+            case .more(let text): return ["more": text]
+            case .whole(let text): return ["whole": text]
+            case .problem: return "problem"
+            case .other: return "other"
+            }
         case "chatReply": return orNull(OpenAIClient.reply(in: Data(i.text("body").utf8)))
         default: return nil
         }

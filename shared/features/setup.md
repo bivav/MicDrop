@@ -11,10 +11,10 @@ connection to ask, setup goes on.
 
 ## The stage
 
-When all is set up, the page shows what each style does with one sentence: the words it leaves out float up around Mochi, and come back
-with the next style. Below are the three styles, which are the setting itself, and a field to try them.
+When all is set up, the page shows what each style does with one sentence. Below are the three styles, which are the setting itself, and a
+field to try them. The pill on the keyboard changes them there too.
 
-While the keyboard is open, Mochi is small and the example is away, so that the field and what is typed in it are in view above the
+On the iPhone, the words a style leaves out float up around Mochi, and come back with the next style. While the keyboard is open, Mochi is small and the example is away, so that the field and what is typed in it are in view above the
 keys. A button beside the field, a tap anywhere else and a swipe close the keyboard, and the page is as before.
 
 When the phone is turned, what is near moves one way and what is far the other, and Mochi looks there. Held still, everything goes back

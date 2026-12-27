@@ -21,6 +21,7 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.HttpUrl.Companion.toHttpUrl
 
 internal val shared = File(System.getProperty("shared"))
 internal val wordList: SwipeWords by lazy { SwipeWords.read(ByteBuffer.wrap(File(shared, "data/swipe-words.bin").readBytes()))!! }
@@ -65,6 +66,8 @@ class SharedExamplesTest {
         fun list(name: String) = values[name] as? JsonArray ?: JsonArray(emptyList())
         fun texts(name: String) = list(name).map { it.jsonPrimitive.content }
         val shift get() = ShiftState.valueOf(text("state").uppercase())
+        val style get() = WritingStyle.valueOf(text("style").uppercase())
+        val rewrite get() = Rewrite.valueOf(text("rewrite").uppercase())
         val script get() = optionalText("script")?.let { OutputScript.valueOf(it.uppercase()) }
     }
 
@@ -100,13 +103,63 @@ class SharedExamplesTest {
         "normalizedKey" -> ApiKeyFormat.normalized(i.text("key")) ?: None
         "maskedKey" -> ApiKeyFormat.masked(i.text("key"))
         "languageCommand" -> LanguageCommand.parse(i.text("transcript"))
-            .let { mapOf("text" to it.text, "script" to it.script?.name?.lowercase()) }
-        "prompt" -> {
-            val prompt = AppSettings(CleanupLevel.valueOf(i.text("level").uppercase()), i.text("custom")).prompt(i.script)
-            mapOf("length" to prompt.codePointCount(0, prompt.length), "end" to prompt.takeLastCharacters(160))
+            .let { mapOf("text" to it.text, "script" to it.script?.name?.lowercase(), "asSaid" to it.asSaid) }
+        "prompt" -> short(AppSettings(i.style, i.text("custom")).prompt(i.script))
+        "nextStyle" -> i.style.next(withRaw = !i.bool("isListening")).name.lowercase()
+        "englishLetters" -> EnglishLetters.spellOut(i.text("text"))
+        "rewritePrompt" -> short(i.rewrite.prompt(i.bool("isSpoken"), i.script))
+        "rewriteVerdict" -> when (i.rewrite.verdict(i.text("original"), i.text("answer"), i.bool("isSpoken"))) {
+            Rewrite.Verdict.GOOD -> "good"
+            Rewrite.Verdict.NO_FURTHER -> "noFurther"
+            Rewrite.Verdict.REFUSED -> "refused"
         }
-        "nextLevel" -> CleanupLevel.valueOf(i.text("level").uppercase()).next.name.lowercase()
+        "messageWithRaw" -> TypingRules.message(i.text("message"), i.text("inserted"), i.text("raw"), i.text("before"), i.text("after"))
+        "undo" -> undo(i)
         else -> null
+    }
+
+    private fun short(prompt: String) =
+        mapOf("length" to prompt.codePointCount(0, prompt.length), "end" to prompt.takeLastCharacters(160))
+
+    /** Keys, dictations and rewrites in a box, and then Undo and Redo: the text after each of those, or "nothing" when it can't. */
+    private fun undo(i: Input): List<String> {
+        val history = EditHistory()
+        var before = i.text("before")
+        var after = ""
+        val log = ArrayList<String>()
+        fun change(inserted: String, removed: String, kind: EditHistory.Kind) {
+            before = before.dropLast(removed.length)
+            history.add(removed, inserted, before, after, kind)
+            before += inserted
+        }
+        for (step in i.list("steps").map { Input(it.jsonObject) }) {
+            for (key in step.text("type").characters()) change(key, "", EditHistory.Kind.Typing)
+            repeat(step.number("delete").toInt()) { change("", before.takeLast(lengthToDelete(before)), EditHistory.Kind.Deleting) }
+            step.optionalText("insert")?.let { text ->
+                change(text, step.text("for"), step.optionalText("whole")?.let(EditHistory.Kind::Whole) ?: EditHistory.Kind.Typing)
+            }
+            step.optionalText("before")?.let {
+                before = it
+                after = step.text("after")
+            }
+            repeat(step.number("undo").toInt()) {
+                val last = history.undoable(before, after)
+                if (last != null) {
+                    before = before.dropLast(last.inserted.length) + last.removed
+                    history.undo()
+                }
+                log += if (last == null) "nothing" else before
+            }
+            repeat(step.number("redo").toInt()) {
+                val next = history.redoable(before, after)
+                if (next != null) {
+                    before = before.dropLast(next.removed.length) + next.inserted
+                    history.redo()
+                }
+                log += if (next == null) "nothing" else before
+            }
+        }
+        return log
     }
 
     private fun name(key: Key) = when (key) {
@@ -151,6 +204,16 @@ class SharedExamplesTest {
             "refusal" -> refusal(OpenAIClient.refusal(i.number("status").toInt(), i.text("body")))
             "chatRequest" -> Json.parseToJsonElement(OpenAIClient.chatBody("m", i.text("system"), i.text("user"), i.number("length").toInt()))
             "chatReply" -> OpenAIClient.reply(i.text("body")) ?: None
+            "liveAddress" -> LiveSession.address(i.text("server").toHttpUrl())
+            "liveSettings" -> LiveSession.settings(i.texts("words"))
+            "liveSound" -> LiveSession.sound(i.text("sound").encodeToByteArray())
+            "liveEnd" -> LiveSession.end
+            "liveEvent" -> when (val event = LiveSession.event(i.text("message"))) {
+                is LiveSession.Event.More -> mapOf("more" to event.text)
+                is LiveSession.Event.Whole -> mapOf("whole" to event.text)
+                LiveSession.Event.Problem -> "problem"
+                LiveSession.Event.Other -> "other"
+            }
             "clips" -> clips(i.list("steps").map { Input(it.jsonObject) })
             else -> fail("unknown call $call")
         }

@@ -244,6 +244,8 @@ def data_files():
     lists = {k: (DATA / v).read_text(encoding="utf-8").removesuffix("\n") for k, v in plain.items()}
     spelling = read_json(DATA / "common-spelling.json")
     letters = read_json(DATA / "letter-pairs.json")["counts"]
+    devanagari = {name: " ".join(value) if isinstance(value, list) else ", ".join(f"{k} {v}" for k, v in value.items())
+                  for name, value in read_json(DATA / "devanagari.json").items() if name != "about"}
 
     def swift_texts(name, values, access="static let"):
         body = [f"enum {name} {{"]
@@ -275,6 +277,8 @@ def data_files():
         KOTLIN / "EmojiData.kt": kotlin_file("shared/data", kotlin_texts("EmojiData", {**emoji, "names": lists["names"], "keywords": lists["keywords"]})),
         SWIFT / "CommonWordsData.swift": swift_file("shared/data", swift_words),
         KOTLIN / "CommonWordsData.kt": kotlin_file("shared/data", kotlin_words),
+        SWIFT / "DevanagariData.swift": swift_file("shared/data/devanagari.json", swift_texts("DevanagariData", devanagari)),
+        KOTLIN / "DevanagariData.kt": kotlin_file("shared/data/devanagari.json", kotlin_texts("DevanagariData", devanagari)),
         SWIFT / "LetterPairs.swift": swift_file("shared/data/letter-pairs.json", [
             "enum LetterPairs {",
             "    /// counts[before][letter]: before is 0 at the start of a word, then 1...26 for a...z.",

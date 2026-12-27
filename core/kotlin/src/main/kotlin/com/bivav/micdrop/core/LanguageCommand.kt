@@ -15,7 +15,11 @@ public enum class OutputScript {
 /** A spoken language command at the very end of a dictation: "… in Nepali", "… Hindi mein", "… in English". */
 public object LanguageCommand {
     /** [text] is without the command. [script] is null when none was spoken (use the default). */
-    public data class Parsed(val text: String, val script: OutputScript?)
+    public data class Parsed(val text: String, val script: OutputScript?) {
+        /** The words as they were said, to type: in English letters, unless others were asked for. */
+        val asSaid: String
+            get() = if (script == OutputScript.NEPALI || script == OutputScript.HINDI) text else EnglishLetters.spellOut(text)
+    }
 
     private val ignoringCase = setOf(RegexOption.IGNORE_CASE)
 

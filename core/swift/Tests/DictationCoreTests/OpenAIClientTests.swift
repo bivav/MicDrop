@@ -66,7 +66,7 @@ extension StubbedNetwork {
 
     @Test func cleanupSendsWrappedTranscriptAndStoreFalse() async throws {
         StubURLProtocol.reset(ok(#"{"choices":[{"message":{"content":"  What time is it?\n"}}]}"#))
-        let out = try await client().cleanup(transcript: "what time is it", systemPrompt: CleanupPrompt.default)
+        let out = try await client().cleanup(transcript: "what time is it", systemPrompt: CleanupPrompt.prompt(for: .balanced))
         #expect(out == "What time is it?")
         let req = try #require(StubURLProtocol.requests.first)
         #expect(req.request.url?.path == "/v1/chat/completions")
@@ -80,7 +80,7 @@ extension StubbedNetwork {
         #expect(json["max_tokens"] == nil)
         let messages = try #require(json["messages"] as? [[String: String]])
         #expect(messages[0]["role"] == "system")
-        #expect(messages[0]["content"] == CleanupPrompt.default)
+        #expect(messages[0]["content"] == CleanupPrompt.prompt(for: .balanced))
         #expect(messages[1]["content"] == "<transcript>\nwhat time is it\n</transcript>")
     }
 
