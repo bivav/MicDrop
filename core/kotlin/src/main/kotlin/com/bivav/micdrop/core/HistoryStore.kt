@@ -140,8 +140,7 @@ public class HistoryStore(private val directory: File) {
         return try {
             JsonFile.json.decodeFromString(records, text)
         } catch (_: SerializationException) {
-            val aside = File(directory, "records.damaged-${UUID.randomUUID()}.json")
-            if (!list.renameTo(aside)) throw IOException("Can't set the damaged list aside")
+            JsonFile.setAside(list)
             emptyList()
         }
     }

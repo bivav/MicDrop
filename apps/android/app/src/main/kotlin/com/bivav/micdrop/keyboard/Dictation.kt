@@ -79,6 +79,9 @@ class Dictation(
     private var isOpen = false
     private var message: Job? = null
 
+    /** What came of a dictation whose keyboard was closed meanwhile, until it is open again. */
+    private var untold: Pair<String, Long>? = null
+
     private var status
         get() = state.status.value
         set(value) { state.status.value = value }
@@ -87,6 +90,7 @@ class Dictation(
     fun opened() {
         isOpen = true
         recover()
+        sayWhatIsUntold()
     }
 
     /** What was said until now is written down, and waits in History. */
@@ -258,24 +262,23 @@ class Dictation(
         }
         val written = withContext(files) { history.all().find { it.id == record.id } } ?: record
         this.take = null
-        if (!isOpen || take.visit != visit) {
-            // Closed meanwhile: it is in History, and never typed anywhere else.
-            return rest()
-        }
+        // Closed meanwhile: it is in History, and never typed anywhere else.
+        val wasClosed = !isOpen || take.visit != visit
+        fun say(text: String, time: Long) = if (wasClosed) sayOnceOpen(text, time) else show(text, time)
         when (outcome) {
             is PipelineOutcome.Insert -> {
-                val inserted = if (take.isInItsBox) put(outcome.text, record.id, take.live) else null
-                if (inserted == null) return show(Strings.Message.savedToHistory, SHORT)
+                val inserted = if (!wasClosed && take.isInItsBox) put(outcome.text, record.id, take.live) else null
+                if (inserted == null) return say(Strings.Message.savedToHistory, SHORT)
                 typed(inserted, written, settings, wasCut)
                 forget(record.id, settings)
             }
             PipelineOutcome.Nothing -> {
                 // The app was opened meanwhile, and did it.
-                if (written.status == DictationRecord.Status.DONE) return show(Strings.Message.savedToHistory, SHORT)
-                show(Strings.Message.nothingHeard, SHORT)
+                if (written.status == DictationRecord.Status.DONE) return say(Strings.Message.savedToHistory, SHORT)
+                say(Strings.Message.nothingHeard, SHORT)
                 if (written.status == DictationRecord.Status.EMPTY) forget(record.id, settings)
             }
-            is PipelineOutcome.Failed -> show(outcome.error.message, LONG)
+            is PipelineOutcome.Failed -> say(outcome.error.message, LONG)
         }
     }
 
@@ -351,6 +354,20 @@ class Dictation(
             delay(time)
             if (status.mic == shown) rest()
         }
+    }
+
+    private fun sayOnceOpen(text: String, time: Long) {
+        untold = text to time
+        rest()
+        sayWhatIsUntold()
+    }
+
+    /** Not over a dictation or another message: then the next time. */
+    private fun sayWhatIsUntold() {
+        val (text, time) = untold ?: return
+        if (!isOpen || status.mic != Mic.Idle || status.isStarting) return
+        untold = null
+        show(text, time)
     }
 
     // Recovery

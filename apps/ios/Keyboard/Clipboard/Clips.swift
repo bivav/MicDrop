@@ -153,12 +153,16 @@ final class Clips {
     func clear() {
         guard canClear else { return }
         isClearing = true
-        change { $0.clear() }
+        save { try $0.clear() }
     }
 
     private func change(_ change: @escaping @Sendable (inout ClipList) -> Void) {
+        save { try $0.change(change) }
+    }
+
+    private func save(_ change: @escaping @Sendable (ClipboardStore) throws -> Void) {
         guard let store else { return }
-        Self.files.async { try? store.change(change) } // when the disk is full it stays as it was
+        Self.files.async { try? change(store) } // when the disk is full it stays as it was
         reload()
     }
 

@@ -162,6 +162,8 @@ final class KeyboardModel {
     private static let levelCount = 12
     private static let doubleTapShiftWindow = Design.Time.doubleTapShift
     private static let doubleSpaceWindow = Design.Time.doubleSpace
+    /// Holding delete goes on over so many empty lines that the app doesn't show. At the start of a text it looks the same.
+    private static let mostUnseenDeletes = 20 // not in shared/design: Android always shows them
     /// Resting longer than this on a letter changes nothing more.
     private static let longestRest = Design.Time.longestRest
     /// How long a new recording waits for the previous recorder stop before starting anyway.
@@ -173,6 +175,11 @@ final class KeyboardModel {
     private static let minAudioBytes = 1024
     /// Record IDs being recorded or processed in this process, so recovery never runs a record twice.
     private static var claimed: Set<UUID> = []
+
+    /// What came of a dictation whose keyboard was closed meanwhile, until one is open to say it. iOS makes a new model each time.
+    private static var untold: (text: String, seconds: Double)?
+    /// The one on the screen.
+    private static weak var open: KeyboardModel?
 
     @ObservationIgnored private let recorder: WebAudioRecorder
     @ObservationIgnored private let history: HistoryStore?
@@ -275,6 +282,7 @@ final class KeyboardModel {
     func willAppear() {
         session += 1
         isVisible = true
+        Self.open = self
         if let host, let dir = Self.appGroupDirectory {
             try? SetupStatus(fullAccess: host.hasFullAccess).merged(into: dir)
         }
@@ -284,6 +292,7 @@ final class KeyboardModel {
         textDidChange()
         clips.opened(hasFullAccess: host?.hasFullAccess == true)
         recoverPending()
+        sayWhatIsUntold()
     }
 
     /// Also before the bar is made, or it would first show the default and then move on to what was chosen.
@@ -309,6 +318,7 @@ final class KeyboardModel {
 
     func willDisappear() {
         isVisible = false
+        if Self.open === self { Self.open = nil }
         mode = .letters // always reopen on the keys
         clips.closed()
         closeMenu()
@@ -385,7 +395,7 @@ final class KeyboardModel {
     /// that is starting may be Raw and stay it.
     func nextStyle() {
         guard !isStarting else { return }
-        setStyle(style.next(withRaw: mic == .idle))
+        setStyle(style.next(withRaw: !canCancel))
         keyFeedback()
     }
 
@@ -532,11 +542,14 @@ final class KeyboardModel {
         backspace()
         backspaceTask = Task { [weak self] in
             let start = ContinuousClock.now
+            var unseen = 0
             do {
                 try await Task.sleep(for: .seconds(0.4))
                 while !Task.isCancelled {
                     // Nothing left before the cursor: stop rather than keep firing deletes.
                     guard let self, self.hasTextToDelete else { return }
+                    unseen = self.showsTextToDelete ? 0 : unseen + 1
+                    guard unseen <= Self.mostUnseenDeletes else { return }
                     if ContinuousClock.now - start >= .seconds(1.5) { self.deleteWord() } else { self.backspace() }
                     try await Task.sleep(for: .seconds(0.08))
                 }
@@ -547,8 +560,11 @@ final class KeyboardModel {
     private var hasTextToDelete: Bool {
         if mode == .emojiSearch { return !emojiQuery.isEmpty }
         if let draft { return !draft.before.isEmpty }
-        return proxy?.documentContextBeforeInput != ""
+        return showsTextToDelete || proxy?.hasText == true
     }
+
+    /// False at the start of the text, and in some apps after a return too, though there is more.
+    private var showsTextToDelete: Bool { mode == .emojiSearch || draft != nil || proxy?.documentContextBeforeInput != "" }
 
     func backspacePressEnded() {
         backspaceTask?.cancel()
@@ -976,17 +992,17 @@ final class KeyboardModel {
             processingTask = nil
             currentRecordID = nil
             self.live = nil
-            guard isActive(stopSession) else {
-                // Hidden or reopened elsewhere: never type into another field; the result is in History.
+            let isOpen = isActive(stopSession)
+            @MainActor func say(_ text: String, for seconds: Double) {
+                if isOpen { return showChip(text, for: seconds) }
                 mic = .idle
-                return
+                Self.sayOnceOpen(text, for: seconds)
             }
             switch outcome {
             case .insert(let text):
-                guard let proxy, proxy.fieldID == documentID else {
-                    // The user moved to another field while this was processing: never type there.
-                    showChip(Strings.Message.savedToHistory, for: 2)
-                    return
+                guard isOpen, let proxy, proxy.fieldID == documentID else {
+                    // Closed, or the user moved to another field while this was processing: never type there.
+                    return say(Strings.Message.savedToHistory, for: 2)
                 }
                 let inserted: String
                 if let live, !live.typed.isEmpty {
@@ -1009,12 +1025,12 @@ final class KeyboardModel {
                 updateAutoCapitalization()
             case .nothing:
                 if let record = history.all().first(where: { $0.id == id }), record.status != .empty {
-                    return showChip(Strings.Message.savedToHistory, for: 2) // the app has it: it was opened meanwhile
+                    return say(Strings.Message.savedToHistory, for: 2) // the app has it: it was opened meanwhile
                 }
                 forget(id, settings)
-                showChip(Strings.Message.nothingHeard, for: 2)
+                say(Strings.Message.nothingHeard, for: 2)
             case .failed(let error):
-                showChip(error.chipText, for: 3)
+                say(error.chipText, for: 3)
             }
         }
     }
@@ -1435,6 +1451,7 @@ final class KeyboardModel {
         let context = TypingContext(before: proxy.documentContextBeforeInput, after: after)
         guard context.isWord else { return }
         keyFeedback(click: true)
+        clearRestyle()
         let addsSpace = after?.first?.isWhitespace != true
         let text = addsSpace ? word + " " : word
         isReplacing = true
@@ -1479,7 +1496,7 @@ final class KeyboardModel {
     }
 
     /// Mapped, not read: its pages don't count toward the keyboard's memory limit.
-    private static let swipeWords = Bundle.main.url(forResource: "swipe-words", withExtension: "bin")
+    private static let swipeWords = Bundle(for: KeyboardModel.self).url(forResource: "swipe-words", withExtension: "bin")
         .flatMap(SwipeWords.init(contentsOf:))
 
     /// A finger that starts on a letter now may swipe.
@@ -1551,7 +1568,6 @@ final class KeyboardModel {
         guard !words.isEmpty else { return swipeCancelled() }
         swipe.preview?.cancel()
         self.swipe = nil
-        clearRestyle()
         let new = SwipedWord(lead: Self.space(after: proxy.documentContextBeforeInput),
                              tail: proxy.documentContextAfterInput?.first?.isWhitespace == true ? "" : " ",
                              word: words.removeFirst(), alternatives: words, before: "")
@@ -1580,6 +1596,7 @@ final class KeyboardModel {
 
     private func put(_ new: SwipedWord, replacing old: String) {
         guard let proxy else { return }
+        clearRestyle()
         isReplacing = true
         change(deleting: TypingRules.deleteBackwardCount(for: old), inserting: new.inserted, as: new.inserted.isEmpty ? .deleting : .typing)
         isReplacing = false
@@ -1954,6 +1971,18 @@ final class KeyboardModel {
 
     private func isActive(_ startedIn: Int) -> Bool {
         isVisible && session == startedIn && host?.isKeyboardInWindow == true
+    }
+
+    private static func sayOnceOpen(_ text: String, for seconds: Double) {
+        untold = (text, seconds)
+        open?.sayWhatIsUntold()
+    }
+
+    /// Not over a dictation or another message: then the next time.
+    private func sayWhatIsUntold() {
+        guard let untold = Self.untold, mic == .idle, !isStarting else { return }
+        Self.untold = nil
+        showChip(untold.text, for: untold.seconds)
     }
 
     private func showChip(_ text: String, for seconds: Double) {

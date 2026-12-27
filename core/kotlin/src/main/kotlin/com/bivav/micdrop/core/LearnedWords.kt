@@ -170,9 +170,9 @@ public class LearnedWords internal constructor(
 
 /** [LearnedWords] in a file. */
 public class LearnedWordsStore(directory: File) {
-    private val file = JsonFile(File(directory, "learned-words.json"), LearnedWords.serializer())
+    private val file = JsonFile(File(directory, "learned-words.json"), LearnedWords.serializer(), keepsDamaged = true)
 
-    /** Empty when nothing is stored, or what is there is damaged. */
+    /** Empty when nothing is stored, or what was there is damaged and was set aside. */
     public fun load(): LearnedWords = file.read() ?: LearnedWords()
 
     /** Adds a message to what is stored now, so words cleared in the app stay cleared. */

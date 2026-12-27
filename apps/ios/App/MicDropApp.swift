@@ -52,6 +52,22 @@ extension View {
 final class AppModel {
     static let keyboardBundleID = (Bundle.main.bundleIdentifier ?? "com.bivav.dictation") + ".keyboard"
 
+    /// The app's own, for why OpenAI refused the key. The key itself is only in the Keychain.
+    @ObservationIgnored private let defaults: UserDefaults
+    /// Asks OpenAI whether the saved key works.
+    @ObservationIgnored private let tryKey: @MainActor () async throws(DictationError) -> Void
+
+    init(defaults: UserDefaults = .standard,
+         tryKey: @escaping @MainActor () async throws(DictationError) -> Void = { () async throws(DictationError) in
+             try await OpenAIClient(secrets: KeychainStore.shared()).validateKey()
+         }) {
+        self.defaults = defaults
+        self.tryKey = tryKey
+        guard let refusal = defaults.string(forKey: Self.refusalKey).flatMap({ Self.refusals[$0] }) else { return }
+        keyIsRefused = true
+        tellAboutKey(Self.problem(refusal), isWrong: true)
+    }
+
     var keyboardEnabled = false
     var fullAccess = false
     var micGranted = false
@@ -99,6 +115,7 @@ final class AppModel {
         reloadHistory()
         writeStatus()
         recoverHistory()
+        Task { await checkAgain() }
     }
 
     func refresh() {
@@ -117,8 +134,13 @@ final class AppModel {
     private(set) var keyMessage: String?
     private(set) var keyIsWrong = false
     private(set) var isCheckingKey = false
-    /// OpenAI doesn't take the saved key, so nothing can be dictated with it.
+    /// OpenAI doesn't take the saved key, so nothing can be dictated with it. Remembered with why, or setup would look done after a restart.
     private(set) var keyIsRefused = false
+    private static let refusalKey = "keyRefusal"
+    private static let refusals: [String: DictationError] = ["invalid": .invalidAPIKey, "noCredit": .noCredit, "spendLimit": .spendLimit,
+                                                             "notAllowed": .notAllowed, "unsupportedPlace": .unsupportedPlace]
+    /// Changes when another key is saved or it is deleted: an answer about the one before says nothing any more.
+    @ObservationIgnored private var keyChange = 0
     /// As far as anyone knows: without a connection it can't be checked.
     var keyWorks: Bool { keyIsSaved && !isCheckingKey && !keyIsRefused }
 
@@ -126,7 +148,12 @@ final class AppModel {
         #if DEBUG && targetEnvironment(simulator)
         if ProcessInfo.processInfo.environment["TRY_OUT_KEY"] != nil { return maskedKey = APIKeyFormat.masked("sk-made-up-for-pictures") }
         #endif
-        if let key = try? KeychainStore.shared().read() { maskedKey = APIKeyFormat.masked(key) } else { maskedKey = nil }
+        do { maskedKey = try KeychainStore.shared().read().map(APIKeyFormat.masked) } catch { return maskedKey = nil }
+        // A new iPhone gets the refusal from the backup of the old one, but not the key.
+        if maskedKey == nil, keyIsRefused {
+            remember(refusal: nil)
+            tellAboutKey(nil, isWrong: false)
+        }
     }
 
     func saveKey(_ text: String) {
@@ -135,22 +162,42 @@ final class AppModel {
         do { try store.write(key) } catch { return tellAboutKey(Strings.KeyEntry.cannotSave, isWrong: true) }
         refreshKey()
         isCheckingKey = true
+        keyChange += 1
+        let change = keyChange
         Task {
-            defer { isCheckingKey = false }
-            do throws(DictationError) {
-                try await OpenAIClient(secrets: store).validateKey()
-                checked(nil)
-            } catch { checked(error) }
+            let problem = await whatIsWrong()
+            guard change == keyChange else { return }
+            isCheckingKey = false
+            checked(problem)
         }
     }
 
+    /// A refused key may work by now: credit was added, say. Without an answer it stays refused.
+    func checkAgain() async {
+        guard keyIsRefused, keyIsSaved, !isCheckingKey else { return }
+        let change = keyChange, problem = await whatIsWrong()
+        guard change == keyChange, problem.map(Self.isRefusal) ?? true else { return }
+        checked(problem)
+    }
+
+    private func whatIsWrong() async -> DictationError? {
+        do throws(DictationError) {
+            try await tryKey()
+            return nil
+        } catch { return error }
+    }
+
+    private static func isRefusal(_ error: DictationError) -> Bool { refusals.values.contains(error) }
+
     /// What came out of asking OpenAI about the saved key. Nil: it works.
     func checked(_ error: DictationError?) {
-        keyIsRefused = switch error {
-        case .invalidAPIKey, .noCredit, .spendLimit, .notAllowed, .unsupportedPlace: true
-        default: false
-        }
+        remember(refusal: error.flatMap { error in Self.refusals.first { $0.value == error }?.key })
         tellAboutKey(error.map(Self.problem) ?? Strings.KeyEntry.works, isWrong: error != nil)
+    }
+
+    private func remember(refusal: String?) {
+        keyIsRefused = refusal != nil
+        defaults.set(refusal, forKey: Self.refusalKey)
     }
 
     /// Before another one is entered. What is wrong with the saved one stays true.
@@ -159,7 +206,9 @@ final class AppModel {
     func deleteKey() {
         do {
             try KeychainStore.shared().delete()
-            keyIsRefused = false
+            keyChange += 1
+            isCheckingKey = false
+            remember(refusal: nil)
             tellAboutKey(Strings.KeyEntry.deleted, isWrong: false)
         } catch { tellAboutKey(Strings.KeyEntry.cannotDelete, isWrong: true) }
         refreshKey()

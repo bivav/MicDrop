@@ -50,6 +50,16 @@ class StoredFilesTest {
         assertEquals(1, store.learn("hello ", isComplete = true).count)
     }
 
+    @Test fun damagedLearnedWordsAreSetAsideUntilTheyAreCleared() {
+        val store = LearnedWordsStore(folder)
+        File(folder, "learned-words.json").writeText("{\"words\": kasto")
+        File(folder, "settings.json").writeText("another's")
+        assertEquals(1, store.learn("thik ", isComplete = true).uses("thik"))
+        assertEquals("{\"words\": kasto", folder.listFiles()!!.single { it.name.startsWith("learned-words.damaged-") }.readText())
+        store.clear()
+        assertEquals(listOf("settings.json"), folder.list()!!.toList())
+    }
+
     @Test fun emoji() {
         val store = EmojiHistoryStore(folder)
         assertEquals(EmojiHistory(), store.load())

@@ -49,6 +49,40 @@ struct ClipboardStoreTests {
         #expect(store.list(now: now).recent.map(\.text) == ["two"])
     }
 
+    private func setAside() throws -> [URL] {
+        try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)
+            .filter { $0.lastPathComponent.hasPrefix("clips.damaged-") }
+    }
+
+    private func damage(_ text: String = "nonsense") throws {
+        try Data(text.utf8).write(to: folder.appendingPathComponent("clips.json"))
+    }
+
+    /// The favourites may still be in it.
+    @Test func aDamagedFileIsSetAsideNotWrittenOver() throws {
+        try store.take("one", marker: "1", now: now)
+        try damage("{\"list\": my address")
+        try store.take("two", marker: "2", now: now)
+        #expect(try setAside().map { try String(contentsOf: $0, encoding: .utf8) } == ["{\"list\": my address"])
+        #expect(store.list(now: now).recent.map(\.text) == ["two"])
+    }
+
+    /// Nothing that was copied stays longer than it says.
+    @Test func whatWasSetAsideGoesWithTheClearingOrAfterThirtyDays() throws {
+        try store.take("one", marker: "1", now: now)
+        try damage()
+        try store.take("two", marker: "2", now: now)
+        try store.clear(now: now)
+        #expect(try setAside().isEmpty && store.list(now: now).clips.isEmpty)
+
+        try damage()
+        try FileManager.default.setAttributes([.modificationDate: now], ofItemAtPath: folder.appendingPathComponent("clips.json").path)
+        try store.take("three", marker: "3", now: now + 29 * 86_400)
+        #expect(try setAside().count == 1)
+        try store.take("four", marker: "4", now: now + 31 * 86_400)
+        #expect(try setAside().isEmpty)
+    }
+
     @Test func itStaysOutOfBackups() throws {
         try store.take("one", marker: "1", now: now)
         #expect(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup == true)

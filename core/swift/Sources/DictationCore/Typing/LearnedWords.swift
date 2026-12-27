@@ -170,11 +170,14 @@ public struct LearnedWordsStore: Sendable {
             .map(LearnedWordsStore.init(directory:))
     }
 
-    /// Empty when nothing is stored; throws when the file is there but can't be read now (the phone is locked).
+    /// Empty when nothing is stored; throws when the file is there but can't be read now (the phone is locked). A damaged one is set
+    /// aside.
     public func load() throws -> LearnedWords {
         guard FileManager.default.fileExists(atPath: url.path) else { return LearnedWords() }
         let data = try Data(contentsOf: url)
-        return (try? JSONDecoder().decode(LearnedWords.self, from: data)) ?? LearnedWords()
+        if let words = try? JSONDecoder().decode(LearnedWords.self, from: data) { return words }
+        try DamagedFile.setAside(url)
+        return LearnedWords()
     }
 
     /// Adds a message to what is on disk now, so words cleared in the app stay cleared.
@@ -186,7 +189,7 @@ public struct LearnedWordsStore: Sendable {
     }
 
     public func clear() throws {
-        guard FileManager.default.fileExists(atPath: url.path) else { return }
-        try FileManager.default.removeItem(at: url)
+        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+        try DamagedFile.delete(of: url)
     }
 }

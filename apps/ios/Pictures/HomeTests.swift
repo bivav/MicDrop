@@ -32,6 +32,58 @@ final class HomeTests: XCTestCase {
         XCTAssertFalse(model.keyIsWrong)
     }
 
+    private func restarted(_ defaults: UserDefaults, answer: DictationError? = nil, asked: @escaping () -> Void = {}) -> AppModel {
+        let model = AppModel(defaults: defaults) { () async throws(DictationError) in
+            asked()
+            if let answer { throw answer }
+        }
+        (model.keyboardEnabled, model.micGranted, model.fullAccess, model.maskedKey) = (true, true, true, "sk-…made")
+        return model
+    }
+
+    /// Else setup looks done, until a dictation fails. Credit may have been added meanwhile, so it asks again.
+    func testARefusedKeyIsStillRefusedAfterARestart() async throws {
+        let name = "home-\(UUID().uuidString)", defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        let said = restarted(defaults)
+        said.checked(.noCredit)
+
+        let offline = restarted(defaults, answer: .network("offline"))
+        XCTAssertEqual(offline.nextStep, .key)
+        XCTAssertEqual(offline.keyMessage, Strings.KeyEntry.noCredit)
+        XCTAssertTrue(offline.keyIsWrong)
+        await offline.checkAgain()
+        XCTAssertEqual(offline.nextStep, .key, "Nobody knows better")
+        XCTAssertEqual(offline.keyMessage, Strings.KeyEntry.noCredit)
+
+        let other = restarted(defaults, answer: .invalidAPIKey)
+        await other.checkAgain()
+        XCTAssertEqual(other.keyMessage, Strings.KeyEntry.rejected)
+
+        let works = restarted(defaults)
+        await works.checkAgain()
+        XCTAssertNil(works.nextStep)
+        XCTAssertFalse(works.keyIsWrong)
+        var asked = 0
+        let next = restarted(defaults) { asked += 1 }
+        XCTAssertNil(next.nextStep)
+        await next.checkAgain()
+        XCTAssertEqual(asked, 0, "A key that works isn't asked about again")
+    }
+
+    /// A new iPhone gets the app's settings from the backup of the old one, but never the key.
+    func testWithoutAKeyNothingIsRefused() throws {
+        try XCTSkipUnless((try? KeychainStore.shared().read()) == nil, "There is a key")
+        let name = "home-\(UUID().uuidString)", defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        restarted(defaults).checked(.noCredit)
+        let model = AppModel(defaults: defaults)
+        model.refreshKey()
+        XCTAssertFalse(model.keyIsRefused)
+        XCTAssertNil(model.keyMessage)
+        XCTAssertFalse(AppModel(defaults: defaults).keyIsRefused)
+    }
+
     func testThingsMoveWithThePhoneAndGoBack() {
         let tilt = Tilt()
         turn(tilt, SIMD2(1, -1), for: 0.3)

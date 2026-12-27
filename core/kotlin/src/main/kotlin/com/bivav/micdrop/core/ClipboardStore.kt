@@ -31,6 +31,7 @@ public class ClipboardStore(private val directory: File) {
     public fun take(text: String?, marker: String, now: Long): Unit = synchronized(lock) {
         val saved = load()
         if (saved.seen == marker) return
+        JsonFile.deleteDamaged(file, now - ClipList.MAX_AGE)
         val list = if (text == null) saved.list else saved.list.adding(text, now)
         save(Saved(list.pruned(now), marker))
     }
@@ -43,6 +44,14 @@ public class ClipboardStore(private val directory: File) {
         list
     }
 
+    /**
+     * All but the favourites. A damaged file that was set aside goes too.
+     * @throws IOException
+     */
+    public fun clear(now: Long): ClipList = synchronized(lock) {
+        change(now) { it.cleared() }.also { JsonFile.deleteDamaged(file) }
+    }
+
     private fun loadOrNull(): Saved? = synchronized(lock) {
         try {
             load()
@@ -51,13 +60,14 @@ public class ClipboardStore(private val directory: File) {
         }
     }
 
-    /** Empty when there is no file yet, or a damaged one. When it can't be read this throws, so a change never overwrites it. */
+    /** Empty when there is no file yet. A damaged one is set aside. When it can't be read this throws, so a change never overwrites it. */
     private fun load(): Saved {
         if (!file.exists()) return Saved()
         val text = file.readText()
         return try {
             JsonFile.json.decodeFromString(Saved.serializer(), text)
         } catch (_: SerializationException) {
+            JsonFile.setAside(file)
             Saved()
         }
     }

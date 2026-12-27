@@ -17,6 +17,8 @@ import UIKit
     var after = ""
     /// As many apps do: of the text around the cursor only its line is shown, with the return that it begins with.
     var showsOneLine = false
+    /// Some show nothing at all after a return.
+    var showsNothingAfterReturn = false
     /// Others show only so many letters.
     var showsAtMost = Int.max
     /// As Safari does with a long text: it goes on saying that the box is empty, until the cursor moves.
@@ -24,6 +26,7 @@ import UIKit
     private var isStuck = false
     var documentContextBeforeInput: String? {
         if isStuck { return nil }
+        if showsNothingAfterReturn, before.last == "\n" { return "" }
         let line = showsOneLine ? before.lastIndex(of: "\n").map { before[$0...] } : nil
         return String((line ?? before[...]).suffix(showsAtMost))
     }
@@ -41,7 +44,9 @@ import UIKit
     var autocapitalizationType = UITextAutocapitalizationType.sentences
 
     func insertText(_ text: String) { before += text }
+    private(set) var deletes = 0
     func deleteBackward() {
+        deletes += 1
         _ = before.popLast()
         if before.isEmpty, sticksWhenEmptied { isStuck = true }
     }

@@ -232,7 +232,7 @@ public enum Strings {
 
     public enum Settings {
         public static let ownWordsHint = "How Polish should write, in your words."
-        public static let historyHint = "What you say, for 30 days, on this iPhone only. Off, it is deleted once it is typed."
+        public static let historyHint = "What you say, for 30 days, on this iPhone and in its backups. Off, it is deleted once it is typed."
         public static let clearHistory = "Clear History"
         public static let ownWords = "Your Own Instructions"
         public static let longest = "Longest Recording"

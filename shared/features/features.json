@@ -128,7 +128,8 @@
           "DictationPipelineTests: sendsLevelPromptAsSystemMessage",
           "CleanupLevelTests: nothingAddsAnEmDash",
           "LanguageCommandTests: customPromptKeepsTheRules",
-          "picture: home"
+          "picture: home",
+          "TypingTests: testThePillGoesRoundAllThreeWhileAMessageShows"
         ]
       },
       "android": {
@@ -200,7 +201,12 @@
       "page": "dictation.md",
       "title": "Never in the wrong place",
       "ios": {
-        "byHand": "Dictate, and switch to another chat while it writes."
+        "byHand": "Dictate, and switch to another chat while it writes.",
+        "done": [
+          "ClosedMeanwhileTests: testItSaysThatItIsInHistory",
+          "ClosedMeanwhileTests: testItSaysWhatWentWrong",
+          "ClosedMeanwhileTests: testTheNextKeyboardSaysIt"
+        ]
       },
       "android": {
         "done": [
@@ -210,7 +216,9 @@
           "DictationTest: never typed into another box of the same web page",
           "DictationTest: a tap in the same box changes nothing",
           "KeyboardTest: typesAfterATapInTheSameBox",
-          "KeyboardTest: keepsADictationWhenTheBoxOnAPageChanges"
+          "KeyboardTest: keepsADictationWhenTheBoxOnAPageChanges",
+          "DictationTest: closed while it writes, the keyboard says what came of it when it opens again",
+          "DictationTest: closed and opened again while it writes, it says so when it is done"
         ]
       },
       "mac": {
@@ -395,7 +403,9 @@
           "FixTests: testUndoBehindTheThreeDotsBringsTheTextBack",
           "FixTests: testAnAnswerThatIsNoCorrectionIsRefused",
           "FixTests: testTextThatChangedMeanwhileIsLeftAlone",
-          "picture: fix-undo"
+          "picture: fix-undo",
+          "FixTests: testPickingASuggestionStopsIt",
+          "FixTests: testChangingTheSwipedWordStopsIt"
         ]
       },
       "android": {
@@ -502,7 +512,11 @@
       "page": "typing.md",
       "title": "Delete",
       "ios": {
-        "byHand": "Hold ⌫ in a long text with emoji."
+        "byHand": "Hold ⌫ in a long text with emoji.",
+        "done": [
+          "TypingTests: testHoldingDeleteGoesOnOverEmptyLines",
+          "TypingTests: testHoldingDeleteStopsAtTheStart"
+        ]
       },
       "android": {
         "done": [
@@ -710,14 +724,16 @@
         "done": [
           "SuggestionTests: leavesAnUnfinishedWordOut",
           "SuggestionTests: staysSmallAndKeepsWhatIsUsed",
-          "SwipeTests: theUsersSpellingBeatsDictations"
+          "SwipeTests: theUsersSpellingBeatsDictations",
+          "SuggestionTests: aDamagedFileIsSetAsideUntilTheyAreCleared"
         ]
       },
       "android": {
         "done": [
           "SharedExamplesTest: words",
           "TypingTest: half a word isn't learned when moving to another box",
-          "StylesTest: dictated words are learned once settled"
+          "StylesTest: dictated words are learned once settled",
+          "StoredFilesTest: damagedLearnedWordsAreSetAsideUntilTheyAreCleared"
         ]
       },
       "mac": {
@@ -854,7 +870,8 @@
           "HistoryOffTests: testNothingOfADictationIsKept",
           "HistoryStoreTests: settingsRoundTripAndDefaults",
           "picture: history-off",
-          "picture: history-off-empty"
+          "picture: history-off-empty",
+          "ClosedMeanwhileTests: testWithHistoryOffNothingIsKeptWhenNothingWasHeard"
         ]
       },
       "android": {
@@ -863,7 +880,8 @@
           "DictationTest: with History off, what couldn't be typed waits there",
           "AppTest: turnsHistoryOffAndOn",
           "picture: history-off",
-          "picture: history-off-empty"
+          "picture: history-off-empty",
+          "DictationTest: with History off, nothing is kept when nothing was heard and the keyboard was closed"
         ]
       },
       "mac": {
@@ -918,7 +936,9 @@
           "ClipboardStoreTests: oldOnesAreGoneFromTheDiskToo",
           "CopyReaderTests: eachCopyIsReadOnce",
           "CopyReaderTests: theSameCountAfterARestartIsAnotherCopy",
-          "ClipboardTests: testKeepsTheLastCopyWhenItOpensAndEveryOneMeanwhile"
+          "ClipboardTests: testKeepsTheLastCopyWhenItOpensAndEveryOneMeanwhile",
+          "ClipboardStoreTests: aDamagedFileIsSetAsideNotWrittenOver",
+          "ClipboardStoreTests: whatWasSetAsideGoesWithTheClearingOrAfterThirtyDays"
         ]
       },
       "android": {
@@ -927,7 +947,9 @@
           "ClipboardStoreTest: eachCopyIsTakenOnce",
           "ClipboardStoreTest: aFileThatCannotBeReadIsLeftAlone",
           "ClipsTest: every copy is kept, exactly as it is",
-          "KeyboardTest: keepsWhatAnotherAppCopiesWhileTheKeyboardIsClosed"
+          "KeyboardTest: keepsWhatAnotherAppCopiesWhileTheKeyboardIsClosed",
+          "ClipboardStoreTest: aDamagedFileIsSetAsideNotWrittenOver",
+          "ClipboardStoreTest: whatWasSetAsideGoesWithTheClearingOrAfterThirtyDays"
         ]
       },
       "mac": {
@@ -1325,7 +1347,10 @@
       "ios": {
         "done": [
           "OpenAIClientTests: aKeyWithoutCreditIsNoticedWhenItIsSaved",
-          "picture: key-entry"
+          "picture: key-entry",
+          "HomeTests: testARefusedKeyIsStillTheNextStep",
+          "HomeTests: testARefusedKeyIsStillRefusedAfterARestart",
+          "HomeTests: testWithoutAKeyNothingIsRefused"
         ]
       },
       "android": {

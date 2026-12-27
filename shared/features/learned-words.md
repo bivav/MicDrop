@@ -9,7 +9,8 @@ The keyboard learns how the user writes, including Nepali in English letters. It
 - After it was used twice, a word is suggested and can be swiped. Everyday words don't become names because of one capital.
 - It never learns from passwords, or where an app asks keyboards not to.
 - It keeps the words that are used and forgets the others, so it stays small.
+- A file that is damaged is set aside, never written over.
 
 ## Clear
 
-Settings shows how many there are, and forgets them all after asking.
+Settings shows how many there are, and forgets them all after asking, with any damaged file that was set aside.

@@ -254,4 +254,44 @@ final class FixTests: XCTestCase {
             for button in buttons { XCTAssertGreaterThanOrEqual(button.frame.width, Design.Size.touchTarget) }
         }
     }
+
+    /// As typing does. The answer isn't waited for, and there is no message about it.
+    func testPickingASuggestionStopsIt() async {
+        type("teh files are her")
+        MadeUpAnswers.wait = 0.3
+        defer { MadeUpAnswers.wait = 0.05 }
+        let asked = MadeUpAnswers.asked
+        model.fixTypos()
+        for _ in 0..<200 where MadeUpAnswers.asked == asked { try? await Task.sleep(for: .milliseconds(10)) }
+        XCTAssertTrue(model.isFixing)
+        model.pickSuggestion("here")
+        XCTAssertFalse(model.isFixing)
+        try? await Task.sleep(for: .milliseconds(600))
+        XCTAssertEqual(box.before, "Teh files are here ")
+        XCTAssertEqual(model.mic, .idle)
+    }
+
+    /// A word that was swiped can be swapped, or taken back with one backspace.
+    func testChangingTheSwipedWordStopsIt() async throws {
+        let keys = SwipeLayout.qwerty(rowHeight: 1.4), stops = "hello".utf8.map { keys.centers[Int($0) - 97] }
+        let path = zip(stops, stops.dropFirst()).flatMap { a, b in (0..<10).map { a + (b - a) * Float($0) / 10 } } + [stops.last!]
+        MadeUpAnswers.wait = 0.3
+        defer { MadeUpAnswers.wait = 0.05 }
+        for takesBack in [false, true] {
+            box.before = ""
+            model.textDidChange()
+            type("teh files are ")
+            model.swipeBegan(on: keys)
+            model.swipeEnded(path, path.indices.map { Double($0) * 0.02 })
+            model.textDidChange()
+            let other = try XCTUnwrap(model.suggestions.first), asked = MadeUpAnswers.asked
+            model.fixTypos()
+            for _ in 0..<200 where MadeUpAnswers.asked == asked { try? await Task.sleep(for: .milliseconds(10)) }
+            XCTAssertTrue(model.isFixing)
+            if takesBack { model.backspace() } else { model.pickSuggestion(other) }
+            XCTAssertFalse(model.isFixing, takesBack ? "Taken back" : "Swapped")
+            try? await Task.sleep(for: .milliseconds(600))
+            XCTAssertEqual(model.mic, .idle)
+        }
+    }
 }

@@ -176,8 +176,11 @@ final class ClipboardTests: XCTestCase {
         await settle()
         XCTAssertEqual(recent, ["two"])
         XCTAssertTrue(model.clips.canClear)
+        let damaged = folder.appending(path: "clips.damaged-1.json")
+        try Data("one".utf8).write(to: damaged)
         model.clips.clear()
         await settle()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: damaged.path))
         XCTAssertEqual(favourites, ["one"])
         XCTAssertEqual(model.clips.shown?.recent, [])
         XCTAssertFalse(model.clips.canClear) // there is nothing left to clear

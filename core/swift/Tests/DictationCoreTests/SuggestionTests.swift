@@ -201,6 +201,22 @@ struct LearnedWordsTests {
         #expect(learned.uses(of: "favourite") == 5)
     }
 
+    @Test func aDamagedFileIsSetAsideUntilTheyAreCleared() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        func files() throws -> [String] { try FileManager.default.contentsOfDirectory(atPath: dir.path).sorted() }
+        var store = LearnedWordsStore(directory: dir)
+        store.writing = .atomic
+        try Data("{\"words\": kasto".utf8).write(to: dir.appendingPathComponent("learned-words.json"))
+        try Data("another's".utf8).write(to: dir.appendingPathComponent("status.json"))
+        #expect(try store.learn("thik", isComplete: true).uses(of: "thik") == 1)
+        let aside = try #require(try files().first { $0.hasPrefix("learned-words.damaged-") })
+        #expect(try String(contentsOf: dir.appendingPathComponent(aside), encoding: .utf8) == "{\"words\": kasto")
+        try store.clear()
+        #expect(try files() == ["status.json"])
+    }
+
     @Test func storeKeepsAndClears() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

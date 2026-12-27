@@ -241,7 +241,7 @@
   },
   "settings": {
     "ownWordsHint": "How Polish should write, in your words.",
-    "historyHint": {"ios": "What you say, for 30 days, on this iPhone only. Off, it is deleted once it is typed.", "android": "What you say, for 30 days, on this phone only. Off, it is deleted once it is typed.", "why": "device name"},
+    "historyHint": {"ios": "What you say, for 30 days, on this iPhone and in its backups. Off, it is deleted once it is typed.", "android": "What you say, for 30 days, on this phone only. Off, it is deleted once it is typed.", "why": "device name"},
     "clearHistory": {"ios": "Clear History", "why": "the iPhone app has a look and texts of its own"},
     "ownWords": {"ios": "Your Own Instructions", "android": "Your own instructions", "why": "titles have capitals on iPhone"},
     "longest": {"ios": "Longest Recording", "why": "the iPhone app has a look and texts of its own"},

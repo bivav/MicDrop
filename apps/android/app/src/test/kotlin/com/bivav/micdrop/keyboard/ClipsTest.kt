@@ -3,6 +3,7 @@ package com.bivav.micdrop.keyboard
 import com.bivav.micdrop.core.Clip
 import com.bivav.micdrop.core.ClipboardStore
 import com.bivav.micdrop.core.ShiftState
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -169,8 +170,10 @@ class ClipsTest {
         clips.setFavourite(clip("one"), false)
         pass(10)
         assertEquals(listOf("one", "three"), recent)
+        val damaged = File(folder, "clips.damaged-1.json").apply { writeText("one") }
         clips.clear()
         pass(10)
+        assertFalse(damaged.exists())
         assertEquals(listOf("two"), texts(copied.list!!.clips))
         assertEquals(listOf("two"), texts(saved.clips))
     }

@@ -60,6 +60,31 @@ class ClipboardStoreTest {
         assertEquals(listOf("two"), texts(store.list(now).recent))
     }
 
+    private fun setAside() = folder.listFiles()!!.filter { it.name.startsWith("clips.damaged-") }
+
+    /** The favourites may still be in it. */
+    @Test fun aDamagedFileIsSetAsideNotWrittenOver() {
+        file.writeText("{\"list\": my address")
+        store.take("two", "2", now)
+        assertEquals(listOf("{\"list\": my address"), setAside().map { it.readText() })
+        assertEquals(listOf("two"), texts(store.list(now).recent))
+    }
+
+    /** Nothing that was copied stays longer than it says. */
+    @Test fun whatWasSetAsideGoesWithTheClearingOrAfterThirtyDays() {
+        file.writeText("nonsense")
+        store.take("two", "2", now)
+        store.clear(now)
+        assertTrue(setAside().isEmpty() && store.list(now).clips.isEmpty())
+
+        file.writeText("nonsense")
+        file.setLastModified(now)
+        store.take("three", "3", now + 29L * 86_400_000)
+        assertEquals(1, setAside().size)
+        store.take("four", "4", now + 31L * 86_400_000)
+        assertTrue(setAside().isEmpty())
+    }
+
     /** It may be fine the next time, so it isn't written over. */
     @Test fun aFileThatCannotBeReadIsLeftAlone() {
         file.mkdir()

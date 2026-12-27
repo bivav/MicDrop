@@ -126,13 +126,13 @@ class Clips(
     fun delete(clip: Clip) = change { it.without(clip.id) }
 
     /** All but the favourites. */
-    fun clear() = change { it.cleared() }
+    fun clear() = change({ store.clear(now()) }) { it.cleared() }
 
-    private fun change(change: (ClipList) -> ClipList) {
+    private fun change(save: ((ClipList) -> ClipList) -> Unit = { store.change(now(), it) }, change: (ClipList) -> ClipList) {
         copied = copied.copy(list = copied.list?.let(change)) // at once
         work {
             try {
-                store.change(now(), change)
+                save(change)
             } catch (_: IOException) {
                 // It stays as it was.
             }

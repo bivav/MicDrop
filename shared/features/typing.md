@@ -22,7 +22,8 @@ already there: a space or punctuation doesn't add another.
 
 ## Delete
 
-Takes away a whole character, also an emoji made of many parts. Held, it repeats, then takes whole words.
+Takes away a whole character, also an emoji made of many parts. Held, it repeats, then takes whole words. It goes on over empty
+lines, also in apps that show the keyboard nothing after a return, and stops when nothing is left.
 
 ## Undo and redo
 

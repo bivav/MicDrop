@@ -41,6 +41,7 @@ public final class ClipboardStore: @unchecked Sendable {
         try locked {
             var saved = try load()
             guard saved.seen != marker else { return }
+            try? DamagedFile.delete(of: file, before: now - ClipList.maxAge)
             saved.seen = marker
             if let text { saved.list.add(text, now: now) }
             saved.list.prune(now: now)
@@ -57,6 +58,12 @@ public final class ClipboardStore: @unchecked Sendable {
         }
     }
 
+    /// All but the favourites. A damaged file that was set aside goes too.
+    public func clear(now: Date = Date()) throws {
+        try change(now: now) { $0.clear() }
+        try locked { try DamagedFile.delete(of: file) }
+    }
+
     // MARK: - Private
 
     private func locked<T>(_ body: () throws -> T) rethrows -> T {
@@ -64,11 +71,14 @@ public final class ClipboardStore: @unchecked Sendable {
         return try body()
     }
 
-    /// Empty when there is no file yet, or a damaged one. Another error throws, so a file that couldn't be read isn't written over.
+    /// Empty when there is no file yet. A damaged one is set aside. Another error throws, so a file that couldn't be read isn't written
+    /// over.
     private func load() throws -> Saved {
         let data: Data
         do { data = try Data(contentsOf: file) } catch let error as CocoaError where error.code == .fileReadNoSuchFile { return Saved() }
-        return (try? JSONDecoder().decode(Saved.self, from: data)) ?? Saved()
+        if let saved = try? JSONDecoder().decode(Saved.self, from: data) { return saved }
+        try DamagedFile.setAside(file)
+        return Saved()
     }
 
     private func save(_ saved: Saved) throws { try JSONEncoder().encode(saved).write(to: file, options: .atomic) }

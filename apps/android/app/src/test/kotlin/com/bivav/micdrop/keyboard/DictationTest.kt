@@ -243,6 +243,48 @@ class DictationTest {
         assertText("", box)
     }
 
+    @Test fun `closed while it writes, the keyboard says what came of it when it opens again`() = bench { box ->
+        val ends = listOf<Pair<String, Bench.() -> Unit>>(
+            Strings.Message.savedToHistory to {},
+            Strings.Message.offlineSaved to { offline = true },
+            Strings.Message.nothingHeard to { transcript = "" },
+        )
+        for ((text, end) in ends) {
+            end()
+            meanwhile = { controller.closed() }
+            dictate()
+            assertEquals(Mic.Idle, mic)
+            pass(60_000)
+            offline = false
+            controller.opened()
+            assertEquals(Mic.Message(text), mic)
+            pass(5000)
+            assertEquals(Mic.Idle, mic)
+            controller.closed()
+            controller.opened()
+            assertEquals(Mic.Idle, mic, "It is said once")
+            assertText("", box)
+        }
+    }
+
+    @Test fun `closed and opened again while it writes, it says so when it is done`() = bench { box ->
+        meanwhile = {
+            controller.closed()
+            controller.opened()
+        }
+        dictate()
+        assertEquals(Mic.Message(Strings.Message.savedToHistory), mic)
+        assertText("", box)
+    }
+
+    @Test fun `with History off, nothing is kept when nothing was heard and the keyboard was closed`() = bench { _ ->
+        settings { it.copy(keepsHistory = false) }
+        transcript = ""
+        meanwhile = { controller.closed() }
+        dictate()
+        assertEquals(emptyList(), history.all())
+    }
+
     @Test fun `when the microphone is taken away, what was said is typed, and it says so`() = bench { box ->
         controller.dictation.tapMic()
         pass(3000)

@@ -18,7 +18,7 @@ suggestions share their room by the length of the words, all in one size, and wh
 - It never adds an em dash (—). One that was typed stays.
 - An answer that isn't a correction (a reply, a rewrite) is refused, and nothing changes.
 - **Undo**, behind the same three dots, puts back exactly what was there: see [Undo and redo](typing.md#undo-and-redo).
-- Typing while it works stops it. Text that changed meanwhile is never overwritten.
+- Typing while it works stops it, and so does picking a suggestion. Text that changed meanwhile is never overwritten.
 - Attached pictures in the text are never deleted.
 
 ## Polish

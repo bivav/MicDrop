@@ -8,6 +8,8 @@ Text that was copied, to use again. Off until it is turned on.
 - The newest is first. Copying the same text again moves it up, and it isn't there twice.
 - The last 100, for 30 days. Favourites don't count, and stay until they are deleted.
 - One that was deleted doesn't come back while it is still on the clipboard: each copy is looked at once.
+- A file that is damaged is set aside, never written over: the favourites may still be in it. It goes with the next clearing, or
+  after 30 days.
 - `ClipboardStore` does this for every app, by `shared/examples/clipboard.json`.
 - Android and the Mac notice every copy while MicDrop runs. An iPhone keyboard can't: it looks each time it opens, and while it
   is open, so only the last copy made before that is kept.

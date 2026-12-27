@@ -64,7 +64,7 @@ public data class ClipList(val clips: List<Clip> = emptyList()) {
 
     public companion object {
         public const val MAX_RECENT: Int = 100
-        private const val MAX_AGE = 30L * 86_400_000
+        internal const val MAX_AGE = 30L * 86_400_000
 
         /** In UTF-16 units, which every app counts alike. */
         private const val LONGEST = 10_000

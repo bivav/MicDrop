@@ -138,7 +138,7 @@ struct SettingsView: View {
     private func clear(_ what: Kept) {
         switch what {
         case .history: model.clearHistory()
-        case .clipboard: try? ClipboardStore.shared()?.change { $0.clear() }
+        case .clipboard: try? ClipboardStore.shared()?.clear()
         case .words: try? LearnedWordsStore.shared()?.clear()
         }
     }

@@ -49,7 +49,7 @@ recording is sent at the end, as for the other styles, and the words go in as th
 ## Levels
 
 Raw, Balanced and Polish, the same three as in the row [after a dictation](restyle.md#balanced-and-polish). The ✦ pill goes to the next
-one, also while recording, but one that is said can't become Raw any more. The prompts are in `shared/data/prompts/`.
+one, also while recording, but one that is said can't become Raw any more. A message in the strip changes nothing about that. The prompts are in `shared/data/prompts/`.
 
 Balanced is on to begin with, and keeps everything that was said. Polish writes what was meant, in fewer words. A custom prompt takes
 the place of Polish. Who had Raw on keeps it, and who had Light or Shorten on has Balanced. The three are also on the app's first page,
@@ -75,7 +75,8 @@ The next dictation can start right away, also when the microphone of the one bef
 ## Never in the wrong place
 
 A dictation only goes into the box it started in. When the user has moved to another box, or closed the keyboard, it goes
-to History instead, with a message that says so. A tap in the same box changes nothing. When the app starts its box
+to History instead, with a message that says so. When the keyboard was closed, the message waits until it is open again, and says
+what came of it, also when it failed. A tap in the same box changes nothing. When the app starts its box
 afresh meanwhile, it could be another one on the same web page, so that counts as another box. When the keyboard closes
 while recording, what was said until then is kept and finished later.
 

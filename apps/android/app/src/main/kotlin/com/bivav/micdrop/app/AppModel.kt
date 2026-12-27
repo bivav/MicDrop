@@ -109,7 +109,7 @@ class AppModel(private val app: MicDropApplication) {
     /** All but the favourites. */
     fun clearClipboard() {
         app.scope.launch {
-            withContext(oneByOne) { ignoringFullStorage { app.clipStore.change(System.currentTimeMillis()) { it.cleared() } } }
+            withContext(oneByOne) { ignoringFullStorage { app.clipStore.clear(System.currentTimeMillis()) } }
             readClipboard()
         }
     }
