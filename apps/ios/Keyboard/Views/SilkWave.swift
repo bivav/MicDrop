@@ -12,9 +12,10 @@ struct VoiceMeter {
     private static let rise: Float = 0.15, fall: Float = 0.2
     private var room: Float?, loudest: Float = -.infinity
 
-    /// 0...1 for the next level of the recorder.
+    /// 0...1 for the next level of the recorder. 0 is what it says before the microphone gave anything.
     mutating func strength(of rms: Float) -> Float {
-        let level = max(Self.silence, 20 * log10(max(rms, .leastNormalMagnitude)))
+        guard rms > 0 else { return 0 }
+        let level = max(Self.silence, 20 * log10(rms))
         let room = min(level, (room ?? level) + Self.rise), start = room + Self.above
         self.room = room
         loudest = max(level, loudest - Self.fall)

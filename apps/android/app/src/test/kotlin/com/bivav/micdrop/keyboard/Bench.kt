@@ -90,6 +90,9 @@ class PretendRecorder(private val uptime: () -> Long) : Recorder {
     var recordings = 0
     var takeAway: () -> Unit = {}
 
+    /** How loud it is, 0 to 1. */
+    var loudness = 0.2f
+
     override suspend fun start(file: File, onStopped: () -> Unit): Recording {
         starts?.await()
         if (fails) throw IOException("No microphone")
@@ -100,7 +103,7 @@ class PretendRecorder(private val uptime: () -> Long) : Recorder {
         val began = uptime()
         file.writeBytes(ByteArray(0))
         return object : Recording {
-            override suspend fun level() = 0.2f
+            override suspend fun level() = loudness
             override suspend fun stop() {
                 isRecording = false
                 file.writeBytes(ByteArray(((uptime() - began) * 4).toInt()))

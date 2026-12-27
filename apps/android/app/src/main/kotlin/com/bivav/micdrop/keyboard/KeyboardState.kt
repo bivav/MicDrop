@@ -32,7 +32,7 @@ class KeyboardState {
     /** The copied text that is being edited, if any. What is typed in it reaches nothing else either. */
     val draft = Observed<Draft?>(null)
 
-    /** The last loudness values, 0 to 1, oldest first. */
+    /** How strongly somebody spoke in the last moments, 0 to 1, oldest first. */
     val levels = Observed(List(LEVELS) { 0f })
 
     /** The strip shows suggestions: something is typed, and no message, style chips or Undo needs the space. */

@@ -9,6 +9,7 @@ import com.bivav.micdrop.core.LanguageCommand
 import com.bivav.micdrop.core.PipelineOutcome
 import com.bivav.micdrop.core.SettingsStore
 import com.bivav.micdrop.core.TypingRules
+import com.bivav.micdrop.core.VoiceMeter
 import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.Strings
 import java.io.IOException
@@ -197,9 +198,10 @@ class Dictation(
     /** Counts the seconds and follows the voice, until the end. True when Android ended it. */
     private suspend fun listen(take: Take, recording: Recording): Boolean = coroutineScope {
         val limit = settings.load().maxRecordingSeconds
+        val meter = VoiceMeter()
         val watching = launch {
             while (true) {
-                val level = recording.level()
+                val level = meter.strength(recording.level())
                 state.levels.value = state.levels.value.drop(1) + level
                 delay(LEVEL_EVERY)
             }

@@ -124,7 +124,7 @@ class PicturesTest {
             "error" -> status(Status(mic = Mic.Message(content.getString("error"))))
             "voice-starting" -> status(Status(isStarting = true))
             "voice-listening", "voice-listening-dark" -> {
-                state.levels.value = List(KeyboardState.LEVELS) { 0.08f }
+                state.levels.value = List(KeyboardState.LEVELS) { 0.75f }
                 status(Status(mic = Mic.Recording(content.getInt("voiceSeconds"), isRaw = false)))
             }
             "voice-writing" -> status(Status(mic = Mic.Processing))

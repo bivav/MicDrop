@@ -15,7 +15,6 @@ import com.bivav.micdrop.core.generated.Design
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.floor
-import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.sin
 
@@ -238,14 +237,7 @@ class WaveView(private val look: Look) : View(look.context) {
         private const val GLOW_SHARE = 0.13f
         private val STAR_GLOW = floatArrayOf(0.7f, 1f, 1.3f)
 
-        /** In decibels. Room noise is silence, so only speech raises the wave. */
-        private const val QUIET = -40f
-        private const val LOUD = -16f
-
-        /** 0 to 1, from the last few loudness values. */
-        fun strength(levels: List<Float>): Float {
-            val mean = levels.takeLast(4).average().toFloat()
-            return if (mean <= 0) 0f else ((20 * log10(mean) - QUIET) / (LOUD - QUIET)).coerceIn(0f, 1f)
-        }
+        /** 0 to 1, from the last moments. */
+        fun strength(levels: List<Float>): Float = levels.takeLast(2).average().toFloat()
     }
 }

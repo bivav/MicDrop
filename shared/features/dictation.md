@@ -9,14 +9,14 @@ Speak, and a clean message appears in the box you were typing in.
   long as the microphone needs. It never looks as if it listens before it does.
 - It never waits forever either. On the iPhone, iOS can freeze or end the hidden page that records while the keyboard sleeps:
   one that doesn't answer is replaced, and the dictation starts a moment later. Without any microphone, it says so.
-- While listening, the wave follows the voice and the time shows below it, from 0:00. ✓, the mic or the wave finishes.
+- While listening, the wave follows the voice and the time shows below it, from 0:00. ✓, the mic or the wave finishes. The wave
+  shows how far a voice stands out from the room, so a soft one moves it as well as a loud one.
 - A double tap on the mic doesn't finish: a tap less than `doubleTapMic` after the one that started it is ignored, on ✓, the
   mic and the wave.
 - While writing, the wave calms down and stars run along it. Then the text goes into the box, with a space before it if it
   follows a word, and the voice screen stays open for another one.
 - Less than `shortestRecording`, or nothing said, types nothing. The first costs nothing either.
 - On the iPhone there is no voice screen: the keys stay, and the strip above them listens. The mic is last on the right.
-  The wave shows how far a voice stands out from the room, so a soft one moves it as well as a loud one.
   While it listens, only the mic grows: it is pink, with the Mac's wave beside it, and ✕ is left of it. A tap on it finishes.
   There is no time.
 - Then the Mac's Mochi drops out of the mic onto the lowest row of keys, with two or three bounces. The keys give way, and a ring

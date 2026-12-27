@@ -35,6 +35,23 @@ class DictationTest {
         assertEquals(Screen.KEYS, screen)
     }
 
+    /** -60 dB is a quiet room and -42 a soft voice, which a fixed limit took for silence. */
+    @Test fun `the wave follows a soft voice and rests while nobody speaks`() = bench {
+        fun voice() = WaveView.strength(controller.state.levels.value)
+        recorder.loudness = 0f // before the microphone gives anything
+        controller.dictation.tapMic()
+        pass(100)
+        recorder.loudness = 0.001f
+        pass(1500)
+        assertEquals(0f, voice())
+        recorder.loudness = 0.008f
+        pass(500)
+        assertTrue(voice() > 0.6f, "${voice()}")
+        recorder.loudness = 0.001f
+        pass(500)
+        assertEquals(0f, voice())
+    }
+
     @Test fun `a double tap on the mic doesn't finish`() = bench { box ->
         controller.dictation.tapMic()
         pass(100)

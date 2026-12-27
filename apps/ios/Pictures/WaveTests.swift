@@ -38,6 +38,14 @@ import XCTest
         }
     }
 
+    /// The first levels are 0, before the microphone gave anything. That isn't how quiet the room is.
+    func testItRestsInANoisyRoomThatBeganWithNothing() {
+        var meter = VoiceMeter()
+        for _ in 0..<2 { XCTAssertEqual(meter.strength(of: 0), 0) }
+        let room = (0..<20).map { meter.strength(of: pow(10, (-38 + [0, 2, -1, 1, 3, -2][$0 % 6]) / 20)) }
+        XCTAssertLessThan(room.max() ?? 1, 0.1)
+    }
+
     func testNothingAtAllIsSilence() {
         var meter = VoiceMeter()
         XCTAssertEqual(meter.strength(of: 0), 0)
