@@ -6,8 +6,8 @@ sound file, share it to MicDrop. Made for Nepali and Hindi, which the chat apps 
 ## Share one
 
 MicDrop is among the apps that a sound file can be shared to. The app doesn't open: the file is saved, and the other app is there again
-by itself. When the keyboard was open there, it comes back with the note above the keys. Otherwise a tap on the message box opens it: a
-phone doesn't let one app open the keyboard in another. Several can be shared at once.
+by itself. A tap on the message box then opens the keyboard with the note above the keys: a phone doesn't let one app open the keyboard
+in another. Some apps bring back a keyboard that was open before; WhatsApp on the iPhone doesn't. Several can be shared at once.
 
 On the iPhone, iOS shows a sheet while the file is saved, and it closes by itself. VoiceOver says that it is saved. Android shows nothing
 but a short message over the other app.
