@@ -93,7 +93,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 private enum class Tab(val title: String, @param:DrawableRes val icon: Int) {
-    HOME(Strings.Home.title, R.drawable.ic_setup),
+    HOME(Strings.Home.title, R.drawable.ic_home),
     HISTORY(Strings.History.title, R.drawable.ic_recent),
     SETTINGS(Strings.Settings.title, R.drawable.ic_settings),
 }

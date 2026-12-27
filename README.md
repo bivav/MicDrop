@@ -21,9 +21,9 @@ There is also a [Mac app](#on-a-mac): press a key, talk, and it's typed in whate
     <th colspan="2">Android</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/iphone/keyboard.png" width="180" alt="MicDrop's keyboard with word suggestions, Fix and the mic, on iPhone"><br>The keyboard</td>
+    <td align="center"><img src="docs/images/iphone/keyboard.png" width="180" alt="MicDrop's keyboard with word suggestions, the star, the three dots and the mic, on iPhone"><br>The keyboard</td>
     <td align="center"><img src="docs/images/iphone/done.png" width="180" alt="The finished message in the chat, with buttons for other styles, on iPhone"><br>Say it, and it's typed</td>
-    <td align="center"><img src="docs/images/android/keyboard.png" width="180" alt="MicDrop's keyboard with word suggestions, Fix and the mic, on Android"><br>The keyboard</td>
+    <td align="center"><img src="docs/images/android/keyboard.png" width="180" alt="MicDrop's keyboard with word suggestions, the star, the three dots and the mic, on Android"><br>The keyboard</td>
     <td align="center"><img src="docs/images/android/done.png" width="180" alt="The finished message in the chat, with buttons for other styles, on Android"><br>Say it, and it's typed</td>
   </tr>
 </table>
@@ -81,8 +81,10 @@ spend limit on the key.
 
 2. Open MicDrop and follow its Setup list: turn the keyboard on, switch to it, allow the microphone, and enter your OpenAI
    key.
+3. After that, the first page shows what each style does with the same sentence, and has a box to try them in.
 
-   <img src="docs/images/android/setup.png" width="200" alt="The Setup list with everything ticked, on Android">
+   <img src="docs/images/android/setup.png" width="200" alt="The Setup list with only the OpenAI key left to add, on Android">
+   <img src="docs/images/android/home.png" width="200" alt="The first page: a sentence as Balanced writes it, the three styles and a box to try them, on Android">
 
 Android warns that a keyboard can read what you type. It says so about every keyboard that didn't come with the phone. See
 [Privacy](#privacy) for what MicDrop does with it.
@@ -202,10 +204,10 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
     <th colspan="2">Android</th>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/iphone/fix-before.png" width="180" alt="A message with two typos and the Fix button, on iPhone"><br>Tap Fix…</td>
-    <td align="center"><img src="docs/images/iphone/fix-after.png" width="180" alt="The same message corrected, with Undo in the menu behind the three dots, on iPhone"><br>…and it's corrected. Undo is<br>behind the three dots</td>
-    <td align="center"><img src="docs/images/android/fix-before.png" width="180" alt="A message with two typos and the Fix button, on Android"><br>Tap Fix…</td>
-    <td align="center"><img src="docs/images/android/fix-after.png" width="180" alt="The same message corrected, with Undo in place of Fix, on Android"><br>…and Undo if you<br>don't like it</td>
+    <td align="center"><img src="docs/images/iphone/fix-before.png" width="180" alt="A message with two typos, and Fix in the menu behind the three dots, on iPhone"><br>Tap the three dots,<br>then Fix…</td>
+    <td align="center"><img src="docs/images/iphone/fix-after.png" width="180" alt="The same message corrected, on iPhone"><br>…and it's corrected.<br>Undo is in there too</td>
+    <td align="center"><img src="docs/images/android/fix-before.png" width="180" alt="A message with two typos, and Fix in the menu behind the three dots, on Android"><br>Tap the three dots,<br>then Fix…</td>
+    <td align="center"><img src="docs/images/android/fix-after.png" width="180" alt="The same message corrected, on Android"><br>…and it's corrected.<br>Undo is in there too</td>
   </tr>
 </table>
 
@@ -231,7 +233,7 @@ Text you copy, ready to use again. It is behind the three dots above the keys, a
     <td align="center"><img src="docs/images/iphone/history.png" width="180" alt="History: a list of earlier dictations, on iPhone"><br>History</td>
     <td align="center"><img src="docs/images/iphone/settings.png" width="180" alt="Settings: OpenAI key, recording length, swipe typing and what is kept, on iPhone"><br>Settings</td>
     <td align="center"><img src="docs/images/android/history.png" width="180" alt="History: a list of earlier dictations, on Android"><br>History</td>
-    <td align="center"><img src="docs/images/android/settings.png" width="180" alt="Settings: cleanup level, recording length, swipe typing and learned words, on Android"><br>Settings</td>
+    <td align="center"><img src="docs/images/android/settings.png" width="180" alt="Settings: recording length, swipe typing, history and clipboard, on Android"><br>Settings</td>
   </tr>
 </table>
 
