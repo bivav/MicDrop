@@ -1,5 +1,6 @@
 import AVFoundation
 import DictationCore
+import SwiftUI
 import UIKit
 import XCTest
 @testable import MicDrop
@@ -187,6 +188,48 @@ final class VoiceNoteTests: XCTestCase {
         let long = [DictationRecord(cleaned: String(repeating: "Bholi aaija na. ", count: 100), status: .done, mimeType: "")]
         XCTAssertGreaterThan(VoiceNoteCard.height(of: long, width: 393), short)
         XCTAssertLessThan(VoiceNoteCard.height(of: long, width: 393), short + 5 * 25, "The rest scrolls")
+    }
+
+    /// iOS blurs what is near the edge of a scroll view: that was the first line, on iOS 27 also when nothing is scrolled.
+    func testNothingIsBlurred() async throws {
+        _ = try await share(Self.note)
+        keyboard.willAppear()
+        let card = UIHostingController(rootView: VoiceNoteCard(model: keyboard))
+        let window = try show(card)
+        defer { window.isHidden = true }
+        func scrollViews(in view: UIView) -> [UIScrollView] { view.subviews.flatMap { ($0 as? UIScrollView).map { [$0] } ?? scrollViews(in: $0) } }
+        let views = scrollViews(in: card.view)
+        XCTAssertEqual(views.count, 1)
+        for view in views {
+            XCTAssertTrue([view.topEdgeEffect, view.bottomEdgeEffect, view.leftEdgeEffect, view.rightEdgeEffect].allSatisfy(\.isHidden))
+        }
+    }
+
+    /// On its side the same words need fewer lines.
+    func testItIsAsHighAsItsWordsAfterTurningThePhone() async throws {
+        struct Scenes: Decodable { let content: KeyboardModel.SceneContent }
+        let json = try Data(contentsOf: Self.note.deletingLastPathComponent().appending(path: "scenes.json"))
+        let controller = KeyboardViewController(), window = try show(controller)
+        defer { window.isHidden = true }
+        controller.stage("voice-note", try JSONDecoder().decode(Scenes.self, from: json).content)
+        window.layoutIfNeeded()
+        let upright = controller.stagedHeight
+        window.frame.size.width = 852
+        window.layoutIfNeeded()
+        XCTAssertLessThan(controller.stagedHeight, upright)
+        window.frame.size.width = 393
+        window.layoutIfNeeded()
+        XCTAssertEqual(controller.stagedHeight, upright)
+    }
+
+    private func show(_ controller: UIViewController) throws -> UIWindow {
+        let window = UIWindow(windowScene: try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+        window.windowLevel = .alert
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: 400)
+        window.rootViewController = controller
+        window.isHidden = false
+        window.layoutIfNeeded()
+        return window
     }
 
     // MARK: - History

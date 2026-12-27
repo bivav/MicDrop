@@ -241,7 +241,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
             let card = UIHostingController(rootView: VoiceNoteCard(model: model))
             card.view.backgroundColor = .clear
             card.safeAreaRegions = []
-            card.view.autoresizingMask = .flexibleWidth
+            card.view.autoresizingMask = [] // `viewWillLayoutSubviews` sees another width, and asks for the height again
             addChild(card)
             view.addSubview(card.view)
             card.didMove(toParent: self)

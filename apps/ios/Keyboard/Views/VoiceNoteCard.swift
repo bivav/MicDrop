@@ -62,6 +62,7 @@ struct VoiceNoteCard: View {
                     .padding(.trailing, Self.side)
             }
             .scrollBounceBehavior(.basedOnSize)
+            .scrollEdgeEffectHidden() // iOS blurs what is near the edge: the first line
             .padding(.bottom, Self.below)
         }
         .foregroundStyle(Color.keyboardText)
