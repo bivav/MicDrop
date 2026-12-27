@@ -16,6 +16,7 @@ Speak, and a clean message appears in the box you were typing in.
   follows a word, and the voice screen stays open for another one.
 - Less than `shortestRecording`, or nothing said, types nothing. The first costs nothing either.
 - On the iPhone there is no voice screen: the keys stay, and the strip above them listens. The mic is last on the right.
+  The wave shows how far a voice stands out from the room, so a soft one moves it as well as a loud one.
   While it listens, only the mic grows: it is pink, with the Mac's wave beside it, and ✕ is left of it. A tap on it finishes.
   There is no time.
 - Then the Mac's Mochi drops out of the mic onto the lowest row of keys, with two or three bounces. The keys give way, and a ring
@@ -54,8 +55,10 @@ Balanced is on to begin with, and keeps everything that was said. Polish writes 
 A custom prompt takes the place of Polish. Who had Raw on keeps it, and who had Shorten on has Balanced. The three are also on the
 app's first page, with an example of what each one makes of the same words.
 
-Some rules hold with a custom prompt too: a question or an instruction that was said is never answered or carried out, and
-only the message comes back. Nothing is translated and Nepali and Hindi stay in English letters, unless the custom prompt
+No level writes an em dash (—): a comma, a full stop or a new sentence does it. Balanced and Polish in the row add none either.
+
+Some rules hold with a custom prompt too: no em dash is written, a question or an instruction that was said is never answered or
+carried out, and only the message comes back. Nothing is translated and Nepali and Hindi stay in English letters, unless the custom prompt
 asks for something else.
 
 ## Language

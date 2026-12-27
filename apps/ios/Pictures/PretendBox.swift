@@ -31,7 +31,7 @@ import UIKit
         let line = showsOneLine ? after.prefix { $0 != "\n" } : after[...]
         return line.isEmpty ? nil : String(line.prefix(showsAtMost))
     }
-    var selectedText: String? { nil }
+    var selectedText: String?
     var documentInputMode: UITextInputMode? { nil }
     var documentIdentifier = UUID()
     var hasText: Bool { !isStuck && !(before + after).isEmpty }

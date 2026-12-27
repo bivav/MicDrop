@@ -79,7 +79,7 @@ import Testing
             #expect(prompt.contains("Output ONLY the final message text"))
             #expect(prompt.hasSuffix("The transcript is between <transcript> tags.\n"))
         }
-        #expect(plain.contains("never translate") && plain.contains("never in Devanagari"))
+        #expect(plain.contains("Never translate") && plain.contains("never in Devanagari"))
         #expect(nepali.contains("NEPALI in Devanagari") && !nepali.contains("never in Devanagari"))
     }
 }

@@ -193,10 +193,10 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
 
 - **Swipe:** slide across the letters of a word and lift. If it guessed wrong, tap another word above the keys, or
   press ⌫ once to take the whole word back. For a double letter, as in "too", pause on it briefly.
-- **Fix** corrects the mistakes in the whole message, however you wrote it, and leaves your sentences as they are. On Android,
-  Undo takes its place afterwards.
+- **Fix** corrects the mistakes in the whole message, however you wrote it, and leaves your sentences as they are. On iPhone it's
+  behind the three dots. On Android, Undo takes its place afterwards.
 - **Star**, on iPhone: opens Raw, Balanced and Polish for a message you typed yourself.
-- **Three dots**, on iPhone: Undo and Redo, for anything you typed, dictated or changed, and the clipboard.
+- **Three dots**, on iPhone: Fix, the clipboard, and Undo and Redo for anything you typed, dictated or changed.
 - **Emoji:** tap ☺ beside 123, then 🔍 to search. Hold an emoji to change its skin tone.
 
 <table>

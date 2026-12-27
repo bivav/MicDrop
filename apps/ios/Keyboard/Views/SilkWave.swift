@@ -1,15 +1,23 @@
 import DictationCore
 import SwiftUI
 
-/// How strongly somebody speaks.
-enum VoiceStrength {
-    private static let noiseGateDB: Float = -40
-    private static let loudDB: Float = -16
+/// How strongly somebody speaks: how far they stand out from the room, up to the loudest they were. A fixed limit would take
+/// a soft voice for silence, and nobody knows how loud a voice arrives. In decibels, ten levels a second.
+struct VoiceMeter {
+    /// `silence`: below that nothing is a voice. `above`: the noise of a room goes up and down by less. `least`: from there to a
+    /// strong voice, so that a whisper isn't one.
+    private static let silence: Float = -66, above: Float = 6, least: Float = 12
+    /// The quietest is between two words. Both come back slowly, for when the room or the voice changes.
+    private static let rise: Float = 0.15, fall: Float = 0.2
+    private var room: Float?, loudest: Float = -.infinity
 
-    /// 0...1 for a level of the recorder, in decibels behind a noise gate: the noise of a room is silence.
-    static func of(_ rms: Float) -> CGFloat {
-        guard rms > 0 else { return 0 }
-        return CGFloat(min(1, max(0, (20 * log10(rms) - noiseGateDB) / (loudDB - noiseGateDB))))
+    /// 0...1 for the next level of the recorder.
+    mutating func strength(of rms: Float) -> Float {
+        let level = max(Self.silence, 20 * log10(max(rms, .leastNormalMagnitude)))
+        let room = min(level, (room ?? level) + Self.rise), start = room + Self.above
+        self.room = room
+        loudest = max(level, loudest - Self.fall)
+        return min(1, max(0, (level - start) / max(Self.least, loudest - start)))
     }
 }
 
@@ -18,7 +26,7 @@ extension KeyboardModel {
     var voice: CGFloat {
         guard isListening else { return 0 }
         let recent = levels.suffix(2)
-        return VoiceStrength.of(recent.reduce(0, +) / Float(max(1, recent.count)))
+        return CGFloat(recent.reduce(0, +) / Float(max(1, recent.count)))
     }
 
     var isListening: Bool { if case .recording = mic { true } else { false } }

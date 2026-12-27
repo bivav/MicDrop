@@ -87,7 +87,10 @@
     const myGen = gen;
     if (live) startSound(source, myGen);
     audioCtx.resume().catch(function () {});
+    const meter = audioCtx;
     levelTimer = setInterval(function () {
+      // iOS can pause it for a sound or a call, while the recording goes on.
+      if (meter.state !== "running" && meter.state !== "closed") meter.resume().catch(function () {});
       analyser.getFloatTimeDomainData(buf);
       let sum = 0;
       for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];

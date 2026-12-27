@@ -151,8 +151,9 @@ final class KeyboardModel {
     @ObservationIgnored private(set) var returnLabel = Strings.Key.returnKey
     /// Called synchronously after any key-state value above changes.
     @ObservationIgnored var onKeyStateChange: (@MainActor () -> Void)?
-    /// Recent mic levels (0...1), oldest first, for the level bars.
+    /// How strongly somebody spoke in the last moments (0...1), oldest first, for the wave.
     private(set) var levels: [Float] = Array(repeating: 0, count: KeyboardModel.levelCount)
+    @ObservationIgnored private var meter = VoiceMeter()
 
     @ObservationIgnored weak var host: (any KeyboardHost)?
 
@@ -858,6 +859,7 @@ final class KeyboardModel {
             recordingID = id
             recordingStartedAt = Date()
             levels = Array(repeating: 0, count: Self.levelCount)
+            meter = VoiceMeter()
             mic = .recording(seconds: 0, level: 0, raw: raw)
             startTimer()
             // The keyboard or the recorder went away while it was starting: stop right away.
@@ -913,7 +915,7 @@ final class KeyboardModel {
         guard case .recording(let seconds, _, let raw) = mic else { return }
         mic = .recording(seconds: seconds, level: level, raw: raw)
         levels.removeFirst()
-        levels.append(level)
+        levels.append(meter.strength(of: level))
     }
 
     private func stopAndProcess() {
@@ -1114,12 +1116,15 @@ final class KeyboardModel {
 
     // MARK: - Fix
 
-    /// Fix: corrects the mistakes in the whole message and leaves its sentences as they are. Undo is behind the three dots.
+    /// There is something to fix, and nothing else is going on.
+    var canFix: Bool { restyle == nil && !isFixing && canProofread && mic == .idle }
+
+    /// Fix: corrects the mistakes in the whole message and leaves its sentences as they are. It is behind the three dots, as Undo.
     func fixTypos() {
-        guard restyle == nil, !isFixing, canProofread, !isReadingMessage, mic == .idle else { return }
+        guard canFix, !isReadingMessage else { return }
         keyFeedback()
-        guard !hasSelection else { return showChip(Strings.Message.deselectFirst, for: 2) }
         closeMenu()
+        guard !hasSelection else { return showChip(Strings.Message.deselectFirst, for: 2) }
         clearRestyle()
         isFixing = true
         let token = restyleToken, startSession = session
@@ -1993,7 +1998,10 @@ extension KeyboardModel {
         case "suggestions":
             isTyping = true
             suggestions = content.suggestions
-        case "fix-offered": canProofread = true
+        case "fix-offered":
+            canProofread = true
+            showsMenu = true
+            isMenuOpen = true
         case "fix-undo":
             canProofread = true
             showsMenu = true
@@ -2006,7 +2014,7 @@ extension KeyboardModel {
         case "voice-starting":
             isStarting = true
         case "voice-listening", "voice-listening-dark":
-            levels = Array(repeating: 0.08, count: Self.levelCount)
+            levels = Array(repeating: 0.75, count: Self.levelCount)
             mic = .recording(seconds: content.voiceSeconds, level: 0.08, raw: false)
         case "voice-writing":
             mic = .processing

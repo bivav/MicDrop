@@ -2,7 +2,7 @@ import DictationCore
 import SwiftUI
 
 /// The bar above the keys: the style (or word suggestions while typing) on the left, which opens into the row for what was
-/// said or typed and takes the place of Fix and the star; the three dots and the mic, always last, on the right. The keys and the style stay there while it
+/// said or typed and takes the place of the star; the three dots and the mic, always last, on the right. The keys and the style stay there while it
 /// listens: only the mic grows, to have room for the wave, with ✕ beside it. Over the clipboard panel: the way back, its
 /// name, the bin and the mic.
 ///
@@ -101,7 +101,6 @@ struct MicStripView: View {
             bin.transition(.glass(from: .trailing, isStill: reduceMotion))
         } else {
             if starPlace == .bar {
-                fix.transition(.glass(from: .trailing, isStill: reduceMotion))
                 Color.clear.frame(width: Design.Size.touchTarget, height: Design.Size.touchTarget)
             }
             if showsDots { dots.transition(.glass(from: .trailing, isStill: reduceMotion)) }
@@ -144,19 +143,6 @@ struct MicStripView: View {
         .accessibilityLabel(Strings.Clipboard.clear)
     }
 
-    // MARK: - Fix
-
-    /// Left of the star, and with it: over the row there is no room for either. Light runs along the word while it corrects.
-    private var fix: some View {
-        GlassButton(label: model.isFixing ? Strings.Strip.fixing : Strings.Strip.fixSpoken, hint: Strings.Strip.fixHint,
-                    isOn: model.canProofread && model.mic == .idle) { model.fixTypos() } icon: {
-            Text(Strings.Strip.fix)
-                .font(.system(size: Design.Size.stripButtonText, weight: .semibold))
-                .fixedSize()
-                .runningLight(isOn: model.isFixing)
-        }
-    }
-
     // MARK: - The three dots
 
     /// Also while something went wrong, so that nothing else moves. Beside the row and the mic there is no room for them on a
@@ -168,12 +154,14 @@ struct MicStripView: View {
         return StyleSwitch.width(of: model.restyle) + 2 * Self.air + 2 * (Design.Size.touchTarget + Self.gap) <= inside
     }
 
-    /// `BarMenu` is in their place while it is open.
+    /// `BarMenu` is in their place while it is open. Light runs along them while Fix, which is in there, corrects.
     private var dots: some View {
-        GlassButton(label: Strings.Strip.more, isOn: model.offersMenu && !model.isWriting) { model.openMenu() } icon: {
+        GlassButton(label: model.isFixing ? Strings.Strip.fixing : Strings.Strip.more,
+                    isOn: model.offersMenu && (model.isFixing || !model.isWriting)) { model.openMenu() } icon: {
             HStack(spacing: BarMenu.dotGap - BarMenu.dot) {
                 ForEach(0..<3) { _ in Circle().frame(width: BarMenu.dot, height: BarMenu.dot) }
             }
+            .runningLight(isOn: model.isFixing)
         }
         .opacity(model.showsMenu ? 0 : 1)
         .animation(nil, value: model.showsMenu)
@@ -208,6 +196,8 @@ struct MicStripView: View {
 
     private func star(in width: CGFloat) -> some View {
         RowStar(model: model, place: starPlace)
+            .opacity(model.isMenuOpen ? 0 : 1) // it would shine through the menu, right behind "Fix"
+            .animation(.easeOut(duration: 0.15), value: model.isMenuOpen)
             .position(x: starPlace == .away ? width - 1.5 * Design.Size.touchTarget + 20 : starHome(in: width), // into the mic
                       y: Design.Size.touchTarget / 2)
     }

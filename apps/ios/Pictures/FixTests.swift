@@ -1,8 +1,9 @@
 import DictationCore
+import SwiftUI
 import UIKit
 import XCTest
 
-/// Fix, left of the star: it corrects the message and doesn't write other sentences. With a pretend text box and made-up
+/// Fix, the first of the three dots: it corrects the message and doesn't write other sentences. With a pretend text box and made-up
 /// answers (`TryOut`). What OpenAI is asked and which answers are taken: `ProofreadTests`.
 @MainActor
 final class FixTests: XCTestCase {
@@ -57,6 +58,84 @@ final class FixTests: XCTestCase {
         XCTAssertNil(model.restyle, "It opens no row")
         XCTAssertEqual(model.style, .polish, "The next dictation is written as before")
         XCTAssertTrue(model.canProofread)
+    }
+
+    /// Above Clipboard, so that the suggestions have its room in the bar.
+    func testItIsBehindTheThreeDotsAndNotInTheBar() async throws {
+        type("i dont know")
+        let bar = try show(MicStripView(model: model, motion: WaveMotion()))
+        defer { bar.isHidden = true }
+        try await Task.sleep(for: .seconds(0.4))
+        XCTAssertNotNil(Self.button(Strings.Strip.more, in: bar))
+        XCTAssertNil(Self.button(Strings.Strip.fixSpoken, in: bar))
+
+        model.openMenu()
+        let menu = try show(BarMenu(model: model, onClosed: {}))
+        defer { menu.isHidden = true }
+        try await Task.sleep(for: .seconds(0.8))
+        let fix = try XCTUnwrap(Self.button(Strings.Strip.fixSpoken, in: menu))
+        let clipboard = try XCTUnwrap(Self.button(Strings.Clipboard.title, in: menu))
+        XCTAssertLessThan(fix.accessibilityFrame.midY, clipboard.accessibilityFrame.midY)
+        XCTAssertTrue(BarMenu.open(in: 393).contains(CGPoint(x: fix.accessibilityFrame.midX, y: fix.accessibilityFrame.midY)))
+        XCTAssertFalse(fix.accessibilityTraits.contains(.notEnabled))
+        XCTAssertTrue(fix.accessibilityActivate())
+        XCTAssertTrue(model.isFixing)
+        XCTAssertFalse(model.isMenuOpen)
+        await finish()
+        XCTAssertEqual(box.before, "I don't know.")
+    }
+
+    /// The dots are all there is to see of it.
+    func testTheDotsSayThatItIsFixing() async throws {
+        type("i dont know")
+        MadeUpAnswers.wait = 1.5
+        let bar = try show(MicStripView(model: model, motion: WaveMotion()))
+        defer { bar.isHidden = true }
+        model.fixTypos()
+        try await Task.sleep(for: .seconds(0.4))
+        XCTAssertNotNil(Self.button(Strings.Strip.fixing, in: bar))
+        await finish()
+        try await Task.sleep(for: .seconds(0.4))
+        XCTAssertNil(Self.button(Strings.Strip.fixing, in: bar))
+        XCTAssertNotNil(Self.button(Strings.Strip.more, in: bar))
+    }
+
+    func testItIsDimmedInTheMenuWhenThereIsNothingToFix() async throws {
+        model.textDidChange()
+        model.openMenu()
+        let menu = try show(BarMenu(model: model, onClosed: {}))
+        defer { menu.isHidden = true }
+        try await Task.sleep(for: .seconds(0.8))
+        let fix = try XCTUnwrap(Self.button(Strings.Strip.fixSpoken, in: menu))
+        XCTAssertTrue(fix.accessibilityTraits.contains(.notEnabled))
+    }
+
+    /// Its message has the bar, where the open menu would lie over it.
+    func testTheMenuClosesWhenTextIsSelected() {
+        type("i dont know")
+        model.openMenu()
+        box.selectedText = "dont"
+        model.fixTypos()
+        XCTAssertFalse(model.isFixing)
+        XCTAssertFalse(model.isMenuOpen)
+        XCTAssertEqual(model.mic, .error(Strings.Message.deselectFirst))
+    }
+
+    private func show(_ view: some View) throws -> UIWindow {
+        let window = UIWindow(windowScene: try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+        window.windowLevel = .alert
+        window.frame = CGRect(x: 0, y: 0, width: 393, height: KeyboardTheme.totalHeight)
+        window.rootViewController = UIHostingController(rootView: view.ignoresSafeArea())
+        window.isHidden = false
+        window.layoutIfNeeded()
+        return window
+    }
+
+    /// As VoiceOver finds it.
+    private static func button(_ label: String, in thing: NSObject) -> NSObject? {
+        if thing.accessibilityLabel == label { return thing }
+        let inside = (thing.accessibilityElements ?? []).compactMap { $0 as? NSObject } + ((thing as? UIView)?.subviews ?? [])
+        return inside.lazy.compactMap { button(label, in: $0) }.first
     }
 
     func testUndoBehindTheThreeDotsBringsTheTextBack() async {
@@ -153,9 +232,9 @@ final class FixTests: XCTestCase {
         XCTAssertFalse(model.isFixing)
     }
 
-    /// Beside four buttons there is less room for them: a long word gets some from a short one, all are as large, and none is
+    /// Beside the buttons there is less room for them: a long word gets some from a short one, all are as large, and none is
     /// cut off. When not all can be read, the best stay.
-    func testSuggestionsCanBeReadBesideFourButtons() {
+    func testSuggestionsCanBeReadBesideTheButtons() {
         let bar = SuggestionBarView()
         for (width, words, shown) in [(190, ["meeting", "meet", "meetings"], ["meet", "meeting", "meetings"]),
                                       (190, ["the", "to", "that"], ["to", "the", "that"]),

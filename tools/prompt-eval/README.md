@@ -2,10 +2,11 @@
 
 Runs the samples in `samples.json` through the app's real prompts (read from `shared/data/prompts`, the same words the apps send) on OpenAI chat completions (default `gpt-6-luna`, reasoning_effort none, verbosity low, max_completion_tokens 400, store false).
 
-What's covered (31 samples):
+What's covered (33 samples):
 - **Dictation cleanup** (12): rambling, self-corrections, questions/instructions not answered, mixed Nepali/English kept romanized, spoken punctuation, silence.
+- **No em dash** (1, id `dash-1`).
 - **Language command** (6, ids `lang-*`): what's sent after the app removed "… in Nepali" / "… in Hindi" (Devanagari, English words kept in English, English speech translated, `ta` register kept) and the default from Devanagari input (romanized).
-- **Fix typos** (13, ids `fix-*`): typos, words that don't exist, Nepali that looks like English, names, grammar, lowercase style kept, slang/emoji kept, romanized Nepali untouched, already-correct text unchanged, questions not answered.
+- **Fix typos** (14, ids `fix-*`): typos, words that don't exist, Nepali that looks like English, names, grammar, lowercase style kept, slang/emoji kept, romanized Nepali untouched, already-correct text unchanged, questions not answered.
 
 1. In your own terminal: `export OPENAI_API_KEY=...` (never paste the key into chat).
 2. Run everything: `bash tools/prompt-eval/run.sh`

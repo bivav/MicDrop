@@ -108,6 +108,22 @@ struct CleanupLevelTests {
         }
     }
 
+    /// Nothing that writes for somebody adds an em dash. The prompts have none either: a model writes as it is written to.
+    @Test func nothingAddsAnEmDash() {
+        var prompts = [ProofreadPrompt.system]
+        for script in OutputScript.allCases {
+            prompts += CleanupLevel.allCases.map { CleanupPrompt.prompt(for: $0, script: script) }
+            prompts += [CleanupPrompt.custom("MINE", script: script)]
+            prompts += [Rewrite.balanced, .polish].map { $0.prompt(isSpoken: true, script: script) }
+        }
+        prompts += [CleanupPrompt.custom("MINE", script: nil)]
+        for p in prompts {
+            #expect(p.contains("em dash (U+2014)"))
+            #expect(!p.contains("—"))
+        }
+        #expect(!TranscriptionHint.default.contains("—"))
+    }
+
     @Test func nextCycles() {
         #expect(CleanupLevel.light.next == .balanced)
         #expect(CleanupLevel.balanced.next == .polished)

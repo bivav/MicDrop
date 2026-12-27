@@ -42,6 +42,23 @@ import XCTest
         XCTAssertIdentical(recorder.webView, page)
     }
 
+    /// iOS can pause what measures it, for a sound or a call, while the recording goes on. The wave would lie flat until the end.
+    func testItGoesOnMeasuringAfterIOSPausedThat() async throws {
+        recorder.webView.configuration.userContentController.addUserScript(WKUserScript(source: """
+        const Real = AudioContext; window.all = [];
+        window.AudioContext = class extends Real { constructor(...how) { super(...how); window.all.push(this); } };
+        """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        recorder.webView.reload()
+        try await Task.sleep(for: .seconds(1))
+        try await recorder.start()
+        try await Task.sleep(for: .seconds(0.5))
+        _ = try await recorder.webView.callAsyncJavaScript("await window.all[1].suspend();", arguments: [:], in: nil, contentWorld: .page)
+        try await Task.sleep(for: .seconds(0.7))
+        let state = try await recorder.webView.callAsyncJavaScript("return window.all[1].state;", arguments: [:], in: nil, contentWorld: .page)
+        XCTAssertEqual(state as? String, "running")
+        _ = try await recorder.stop()
+    }
+
     func testAFrozenRecorderIsReplaced() async throws {
         let frozen = recorder.webView
         frozen.evaluateJavaScript("for (;;) {}") { _, _ in }

@@ -13,6 +13,9 @@
         "done": [
           "DictationPipelineTests: happyPathInsertsCleanedAndDeletesAudio",
           "MicTapTests: secondTapOfADoubleTapDoesNotFinish",
+          "WaveTests: testItMovesForASoftVoiceAsForALoudOne",
+          "WaveTests: testItRestsWhileNobodySpeaks",
+          "RecorderTests: testItGoesOnMeasuringAfterIOSPausedThat",
           "ThudTests: testItKnocksWhenMochiLandsAndBounces",
           "ThudTests: testItSoundsOnceForEachDrop",
           "picture: voice-listening",
@@ -102,6 +105,7 @@
           "CleanupLevelTests: thePillGoesThroughAllThree",
           "CleanupLevelTests: whatWasChosenBeforeTheThreeIsTakenOver",
           "DictationPipelineTests: sendsLevelPromptAsSystemMessage",
+          "CleanupLevelTests: nothingAddsAnEmDash",
           "LanguageCommandTests: customPromptKeepsTheRules",
           "picture: home"
         ],
@@ -323,6 +327,9 @@
       "title": "Button",
       "ios": {
         "done": [
+          "FixTests: testItIsBehindTheThreeDotsAndNotInTheBar",
+          "FixTests: testItIsDimmedInTheMenuWhenThereIsNothingToFix",
+          "FixTests: testTheDotsSayThatItIsFixing",
           "picture: fix-offered",
           "picture: suggestions"
         ]
@@ -344,6 +351,7 @@
         "done": [
           "ProofreadTests: readsTheWholeMessageFromAnyCursorPosition",
           "ProofreadTests: plausibilityRejectsRewritesAndReplies",
+          "ProofreadTests: promptAsksForEveryWordButLeavesNepaliAlone",
           "FixTests: testItCorrectsMistakesAndNothingElse",
           "FixTests: testUndoBehindTheThreeDotsBringsTheTextBack",
           "FixTests: testAnAnswerThatIsNoCorrectionIsRefused",

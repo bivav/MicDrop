@@ -72,7 +72,7 @@ Text that was copied, to use again. Off until it is turned on.
   last. There is no hint text between them. Settings says what holding the mic does.
 - Suggestions, messages, styles, Undo and a dictation need the room, so the clipboard button hides for them. The bar of the emoji
   panel has one too, so it can always be reached.
-- On the iPhone three dots are in its place, with Clipboard, Undo and Redo. They stay while suggestions or the row of styles are
-  there; only a message, a dictation and the clipboard itself need their room. Not in password boxes.
-- A tap on them makes the button grow down into a small container over the keys, and each dot becomes one of the three. Undo and Redo leave
-  it open. A touch anywhere else only closes it: no key is typed and no button pressed.
+- On the iPhone three dots are in place of it and of Fix, with Fix, Clipboard, Undo and Redo. They stay while suggestions or
+  the row of styles are there; only a message, a dictation and the clipboard itself need their room. Not in password boxes.
+- A tap on them makes the button grow down into a small container over the keys, and each dot becomes one of the last three,
+  with Fix above them. Undo and Redo leave it open. A touch anywhere else only closes it: no key is typed and no button pressed.

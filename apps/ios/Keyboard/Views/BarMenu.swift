@@ -2,7 +2,7 @@ import DictationCore
 import SwiftUI
 
 /// The three dots of the bar, opened: the round button grows down into a small container, and each dot becomes one of
-/// Clipboard, Undo and Redo. Undo and Redo leave it open for the next tap.
+/// Clipboard, Undo and Redo, with Fix above them. Undo and Redo leave it open for the next tap.
 struct BarMenu: View {
     // not in shared/design: a test on the iPhone first
     static let dot: CGFloat = 4.5, dotGap: CGFloat = 7 // not in shared/design: only the iPhone has it
@@ -10,12 +10,19 @@ struct BarMenu: View {
     private static let iconAt: CGFloat = 25, textAt: CGFloat = 46, font = UIFont.systemFont(ofSize: 15, weight: .medium) // not in shared/design: only the iPhone has it
 
     private struct Option: Identifiable {
-        let id: Int, title: String, icon: String
+        enum Kind: Int { case fix, clipboard, undo, redo }
+
+        let kind: Kind, title: String, icon: String
+        /// The dot that becomes its icon, from the left. Fix has none: it grows out of the first.
+        var dot: Int?
         /// How far the icon turns when it is tapped.
         var turn = 0.0
-        static let all = [Option(id: 0, title: Strings.Clipboard.title, icon: "clipboard"),
-                          Option(id: 1, title: Strings.Strip.undo, icon: "arrow.uturn.backward", turn: -28),
-                          Option(id: 2, title: Strings.Strip.redo, icon: "arrow.uturn.forward", turn: 28)]
+        /// Its place, from the top.
+        var id: Int { kind.rawValue }
+        static let all = [Option(kind: .fix, title: Strings.Strip.fix, icon: "text.badge.checkmark"),
+                          Option(kind: .clipboard, title: Strings.Clipboard.title, icon: "clipboard", dot: 0),
+                          Option(kind: .undo, title: Strings.Strip.undo, icon: "arrow.uturn.backward", dot: 1, turn: -28),
+                          Option(kind: .redo, title: Strings.Strip.redo, icon: "arrow.uturn.forward", dot: 2, turn: 28)]
     }
 
     private static let size: CGSize = {
@@ -36,7 +43,7 @@ struct BarMenu: View {
     let model: KeyboardModel
     let onClosed: () -> Void
     @State private var isOpen = false
-    @State private var taps = [0, 0, 0]
+    @State private var taps = Option.all.map { _ in 0 }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -87,6 +94,8 @@ struct BarMenu: View {
         }
         .buttonStyle(MenuRow())
         .disabled(!isOn(option))
+        .accessibilityLabel(option.kind == .fix ? Strings.Strip.fixSpoken : option.title)
+        .accessibilityHint(option.kind == .fix ? Strings.Strip.fixHint : "")
         .offset(x: isOpen || reduceMotion ? 0 : -14, y: Self.inset + CGFloat(option.id) * Self.row)
         .blur(radius: isOpen || reduceMotion ? 0 : 4)
         .opacity(isOpen ? isOn(option) ? 1 : 0.35 : 0)
@@ -99,7 +108,7 @@ struct BarMenu: View {
         return ZStack {
             Circle().frame(width: Self.dot, height: Self.dot)
                 .scaleEffect(isIcon ? 2.4 : 1)
-                .opacity(isIcon ? 0 : 1)
+                .opacity(isIcon || option.dot == nil ? 0 : 1)
             Image(systemName: option.icon).font(.system(size: 16, weight: .semibold)) // not in shared/design: the size of a symbol in its button
                 .scaleEffect(isIcon ? 1 : 0.2)
                 .opacity(isIcon ? isOn(option) ? 1 : 0.35 : 0)
@@ -112,26 +121,28 @@ struct BarMenu: View {
         }
         .foregroundStyle(Color.keyboardText)
         .position(isIcon ? CGPoint(x: Self.iconAt, y: Self.inset + (CGFloat(option.id) + 0.5) * Self.row)
-                  : CGPoint(x: Self.button / 2 + CGFloat(option.id - 1) * Self.dotGap, y: Self.button / 2))
+                  : CGPoint(x: Self.button / 2 + CGFloat((option.dot ?? 0) - 1) * Self.dotGap, y: Self.button / 2))
         .animation(reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.3).delay(isOpen ? 0.03 * Double(option.id) : 0), value: isOpen)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
     private func isOn(_ option: Option) -> Bool {
-        switch option.id {
-        case 1: model.canUndo
-        case 2: model.canRedo
-        default: true
+        switch option.kind {
+        case .fix: model.canFix
+        case .clipboard: true
+        case .undo: model.canUndo
+        case .redo: model.canRedo
         }
     }
 
     private func tapped(_ option: Option) {
         taps[option.id] += 1
-        switch option.id {
-        case 1: model.undo()
-        case 2: model.redo()
-        default:
+        switch option.kind {
+        case .fix: model.fixTypos()
+        case .undo: model.undo()
+        case .redo: model.redo()
+        case .clipboard:
             model.keyFeedback(click: true)
             model.openClipboard()
         }
