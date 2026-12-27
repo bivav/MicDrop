@@ -54,10 +54,13 @@ final class MochiStage: UIView {
 
     private enum State { case away, starting, listening, dropped }
 
-    let motion = WaveMotion()
+    private let motion = WaveMotion()
+    /// Beside the mic. In the bar, so not in here: the keys' popups rise over it.
+    let wave: SilkWaveView
     /// It is about to land on the keys.
     var onDrop: ((MochiDrop) -> Void)?
     private let model: KeyboardModel
+    private let isStill: () -> Bool
     private var state = State.away
     private var mochi: MochiLayer?
     private var link: CADisplayLink?
@@ -65,8 +68,10 @@ final class MochiStage: UIView {
     private var drop: MochiDrop?
     private var landed = 0
 
-    init(model: KeyboardModel) {
+    init(model: KeyboardModel, isStill: @escaping () -> Bool = { UIAccessibility.isReduceMotionEnabled }) {
         self.model = model
+        self.isStill = isStill
+        wave = SilkWaveView(motion: motion, isStill: isStill)
         super.init(frame: .zero)
         isUserInteractionEnabled = false
         isAccessibilityElement = false
@@ -95,17 +100,18 @@ final class MochiStage: UIView {
         }
         guard new != state else { return }
         state = new
+        if new == .listening { wave.come() } else { wave.go() }
         switch new {
         case .away: go()
         case .starting, .listening:
             drop = nil
             mochi?.isHidden = true
             model.showsMochi = false
-            guard !UIAccessibility.isReduceMotionEnabled else { break }
+            guard !isStill() else { break }
             prepare()
             run()
         case .dropped:
-            guard let mochi, !UIAccessibility.isReduceMotionEnabled else { return go() }
+            guard let mochi, !isStill() else { return go() }
             let drop = nextDrop
             self.drop = drop
             landed = 0
@@ -158,6 +164,7 @@ final class MochiStage: UIView {
     @objc private func tick() {
         let now = CACurrentMediaTime()
         motion.step(to: model.voice, at: now)
+        if wave.alpha > 0 { wave.setNeedsDisplay() }
         guard let mochi, let drop else { return }
         let since = now - droppedAt, at = drop.at(since), out = min(1, max(0, (since - drop.end - Self.staysLying) / Self.fades))
         while landed < drop.hits.count, drop.hits[landed].time <= since {

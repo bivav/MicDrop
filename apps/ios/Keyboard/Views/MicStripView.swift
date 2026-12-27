@@ -11,8 +11,6 @@ import SwiftUI
 /// its shape, and what is on it moves along.
 struct MicStripView: View {
     let model: KeyboardModel
-    /// Of the wave. `MochiStage` moves it on.
-    let motion: WaveMotion
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var width: CGFloat = 393 // not in shared/design: until the real width is known
 
@@ -20,7 +18,7 @@ struct MicStripView: View {
         HStack(spacing: Self.gap) {
             left
             right
-            MicButton(model: model, motion: motion)
+            MicButton(model: model)
         }
         .overlay {
             GeometryReader { bar in
@@ -221,11 +219,12 @@ private struct MessageText: View {
 /// Tap → `tapMic`; held (`Design.Time.holdForRaw`) → `longPressMic`, which fires while still held; the release then does nothing.
 /// While it listens it is wide, with the wave beside a pink mic, and a tap finishes. Then Mochi drops from here
 /// (`MochiStage`), three dots move while it writes, and the mic comes back.
-private struct MicButton: View {
+struct MicButton: View {
     /// While a dictation runs.
-    private static let wide: CGFloat = 112 // not in shared/design: only the iPhone has it
+    static let wide: CGFloat = 112 // not in shared/design: only the iPhone has it
+    /// From its left end to the wave.
+    static let waveAt: CGFloat = 10 // not in shared/design: only the iPhone has it
     let model: KeyboardModel
-    let motion: WaveMotion
     /// Resets on its own when the touch ends or is cancelled, so a cancelled hold can't fire later.
     @GestureState private var isPressing = false
     @State private var pressTask: Task<Void, Never>?
@@ -235,7 +234,7 @@ private struct MicButton: View {
     var body: some View {
         Color.clear
             .frame(width: model.canCancel ? Self.wide : Design.Size.stripMic, height: Design.Size.stripMic)
-            .overlay(alignment: .leading) { beside.frame(width: 66, height: 28).padding(.leading, 10) } // not in shared/design: the size of the Mac's wave
+            .overlay(alignment: .leading) { beside.frame(width: SilkWaveView.size.width, height: SilkWaveView.size.height).padding(.leading, Self.waveAt) }
             .overlay(alignment: .trailing) { sign.frame(width: Design.Size.stripMic, height: Design.Size.stripMic) }
             .barGlass(.capsule)
             .padding(.horizontal, MicStripView.air)
@@ -270,14 +269,10 @@ private struct MicButton: View {
             .animation(model.showsMochi ? .easeOut(duration: 0.08) : .spring(duration: 0.32, bounce: 0.4), value: model.showsMochi)
     }
 
-    /// Nothing while the microphone starts: nothing says that it listens before it does.
+    /// While it listens, `SilkWaveView` lies here, over the bar.
     private var beside: some View {
         ZStack {
-            if model.isListening {
-                SilkWave(motion: motion, isStill: reduceMotion)
-                    .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.25).delay(0.1)),
-                                            removal: .opacity.animation(.easeOut(duration: 0.3).delay(reduceMotion ? 0 : 0.1))))
-            } else if model.mic == .processing {
+            if model.mic == .processing {
                 WritingDots(isStill: reduceMotion)
                     .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.45)),
                                             removal: .opacity.animation(.easeOut(duration: 0.1))))

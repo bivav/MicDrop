@@ -63,7 +63,7 @@ final class FixTests: XCTestCase {
     /// Above Clipboard, so that the suggestions have its room in the bar.
     func testItIsBehindTheThreeDotsAndNotInTheBar() async throws {
         type("i dont know")
-        let bar = try show(MicStripView(model: model, motion: WaveMotion()))
+        let bar = try show(MicStripView(model: model))
         defer { bar.isHidden = true }
         try await Task.sleep(for: .seconds(0.4))
         XCTAssertNotNil(Self.button(Strings.Strip.more, in: bar))
@@ -89,7 +89,7 @@ final class FixTests: XCTestCase {
     func testTheDotsSayThatItIsFixing() async throws {
         type("i dont know")
         MadeUpAnswers.wait = 1.5
-        let bar = try show(MicStripView(model: model, motion: WaveMotion()))
+        let bar = try show(MicStripView(model: model))
         defer { bar.isHidden = true }
         model.fixTypos()
         try await Task.sleep(for: .seconds(0.4))

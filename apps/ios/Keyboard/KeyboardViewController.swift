@@ -8,6 +8,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     private var model: KeyboardModel?
     private var grid: KeyboardGridView?
     private var strip: UIView?
+    private var wave: UIView?
     /// The emoji panel, emoji search or the clipboard, whichever is open.
     private var panel: UIView?
     /// The one that was open before, on its way out.
@@ -54,7 +55,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
 
         // The strip observes only mic/level/cleanup state, never per-keystroke key state.
         let stage = MochiStage(model: model)
-        let strip = UIHostingController(rootView: MicStripView(model: model, motion: stage.motion))
+        let strip = UIHostingController(rootView: MicStripView(model: model))
         strip.view.backgroundColor = .clear
         strip.safeAreaRegions = []
         strip.view.translatesAutoresizingMaskIntoConstraints = false
@@ -75,6 +76,10 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
             grid.shake(drop.hits.map { MochiDrop.Hit(time: $0.time, place: grid.convert($0.place, from: stage), power: $0.power) })
         }
         view.insertSubview(stage, aboveSubview: grid)
+        let wave = stage.wave
+        wave.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(wave, aboveSubview: strip.view)
+        self.wave = wave
 
         self.strip = strip.view
 
@@ -98,6 +103,10 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
             grid.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             grid.topAnchor.constraint(equalTo: strip.view.bottomAnchor),
             grid.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            wave.widthAnchor.constraint(equalToConstant: SilkWaveView.size.width),
+            wave.heightAnchor.constraint(equalToConstant: SilkWaveView.size.height),
+            wave.leadingAnchor.constraint(equalTo: view.trailingAnchor, constant: MicButton.waveAt - MicButton.wide - KeyboardTheme.sideMargin),
+            wave.centerYAnchor.constraint(equalTo: view.topAnchor, constant: KeyboardTheme.stripTop + Design.Size.stripMic / 2),
             stage.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             stage.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             stage.topAnchor.constraint(equalTo: view.topAnchor),
@@ -162,6 +171,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         let isBeside = mode == .emoji || mode == .clipboard
         if !isBeside { grid.refresh() } // on their way out they stay as they are
         strip.isHidden = mode == .emojiSearch || editor != nil
+        wave?.isHidden = strip.isHidden
         var focus: UIView = grid
         switch mode {
         case .letters:

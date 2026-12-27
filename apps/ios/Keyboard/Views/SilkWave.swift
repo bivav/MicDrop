@@ -1,5 +1,6 @@
 import DictationCore
 import SwiftUI
+import UIKit
 
 /// How strongly somebody speaks: how far they stand out from the room, up to the loudest they were. A fixed limit would take
 /// a soft voice for silence, and nobody knows how loud a voice arrives. In decibels, ten levels a second.
@@ -33,10 +34,13 @@ extension KeyboardModel {
 }
 
 /// The Mac's wave, in pink: three see-through ribbons that twist around a bright thread. Each sound begins in the middle.
-struct SilkWave: View {
-    let motion: WaveMotion
-    let isStill: Bool
-    @Environment(\.colorScheme) private var scheme
+/// `MochiStage` moves it on and draws it again. Not a `TimelineView`: on a real iPhone, though not in the simulator, that
+/// never drew it again while it listened, so the wave lay flat or never came.
+final class SilkWaveView: UIView {
+    /// The size of the Mac's wave.
+    static let size = CGSize(width: 66, height: 28) // not in shared/design: only the iPhone has it
+    private let motion: WaveMotion
+    private let isStill: () -> Bool
 
     /// Waves, speed, start and size of a ribbon, how far its other edge is turned, and its colours from left to right.
     private struct Ribbon { let waves, speed, start, size, twist: Double; let tones: [Int] }
@@ -45,15 +49,34 @@ struct SilkWave: View {
                                   Ribbon(waves: 1.3, speed: 1.1, start: 4.1, size: 0.86, twist: 0.9, tones: [2, 1, 2])]
     private static let thread = Ribbon(waves: 1.4, speed: 1, start: 0, size: 0.6, twist: 0, tones: [])
 
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: isStill)) { _ in
-            Canvas { context, size in draw(in: &context, size) }
-        }
-        .accessibilityHidden(true)
+    init(motion: WaveMotion, isStill: @escaping () -> Bool) {
+        self.motion = motion
+        self.isStill = isStill
+        super.init(frame: CGRect(origin: .zero, size: Self.size))
+        isOpaque = false
+        backgroundColor = .clear
+        isUserInteractionEnabled = false
+        alpha = 0
+        registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (wave: SilkWaveView, _) in wave.setNeedsDisplay() }
     }
 
-    private func draw(in context: inout GraphicsContext, _ size: CGSize) {
-        let isDay = scheme == .light, tones = [Design.Color.silkDeep.color, Design.Color.silkMiddle.color, Design.Color.silkSoft.color]
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
+
+    func come() {
+        setNeedsDisplay()
+        UIView.animate(withDuration: 0.25, delay: 0.1, options: [.curveEaseOut, .beginFromCurrentState]) { self.alpha = 1 }
+    }
+
+    func go() {
+        guard alpha > 0 else { return }
+        UIView.animate(withDuration: 0.3, delay: isStill() ? 0 : 0.1, options: [.curveEaseOut, .beginFromCurrentState]) { self.alpha = 0 }
+    }
+
+    override func draw(_ rect: CGRect) {
+        guard let context = UIGraphicsGetCurrentContext() else { return }
+        let size = bounds.size, isStill = isStill(), isDay = traitCollection.userInterfaceStyle != .dark
+        let tones = [Design.Color.silkDeep, Design.Color.silkMiddle, Design.Color.silkSoft].map { $0.uiColor.resolvedColor(with: traitCollection) }
         let steps = max(24, Int(size.width / 1.5)), room = Double(size.height) / 2 - 1, phase = isStill ? 0.9 : motion.phase * 1.3
         let heights = (0...steps).map { i -> Double in
             let side = abs(Double(i) / Double(steps) - 0.5) * 2, loud = isStill ? 0.55 : motion.level(ago: side * side * 0.3)
@@ -64,22 +87,38 @@ struct SilkWave: View {
             return CGPoint(x: Double(size.width) * along, y: Double(size.height) / 2
                 + heights[i] * r.size * part * sin((along - 0.5) * 2 * .pi * r.waves + phase * r.speed + r.start + turned))
         }
-        func across(_ colors: [Color]) -> GraphicsContext.Shading {
-            .linearGradient(Gradient(colors: colors), startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0))
+        /// Fills `path`, or a line along it, with colours from left to right.
+        func paint(_ path: CGPath, _ colors: [UIColor], line: CGFloat? = nil) {
+            guard let gradient = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: colors.map(\.cgColor) as CFArray, locations: nil) else { return }
+            context.saveGState()
+            context.addPath(line.map { path.copy(strokingWithWidth: $0, lineCap: .round, lineJoin: .round, miterLimit: 10) } ?? path)
+            context.clip()
+            context.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: size.width, y: 0), options: [])
+            context.restoreGState()
         }
-        var silk = context
-        silk.blendMode = isDay ? .multiply : .plusLighter
+        func path(_ points: [CGPoint], closed: Bool = false) -> CGPath {
+            let path = CGMutablePath()
+            path.addLines(between: points)
+            if closed { path.closeSubpath() }
+            return path
+        }
+        context.setBlendMode(isDay ? .multiply : .plusLighter)
         for r in Self.ribbons {
             let edge = (0...steps).map { point($0, r) }, other = (0...steps).reversed().map { point($0, r, turned: r.twist, by: 0.45) }
-            silk.fill(Path { $0.addLines(edge + other); $0.closeSubpath() }, with: across(r.tones.map { tones[$0].opacity(isDay ? 0.30 : 0.42) }))
-            silk.stroke(Path { $0.addLines(edge) }, with: across([tones[r.tones[0]].opacity(0)] + r.tones.map { tones[$0].opacity(0.75) } + [tones[r.tones[2]].opacity(0)]), lineWidth: 0.8)
+            let own = r.tones.map { tones[$0] }
+            paint(path(edge + other, closed: true), own.map { $0.withAlphaComponent(isDay ? 0.30 : 0.42) })
+            paint(path(edge), [own[0].withAlphaComponent(0)] + own.map { $0.withAlphaComponent(0.75) } + [own[2].withAlphaComponent(0)], line: 0.8)
         }
-        let line = Path { $0.addLines((0...steps).map { point($0, Self.thread) }) }, bright = Design.Color.silkThread.color, ends = isDay ? bright : tones[2]
-        context.drawLayer { glow in
-            glow.addFilter(.shadow(color: tones[1].opacity(0.9), radius: 4))
-            glow.stroke(line, with: across([tones[2].opacity(0), tones[2].opacity(isDay ? 0.35 : 0.5), tones[2].opacity(0)]), lineWidth: 2.7)
-        }
-        context.stroke(line, with: across([ends.opacity(0), ends.opacity(0.7), bright, ends.opacity(0.7), ends.opacity(0)]), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, lineJoin: .round))
+        context.setBlendMode(.normal)
+        let line = path((0...steps).map { point($0, Self.thread) }), bright = Design.Color.silkThread.uiColor.resolvedColor(with: traitCollection)
+        let ends = isDay ? bright : tones[2]
+        context.saveGState()
+        context.setShadow(offset: .zero, blur: 8, color: tones[1].withAlphaComponent(0.9).cgColor)
+        context.beginTransparencyLayer(auxiliaryInfo: nil)
+        paint(line, [tones[2].withAlphaComponent(0), tones[2].withAlphaComponent(isDay ? 0.35 : 0.5), tones[2].withAlphaComponent(0)], line: 2.7)
+        context.endTransparencyLayer()
+        context.restoreGState()
+        paint(line, [ends.withAlphaComponent(0), ends.withAlphaComponent(0.7), bright, ends.withAlphaComponent(0.7), ends.withAlphaComponent(0)], line: 1.5)
     }
 }
 
