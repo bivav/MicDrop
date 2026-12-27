@@ -30,14 +30,26 @@ class MochiStage(
     /** Takes no touches: they go to the keys. */
     private inner class Falling : MochiView(look.context) {
         /** The graphics chip needs a moment to learn how to draw it: while it listens, not when it drops. */
-        override fun isReady() = hide()
-        fun hide() = pose(MochiLook(opacity = 0f), width / 2f, height / 2f, size, motion::level)
+        override fun isReady() = run { isHidden = hide() }
+
+        /** False when it is still busy with the picture before. */
+        fun hide(): Boolean = pose(MochiLook(opacity = 0f), width / 2f, height / 2f, size, motion::level)
     }
 
     private val size = look.px(Design.Size.mochiDrop)
     private var phase = Phase.AWAY
     private var mochi: Falling? = null
     private var isMoving = false
+
+    /** Nothing of the last drop is left to see. */
+    private var isHidden = false
+
+    /** The keyboard is on the screen. Closed, nothing moves, and nobody hears it land. */
+    var isShown = true
+        set(value) {
+            field = value
+            if (!value) goAway()
+        }
     private var drop: MochiDrop? = null
     private var droppedAt = 0.0
     private var landed = 0
@@ -48,6 +60,7 @@ class MochiStage(
     fun follow() {
         val status = state.status.value
         val new = when {
+            !isShown -> Phase.AWAY
             status.mic is Mic.Recording -> Phase.LISTENING
             status.mic == Mic.Processing -> if (phase == Phase.LISTENING || phase == Phase.DROPPED) Phase.DROPPED else Phase.AWAY
             status.isStarting -> Phase.STARTING
@@ -60,7 +73,7 @@ class MochiStage(
             Phase.STARTING, Phase.LISTENING -> {
                 if (drop != null) {
                     drop = null
-                    mochi?.hide()
+                    isHidden = false
                     mic.showsSign(true)
                 }
                 if (MochiView.isStill || !keyboard.isAttachedToWindow) return
@@ -123,7 +136,11 @@ class MochiStage(
         val now = MochiView.now()
         motion.step(state.voice.toDouble(), now)
         mic.waveMoved()
-        val drop = drop ?: return
+        val drop = drop
+        if (drop == null) {
+            if (!isHidden) isHidden = mochi?.hide() ?: true
+            return
+        }
         val since = now - droppedAt
         while (landed < drop.hits.size && drop.hits[landed].time <= since) {
             if (landed == 0) thud?.play() // the bounce is in that sound

@@ -80,12 +80,14 @@ class MicDropService : InputMethodService(), Feedback {
 
     override fun onWindowShown() {
         super.onWindowShown()
+        view?.isShown(true)
         colorNavigationBar()
         controller.opened()
     }
 
     override fun onWindowHidden() {
         super.onWindowHidden()
+        view?.isShown(false) // before the dictation ends, which lets Mochi fall
         controller.closed()
     }
 

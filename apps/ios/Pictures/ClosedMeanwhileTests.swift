@@ -103,6 +103,19 @@ final class ClosedMeanwhileTests: XCTestCase {
         XCTAssertEqual(model.mic, .idle, "It is said once")
     }
 
+    /// The keys work while it writes, so delete may still be held when the message comes.
+    func testAHeldDeleteStopsWhenTheMessageComes() async throws {
+        box.before = "one two three"
+        try await dictate()
+        model.backspacePressBegan()
+        try await finish(model)
+        let typed = box.before
+        XCTAssertFalse(typed.isEmpty)
+        try await Task.sleep(for: .seconds(1))
+        XCTAssertEqual(box.before, typed)
+        model.backspacePressEnded()
+    }
+
     func testItSaysWhatWentWrong() async throws {
         MadeUpAnswers.isOffline = true
         try await closeWhileItWrites()

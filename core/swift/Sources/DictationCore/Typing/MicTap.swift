@@ -5,4 +5,9 @@ public enum MicTap {
     public static func finishes(at tap: ContinuousClock.Instant, startedAt start: ContinuousClock.Instant) -> Bool {
         tap - start >= .seconds(Design.Time.doubleTapMic)
     }
+
+    /// Holding the mic finishes like a tap, and counts from when the finger came down. `hold`: when it was held long enough.
+    public static func holdFinishes(at hold: ContinuousClock.Instant, startedAt start: ContinuousClock.Instant) -> Bool {
+        finishes(at: hold - .seconds(Design.Time.holdForRaw), startedAt: start)
+    }
 }

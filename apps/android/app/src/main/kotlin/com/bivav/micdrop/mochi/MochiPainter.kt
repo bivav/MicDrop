@@ -51,9 +51,9 @@ internal class MochiPainter(private val surface: SurfaceTexture) {
         work.post { if (!start()) Log.w("MicDrop", "This phone can't draw Mochi") }
     }
 
-    /** [x] and [y]: the middle of its head, from the top left. [unit]: half of its width. All in pixels. Left out while the last one isn't ready. */
-    fun paint(look: Look, x: Float, y: Float, unit: Float, width: Int, height: Int, levels: FloatArray, isDone: () -> Unit) {
-        if (!isBusy.compareAndSet(false, true)) return
+    /** [x] and [y]: the middle of its head, from the top left. [unit]: half of its width. All in pixels. Left out, and false, while the last one isn't ready. */
+    fun paint(look: Look, x: Float, y: Float, unit: Float, width: Int, height: Int, levels: FloatArray, isDone: () -> Unit): Boolean {
+        if (!isBusy.compareAndSet(false, true)) return false
         work.post {
             try {
                 if (program != 0) {
@@ -64,6 +64,7 @@ internal class MochiPainter(private val surface: SurfaceTexture) {
                 isBusy.set(false)
             }
         }
+        return true
     }
 
     fun close() {

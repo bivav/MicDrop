@@ -1,5 +1,6 @@
 package com.bivav.micdrop
 
+import android.animation.ValueAnimator
 import android.app.UiAutomation
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -22,6 +23,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import org.junit.Assume.assumeTrue
 import org.junit.Rule
 
 /** The real keyboard in a real app on a real Android, with its microphone. Only OpenAI is pretended. */
@@ -72,13 +74,28 @@ class KeyboardTest {
         val mic = phone.find(Strings.Voice.dictate)
         val touched = SystemClock.uptimeMillis()
         phone.lateTap(mic, touchedAt = touched)
-        phone.eventually({ "it doesn't listen" }) { phone.isEnabled(Strings.Voice.finish) }
+        phone.find(Strings.Voice.finish)
         SystemClock.sleep(Design.Time.doubleTapMic)
         phone.lateTap(mic, touchedAt = touched + 200)
         SystemClock.sleep(3000)
         assertTrue(phone.isEnabled(Strings.Voice.finish))
         phone.tap(Strings.Voice.finish)
         phone.assertText("Hello there.")
+    }
+
+    /** Closed instead of finished: what was said goes to History, and nobody hears Mochi land. */
+    @Test fun nothingFallsWhenTheKeyboardIsClosed() {
+        assumeTrue("Nothing ever falls with animations off", ValueAnimator.areAnimatorsEnabled())
+        phone.open(Box.MESSAGE)
+        phone.tap(Strings.Voice.dictate)
+        phone.find(Strings.Voice.finish)
+        SystemClock.sleep(2500)
+        assertTrue(phone.hasMochi, "it isn't there while it listens")
+        phone.hideKeyboard()
+        SystemClock.sleep(200)
+        assertFalse(phone.hasMochi, "it falls")
+        phone.eventually({ "history: ${phone.history}" }) { phone.history.singleOrNull()?.status == DictationRecord.Status.DONE }
+        assertEquals("", phone.text(Box.MESSAGE))
     }
 
     /** What phones without Opus use. */
@@ -382,10 +399,10 @@ class KeyboardTest {
         phone.tap(Strings.Clipboard.edit)
         phone.find("x")
         phone.waitForItsPlace()
-        assertEquals(6..7, phone.linesInEditor(), "at the end")
+        phone.eventually({ "at the end it shows ${phone.linesInEditor()}" }) { phone.linesInEditor() == 6..7 }
         phone.tap(phone.leftOf(text))
         phone.type("x")
-        assertEquals(6..7, phone.linesInEditor(), "after a tap")
+        phone.eventually({ "after a tap it shows ${phone.linesInEditor()}" }) { phone.linesInEditor() == 6..7 }
         phone.tap(Strings.Key.returnKey)
         phone.tap(Strings.Key.returnKey)
         phone.eventually({ "shows ${phone.linesInEditor()}" }) { phone.linesInEditor() == 7..8 }

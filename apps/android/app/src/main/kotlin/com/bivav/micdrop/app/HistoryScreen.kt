@@ -34,6 +34,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
@@ -52,7 +53,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
@@ -102,6 +105,9 @@ fun HistoryScreen(records: List<DictationRecord>, isKept: Boolean, keep: (Boolea
     CardScreen(Strings.History.title, menu) {
         if (!isKept) item { Card(note = Strings.History.offNote) { SwitchRow(Strings.History.keep, false, keep) } }
         item { Card { Field(searched, { searched = it }, hint = Strings.History.search, name = Strings.History.search, isOneLine = true) } }
+        if (found.isEmpty()) item {
+            Text(Strings.History.notFound(words), Modifier.fillMaxWidth().padding(top = 40.dp), color = Design.Color.secondaryText.shown, textAlign = TextAlign.Center)
+        }
         for ((day, those) in days) item(key = day.toString()) {
             Card {
                 those.forEachIndexed { i, record ->
@@ -145,6 +151,9 @@ private fun HistoryMenu(isKept: Boolean, keep: (Boolean) -> Unit, canClear: Bool
 @Composable
 private fun Dictation(record: DictationRecord, isOpen: Boolean, swiped: MutableState<String?>, acts: HistoryActs, toggle: () -> Unit) {
     val context = LocalContext.current
+    val format = remember {
+        DateFormat.getDateTimeInstance(DateFormat.RELATIVE_LONG, DateFormat.SHORT).apply { setContext(DisplayContext.CAPITALIZATION_FOR_STANDALONE) }
+    }
     var copied by remember { mutableIntStateOf(0) }
     var showsCopied by remember { mutableStateOf(false) }
     LaunchedEffect(copied) {
@@ -164,7 +173,7 @@ private fun Dictation(record: DictationRecord, isOpen: Boolean, swiped: MutableS
         Act(Strings.History.deleteSwipe, R.drawable.ic_bin, isDestructive = true) { acts.delete(record.id) },
     )
     Column(Modifier.animateContentSize()) {
-        Swiped(record.id, swiped, all, toggle) {
+        Swiped(record.id, swiped, all, toggle, isOpen) {
             Text(text ?: whyNone(record), maxLines = if (isOpen) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis,
                 color = if (text == null) Design.Color.secondaryText.shown else Design.Color.text.shown)
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -173,8 +182,6 @@ private fun Dictation(record: DictationRecord, isOpen: Boolean, swiped: MutableS
                     Note(Strings.History.copied, color = Design.Color.text.shown)
                 } else {
                     // Today, yesterday, or the date, in the phone's language.
-                    val format = DateFormat.getDateTimeInstance(DateFormat.RELATIVE_LONG, DateFormat.SHORT)
-                    format.setContext(DisplayContext.CAPITALIZATION_FOR_STANDALONE)
                     val date = format.format(Date(record.createdAt))
                     Note(Strings.History.row(date, record.seconds.roundToInt()))
                 }
@@ -217,13 +224,15 @@ private class Act(val name: String, @param:DrawableRes val icon: Int, val isDest
 
 /** A row with [acts] behind it on the right, as round pictures. Holding it shows them with words. Only one row is swiped at a time. */
 @Composable
-private fun Swiped(id: String, swiped: MutableState<String?>, acts: List<Act>, tap: (() -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+private fun Swiped(id: String, swiped: MutableState<String?>, acts: List<Act>, tap: (() -> Unit)?, isOpen: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
     val scope = rememberCoroutineScope()
     val moved = remember { Animatable(0f) }
     val room = with(LocalDensity.current) { (ACT * acts.size + ACT_GAP * (acts.size + 1)).toPx() }
     var isHeld by remember { mutableStateOf(false) }
     val isSwiped = swiped.value == id
     LaunchedEffect(isSwiped) { if (!isSwiped) moved.animateTo(0f) }
+    // Scrolled away or not found any more, it comes back closed.
+    DisposableEffect(id) { onDispose { if (swiped.value == id) swiped.value = null } }
     Box(Modifier.fillMaxWidth().clipToBounds()) {
         if (moved.value < 0f) {
             Row(Modifier.align(Alignment.CenterEnd).padding(horizontal = ACT_GAP), Arrangement.spacedBy(ACT_GAP)) {
@@ -249,6 +258,10 @@ private fun Swiped(id: String, swiped: MutableState<String?>, acts: List<Act>, t
                         moved.animateTo(if (stays) -room else 0f)
                     },
                 )
+                .semantics {
+                    // TalkBack says whether it is open.
+                    if (tap != null && isOpen) collapse { tap(); true } else if (tap != null) expand { tap(); true }
+                }
                 .combinedClickable(role = Role.Button, onLongClickLabel = Strings.History.more, onLongClick = { isHeld = true }) {
                     if (isSwiped) swiped.value = null else tap?.invoke()
                 },

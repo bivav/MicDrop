@@ -31,6 +31,7 @@ import com.bivav.micdrop.core.HistoryStore
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.keyboard.KeyboardView
 import com.bivav.micdrop.keyboard.MenuView
+import com.bivav.micdrop.mochi.MochiView
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
@@ -296,6 +297,14 @@ class Phone : ExternalResource() {
         }
         return lines
     }
+
+    /** Mochi is in the keyboard, seen or not. */
+    val hasMochi: Boolean
+        get() {
+            var has = false
+            inKeyboard(MochiView::class.java) { has = true }
+            return has
+        }
 
     fun isEnabled(name: String) = node(name)?.isEnabled == true
 

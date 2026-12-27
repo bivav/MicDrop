@@ -13,14 +13,17 @@ Speak, and a clean message appears in the box you were typing in.
   one that doesn't answer is replaced, and the dictation starts a moment later. Without any microphone, it says so.
 - While listening, the wave follows the voice. It shows how far a voice stands out from the room, so a soft one moves it as well
   as a loud one.
-- A double tap on the mic doesn't finish: a tap less than `doubleTapMic` after the one that started it is ignored.
-- The keys work meanwhile. Emoji search and the clipboard wait until it is done.
+- A double tap on the mic doesn't finish: a tap less than `doubleTapMic` after the one that started it is ignored. A
+  held one counts from when the finger came down.
+- The keys work meanwhile. Emoji search and the clipboard wait until it is done. A delete key that is still held when the message
+  comes stops, so it takes nothing of it.
 - While writing, three dots move in the mic. Then the text goes into the box, with a space before it if it follows a word.
 - Less than `shortestRecording`, or nothing said, types nothing. The first costs nothing either.
 - When it is done listening, the Mac's Mochi drops out of the mic onto the lowest row of keys, with two or three bounces. The keys
   give way, and a ring of pink light runs out over them. The phone taps softly (on the iPhone with Full Access) and makes the Mac's
   soft thud, with the second knock where it bounces. The thud is quiet in silent mode and never stops music. The keys work
-  meanwhile, and the drop never holds up the text. With Reduce Motion, or animations off, nothing falls.
+  meanwhile, and the drop never holds up the text. Once the keyboard is closed, nothing falls and nothing is heard. With Reduce
+  Motion, or animations off, nothing falls either.
 
 ## Raw
 

@@ -13,4 +13,4 @@ The keyboard learns how the user writes, including Nepali in English letters. It
 
 ## Clear
 
-Settings shows how many there are, and forgets them all after asking, with any damaged file that was set aside.
+Settings forgets them all after asking, with any damaged file that was set aside.

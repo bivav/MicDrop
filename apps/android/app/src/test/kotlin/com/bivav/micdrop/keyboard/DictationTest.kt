@@ -2,6 +2,7 @@ package com.bivav.micdrop.keyboard
 
 import com.bivav.micdrop.core.DictationRecord.Status
 import com.bivav.micdrop.core.WritingStyle
+import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.Strings
 import java.io.File
 import java.nio.file.Files
@@ -58,6 +59,13 @@ class DictationTest {
         assertEquals(WritingStyle.BALANCED, shown.row?.way)
     }
 
+    @Test fun `a delete key that is held stops when the message comes`() = bench("one two three") { box ->
+        meanwhile = typing::startDeleting // the keys work while it writes
+        dictate()
+        pass(3000)
+        assertText("one two thre Hello there.", box)
+    }
+
     @Test fun `from the clipboard it goes back to the keys, and emoji search waits`() = bench {
         settings { it.copy(keepsClipboard = true) }
         controller.clips.show()
@@ -96,6 +104,18 @@ class DictationTest {
         controller.dictation.tapMic(touched + 500)
         assertText("Hello there.", box)
         assertEquals(0.8, history.all().single().seconds) // since it listens, not since the touch
+    }
+
+    @Test fun `a double tap whose second press is held doesn't finish either`() = bench { box ->
+        controller.dictation.tapMic()
+        pass(300) // the finger is down again
+        pass(Design.Time.holdForRaw)
+        controller.dictation.holdMic()
+        pass(200)
+        assertTrue(recorder.isRecording)
+        controller.dictation.holdMic() // down half a second after the first one
+        assertText("Hello there.", box)
+        assertEquals(1, recorder.recordings)
     }
 
     @Test fun `every dictation has its own double tap`() = bench { box ->

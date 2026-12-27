@@ -15,6 +15,13 @@ import Testing
         #expect(!finishes(after: 499))
     }
 
+    /// A hold is noticed `holdForRaw` after the finger came down.
+    @Test func aHoldCountsFromWhenTheFingerCameDown() {
+        #expect(!MicTap.holdFinishes(at: start + .milliseconds(800), startedAt: start))
+        #expect(!MicTap.holdFinishes(at: start + .milliseconds(999), startedAt: start))
+        #expect(MicTap.holdFinishes(at: start + .milliseconds(1_000), startedAt: start))
+    }
+
     @Test func laterTapFinishes() {
         #expect(finishes(after: 500))
         #expect(finishes(after: 60_000))

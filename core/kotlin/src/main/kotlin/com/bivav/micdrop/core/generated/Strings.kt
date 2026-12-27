@@ -191,6 +191,7 @@ public object Strings {
 
     public object History {
         public const val youSaid: String = "You said"
+        public fun notFound(words: String): String = "Nothing found for “${words}”"
         public const val search: String = "Search what you said"
         public const val emptyHint: String = "Tap the mic on the MicDrop keyboard and talk."
         public const val share: String = "Share"

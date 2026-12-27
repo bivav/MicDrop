@@ -245,6 +245,25 @@ class AppTest {
         waitWhile { app.history.all().map { it.cleaned } != listOf("First message") }
     }
 
+    /** Swiped, gone from the page and back: it is closed again, and a tap opens it as always. */
+    @Test fun aSwipedOneThatLeftThePageIsClosed() {
+        val first = remember("First message", DictationRecord.Status.DONE)
+        app.history.update(first.copy(raw = "um first message"))
+        remember("Second message", DictationRecord.Status.DONE)
+        open()
+        screen.onNodeWithText(Strings.History.title).performClick()
+        waitFor("First message")
+        screen.onNodeWithText("First message").performTouchInput { swipeLeft() }
+        waitForNamed(Strings.History.deleteSwipe)
+        val field = screen.onNodeWithContentDescription(Strings.History.search)
+        field.performTextInput("second")
+        waitWhile { screen.onAllNodesWithText("First message").fetchSemanticsNodes().isNotEmpty() }
+        field.performTextClearance()
+        waitFor("First message")
+        screen.onNodeWithText("First message").performClick()
+        waitFor(Strings.History.youSaid)
+    }
+
     @Test fun findsWhatWasSaid() {
         remember("First message", DictationRecord.Status.DONE)
         remember("Second message", DictationRecord.Status.DONE)
@@ -254,6 +273,8 @@ class AppTest {
         screen.onNodeWithContentDescription(Strings.History.search).performTextInput("second")
         waitWhile { screen.onAllNodesWithText("First message").fetchSemanticsNodes().isNotEmpty() }
         screen.onNodeWithText("Second message").assertExists()
+        screen.onNodeWithContentDescription(Strings.History.search).performTextInput(" zebra")
+        waitFor(Strings.History.notFound("second zebra"))
     }
 
     @Test fun turnsHistoryOffAndOn() {

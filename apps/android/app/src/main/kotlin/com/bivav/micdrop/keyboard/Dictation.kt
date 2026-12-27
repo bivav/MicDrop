@@ -106,7 +106,10 @@ class Dictation(
     fun tapMic(touchedAt: Long = uptime()) = press(raw = false, touchedAt)
 
     /** Holding the mic: exactly what was said, without cleanup. While listening it finishes, like a tap. */
-    fun holdMic() = press(raw = true, uptime())
+    fun holdMic() = when (status.mic) {
+        is Mic.Recording -> finish(uptime() - Design.Time.holdForRaw) // when the finger came down
+        else -> press(raw = true, uptime())
+    }
 
     private fun press(raw: Boolean, touchedAt: Long) {
         when (status.mic) {
@@ -266,6 +269,7 @@ class Dictation(
         fun say(text: String, time: Long) = if (wasClosed) sayOnceOpen(text, time) else show(text, time)
         when (outcome) {
             is PipelineOutcome.Insert -> {
+                typing.stopDeleting() // still held, it would delete the message
                 val inserted = if (!wasClosed && take.isInItsBox) put(outcome.text, record.id, take.live) else null
                 if (inserted == null) return say(Strings.Message.savedToHistory, SHORT)
                 typed(inserted, written, settings, wasCut)

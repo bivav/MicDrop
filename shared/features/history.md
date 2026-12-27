@@ -3,7 +3,8 @@
 ## List
 
 Every dictation with its text, date and length. The newest is first. It keeps `HistoryStore`'s last 200, for 30 days. One
-can be deleted, and all of them after asking. Each day is a group of its own. A field on the page searches in the text and in what was heard.
+can be deleted, and all of them after asking. Each day is a group of its own. A field on the page searches in the text and in what was heard, and says when nothing
+was found.
 
 ## One dictation
 

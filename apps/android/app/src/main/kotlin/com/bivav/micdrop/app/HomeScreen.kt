@@ -118,7 +118,12 @@ fun HomeScreen(
     val isTrying = isWriting && step == null
     // Android closes the keyboard with its back gesture, and leaves the field as it is.
     val isKeyboardOpen = WindowInsets.isImeVisible
-    LaunchedEffect(isKeyboardOpen) { if (!isKeyboardOpen) focus.clearFocus() }
+    // While the page opens, Android 10 takes the bar at the bottom for a keyboard that closes. Only one that opened for the field counts.
+    var isOpenForField by remember { mutableStateOf(false) }
+    LaunchedEffect(isKeyboardOpen) {
+        if (!isKeyboardOpen && isOpenForField) focus.clearFocus()
+        isOpenForField = isKeyboardOpen && isWriting
+    }
     val scroll = rememberScrollState()
     val isDragged by scroll.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(isDragged) { if (isDragged) focus.clearFocus() }

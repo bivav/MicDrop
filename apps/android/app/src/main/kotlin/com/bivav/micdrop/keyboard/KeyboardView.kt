@@ -84,6 +84,11 @@ class KeyboardView(
 
     fun cancelTouches() = grid.cancelTouches()
 
+    /** The view stays while the keyboard is closed. */
+    fun isShown(isShown: Boolean) {
+        stage.isShown = isShown
+    }
+
     override fun onDetachedFromWindow() {
         stage.close()
         super.onDetachedFromWindow()

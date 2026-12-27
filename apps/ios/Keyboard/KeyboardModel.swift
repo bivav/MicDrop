@@ -784,7 +784,7 @@ final class KeyboardModel {
         switch mic {
         case .idle, .error:
             startRecording(raw: true)
-        case .recording: finishRecording()
+        case .recording: if MicTap.holdFinishes(at: .now, startedAt: startedAt) { stopAndProcess() }
         case .needsSetup, .processing: break
         }
     }
@@ -984,6 +984,7 @@ final class KeyboardModel {
 
             // Cancelled meanwhile: the record is already deleted and the strip is idle; insert nothing.
             guard token == dictationToken, !Task.isCancelled else { return }
+            if case .insert = outcome { backspacePressEnded() } // still held, it would delete the message
             var settled: String?
             if case .insert(let text) = outcome, let live, !live.typed.isEmpty, isActive(stopSession), proxy?.fieldID == documentID {
                 settled = await settle(live, as: text) // ✕ still takes all of it back

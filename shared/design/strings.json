@@ -189,6 +189,7 @@
   },
   "history": {
     "youSaid": "You said",
+    "notFound": {"android": "Nothing found for “{words}”", "why": "iPhone has its own page for that"},
     "search": "Search what you said",
     "emptyHint": "Tap the mic on the MicDrop keyboard and talk.",
     "share": "Share",

@@ -16,8 +16,8 @@ open class MochiView(context: Context) : TextureView(context), TextureView.Surfa
     private var shrink = 1f
     private val density = context.resources.displayMetrics.density
 
-    /** The first picture is there. */
-    var isDrawn = false
+    /** The first picture is there. The painter says so on its own thread. */
+    @Volatile var isDrawn = false
         private set
 
     init {
@@ -30,12 +30,12 @@ open class MochiView(context: Context) : TextureView(context), TextureView.Surfa
     /** It can be drawn now. */
     protected open fun isReady() = Unit
 
-    /** [x], [y] and [size] (half of its width) in pixels of the view. [voice]: how loud it was so many seconds ago. */
-    fun pose(look: Look, x: Float, y: Float, size: Float, voice: (Double) -> Double) {
-        val painter = painter ?: return
+    /** [x], [y] and [size] (half of its width) in pixels of the view. [voice]: how loud it was so many seconds ago. False when it is left out. */
+    fun pose(look: Look, x: Float, y: Float, size: Float, voice: (Double) -> Double): Boolean {
+        val painter = painter ?: return false
         val now = levels.copyOf()
         for (i in now.indices) now[i] = voice(i.toDouble() / (now.size - 1) * WaveMotion.MEMORY).toFloat().coerceIn(0f, 1f)
-        painter.paint(look, x * shrink, y * shrink, size * shrink, (width * shrink).toInt(), (height * shrink).toInt(), now) { isDrawn = true }
+        return painter.paint(look, x * shrink, y * shrink, size * shrink, (width * shrink).toInt(), (height * shrink).toInt(), now) { isDrawn = true }
     }
 
     private fun fit(surface: SurfaceTexture, width: Int, height: Int) {
