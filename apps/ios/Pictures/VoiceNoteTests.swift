@@ -70,6 +70,15 @@ final class VoiceNoteTests: XCTestCase {
         XCTAssertEqual(try Data(contentsOf: store.audioURL(for: record.id)), try Data(contentsOf: Self.note))
     }
 
+    /// The keyboard shows it, so nothing has to be read or tapped away first. Without eyes on it, it is said.
+    func testItGoesByItselfOnceItIsSaved() {
+        XCTAssertNil(ShareCard.Outcome(problem: nil, isReadAloud: false))
+        XCTAssertEqual(ShareCard.Outcome(problem: nil, isReadAloud: true)?.text, Strings.VoiceNote.saved)
+        for isReadAloud in [true, false] {
+            XCTAssertEqual(ShareCard.Outcome(problem: Strings.VoiceNote.tooBig, isReadAloud: isReadAloud)?.text, Strings.VoiceNote.tooBig)
+        }
+    }
+
     /// OpenAI takes neither this one nor what Voice Memos can make.
     func testAnotherKindIsMadeIntoOneOpenAITakes() async throws {
         let file = folder.appending(path: "memo.caf"), format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 44_100, channels: 1))

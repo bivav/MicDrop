@@ -5,8 +5,12 @@ sound file, share it to MicDrop. Made for Nepali and Hindi, which the chat apps 
 
 ## Share one
 
-MicDrop is among the apps that a sound file can be shared to. The app doesn't open: a short message says that it is saved, and the
-other app is there again. Several can be shared at once.
+MicDrop is among the apps that a sound file can be shared to. The app doesn't open: the file is saved, and the other app is there again
+by itself. When the keyboard was open there, it comes back with the note above the keys. Otherwise a tap on the message box opens it: a
+phone doesn't let one app open the keyboard in another. Several can be shared at once.
+
+On the iPhone, iOS shows a sheet while the file is saved, and it closes by itself. VoiceOver says that it is saved. Android shows nothing
+but a short message over the other app.
 
 The file is copied. The one in the other app stays as it is. On the iPhone, a kind of sound that OpenAI doesn't take is made into one
 that it does. What takes the file asks OpenAI nothing. On the iPhone it can't read the OpenAI key and doesn't touch History: it puts the

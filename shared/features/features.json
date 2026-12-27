@@ -938,6 +938,7 @@
       "ios": {
         "done": [
           "VoiceNoteTests: testItWaitsForTheKeyboard",
+          "VoiceNoteTests: testItGoesByItselfOnceItIsSaved",
           "VoiceNoteTests: testAnotherKindIsMadeIntoOneOpenAITakes",
           "VoiceNoteTests: testWhatTakesTheFileCannotReadTheKey",
           "HistoryStoreTests: aSharedFileGoesToHistoryOnce",
@@ -950,7 +951,7 @@
           "VoiceNoteTest: isReadAboveTheKeysWhileTheAnswerIsTyped",
           "VoiceNoteTest: aPathIsNotOpened"
         ],
-        "different": "A kind of sound that OpenAI doesn't take isn't kept."
+        "different": "A short message over the other app says that it is saved. A kind of sound that OpenAI doesn't take isn't kept."
       },
       "mac": {
         "different": "Voice notes come to the phone, so they are read there."
