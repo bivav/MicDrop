@@ -206,9 +206,9 @@ class EmojiPanelView(private val look: Look, private val controller: KeyboardCon
 
     /** No clipboard in password boxes. While a copied text is edited, the emoji go into it, and there is no other place to go. */
     fun refresh() {
-        val isEditing = controller.state.draft.value != null
-        search.isShown(!isEditing)
-        clipboard.isShown(!isEditing && !controller.state.status.value.isPassword)
+        val offersSearch = controller.state.offersSearch
+        search.isShown(offersSearch)
+        clipboard.isShown(offersSearch && !controller.state.status.value.isPassword)
         requestLayout()
     }
 

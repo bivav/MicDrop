@@ -427,6 +427,9 @@ class Typing(
 
 /** Vibrates and clicks, as the phone's own settings allow. */
 interface Feedback {
+    /** Mochi lands on the keys, and once more when it bounces. */
+    fun thud(isFirst: Boolean)
+
     /** For a key. */
     fun key()
 

@@ -34,6 +34,12 @@ final class PicturesTests: XCTestCase {
         window.windowLevel = .alert
     }
 
+    /// The last page would stay behind the next test's scenes, and their glass takes on its light.
+    override func tearDown() async throws {
+        window.isHidden = true
+        window.rootViewController = nil
+    }
+
     func testKeyboard() async throws {
         for name in scenes.keyboard {
             let controller = KeyboardViewController()

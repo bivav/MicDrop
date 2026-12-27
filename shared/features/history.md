@@ -3,14 +3,13 @@
 ## List
 
 Every dictation with its text, date and length. The newest is first. It keeps `HistoryStore`'s last 200, for 30 days. One
-can be deleted, and all of them after asking. A field on the page searches in the text and in what was heard.
+can be deleted, and all of them after asking. Each day is a group of its own. A field on the page searches in the text and in what was heard.
 
 ## One dictation
 
-The cleaned text and what was heard, each with Copy and Share. A copy doesn't go to other devices.
-
-On the iPhone it opens where it is in the list, with what was heard below it. No page opens. A swipe to the left shows Copy, Share and
-Delete as round pictures without words, and so does holding it, with words. What was heard has Copy the same way. After a copy, "Copied" stands in the place of its time.
+It opens where it is in the list, with what was heard below it. No page opens. A swipe to the left shows Copy, Share and Delete as
+round pictures without words, and so does holding it, with words. What was heard has Copy the same way. After a copy, "Copied"
+stands in the place of its time. A copy doesn't go to other devices.
 
 ## Turned off
 

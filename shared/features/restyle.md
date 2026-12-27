@@ -4,7 +4,7 @@ Changes the last dictation without saying it again.
 
 ## Offer
 
-After a dictation, a row stands in the strip and on Android's voice screen: ✕ · Raw · Balanced · Polish, only as wide as their
+After a dictation, a row stands in the strip: ✕ · Raw · Balanced · Polish, only as wide as their
 words, with the one used filled in. It goes away after `restyleOffer`, when something is typed, when the text changes, or when the
 box changes. There is no star meanwhile.
 

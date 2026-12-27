@@ -46,11 +46,11 @@ enum ClipKind: Equatable {
 
 /// One copied text: a card as high as its text, in the fill of a key. Glass is for what lies over it.
 struct ClipCard: View {
-    // not in shared/design: a test on the iPhone first
-    static let corner: CGFloat = 18, gap: CGFloat = 8 // not in shared/design: only the iPhone has it
-    private static let side: CGFloat = 13, above: CGFloat = 11, lowest: CGFloat = 44, lines = 4, sign: CGFloat = 20, star: CGFloat = 18 // not in shared/design: only the iPhone has it
-    private static let font = UIFont.systemFont(ofSize: 15), large = UIFont.systemFont(ofSize: 19, weight: .semibold) // not in shared/design: only the iPhone has it
-    private static let strong = UIFont.systemFont(ofSize: 15, weight: .semibold), small = UIFont.systemFont(ofSize: 13) // not in shared/design: only the iPhone has it
+    static let corner = Design.Size.clipCorner, gap = Design.Size.clipCardGap
+    private static let side = Design.Size.clipCardSide, above = Design.Size.clipCardAbove, lowest = Design.Size.clipCardLowest
+    private static let lines = Int(Design.Size.clipCardLines), sign = Design.Size.clipCardSign, star = Design.Size.clipCardStar
+    private static let font = UIFont.systemFont(ofSize: Design.Size.clipCardText), large = UIFont.systemFont(ofSize: Design.Size.clipCardLarge, weight: .semibold)
+    private static let strong = UIFont.systemFont(ofSize: Design.Size.clipCardText, weight: .semibold), small = UIFont.systemFont(ofSize: Design.Size.clipCardSmall)
 
     let item: Clips.Item
     var isPressed = false

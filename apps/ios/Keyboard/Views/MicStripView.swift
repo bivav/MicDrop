@@ -221,9 +221,9 @@ private struct MessageText: View {
 /// (`MochiStage`), three dots move while it writes, and the mic comes back.
 struct MicButton: View {
     /// While a dictation runs.
-    static let wide: CGFloat = 112 // not in shared/design: only the iPhone has it
+    static let wide = Design.Size.micListening
     /// From its left end to the wave.
-    static let waveAt: CGFloat = 10 // not in shared/design: only the iPhone has it
+    static let waveAt = Design.Size.micWaveStart
     let model: KeyboardModel
     /// Resets on its own when the touch ends or is cancelled, so a cancelled hold can't fire later.
     @GestureState private var isPressing = false

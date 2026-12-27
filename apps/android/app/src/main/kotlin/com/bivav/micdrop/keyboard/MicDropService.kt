@@ -110,4 +110,8 @@ class MicDropService : InputMethodService(), Feedback {
     override fun button() {
         view?.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
     }
+
+    override fun thud(isFirst: Boolean) {
+        view?.performHapticFeedback(if (isFirst) HapticFeedbackConstants.LONG_PRESS else HapticFeedbackConstants.CLOCK_TICK)
+    }
 }

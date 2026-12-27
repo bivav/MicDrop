@@ -1,6 +1,8 @@
 # Settings
 
-On the iPhone everything is on one page, in groups without titles, and no setting opens another page.
+Everything is on one page, in groups without titles, and no setting opens another page. The key is first: a tap on it offers
+Replace and Delete, and a window asks for the new one. History, the clipboard and the learned words are cleared at the end, each
+after asking, with the version below.
 
 ## Cleanup
 
@@ -26,6 +28,6 @@ On to begin with. See [Turned off](history.md#turned-off).
 
 ## Clipboard switch
 
-Off to begin with. Clearing all but the favourites is next to it. See `clipboard.md`.
+Off to begin with. Clearing leaves the favourites. See `clipboard.md`.
 
 Every change counts from the next time the keyboard opens, at the latest.

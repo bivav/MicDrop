@@ -5,20 +5,17 @@ package com.bivav.micdrop.core.generated
 public object Strings {
     public object App {
         public const val name: String = "MicDrop"
-        public const val motto: String = "Say it, drop the mic, and it's typed."
         public const val back: String = "Back"
     }
 
     public object Level {
         public const val raw: String = "Raw"
         public const val balanced: String = "Balanced"
-        public fun pill(level: String): String = "✦ ${level}"
         public fun spoken(level: String): String = "Style: ${level}"
         public const val switchHint: String = "Double tap for the next style"
     }
 
     public object Strip {
-        public const val processing: String = "Processing…"
         public const val fix: String = "Fix"
         public const val fixing: String = "Fixing…"
         public const val undo: String = "Undo"
@@ -40,18 +37,11 @@ public object Strings {
 
     public object Voice {
         public const val writing: String = "Writing…"
-        public const val hint: String = "Tap to speak · hold for raw"
-        public const val done: String = "Done · tap to speak again"
-        public fun rawTime(time: String): String = "Raw · ${time}"
         public const val dictate: String = "Dictate"
         public const val dictateHint: String = "Hold to dictate without cleanup"
-        public const val stop: String = "Stop dictation"
-        public const val stopHint: String = "Finishes and writes the message"
         public const val finish: String = "Finish dictation"
         public const val finishHint: String = "Writes the message"
-        public const val startHint: String = "Starts listening"
         public const val cancel: String = "Cancel dictation"
-        public const val showKeyboard: String = "Show keyboard"
     }
 
     public object Key {
@@ -93,6 +83,7 @@ public object Strings {
         public const val favourites: String = "Favourites"
         public const val recent: String = "Recent"
         public const val empty: String = "Text you copy will be here."
+        public const val emptyTitle: String = "Nothing copied yet"
         public const val off: String = "Keep what you copy?"
         public const val offHint: String = "Text you copy stays on this phone, so you can use it again. It is never sent to OpenAI."
         public const val turnOn: String = "Turn on"
@@ -145,7 +136,10 @@ public object Strings {
 
     public object Home {
         public const val title: String = "Home"
+        public const val mochi: String = "Mochi, the microphone"
+        public const val mochiHint: String = "Drops the mic"
         public const val tryField: String = "Tap here and talk"
+        public const val hideKeyboard: String = "Hide keyboard"
         public const val stylePicker: String = "Style"
         public const val exampleSaid: String = "um so can you maybe send me the files from yesterday"
         public const val exampleBalanced: String = "Can you maybe send me the files from yesterday?"
@@ -153,30 +147,34 @@ public object Strings {
     }
 
     public object Setup {
-        public const val title: String = "Setup"
-        public const val addKeyboard: String = "Add keyboard"
-        public const val addKeyboardHint: String = "Turn on MicDrop in the list of keyboards"
+        public const val openSettings: String = "Open settings"
+        public const val keyboardTitle: String = "Turn on the keyboard"
+        public const val keyboardText: String = "Turn on MicDrop in the list. Android warns about every keyboard that didn't come with the phone."
+        public const val microphoneText: String = "The microphone is only on while you dictate."
+        public const val microphoneOffText: String = "The microphone is off for MicDrop. You can turn it on in Settings."
+        public const val keyTitle: String = "Add your OpenAI key"
+        public const val keyText: String = "Your audio and text are sent to OpenAI, and this key pays for it."
+        public const val addKey: String = "Add key"
         public const val chooseKeyboard: String = "Switch to MicDrop"
-        public const val chooseKeyboardHint: String = "Choose it as your keyboard"
+        public const val chooseKeyboardHint: String = "Choose MicDrop in the list that opens. You can change it at any time."
         public const val microphone: String = "Allow microphone"
-        public const val microphoneOff: String = "Microphone is off — tap to open Settings"
-        public const val key: String = "Add OpenAI key"
         public const val stepDone: String = "Done"
         public const val stepToDo: String = "Not done yet"
-        public const val privacy: String = "Your audio and text are sent to OpenAI to process."
-        public const val tip: String = "Tip: create a dedicated OpenAI project key and set a monthly spend limit on it."
+        public const val privacy: String = "Your audio and text are sent to OpenAI. Use a separate key with a monthly spend limit."
     }
 
     public object KeyEntry {
+        public const val checking: String = "Checking the key…"
+        public const val deleteQuestion: String = "Delete the key? MicDrop can't write without one."
+        public const val about: String = "It stays on this phone, encrypted. Use a separate project key with a monthly spend limit."
         public const val title: String = "OpenAI key"
-        public const val saved: String = "Saved key"
         public const val field: String = "OpenAI API key"
         public const val example: String = "sk-…"
         public const val save: String = "Save"
         public const val cancel: String = "Cancel"
         public const val replace: String = "Replace"
         public const val delete: String = "Delete"
-        public const val works: String = "✓ Key works"
+        public const val works: String = "The key works"
         public const val deleted: String = "Key deleted"
         public const val wrongFormat: String = "That doesn't look like an OpenAI key"
         public const val cannotSave: String = "Couldn't save the key"
@@ -192,23 +190,21 @@ public object Strings {
     }
 
     public object History {
+        public const val youSaid: String = "You said"
         public const val search: String = "Search what you said"
         public const val emptyHint: String = "Tap the mic on the MicDrop keyboard and talk."
         public const val share: String = "Share"
+        public const val deleteSwipe: String = "Delete"
         public const val keep: String = "Keep history"
         public const val more: String = "More"
         public const val off: String = "History is off"
         public const val offHint: String = "What you say is deleted once it is typed."
         public const val offNote: String = "New dictations are not kept."
         public const val turnOn: String = "Turn on"
+        public const val copied: String = "Copied"
         public const val title: String = "History"
         public const val empty: String = "No dictations yet"
-        public fun footer(count: Int): String = "Kept for 30 days, up to the last ${count}. Hold one to delete it."
-        public const val clear: String = "Clear history"
         public const val clearQuestion: String = "Delete every dictation in History?"
-        public const val clearExplanation: String = "This can't be undone. Messages you already sent stay where they are."
-        public const val deleteAll: String = "Delete all"
-        public const val deleteOne: String = "Delete"
         public fun row(date: String, seconds: Int): String = "${date} · ${seconds} s"
         public const val recording: String = "Recording…"
         public const val pending: String = "Pending"
@@ -216,10 +212,6 @@ public object Strings {
         public fun failedWhy(why: String): String = "Transcription failed — ${why}"
         public const val noText: String = "(no text)"
         public const val nothingHeard: String = "Nothing heard"
-        public const val detail: String = "Dictation"
-        public const val cleaned: String = "Cleaned"
-        public const val raw: String = "Raw"
-        public const val error: String = "Error"
         public const val copy: String = "Copy"
         public const val retry: String = "Retry"
         public const val retrying: String = "Retrying…"
@@ -228,7 +220,13 @@ public object Strings {
     public object Settings {
         public const val ownWordsHint: String = "How Polish should write, in your words."
         public const val historyHint: String = "What you say, for 30 days, on this phone only. Off, it is deleted once it is typed."
+        public const val clearHistory: String = "Clear history"
         public const val ownWords: String = "Your own instructions"
+        public const val longest: String = "Longest recording"
+        public fun minutes(count: Int): String = "${count} minutes"
+        public const val oneMinute: String = "1 minute"
+        public const val halfMinute: String = "30 seconds"
+        public fun bottom(version: String): String = "MicDrop ${version}"
         public const val title: String = "Settings"
         public const val liveRawSwitch: String = "Type Raw while you speak"
         public const val liveRawHint: String = "Each word goes in as you say it. OpenAI charges about four times as much for this."
@@ -237,22 +235,13 @@ public object Strings {
         public const val polishSummary: String = "What you meant, clear and to the point."
         public const val rawHint: String = "Hold the mic to type your words exactly as they were heard."
         public const val clear: String = "Clear"
-        public const val maxLength: String = "Max recording length"
-        public fun seconds(count: Int): String = "${count} s"
-        public const val swipe: String = "Swipe typing"
         public const val swipeSwitch: String = "Swipe to type"
         public const val swipeHint: String = "Slide across the letters of a word, then lift."
-        public const val clipboard: String = "Clipboard"
         public const val clipboardSwitch: String = "Keep what I copy"
         public fun clipboardHint(count: Int): String = "The last ${count} texts, for 30 days, on this phone only. What an app marks as secret isn't kept."
-        public const val clearClipboard: String = "Clear all but the favourites"
-        public const val suggestions: String = "Word suggestions"
-        public const val oneWordLearned: String = "1 word learned"
-        public fun wordsLearned(count: Int): String = "${count} words learned"
-        public const val learnedHint: String = "From what you type and dictate with MicDrop. Kept on this phone only, never sent to OpenAI."
+        public const val clearClipboard: String = "Clear clipboard"
         public const val clearLearned: String = "Clear learned words"
         public const val clearLearnedQuestion: String = "Clear every word MicDrop has learned?"
         public const val key: String = "OpenAI key"
-        public const val manageKey: String = "Manage key"
     }
 }

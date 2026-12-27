@@ -98,6 +98,9 @@ fun View.isShown(shows: Boolean) {
 /** Text that can be tapped, and dims while pressed. */
 @SuppressLint("ViewConstructor", "AppCompatCustomView")
 class TextButton(context: Context, tap: () -> Unit) : TextView(context) {
+    /** It gives in instead. */
+    var isGlass = false
+
     init {
         gravity = Gravity.CENTER
         maxLines = 1
@@ -108,8 +111,9 @@ class TextButton(context: Context, tap: () -> Unit) : TextView(context) {
     override fun getAccessibilityClassName(): CharSequence = Button::class.java.name
 
     override fun setPressed(pressed: Boolean) {
+        if (isGlass && pressed != isPressed) givesIn(pressed)
         super.setPressed(pressed)
-        alpha = if (pressed) 0.6f else 1f
+        if (!isGlass) alpha = if (pressed) 0.6f else 1f
     }
 }
 
@@ -128,6 +132,9 @@ class PressButton(
 ) : ImageView(context) {
     private val presses = Presses(this, press, release, holdAfter, hold, tap)
 
+    /** Made of glass: it gives in instead of getting paler. */
+    var isGlass = false
+
     init {
         scaleType = ScaleType.CENTER_INSIDE
         isClickable = true
@@ -145,8 +152,9 @@ class PressButton(
     }
 
     override fun setPressed(pressed: Boolean) {
+        if (isGlass && pressed != isPressed) givesIn(pressed)
         super.setPressed(pressed)
-        imageAlpha = if (pressed) 150 else 255
+        if (!isGlass) imageAlpha = if (pressed) 150 else 255
     }
 }
 

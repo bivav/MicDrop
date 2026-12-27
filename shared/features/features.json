@@ -23,8 +23,7 @@
           "ThudTests: testItSoundsOnceForEachDrop",
           "picture: voice-listening",
           "picture: voice-starting"
-        ],
-        "different": "It listens in the mic button, and the keys stay. Then Mochi drops on them. Android has a screen of its own for the voice."
+        ]
       },
       "android": {
         "done": [
@@ -36,7 +35,12 @@
           "KeyboardTest: dictatesWithTheMicrophone",
           "KeyboardTest: aDoubleTapOnTheMicKeepsListening",
           "picture: voice-listening",
-          "picture: voice-starting"
+          "picture: voice-starting",
+          "DictationTest: the keys work while it listens",
+          "MovesTest: theDropLandsOnTheKeysAndLiesStill",
+          "MovesTest: theWaveGoesUpQuicklyDownGentlyAndNeverJumps",
+          "MovesTest: theThudHasASecondKnock",
+          "KeyboardTest: typesWhileItListensAndAfterwards"
         ]
       },
       "mac": {
@@ -750,7 +754,7 @@
       },
       "android": {
         "done": [
-          "AppTest: clearsLearnedWords"
+          "AppTest: clearsWhatIsKept"
         ]
       },
       "mac": {
@@ -850,12 +854,13 @@
         "byHand": "Open a dictation. Swipe it to the left and copy it.",
         "done": [
           "picture: history-open"
-        ],
-        "different": "It opens in the list, not on a page of its own."
+        ]
       },
       "android": {
         "done": [
-          "AppTest: showsAndDeletesHistory"
+          "AppTest: showsAndDeletesHistory",
+          "AppTest: aSwipeShowsWhatCanBeDone",
+          "picture: history-open"
         ]
       },
       "mac": {
@@ -1006,7 +1011,7 @@
           "picture: clipboard-dark",
           "picture: clipboard-empty"
         ],
-        "different": "Cards as high as their texts, which show what a text is, without headings. The question of the bin is iOS's own menu."
+        "different": "The question of the bin is iOS's own menu, and the cards fly into the bin."
       },
       "android": {
         "done": [
@@ -1016,7 +1021,8 @@
           "KeyboardTest: typesAndChangesWhatWasCopied",
           "picture: clipboard",
           "picture: clipboard-dark",
-          "picture: clipboard-empty"
+          "picture: clipboard-empty",
+          "ClipKindTest: what a text is"
         ]
       },
       "mac": {
@@ -1148,7 +1154,10 @@
       "android": {
         "different": "Android asks to turn the keyboard on and to choose it, and has no Full Access.",
         "done": [
-          "picture: setup"
+          "picture: setup",
+          "AppTest: asksForOneThingAfterTheOther",
+          "picture: setup-dark",
+          "picture: home"
         ]
       },
       "mac": {
@@ -1172,9 +1181,12 @@
         "done": [
           "AppTest: choosesHowItWritesOnTheFirstPage",
           "picture: home",
-          "picture: home-dark"
+          "picture: home-dark",
+          "StageTest: everyStyleReadsAsItsSentence",
+          "StageTest: thingsMoveWithThePhoneAndGoBack",
+          "AppTest: theFieldCanBeLeftAgain"
         ],
-        "different": "The sentence and the three styles are on cards. Mochi, and what moves with the phone, are only on the iPhone."
+        "byHand": "Turn the phone on Home: Mochi, the words and the light move at different depths, and go back."
       },
       "mac": {
         "different": "The Mac's app has no first page."
@@ -1294,7 +1306,8 @@
       "android": {
         "done": [
           "AppTest: changesSettings",
-          "picture: settings"
+          "picture: settings",
+          "AppTest: clearsWhatIsKept"
         ]
       },
       "mac": {

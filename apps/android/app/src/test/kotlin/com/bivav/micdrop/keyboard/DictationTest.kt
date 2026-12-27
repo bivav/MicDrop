@@ -15,7 +15,7 @@ class DictationTest {
     @Test fun `tap, talk, tap`() = bench("Hey.") { box ->
         val before = shown
         controller.dictation.tapMic()
-        assertEquals(Screen.VOICE, screen)
+        assertEquals(Screen.KEYS, screen) // they stay
         assertEquals(before.copy(isStarting = true), shown) // nothing says it listens before it does
         pass(1)
         assertTrue(recorder.isRecording) // from the first moment
@@ -29,14 +29,11 @@ class DictationTest {
         assertEquals(listOf("transcriptions", "completions"), asked)
         assertEquals(Status.DONE, history.all().single().status)
         assertEquals(WritingStyle.BALANCED, shown.row?.way)
-        assertEquals(Screen.VOICE, screen)
-        controller.dictation.closeVoice()
-        assertEquals(Screen.KEYS, screen)
     }
 
     /** -60 dB is a quiet room and -42 a soft voice, which a fixed limit took for silence. */
     @Test fun `the wave follows a soft voice and rests while nobody speaks`() = bench {
-        fun voice() = WaveView.strength(controller.state.levels.value)
+        fun voice() = controller.state.voice
         recorder.loudness = 0f // before the microphone gives anything
         controller.dictation.tapMic()
         pass(100)
@@ -49,6 +46,30 @@ class DictationTest {
         recorder.loudness = 0.001f
         pass(500)
         assertEquals(0f, voice())
+    }
+
+    @Test fun `the keys work while it listens`() = bench { box ->
+        controller.dictation.tapMic()
+        pass(1000)
+        type("see")
+        assertTrue(recorder.isRecording)
+        controller.dictation.tapMic()
+        assertText("See Hello there.", box)
+        assertEquals(WritingStyle.BALANCED, shown.row?.way)
+    }
+
+    @Test fun `from the clipboard it goes back to the keys, and emoji search waits`() = bench {
+        settings { it.copy(keepsClipboard = true) }
+        controller.clips.show()
+        assertEquals(Screen.CLIPBOARD, screen)
+        controller.dictation.tapMic()
+        assertEquals(Screen.KEYS, screen)
+        pass(1000)
+        controller.showEmoji()
+        assertFalse(controller.state.offersSearch)
+        controller.dictation.tapMic()
+        pass(10)
+        assertTrue(controller.state.offersSearch)
     }
 
     @Test fun `a double tap on the mic doesn't finish`() = bench { box ->
@@ -138,18 +159,18 @@ class DictationTest {
         recorder.starts = CompletableDeferred()
         controller.dictation.tapMic()
         pass(100)
-        controller.dictation.closeVoice()
+        controller.dictation.cancel()
         recorder.starts!!.complete(Unit)
         pass(10)
         assertFalse(recorder.isRecording)
 
         controller.dictation.tapMic()
         pass(3000)
-        controller.dictation.closeVoice()
+        controller.dictation.cancel()
         pass(10)
         assertFalse(recorder.isRecording)
 
-        meanwhile = { controller.dictation.closeVoice() }
+        meanwhile = { controller.dictation.cancel() }
         dictate()
         assertEquals(Mic.Idle, mic)
         assertText("", box)

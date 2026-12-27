@@ -155,7 +155,7 @@ struct HomeView: View {
             ForEach(Step.allCases, id: \.self) { one in
                 let place = Self.places[one.rawValue], isNext = one == step, done = isDone(one)
                 Image(systemName: done ? "checkmark" : symbol(one))
-                    .font(.system(size: 19, weight: .semibold)) // not in shared/design: only the iPhone has the stage
+                    .font(.system(size: 19, weight: .semibold)) // not in shared/design: the size of a symbol in its button
                     .contentTransition(.symbolEffect(.replace))
                     .foregroundStyle(isNext ? AnyShapeStyle(AppTheme.onAccent) : done ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary)) // not in shared/design: as iOS shows it
                     .frame(width: 52, height: 52)

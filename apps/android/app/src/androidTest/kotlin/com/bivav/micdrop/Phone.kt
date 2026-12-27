@@ -17,6 +17,7 @@ import android.view.ViewGroup
 import android.view.WindowManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import android.view.accessibility.AccessibilityWindowInfo
 import android.view.inspector.WindowInspector
 import android.webkit.WebView
@@ -297,6 +298,9 @@ class Phone : ExternalResource() {
     }
 
     fun isEnabled(name: String) = node(name)?.isEnabled == true
+
+    /** What TalkBack says about it besides its name. */
+    fun stateOf(name: String): String? = node(name)?.let { AccessibilityNodeInfoCompat.wrap(it).stateDescription?.toString() }
 
     /** Not a title with the same name: that of the clipboard can still be there when its list is about to close. */
     fun tap(name: String, hold: Long = 40) {

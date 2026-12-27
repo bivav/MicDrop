@@ -16,16 +16,23 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.core.view.ViewCompat
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import com.bivav.micdrop.app.AppModel
-import com.bivav.micdrop.app.ClipboardSettings
+import com.bivav.micdrop.app.HistoryActs
 import com.bivav.micdrop.app.HistoryScreen
 import com.bivav.micdrop.app.HomeScreen
-import com.bivav.micdrop.app.KeyContent
+import com.bivav.micdrop.app.KeyForm
 import com.bivav.micdrop.app.MicDropTheme
 import com.bivav.micdrop.app.PhoneSettings
+import com.bivav.micdrop.app.SettingsActs
 import com.bivav.micdrop.app.SettingsScreen
 import com.bivav.micdrop.core.AppSettings
 import com.bivav.micdrop.core.Clip
@@ -91,7 +98,7 @@ class PicturesTest {
                     app.scope, Dispatchers.IO, Dispatchers.Default,
                 )
                 stage(name, controller.state)
-                KeyboardView(context, controller, app.emoji::contains, {}, {}, Silent).apply { holdWave(2.0) }
+                KeyboardView(context, controller, app.emoji::contains, {}, {}, Silent)
             }
         }
     }
@@ -143,11 +150,12 @@ class PicturesTest {
             else -> error("no such scene: $name")
         }
         if (name.startsWith("clipboard") && name != "clipboard-edit") state.screen.value = Screen.CLIPBOARD
-        if (name.startsWith("voice")) state.screen.value = Screen.VOICE
     }
 
     @Test fun app() {
         val phone = PhoneSettings({}, {}, {})
+        val history = HistoryActs(emptySet(), {}, {}, {})
+        val settings = SettingsActs({}, {}, {}, {}, {}, {})
         val none = AppModel.Setup(isTurnedOn = true, isChosen = true)
         val all = AppModel.Setup(isTurnedOn = true, isChosen = true, hasMicrophone = true, key = "sk-…")
         for (name in scenes.getJSONArray("app").strings()) {
@@ -155,24 +163,29 @@ class PicturesTest {
                 when (name) {
                     "setup", "setup-dark" -> HomeScreen(none, WritingStyle.BALANCED, {}, phone) {}
                     "home", "home-dark" -> HomeScreen(all, WritingStyle.BALANCED, {}, phone) {}
-                    "history", "history-off" -> HistoryScreen(records(), isKept = name == "history", {}, {}, {}, {})
-                    "history-empty", "history-off-empty" -> HistoryScreen(emptyList(), isKept = name == "history-empty", {}, {}, {}, {})
-                    "settings" -> SettingsScreen(AppSettings(), {}, 0, {}, ClipboardSettings(canClear = false, {}, {}), {})
-                    "key-entry" -> KeyContent(null, { error("not here") }, { error("not here") }, {})
+                    "history", "history-off" -> HistoryScreen(records(), isKept = name == "history", {}, history)
+                    "history-open" -> HistoryScreen(records("um so running late, be there in like ten minutes"), isKept = true, {}, history, opened = "0")
+                    "history-empty", "history-off-empty" -> HistoryScreen(emptyList(), isKept = name == "history-empty", {}, history)
+                    "settings" -> SettingsScreen(AppSettings(), {}, all, "1.0", settings)
+                    "key-entry" -> Box(contentAlignment = Alignment.Center) {
+                        SettingsScreen(AppSettings(), {}, none, "1.0", settings)
+                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
+                        KeyForm({}, {})
+                    }
                     else -> error("no such scene: $name")
                 }
             }
         }
     }
 
-    /** Fixed dates, so the rows always read the same. */
-    private fun records(): List<DictationRecord> {
+    /** Fixed dates, so the rows always read the same. [heard] is what was said in the newest. */
+    private fun records(heard: String? = null): List<DictationRecord> {
         val entries = content.getJSONArray("history")
         return List(entries.length()) { i ->
             val entry = entries.getJSONObject(i)
             val text = entry.getString("text")
             val hours = entries.length() - 1 - i
-            DictationRecord("$i", 1_797_940_800_000 + hours * 3_600_000, entry.getDouble("seconds"), text, text, DictationRecord.Status.DONE, mimeType = "audio/ogg")
+            DictationRecord("$i", 1_797_940_800_000 + hours * 3_600_000, entry.getDouble("seconds"), if (i == 0) heard ?: text else text, text, DictationRecord.Status.DONE, mimeType = "audio/ogg")
         }
     }
 
@@ -226,6 +239,7 @@ class PicturesTest {
     private object Silent : Feedback {
         override fun key() = Unit
         override fun button() = Unit
+        override fun thud(isFirst: Boolean) = Unit
     }
 
     private fun JSONArray.strings() = List(length(), ::getString)

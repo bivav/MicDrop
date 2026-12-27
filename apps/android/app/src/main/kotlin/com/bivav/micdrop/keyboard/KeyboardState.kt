@@ -36,6 +36,9 @@ class KeyboardState {
     /** How strongly somebody spoke in the last moments, 0 to 1, oldest first. */
     val levels = Observed(List(LEVELS) { 0f })
 
+    /** The same for this moment. 0 while nobody listens. */
+    val voice: Float get() = if (status.value.mic is Mic.Recording) levels.value.takeLast(2).average().toFloat() else 0f
+
     /** The strip shows suggestions: something is typed, and no message or row needs the space. */
     val showsSuggestions: Boolean
         get() = with(status.value) {
@@ -50,6 +53,9 @@ class KeyboardState {
         get() = with(status.value) { !isPassword && !isStarting && (mic == Mic.Idle || mic is Mic.NeedsSetup && showsSuggestions) } &&
             screen.value != Screen.CLIPBOARD && draft.value == null
 
+    /** The emoji panel has room for the search and the clipboard. They wait while a dictation is under way: the strip shows it. */
+    val offersSearch: Boolean get() = draft.value == null && !status.value.isBusy
+
     companion object {
         const val LEVELS = 12
     }
@@ -59,7 +65,7 @@ class KeyboardState {
  * What stands in for the keys, if anything. Emoji search and editing a copied text keep the letters, which then type into
  * those. While editing, the emoji panel can stand in for the letters.
  */
-enum class Screen { KEYS, VOICE, EMOJI, EMOJI_SEARCH, CLIPBOARD, CLIPBOARD_EDIT }
+enum class Screen { KEYS, EMOJI, EMOJI_SEARCH, CLIPBOARD, CLIPBOARD_EDIT }
 
 data class Keys(
     /** 0 letters, 1 symbols, 2 more symbols. */

@@ -19,22 +19,17 @@ public enum Design {
         /// A switch that is on. Its knob is white, so a white fill would hide it.
         public static let switchOn = ThemeColor(dark: 0x8E8E93, light: 0x111113)
         /// Letters and space, tuned to sit on the keyboard panel.
-        public static let key = ThemeColor(dark: 0x4A4B50, light: 0xFFFFFF)
-        public static let keyPressed = ThemeColor(dark: 0x606168, light: 0xD0D1D6)
+        public static let key = ThemeColor(dark: 0x4F4F4F, light: 0xFBFCFC)
+        public static let keyPressed = ThemeColor(dark: 0x666666, light: 0xBCC1CB)
         /// Shift, delete, page, emoji and return.
-        public static let specialKey = ThemeColor(dark: 0x2E2F34, light: 0xD0D1D6)
-        public static let specialKeyPressed = ThemeColor(dark: 0x4A4B50, light: 0xFFFFFF)
+        public static let specialKey = ThemeColor(dark: 0x3C3C3C, light: 0xBCC1CB)
+        public static let specialKeyPressed = ThemeColor(dark: 0x4F4F4F, light: 0xFBFCFC)
         /// The bubble above a pressed key.
         public static let popup = ThemeColor(dark: 0x5B5C62, light: 0xFFFFFF)
         /// A fine line along the top of dark keys.
         public static let keyHighlight = ThemeColor(dark: 0xFFFFFF, light: 0xFFFFFF, darkOpacity: 0.059, lightOpacity: 0.0)
         public static let keyShadow = ThemeColor(dark: 0x000000, light: 0x000000, darkOpacity: 0.251, lightOpacity: 0.2)
         public static let popupShadow = ThemeColor(dark: 0x000000, light: 0x000000, darkOpacity: 0.349, lightOpacity: 0.18)
-        /// The voice wave's strands, the brightest first.
-        public static let wave1 = ThemeColor(dark: 0xFFFFFF, light: 0x121212)
-        public static let wave2 = ThemeColor(dark: 0xD6D6D6, light: 0x3D3D3D)
-        public static let wave3 = ThemeColor(dark: 0xADADAD, light: 0x616161)
-        public static let wave4 = ThemeColor(dark: 0x8C8C8C, light: 0x808080)
         /// Behind the keys. iPhone draws its own; Android uses this.
         public static let panel = ThemeColor(dark: 0x2B2B2B, light: 0xD1D4D9)
         /// Letters and space on iPhone: its own panel shows through.
@@ -46,20 +41,31 @@ public enum Design {
         public static let clearKeyEdge = ThemeColor(dark: 0x000000, light: 0x000000, darkOpacity: 0.349, lightOpacity: 0.22)
         /// Baby pink: the light that runs over the keys when the mic lands.
         public static let voice = ThemeColor(dark: 0xFFAFC7, light: 0xFFAFC7)
-        /// Below the glass buttons on iPhone.
+        /// Below the glass buttons above the keys.
         public static let glassShadow = ThemeColor(dark: 0x000000, light: 0x000000, darkOpacity: 0.161, lightOpacity: 0.078)
+        /// The buttons above the keys on Android, as the iPhone's glass looks there. Then the light along their edge.
+        public static let barGlass = ThemeColor(dark: 0x202020, light: 0xF1F3F6)
+        public static let barGlassEdge = ThemeColor(dark: 0xFFFFFF, light: 0xFFFFFF, darkOpacity: 0.141, lightOpacity: 1.0)
         /// The mic while it listens. The three ribbons of its wave, and the thread in the middle.
         public static let silkDeep = ThemeColor(dark: 0xFA4780, light: 0xE23474)
         public static let silkMiddle = ThemeColor(dark: 0xFF7096, light: 0xFF6E9B)
         public static let silkSoft = ThemeColor(dark: 0xFFAFC7, light: 0xFF96BA)
         public static let silkThread = ThemeColor(dark: 0xFFF1F5, light: 0xB21854)
-        /// Behind Home on iPhone: soft light in Mochi's colours. The next three drift in it.
+        /// Behind Home: soft light in Mochi's colours. The next three drift in it.
         public static let stage = ThemeColor(dark: 0x0A0709, light: 0xFFFAF9)
         public static let stageGlow = ThemeColor(dark: 0x54203A, light: 0xFFD9E2)
         public static let stageWarm = ThemeColor(dark: 0x2E1614, light: 0xFFE9DA)
         public static let stageCool = ThemeColor(dark: 0x1B1430, light: 0xEFE8FF)
         /// The spotlight on Mochi, and where it falls on the floor.
         public static let beam = ThemeColor(dark: 0xFFDCE6, light: 0xFFFFFF, darkOpacity: 0.141, lightOpacity: 0.702)
+        /// What floats around Mochi, and the field, on Android: it has no glass of its own.
+        public static let stageGlass = ThemeColor(dark: 0x000000, light: 0xFFFFFF, darkOpacity: 0.302, lightOpacity: 0.702)
+        public static let stageGlassEdge = ThemeColor(dark: 0xFFD9E2, light: 0xFFFFFF, darkOpacity: 0.18, lightOpacity: 0.878)
+        /// Behind the three styles on Android, as the iPhone's own control looks. Then the chosen one.
+        public static let stageTrack = ThemeColor(dark: 0x787880, light: 0x787880, darkOpacity: 0.239, lightOpacity: 0.161)
+        public static let stageChosen = ThemeColor(dark: 0x69696E, light: 0xFFFFFF)
+        /// The tick of a step that is done on Android. The iPhone has a green of its own.
+        public static let stepDone = ThemeColor(dark: 0x30D158, light: 0x34C759)
         /// The chosen style, in a row on glass.
         public static let chipSelected = ThemeColor(dark: 0xFFFFFF, light: 0x111113, darkOpacity: 0.2, lightOpacity: 0.09)
     }
@@ -81,11 +87,10 @@ public enum Design {
         public static let popupText: CGFloat = 32
         /// Width of the line that follows a swiping finger.
         public static let trail: CGFloat = 6
-        public static let stripPadding: CGFloat = 10
-        public static let stripGap: CGFloat = 6
-        /// Between the clipboard, Fix and the mic.
+        public static let stripPadding: CGFloat = 6
+        /// Between the round buttons above the keys.
         public static let stripButtonGap: CGFloat = 8
-        /// The mic, and the height of Fix and Undo beside it.
+        /// The mic, and the height of everything beside it.
         public static let stripMic: CGFloat = 40
         public static let stripMicSymbol: CGFloat = 17
         public static let stripText: CGFloat = 13
@@ -93,22 +98,15 @@ public enum Design {
         public static let suggestionText: CGFloat = 17
         /// Nothing that can be tapped is smaller.
         public static let touchTarget: CGFloat = 44
-        public static let chipHeight: CGFloat = 28
-        public static let chipText: CGFloat = 12
-        public static let chipGap: CGFloat = 4
-        public static let voiceTopBar: CGFloat = 48
-        public static let voiceTopPadding: CGFloat = 8
-        public static let voiceSidePadding: CGFloat = 14
-        public static let voiceButton: CGFloat = 46
-        public static let voiceButtonSymbol: CGFloat = 18
-        public static let voicePill: CGFloat = 40
-        public static let voicePillText: CGFloat = 15
-        /// The wave is never taller.
-        public static let voiceWave: CGFloat = 170
-        public static let voiceStatusText: CGFloat = 14
-        public static let voiceKey: CGFloat = 44
-        public static let voiceKeyText: CGFloat = 14
-        public static let voiceReturnWidth: CGFloat = 88
+        /// Between the styles in the row.
+        public static let chipGap: CGFloat = 6
+        /// How wide the mic is while it listens. The next three are the wave in it.
+        public static let micListening: CGFloat = 112
+        public static let micWave: CGFloat = 66
+        public static let micWaveHeight: CGFloat = 28
+        public static let micWaveStart: CGFloat = 10
+        /// Half of Mochi's width when it drops on the keys.
+        public static let mochiDrop: CGFloat = 12.5
         public static let emojiText: CGFloat = 31
         public static let emojiRows: CGFloat = 4
         /// The part of a column at the edge shows that it scrolls.
@@ -119,14 +117,21 @@ public enum Design {
         public static let emojiBarSymbol: CGFloat = 16
         public static let emojiInset: CGFloat = 6
         public static let clipText: CGFloat = 14
-        public static let clipLines: CGFloat = 3
         public static let clipGap: CGFloat = 6
         public static let clipPadding: CGFloat = 10
-        public static let clipCorner: CGFloat = 10
-        /// Every item, so the columns line up.
-        public static let clipHeight: CGFloat = 72
-        public static let clipStar: CGFloat = 12
-        public static let clipTitleText: CGFloat = 13
+        public static let clipCorner: CGFloat = 18
+        /// On the card of a copied text. A few words or a number are large, and what follows the site of a link is small.
+        public static let clipCardText: CGFloat = 15
+        public static let clipCardLarge: CGFloat = 19
+        public static let clipCardSmall: CGFloat = 13
+        public static let clipCardLines: CGFloat = 4
+        public static let clipCardSide: CGFloat = 13
+        public static let clipCardAbove: CGFloat = 11
+        public static let clipCardGap: CGFloat = 8
+        public static let clipCardLowest: CGFloat = 44
+        /// Room for the picture before a link, a mail address or a phone number.
+        public static let clipCardSign: CGFloat = 20
+        public static let clipCardStar: CGFloat = 18
         /// The field an item is edited in: the strip and one more row of keys.
         public static let clipEditor: CGFloat = 103
         public static let clipEditorText: CGFloat = 17
@@ -137,10 +142,7 @@ public enum Design {
         public static let pill: Double = 0.12
         /// Accent behind Fix and Undo.
         public static let sideButton: Double = 0.14
-        public static let sideButtonOff: Double = 0.06
-        public static let sideButtonOffText: Double = 0.7
         public static let disabledMic: Double = 0.4
-        public static let voicePill: Double = 0.55
         public static let trail: Double = 0.45
         public static let divider: Double = 0.3
         public static let otherSuggestion: Double = 0.8
@@ -166,13 +168,6 @@ public enum Design {
         /// Holding an emoji this long offers skin tones.
         public static let emojiHold: TimeInterval = 0.35
         public static let trailLength: TimeInterval = 0.35
-        /// Keys shrinking into the mic.
-        public static let melt: TimeInterval = 0.24
-        public static let meltSpread: TimeInterval = 0.12
-        public static let unmelt: TimeInterval = 0.45
-        public static let unmeltSpread: TimeInterval = 0.1
-        public static let voiceIn: TimeInterval = 0.38
-        public static let voiceOut: TimeInterval = 0.18
     }
 
     public enum Layout {

@@ -6,17 +6,16 @@ import android.content.pm.PackageManager
 import android.provider.Settings
 import android.view.inputmethod.InputMethodManager
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.bivav.micdrop.MicDropApplication
 import com.bivav.micdrop.core.ApiKeyFormat
 import com.bivav.micdrop.core.AppSettings
-import com.bivav.micdrop.core.DictationError
 import com.bivav.micdrop.core.DictationPipeline
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.keyboard.Copies
+import java.io.File
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,25 +31,42 @@ class AppModel(private val app: MicDropApplication) {
         val isMicrophoneBlocked: Boolean = false,
         /** Only its last characters. */
         val key: String? = null,
+        /** Why OpenAI refused it. */
+        val keyProblem: String? = null,
+        /** What came of the last change to it. */
+        val keyMessage: KeyCheck.Message? = keyProblem?.let { KeyCheck.Message(it, isError = true) },
+        val isCheckingKey: Boolean = false,
     ) {
-        val isDone: Boolean get() = isTurnedOn && isChosen && hasMicrophone && key != null
+        /** What is still needed before the mic works, one thing at a time. Null when all is done. */
+        val next: Step? get() = Step.entries.find { !isDone(it) }
+
+        fun isDone(step: Step): Boolean = when (step) {
+            Step.KEYBOARD -> isTurnedOn
+            Step.CHOOSE -> isChosen
+            Step.MICROPHONE -> hasMicrophone
+            Step.KEY -> key != null && keyProblem == null && !isCheckingKey
+        }
     }
 
-    var setup by mutableStateOf(Setup())
-        private set
+    private var phone by mutableStateOf(Setup())
+    private var key by mutableStateOf<String?>(null)
+    private val keyCheck by lazy {
+        KeyCheck(File(app.directory, "key-refusal"), Dispatchers.IO) { withContext(Dispatchers.IO) { app.client.validateKey() } }
+    }
+    private var keyAnswer by mutableStateOf<KeyCheck.Message?>(null)
+    val setup: Setup get() {
+        // What is wrong with the saved one stays true, until another is saved.
+        val problem = keyCheck.problem?.let { KeyCheck.Message(it, isError = true) }
+        val message = keyAnswer?.takeIf { it.isError || problem == null } ?: problem
+        return Setup(phone.isTurnedOn, phone.isChosen, phone.hasMicrophone, phone.isMicrophoneBlocked, key, keyCheck.problem, message, keyCheck.isChecking)
+    }
     var settings by mutableStateOf(AppSettings())
         private set
     var history by mutableStateOf(emptyList<DictationRecord>())
         private set
-    var learnedCount by mutableIntStateOf(0)
-        private set
 
     /** Dictations that are being tried again here. */
     var retrying by mutableStateOf(emptySet<String>())
-        private set
-
-    /** Something copied is kept that isn't a favourite. */
-    var canClearClipboard by mutableStateOf(false)
         private set
     private var askedForMicrophone = false
     private val copies by lazy { Copies(app.clipboard, app.settings, app.clipStore) }
@@ -62,20 +78,17 @@ class AppModel(private val app: MicDropApplication) {
     fun refresh(activity: Activity) {
         val keyboards = app.getSystemService(InputMethodManager::class.java)
         val hasMicrophone = app.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        setup = Setup(
+        phone = Setup(
             isTurnedOn = keyboards.enabledInputMethodList.any { it.packageName == app.packageName },
             isChosen = Settings.Secure.getString(app.contentResolver, Settings.Secure.DEFAULT_INPUT_METHOD)
                 ?.substringBefore('/') == app.packageName,
             hasMicrophone = hasMicrophone,
             isMicrophoneBlocked = !hasMicrophone && askedForMicrophone &&
                 !activity.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO),
-            key = setup.key,
         )
         app.scope.launch {
             readKey()
             settings = withContext(oneByOne) { app.settings.load() }
-            learnedCount = withContext(Dispatchers.IO) { app.learnedWords.load().count }
-            readClipboard()
             readHistory()
         }
     }
@@ -100,77 +113,75 @@ class AppModel(private val app: MicDropApplication) {
     /** Turned on, it keeps what is on the clipboard now. */
     fun keepClipboard(isOn: Boolean) {
         change { it.copy(keepsClipboard = isOn) }
-        app.scope.launch {
-            withContext(oneByOne) { copies.look() }
-            readClipboard()
-        }
+        app.scope.launch(oneByOne) { copies.look() }
     }
 
     /** All but the favourites. */
     fun clearClipboard() {
-        app.scope.launch {
-            withContext(oneByOne) { ignoringFullStorage { app.clipStore.clear(System.currentTimeMillis()) } }
-            readClipboard()
-        }
-    }
-
-    private suspend fun readClipboard() {
-        canClearClipboard = withContext(oneByOne) { app.clipStore.list(System.currentTimeMillis()).recent.isNotEmpty() }
+        app.scope.launch(oneByOne) { ignoringFullStorage { app.clipStore.clear(System.currentTimeMillis()) } }
     }
 
     fun clearLearnedWords() {
-        app.scope.launch {
-            withContext(Dispatchers.IO) { ignoringFullStorage { app.learnedWords.clear() } }
-            learnedCount = 0
-        }
+        app.scope.launch(Dispatchers.IO) { ignoringFullStorage { app.learnedWords.clear() } }
     }
 
     // The key
 
-    class KeyMessage(val text: String, val isError: Boolean)
-
     /** Saves [input] and asks OpenAI whether it works. */
-    suspend fun saveKey(input: String): KeyMessage {
-        val key = ApiKeyFormat.normalized(input) ?: return KeyMessage(Strings.KeyEntry.wrongFormat, isError = true)
+    fun saveKey(input: String) = tellAboutKey {
+        val key = ApiKeyFormat.normalized(input) ?: return@tellAboutKey KeyCheck.Message(Strings.KeyEntry.wrongFormat, isError = true)
         try {
             withContext(Dispatchers.IO) { app.vault.save(key) }
         } catch (_: IOException) {
-            return KeyMessage(Strings.KeyEntry.cannotSave, isError = true)
+            return@tellAboutKey KeyCheck.Message(Strings.KeyEntry.cannotSave, isError = true)
         }
-        readKey()
-        return try {
-            withContext(Dispatchers.IO) { app.client.validateKey() }
-            KeyMessage(Strings.KeyEntry.works, isError = false)
-        } catch (error: DictationError) {
-            KeyMessage(problem(error), isError = true)
+        showKey()
+        keyCheck.saved()
+    }
+
+    fun deleteKey() = tellAboutKey {
+        try {
+            withContext(Dispatchers.IO) { app.vault.delete() }
+        } catch (_: IOException) {
+            return@tellAboutKey KeyCheck.Message(Strings.KeyEntry.cannotDelete, isError = true)
+        }
+        keyCheck.deleted()
+        showKey()
+        KeyCheck.Message(Strings.KeyEntry.deleted, isError = false)
+    }
+
+    private var keyChange = 0
+
+    /** Shows what came of [change], unless the key was changed again meanwhile. */
+    private fun tellAboutKey(change: suspend () -> KeyCheck.Message) {
+        val now = ++keyChange
+        app.scope.launch {
+            val message = change()
+            if (now == keyChange) keyAnswer = message
         }
     }
 
-    suspend fun deleteKey(): KeyMessage {
-        val message = try {
-            withContext(Dispatchers.IO) { app.vault.delete() }
-            KeyMessage(Strings.KeyEntry.deleted, isError = false)
-        } catch (_: IOException) {
-            KeyMessage(Strings.KeyEntry.cannotDelete, isError = true)
+    /** The user is about to enter another. */
+    fun forgetKeyMessage() {
+        keyAnswer = null
+    }
+
+    /** The app came up: a key that was refused may work by now. */
+    fun checkKeyAgain() {
+        forgetKeyMessage() // it was about a change made before
+        app.scope.launch {
+            readKey()
+            keyCheck.checkAgain()
         }
-        readKey()
-        return message
+    }
+
+    private suspend fun showKey() {
+        key = withContext(Dispatchers.IO) { app.vault.read()?.let(ApiKeyFormat::masked) }
     }
 
     private suspend fun readKey() {
-        val masked = withContext(Dispatchers.IO) { app.vault.read()?.let(ApiKeyFormat::masked) }
-        setup = with(setup) { Setup(isTurnedOn, isChosen, hasMicrophone, isMicrophoneBlocked, masked) }
-    }
-
-    private fun problem(error: DictationError): String = when (error) {
-        DictationError.InvalidKey -> Strings.KeyEntry.rejected
-        DictationError.NoCredit -> Strings.KeyEntry.noCredit
-        DictationError.SpendLimit -> Strings.KeyEntry.spendLimit
-        DictationError.NotAllowed -> Strings.KeyEntry.notAllowed
-        DictationError.UnsupportedPlace -> Strings.KeyEntry.unsupportedPlace
-        DictationError.Busy -> Strings.KeyEntry.busy
-        DictationError.Offline -> Strings.KeyEntry.offline
-        else -> Strings.KeyEntry.notChecked
+        showKey()
+        if (!keyCheck.isChecking) keyCheck.read(hasKey = key != null)
     }
 
     // History

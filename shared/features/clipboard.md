@@ -27,16 +27,16 @@ Text that was copied, to use again. Off until it is turned on.
 
 - Stands in for the keys, all of them: it has no bar below. In the strip, from the left: a back arrow to the letters,
   "Clipboard", and at the right end the bin and the mic, `stripButtonGap` apart. A message takes the room of the title.
-- Scrolls up and down. Favourites first, the newest favourite at the top, then the recent ones, each under its heading when
-  there are any. Two columns, up to `clipLines` lines each.
+- Scrolls up and down. Favourites first, the newest favourite at the top, then the recent ones. There are no headings: the star
+  says what is a favourite. Two columns. Each card is as high as its text, up to `clipCardLines` lines, and goes in the column
+  with more room. A few words or a number are large. A link shows its site, a mail address and a phone number their sign, and a
+  colour itself. Nothing is opened or loaded for that.
 - A tap types the text where the cursor is, exactly as it is, and goes back to the letters. Typing it teaches the learned words
   nothing, and isn't cleaned up or sent anywhere. What was typed before it is learned, as before a dictation.
 - The bin clears the recent ones after asking, over the panel. Favourites stay. It is dimmed when there is nothing recent.
-- On the iPhone there are no headings: the star says what is a favourite. Each card is as high as its text, up to four lines, and
-  goes in the column with more room. A few words or a number are large. A link shows its site, a mail address and a phone number
-  their sign, and a colour itself. Nothing is opened or loaded for that. A card stays in its column while the panel is open.
+- On the iPhone a card stays in its column while the panel is open.
 - On the iPhone the question of the bin is iOS's own menu, which grows out of it. The cards then fly into the bin.
-- While nothing is there, the iPhone says why in iOS's own empty screen, with the button that turns it on where that is all it takes.
+- While nothing is there, it says why, with the button that turns it on where that is all it takes.
 - Going to a password box closes the panel, and an edit without saving it.
 
 ## Favourites, edit and delete

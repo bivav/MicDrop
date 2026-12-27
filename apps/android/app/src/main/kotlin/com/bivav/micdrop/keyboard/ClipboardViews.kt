@@ -4,8 +4,15 @@ import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.graphics.text.LineBreaker
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.TextUtils
+import android.text.style.AbsoluteSizeSpan
+import android.text.style.ForegroundColorSpan
+import android.text.style.TypefaceSpan
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -18,8 +25,9 @@ import android.widget.Space
 import android.widget.TextView
 import androidx.core.graphics.withTranslation
 import androidx.core.view.ViewCompat
-import androidx.recyclerview.widget.GridLayoutManager
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
+import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.bivav.micdrop.R
 import com.bivav.micdrop.core.Clip
 import com.bivav.micdrop.core.ThemeColor
@@ -30,24 +38,26 @@ import kotlin.math.roundToInt
 private const val MATCH = ViewGroup.LayoutParams.MATCH_PARENT
 private const val WRAP = ViewGroup.LayoutParams.WRAP_CONTENT
 
-/** One copied text. A tap types it, and holding it offers more. */
+/** One copied text: a card as high as its text. A tap types it, and holding it offers more. */
 @SuppressLint("ViewConstructor", "AppCompatCustomView")
 private class ClipCell(private val look: Look, private val feedback: Feedback, tap: () -> Unit, private val hold: () -> Unit) : TextView(look.context) {
     private val presses = Presses(this, press = {}, release = {}, Design.Time.clipHold, ::held, tap = {
         feedback.key()
         tap()
     })
-    private val padding = look.round(Design.Size.clipPadding)
-    private val star = look.icon(R.drawable.ic_star_on, look.color(Design.Color.secondaryText))
-        .apply { look.round(Design.Size.clipStar + 2).let { setBounds(0, 0, it, it) } } // the drawing has a margin
+    private val side = look.round(Design.Size.clipCardSide)
+    private val above = look.round(Design.Size.clipCardAbove)
+    private val star = look.icon(R.drawable.ic_star_on, look.color(Design.Color.text)).apply { look.round(14f).let { setBounds(0, 0, it, it) } }
+    private var isFavourite = false
+    private val glass = Glass(look, look.color(Design.Color.key), height = 0f, Design.Size.clipCorner, hasShadow = false)
 
     init {
-        setTextDp(Design.Size.clipText)
         setTextColor(look.color(Design.Color.text))
-        maxLines = Design.Size.clipLines.toInt()
-        ellipsize = TextUtils.TruncateAt.END
+        gravity = Gravity.CENTER_VERTICAL
+        includeFontPadding = false
+        minHeight = look.round(Design.Size.clipCardLowest)
         isClickable = true
-        background = look.rounded(look.color(Design.Color.key), Design.Size.clipCorner)
+        background = glass
         setSpokenHint(Strings.Clipboard.typeHint)
         // For TalkBack. A finger's hold is told by presses.
         setOnLongClickListener {
@@ -62,11 +72,49 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
     }
 
     fun show(clip: Clip) {
-        text = clip.text
-        isSelected = clip.isFavourite
+        val kind = ClipKind.of(clip.text)
+        text = if (kind is ClipKind.Link) link(kind) else if (kind == ClipKind.Text) clip.text else clip.text.trim()
+        contentDescription = clip.text
+        setTextDp(if (kind == ClipKind.Short) Design.Size.clipCardLarge else Design.Size.clipCardText)
+        typeface = if (kind == ClipKind.Text) Typeface.SANS_SERIF else Look.semibold
+        maxLines = when (kind) {
+            ClipKind.Text -> Design.Size.clipCardLines.toInt()
+            is ClipKind.Link -> if (kind.rest.isEmpty()) 1 else 2
+            else -> 1
+        }
+        ellipsize = if (kind == ClipKind.Email || kind == ClipKind.Phone) TextUtils.TruncateAt.MIDDLE else TextUtils.TruncateAt.END
+        val sign = when (kind) {
+            is ClipKind.Link -> sign(R.drawable.ic_link)
+            ClipKind.Email -> sign(R.drawable.ic_mail)
+            ClipKind.Phone -> sign(R.drawable.ic_phone)
+            is ClipKind.Color -> GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(kind.rgb or (0xFF shl 24)) // not in shared/design: the copied colour itself
+                setStroke(1, look.color(Design.Color.text, 0.15f))
+                look.round(Design.Size.clipCardStar).let { setBounds(0, 0, it, it) }
+            }
+            else -> null
+        }
+        setCompoundDrawables(sign, null, null, null)
+        compoundDrawablePadding = if (sign == null) 0 else look.round(Design.Size.clipCardSign) - look.round(14f)
+        isFavourite = clip.isFavourite
+        ViewCompat.setStateDescription(this, if (isFavourite) Strings.Clipboard.favourite else null)
         // The star stands in the corner, beside the text.
-        setPadding(padding, look.round(7f), padding + if (clip.isFavourite) star.bounds.width() else 0, look.round(7f))
+        setPadding(side, above, side + if (clip.isFavourite) look.round(Design.Size.clipCardStar) else 0, above)
         invalidate()
+    }
+
+    private fun sign(icon: Int) = look.icon(icon, look.color(Design.Color.secondaryText)).apply { look.round(14f).let { setBounds(0, 0, it, it) } }
+
+    /** The site, and the rest small below it. */
+    private fun link(link: ClipKind.Link) = SpannableStringBuilder(link.site).apply {
+        if (link.rest.isEmpty()) return@apply
+        append('\n')
+        val start = length
+        append(link.rest)
+        setSpan(AbsoluteSizeSpan(look.round(Design.Size.clipCardSmall)), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(ForegroundColorSpan(look.color(Design.Color.secondaryText)), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        setSpan(TypefaceSpan(Typeface.SANS_SERIF), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
     override fun getAccessibilityClassName(): CharSequence = android.widget.Button::class.java.name
@@ -81,8 +129,9 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
     }
 
     override fun setPressed(pressed: Boolean) {
+        if (pressed != isPressed) givesIn(pressed, to = 0.95f)
         super.setPressed(pressed)
-        background?.setTint(look.color(if (pressed) Design.Color.keyPressed else Design.Color.key))
+        glass.color = look.color(if (pressed) Design.Color.keyPressed else Design.Color.key)
     }
 
     override fun onDetachedFromWindow() {
@@ -92,8 +141,8 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (!isSelected) return
-        canvas.withTranslation(width - look.px(7f) - star.bounds.width(), look.px(7f)) { star.draw(this) }
+        if (!isFavourite) return
+        canvas.withTranslation(width - side - star.bounds.width().toFloat(), above.toFloat()) { star.draw(this) }
     }
 }
 
@@ -101,17 +150,15 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
  * Stands in for the keys. The strip above has the way back, the bin and the mic.
  *
  * ```
- *  Favourites
- *  [12 Example St…] [Thanks, I'll…]    two columns, scrolling up and down
- *  Recent
- *  [Meeting moved…] [https://…    ]
+ *  [12 Example St… ★] [Thanks, I'll… ★]    two columns, scrolling up and down, favourites first
+ *  [Meeting moved…  ] [🔗 example.com  ]
+ *                     [   /menu        ]
  * ```
  * Until copies are kept, it says what that does, with a button that turns it on. Exists only while open.
  */
 @SuppressLint("ViewConstructor")
 class ClipboardPanelView(private val look: Look, private val controller: KeyboardController, private val feedback: Feedback) : FrameLayout(look.context) {
     private sealed interface Row {
-        data class Heading(val title: String) : Row
         data class Item(val clip: Clip) : Row
 
         /** [isAlone]: it has the whole panel. */
@@ -123,14 +170,11 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
     private var rows: List<Row> = emptyList()
     private val adapter = Adapter()
     private val list = RecyclerView(context).apply {
-        layoutManager = GridLayoutManager(context, COLUMNS).apply {
-            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
-                override fun getSpanSize(position: Int) = if (rows[position] is Row.Item) 1 else COLUMNS
-            }
-        }
-        itemAnimator = null
-        val inset = look.round(Design.Size.clipGap) / 2
-        setPadding(inset, 0, inset, inset)
+        layoutManager = StaggeredGridLayoutManager(COLUMNS, StaggeredGridLayoutManager.VERTICAL)
+        if (!Look.moves) itemAnimator = null
+        val inset = look.round(Design.Size.clipCardGap) / 2
+        val side = look.round(Design.Size.stripPadding) - inset
+        setPadding(side, 0, side, inset)
         clipToPadding = false
     }
 
@@ -144,7 +188,6 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
         refresh()
     }
 
-    @SuppressLint("NotifyDataSetChanged") // rare, and small
     fun refresh() {
         val copied = controller.state.copied.value
         val favourites = copied.list?.favourites.orEmpty()
@@ -153,15 +196,22 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
         val now = buildList {
             if (copied.list == null) return@buildList
             if (!copied.isOn) add(Row.Offer(isAlone = isEmpty)) else if (isEmpty) add(Row.Empty)
-            for ((title, clips) in listOf(Strings.Clipboard.favourites to favourites, Strings.Clipboard.recent to recent)) {
-                if (clips.isEmpty()) continue
-                add(Row.Heading(title))
-                clips.mapTo(this) { Row.Item(it) }
-            }
+            (favourites + recent).mapTo(this) { Row.Item(it) }
         }
         if (now == rows) return
+        val before = rows
         rows = now
-        adapter.notifyDataSetChanged()
+        // A card glides to its new place.
+        DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = before.size
+            override fun getNewListSize() = now.size
+            override fun areItemsTheSame(old: Int, new: Int): Boolean {
+                val (a, b) = before[old] to now[new]
+                return if (a is Row.Item && b is Row.Item) a.clip.id == b.clip.id else a == b
+            }
+            override fun areContentsTheSame(old: Int, new: Int) = before[old] == now[new]
+        }).dispatchUpdatesTo(adapter)
+        if (before.isNotEmpty() && now.firstOrNull() != before.firstOrNull()) list.scrollToPosition(0)
     }
 
     private class Holder<V : View>(val shown: V) : RecyclerView.ViewHolder(shown)
@@ -170,45 +220,37 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
         override fun getItemCount() = rows.size
 
         override fun getItemViewType(position: Int) = when (rows[position]) {
-            is Row.Heading -> HEADING
             is Row.Item -> ITEM
             is Row.Offer -> OFFER
             Row.Empty -> EMPTY
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder<*> {
-            val gap = look.round(Design.Size.clipGap) / 2
-            fun params(height: Int, margin: Int = gap) = RecyclerView.LayoutParams(MATCH, height).apply { setMargins(gap, margin, gap, margin) }
+            val gap = look.round(Design.Size.clipCardGap) / 2
+            fun params(height: Int, isWide: Boolean = true) = StaggeredGridLayoutManager.LayoutParams(MATCH, height).apply {
+                setMargins(gap, gap, gap, gap)
+                isFullSpan = isWide
+            }
             return when (viewType) {
                 ITEM -> {
                     lateinit var holder: Holder<ClipCell>
                     fun clip() = (rows.getOrNull(holder.bindingAdapterPosition) as? Row.Item)?.clip
                     val cell = ClipCell(look, feedback, tap = { clip()?.let(clips::type) }, hold = { clip()?.let { offer(it, holder.shown) } })
-                    holder = Holder(cell.apply { layoutParams = params(look.round(Design.Size.clipHeight)) })
+                    holder = Holder(cell.apply { layoutParams = params(WRAP, isWide = false) })
                     holder
                 }
-                HEADING -> Holder(heading().apply { layoutParams = params(WRAP) })
                 OFFER -> Holder(offerToKeep().apply { layoutParams = params(WRAP) })
-                else -> Holder(note(Strings.Clipboard.empty).apply { layoutParams = params(MATCH) })
+                else -> Holder(nothing(Strings.Clipboard.emptyTitle, Strings.Clipboard.empty).apply { layoutParams = params(MATCH) })
             }
         }
 
         override fun onBindViewHolder(holder: Holder<*>, position: Int) {
             when (val row = rows[position]) {
-                is Row.Heading -> (holder.shown as TextView).text = row.title
                 is Row.Item -> (holder.shown as ClipCell).show(row.clip)
                 is Row.Offer -> holder.shown.layoutParams.height = if (row.isAlone) MATCH else WRAP
                 Row.Empty -> Unit
             }
         }
-    }
-
-    private fun heading() = TextView(context).apply {
-        setTextDp(Design.Size.clipTitleText)
-        typeface = Look.semibold
-        setTextColor(look.color(Design.Color.secondaryText))
-        setPadding(look.round(5f), look.round(2f), 0, 0)
-        ViewCompat.setAccessibilityHeading(this, true)
     }
 
     private fun note(words: String) = TextView(context).apply {
@@ -218,17 +260,24 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
         gravity = Gravity.CENTER
     }
 
-    /** What keeping copies does, with a button that turns it on. */
-    private fun offerToKeep() = LinearLayout(context).apply {
+    /** Why nothing is there. */
+    private fun nothing(title: String, words: String) = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         setPadding(look.round(24f), look.round(8f), look.round(24f), look.round(8f))
-        addView(note(Strings.Clipboard.off).apply {
-            setTextDp(Design.Size.suggestionText)
+        val picture = look.icon(R.drawable.ic_clipboard, look.color(Design.Color.secondaryText)).apply { look.round(34f).let { setBounds(0, 0, it, it) } }
+        addView(note(title).apply {
+            setTextDp(Design.Size.clipEditorText)
             typeface = Look.semibold
             setTextColor(look.color(Design.Color.text))
+            setCompoundDrawables(null, picture, null, null)
+            compoundDrawablePadding = look.round(8f)
         })
-        addView(note(Strings.Clipboard.offHint), LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = look.round(6f) })
+        addView(note(words), LinearLayout.LayoutParams(WRAP, WRAP).apply { topMargin = look.round(6f) })
+    }
+
+    /** What keeping copies does, with a button that turns it on. */
+    private fun offerToKeep() = nothing(Strings.Clipboard.off, Strings.Clipboard.offHint).apply {
         addView(pill(Strings.Clipboard.turnOn, isMain = true) { clips.turnOn() },
             LinearLayout.LayoutParams(WRAP, look.round(Design.Size.touchTarget)).apply { topMargin = look.round(12f) })
     }
@@ -240,7 +289,7 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
         text = name
         setTextDp(Design.Size.stripButtonText)
         typeface = Look.semibold
-        setTextColor(look.color(if (isMain) Design.Color.onAccent else Design.Color.accent))
+        setTextColor(look.color(if (isMain) Design.Color.onAccent else Design.Color.text))
         background = look.pill(look.color(Design.Color.accent, if (isMain) 1f else Design.Opacity.sideButton), margin = 2f)
         setPadding(look.round(20f), 0, look.round(20f), 0)
     }
@@ -319,7 +368,6 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
 
     private companion object {
         const val COLUMNS = 2
-        const val HEADING = 0
         const val ITEM = 1
         const val OFFER = 2
         const val EMPTY = 3
@@ -335,8 +383,8 @@ private class Cover(private val look: Look, private val bubble: View, private va
     init {
         setOnClickListener { close() }
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
-        bubble.background = look.rounded(look.color(Design.Color.popup), Design.Size.clipCorner + 2)
-        bubble.elevation = look.px(8f)
+        bubble.background = Glass(look, height = 0f)
+        clipChildren = false
         bubble.isClickable = true // a tap between its buttons doesn't close it
         addView(bubble, LayoutParams(WRAP, WRAP))
     }
@@ -438,6 +486,10 @@ class ClipEditorView(private val look: Look, private val controller: KeyboardCon
 /** Shows as many whole lines of [text] as fit, with about [room] above and below: one that is cut off is hard to read. */
 @SuppressLint("ViewConstructor")
 private class WholeLines(private val text: TextView, private val room: Float) : ScrollView(text.context) {
+    init {
+        isFillViewport = true
+    }
+
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val height = MeasureSpec.getSize(heightMeasureSpec)
         val lines = maxOf(1, ((height - 2 * room) / text.lineHeight).roundToInt())
@@ -458,6 +510,7 @@ private class DraftView(look: Look, private val moveCursor: (Int) -> Unit) : Tex
     init {
         setTextDp(Design.Size.clipEditorText)
         setTextColor(look.color(Design.Color.text))
+        gravity = Gravity.CENTER_VERTICAL
         breakStrategy = LineBreaker.BREAK_STRATEGY_SIMPLE // the lines above stay as they are while typing
         setPadding(look.round(Design.Size.clipPadding), 0, look.round(Design.Size.clipPadding), 0)
         // Every line as high as the next, also with an emoji or Nepali in it, so that whole ones fit.

@@ -81,7 +81,6 @@ class UndoTest {
     @Test fun `a dictation is one step, and takes the row along`() = bench("Hi.") { box ->
         dictate()
         assertNotNull(shown.row)
-        controller.dictation.closeVoice()
         assertUndone("Hi.", box)
         assertNull(shown.row)
         assertRedone("Hi. Hello there.", box)
@@ -209,7 +208,6 @@ class UndoTest {
         assertFalse(offered(), "listening")
         controller.dictation.tapMic()
         pass(10)
-        controller.dictation.closeVoice()
         assertNotNull(shown.row)
         assertTrue(offered())
         controller.dictation.show("A message", 1000)

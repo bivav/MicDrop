@@ -17,6 +17,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -61,12 +62,11 @@ class KeyboardTest {
         // Said again as it was, without another recording.
         phone.tap(Strings.Level.raw)
         phone.assertText("so um hello there")
-        phone.tap(Strings.Voice.showKeyboard)
-        phone.type("a")
+        phone.type("a") // the keys never left
         phone.eventually({ "typed “${phone.text(Box.MESSAGE)}”" }) { phone.text(Box.MESSAGE).startsWith("so um hello there") && phone.text(Box.MESSAGE).endsWith("a") }
     }
 
-    /** The mic and ✓ are in the same place. The second tap comes late, as when the phone is busy opening the voice screen. */
+    /** The second tap comes late, as when the phone is busy. */
     @Test fun aDoubleTapOnTheMicKeepsListening() {
         phone.open(Box.MESSAGE)
         val mic = phone.find(Strings.Voice.dictate)
@@ -110,15 +110,16 @@ class KeyboardTest {
         assertEquals(listOf(if (MicRecorder.makesOpus) "OggS" else "RIFF"), PretendOpenAI.recordings.toList())
     }
 
-    @Test fun typesAtOnceAfterTheVoiceScreen() {
+    @Test fun typesWhileItListensAndAfterwards() {
         phone.open(Box.MESSAGE)
         val letter = phone.find("H")
         phone.tap(Strings.Voice.dictate)
         SystemClock.sleep(1500)
         val close = phone.find(Strings.Voice.cancel)
+        phone.tap(letter)
         phone.tap(close)
-        phone.tap(letter) // while the voice screen still fades away
-        phone.assertText("H")
+        phone.tap("a")
+        phone.assertText("Ha")
     }
 
     @Test fun keepsADictationWhenTheBoxChanges() {
@@ -319,7 +320,8 @@ class KeyboardTest {
         phone.openClipboard()
         phone.tap("three", hold = Design.Time.clipHold + 300)
         phone.tap(Strings.Clipboard.favourite)
-        phone.find(Strings.Clipboard.favourites)
+        phone.eventually({ "no star" }) { phone.stateOf("three") == Strings.Clipboard.favourite }
+        assertNull(phone.stateOf("one two"))
         phone.tap("one two", hold = Design.Time.clipHold + 300)
         phone.tap(Strings.Clipboard.edit)
         phone.find("x")

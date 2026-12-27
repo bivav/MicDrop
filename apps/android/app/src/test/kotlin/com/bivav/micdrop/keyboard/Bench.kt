@@ -219,6 +219,7 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
     private val feedback = object : Feedback {
         override fun key() = Unit
         override fun button() = Unit
+        override fun thud(isFirst: Boolean) = Unit
     }
     val controller = KeyboardController(
         Phone(

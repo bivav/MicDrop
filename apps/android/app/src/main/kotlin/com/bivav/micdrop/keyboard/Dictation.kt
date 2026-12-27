@@ -97,7 +97,6 @@ class Dictation(
     fun closed() {
         visit++
         isOpen = false
-        leaveVoice()
         take?.end?.complete(false)
     }
 
@@ -117,7 +116,7 @@ class Dictation(
         }
     }
 
-    /** ✓ is where the mic was: the second half of a double tap isn't "done". */
+    /** The second half of a double tap isn't "done". */
     private fun finish(touchedAt: Long) {
         val take = take ?: return
         if (touchedAt - take.touchedAt >= Design.Time.doubleTapMic) take.end.complete(false)
@@ -127,7 +126,7 @@ class Dictation(
         if (take != null) return
         rest()
         if (status.mic != Mic.Idle) return
-        state.screen.value = Screen.VOICE
+        state.screen.value = Screen.KEYS // they stay while it listens
         message?.cancel()
         onStart()
         val take = Take(raw, touchedAt)
@@ -324,23 +323,13 @@ class Dictation(
         }
     }
 
-    /** Drops the dictation under way: nothing is typed, and its record is deleted. */
+    /** ✕. Drops the dictation under way: nothing is typed, and its record is deleted. */
     fun cancel() {
         val take = take ?: return
         this.take = null
         take.job.cancel()
         take.live?.takeBack()
         rest()
-    }
-
-    /** ✕ on the voice screen, or ⌨ when nothing is under way. */
-    fun closeVoice() {
-        cancel()
-        leaveVoice()
-    }
-
-    private fun leaveVoice() {
-        if (state.screen.value == Screen.VOICE) state.screen.value = Screen.KEYS
     }
 
     // Messages

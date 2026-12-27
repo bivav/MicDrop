@@ -2,20 +2,19 @@ package com.bivav.micdrop.keyboard
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.animation.DecelerateInterpolator
-import android.view.animation.OvershootInterpolator
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
 import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.mochi.MochiView
+import com.bivav.micdrop.mochi.WaveMotion
 import kotlin.math.roundToInt
 
 /**
- * The whole keyboard: the strip above the keys, and what stands in for them (the voice screen, the emoji panel, emoji
- * search, the clipboard). Emoji search and a copied text that is edited stand in place of the strip and make the keyboard
+ * The whole keyboard: the strip above the keys, and what stands in for them (the emoji panel, emoji search, the
+ * clipboard). Emoji search and a copied text that is edited stand in place of the strip and make the keyboard
  * one row taller, so that all the keys stay. Follows the state of [controller].
  */
 @SuppressLint("ViewConstructor")
@@ -28,9 +27,10 @@ class KeyboardView(
     private val feedback: Feedback = context as Feedback,
 ) : ViewGroup(context) {
     private val look = Look(context)
-    private val strip = StripView(look, controller, feedback) { (panel as? ClipboardPanelView)?.ask() }
+    private val motion = WaveMotion()
+    private val strip = StripView(look, controller, feedback, motion) { (panel as? ClipboardPanelView)?.ask() }
     private val grid = KeyGridView(look, controller, feedback, switchKeyboard, chooseKeyboard)
-    private val voice = VoiceView(look, controller, feedback).apply { isShown(false) }
+    private val stage = MochiStage(this, look, controller.state, strip.mic, grid, motion, feedback)
 
     /** The emoji panel, emoji search or the clipboard, while it is open. */
     private var panel: View? = null
@@ -47,7 +47,6 @@ class KeyboardView(
         clipChildren = false // the bubble over a key of the top row rises over the strip
         addView(strip)
         addView(grid)
-        addView(voice)
         ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
             val bottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.mandatorySystemGestures()).bottom
             if (bottom != bottomInset) {
@@ -65,13 +64,10 @@ class KeyboardView(
     /** A new view takes over from the old one when the phone turns or goes dark. */
     private fun follow() {
         val state = controller.state
-        state.keys.onChange = {
-            grid.refresh()
-            voice.refresh()
-        }
+        state.keys.onChange = { grid.refresh() }
         state.status.onChange = {
             strip.refresh()
-            voice.refresh()
+            stage.follow()
             showMenu()
             (panel as? EmojiPanelView)?.refresh()
         }
@@ -82,22 +78,18 @@ class KeyboardView(
             (panel as? ClipboardPanelView)?.refresh()
         }
         state.draft.onChange = { showEditor() }
-        state.levels.onChange = voice::showLevels
         state.screen.onChange = { show(it, moves = isAttachedToWindow && Look.moves) }
         strip.showSuggestions(state.suggestions.value)
-        voice.showLevels(state.levels.value)
     }
 
     fun cancelTouches() = grid.cancelTouches()
 
-    /** While the voice screen fades away, touches already go to the keys below it. */
-    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        if (event.actionMasked == MotionEvent.ACTION_DOWN) voice.takesTouches = screen == Screen.VOICE
-        return super.dispatchTouchEvent(event)
+    override fun onDetachedFromWindow() {
+        stage.close()
+        super.onDetachedFromWindow()
     }
 
     /** For pictures. */
-    fun holdWave(seconds: Double) = voice.holdWave(seconds)
     fun holdClip(place: Int) = (panel as ClipboardPanelView).holdItem(place)
 
     private fun showMenu() {
@@ -131,7 +123,6 @@ class KeyboardView(
         val before = screen
         screen = now
         strip.refresh()
-        if ((before == Screen.VOICE) != (now == Screen.VOICE) || !moves) showVoice(now == Screen.VOICE, moves)
         if (before != now || !moves) {
             grid.cancelTouches()
             panel?.let(::removeView)
@@ -139,41 +130,13 @@ class KeyboardView(
                 Screen.EMOJI -> EmojiPanelView(look, controller, feedback, isKnownEmoji)
                 Screen.EMOJI_SEARCH -> EmojiSearchView(look, controller, feedback, isKnownEmoji)
                 Screen.CLIPBOARD -> ClipboardPanelView(look, controller, feedback)
-                Screen.KEYS, Screen.VOICE, Screen.CLIPBOARD_EDIT -> null
+                Screen.KEYS, Screen.CLIPBOARD_EDIT -> null
             }?.also { addView(it, indexOfChild(grid)) } // below the keys, so that their bubbles rise over the results
             if (moves) panel?.apply { alpha = 0f }?.animate()?.alpha(1f)?.setDuration(150)
         }
         grid.isShown(now != Screen.EMOJI && now != Screen.CLIPBOARD)
         strip.visibility = if (now == Screen.EMOJI_SEARCH || editor != null) INVISIBLE else VISIBLE
         grid.refresh()
-    }
-
-    /** The keys go into the mic and the voice screen rises, or the other way round. */
-    private fun showVoice(shows: Boolean, moves: Boolean) {
-        grid.melt(shows, moves)
-        voice.animate().cancel()
-        strip.animate().cancel()
-        if (!moves) {
-            voice.isShown(shows)
-            voice.alpha = 1f
-            voice.scaleX = 1f
-            voice.scaleY = 1f
-            strip.alpha = if (shows) 0f else 1f
-            return
-        }
-        if (shows) {
-            voice.isShown(true)
-            voice.alpha = 0f
-            voice.scaleX = 0.96f
-            voice.scaleY = 0.96f
-            strip.animate().alpha(0f).setDuration(200)
-            voice.animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(140).setDuration(Design.Time.voiceIn)
-                .setInterpolator(OvershootInterpolator(0.8f)).withEndAction(null)
-        } else {
-            strip.animate().alpha(1f).setDuration(Design.Time.voiceOut)
-            voice.animate().alpha(0f).scaleX(0.97f).scaleY(0.97f).setStartDelay(0).setDuration(Design.Time.voiceOut)
-                .setInterpolator(DecelerateInterpolator()).withEndAction { if (screen != Screen.VOICE) voice.isShown(false) }
-        }
     }
 
     // Layout
@@ -193,11 +156,10 @@ class KeyboardView(
         val row = (keys / Design.Size.keyRows).roundToInt()
         measure(this.strip, strip)
         measure(grid, keys)
-        measure(voice, height)
         val tall = tallStrip
         panel?.let { if (it != tall) measure(it, keys) }
         tall?.let { measure(it, strip + row) }
-        for (view in children) if (view is MenuView) measure(view, height)
+        for (view in children) if (view is MenuView || view is MochiView) measure(view, strip + keys + if (tall == null) 0 else row)
         setMeasuredDimension(width, height + bottomInset + if (tall == null) 0 else row)
     }
 
@@ -207,9 +169,8 @@ class KeyboardView(
         fun place(view: View, y: Int) = view.layout(0, y, view.measuredWidth, y + view.measuredHeight)
         place(strip, 0)
         place(grid, top)
-        place(voice, 0)
         panel?.let { place(it, if (it == tall) 0 else top) }
         editor?.let { place(it, 0) }
-        for (view in children) if (view is MenuView) place(view, 0)
+        for (view in children) if (view is MenuView || view is MochiView) place(view, 0)
     }
 }

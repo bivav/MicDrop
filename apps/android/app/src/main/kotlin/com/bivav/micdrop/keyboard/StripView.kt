@@ -24,6 +24,7 @@ import com.bivav.micdrop.R
 import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.Strings
+import com.bivav.micdrop.mochi.WaveMotion
 import kotlin.math.abs
 
 private const val MATCH = LinearLayout.LayoutParams.MATCH_PARENT
@@ -31,31 +32,27 @@ private const val WRAP = LinearLayout.LayoutParams.WRAP_CONTENT
 
 /**
  * Above the keys: the pill, or suggestions while typing, or the row for what was said or typed. Then the star that opens the
- * row, the three dots and the mic. Over the clipboard panel: the way back, its name, the bin ([askToClear]) and the mic.
+ * row, the three dots and the mic. While it listens and writes: the pill, ✕ and the mic. Over the clipboard panel: the way back, its name, the bin ([askToClear]) and the mic.
  */
 @SuppressLint("ViewConstructor")
 class StripView(
-    private val look: Look, private val controller: KeyboardController, feedback: Feedback, askToClear: () -> Unit,
+    private val look: Look, private val controller: KeyboardController, feedback: Feedback, motion: WaveMotion, askToClear: () -> Unit,
 ) : LinearLayout(look.context) {
     private val suggestions = SuggestionBar(look, controller.typing::pickSuggestion)
     private val styles = StyleRowView(look, controller, feedback)
-    private val cancel = PressButton(context, press = feedback::button, tap = { controller.dictation.closeVoice() }).apply {
-        setImageDrawable(look.icon(R.drawable.ic_close, look.color(Design.Color.secondaryText)))
-        contentDescription = Strings.Voice.cancel
-        setPadding(look.round(13f), 0, look.round(13f), 0)
-    }
-    private val back = PressButton(context, press = feedback::button, tap = { controller.clips.hide() }).apply {
-        setImageDrawable(look.icon(R.drawable.ic_back, look.color(Design.Color.text)))
-        contentDescription = Strings.Clipboard.close
-        setPadding(look.round(11f), 0, look.round(11f), 0)
-    }
+    private val cancel = circle(R.drawable.ic_close, Strings.Voice.cancel, feedback, controller.dictation::cancel)
+    private val back = circle(R.drawable.ic_back, Strings.Clipboard.close, feedback, controller.clips::hide)
     private val title = look.stripTitle(Strings.Clipboard.title)
     private val pill = TextButton(context, controller::nextStyle).apply {
-        setTextDp(Design.Size.stripText)
+        setTextDp(Design.Size.stripButtonText)
         typeface = Look.semibold
-        setTextColor(look.color(Design.Color.accent))
-        background = look.pill(look.color(Design.Color.accent, Design.Opacity.pill), margin = (Design.Size.strip - 26) / 2)
-        setPadding(look.round(10f), 0, look.round(10f), 0)
+        setTextColor(look.color(Design.Color.text))
+        background = Glass(look)
+        isGlass = true
+        val size = look.round(16f)
+        setCompoundDrawables(look.icon(R.drawable.ic_sparkle, look.color(Design.Color.text)).apply { setBounds(0, 0, size, size) }, null, null, null)
+        compoundDrawablePadding = look.round(4f)
+        setPadding(look.round(10f), 0, look.round(13f), 0)
         setSpokenHint(Strings.Level.switchHint)
     }
     private val message = TextView(context).apply {
@@ -72,33 +69,23 @@ class StripView(
 
     /** Where the menu opens. */
     val dots = DotsButton(look, controller::openMenu)
-    private val mic = PressButton(
-        context, press = feedback::button, holdAfter = Design.Time.holdForRaw, tap = controller.dictation::tapMic,
-        hold = {
-            feedback.button()
-            controller.dictation.holdMic()
-        },
-    ).apply {
-        background = look.pill(look.color(Design.Color.accent))
-        contentDescription = Strings.Voice.dictate
-        setSpokenHint(Strings.Voice.dictateHint)
-    }
+    val mic = MicButton(look, controller, feedback, motion)
 
     init {
         orientation = HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
+        clipChildren = false // the shadows below the buttons
         setPadding(look.round(Design.Size.stripPadding), 0, look.round(Design.Size.stripPadding), 0)
         val gap = look.round(Design.Size.stripButtonGap)
         val button = look.round(Design.Size.stripMic)
-        addView(cancel, LayoutParams(look.round(Design.Size.touchTarget), MATCH))
-        addView(back, LayoutParams(look.round(Design.Size.touchTarget), MATCH))
+        addView(back, LayoutParams(button, MATCH).apply { marginEnd = gap })
         addView(title, LayoutParams(0, MATCH, 1f))
         addView(pill, LayoutParams(WRAP, MATCH).apply { marginEnd = gap })
         addView(suggestions, LayoutParams(0, MATCH, 1f))
         addView(styles, LayoutParams(0, MATCH, 1f))
         addView(message, LayoutParams(0, MATCH, 1f))
-        for (view in listOf(bin, star, dots)) addView(view, LayoutParams(button, MATCH).apply { marginStart = gap })
-        addView(mic, LayoutParams(button, button).apply { marginStart = gap })
+        for (view in listOf(bin, star, dots, cancel)) addView(view, LayoutParams(button, MATCH).apply { marginStart = gap })
+        addView(mic, LayoutParams(WRAP, MATCH).apply { marginStart = gap })
         refresh()
     }
 
@@ -107,14 +94,15 @@ class StripView(
             val side = (Design.Size.stripMic - Design.Size.stripMicSymbol - 5) / 2 // the drawing has a margin of its own
             val above = (Design.Size.strip - Design.Size.stripMic) / 2
             setPadding(look.round(side), look.round(side + above), look.round(side), look.round(side + above))
-            setImageDrawable(look.icon(icon, look.color(Design.Color.accent)))
-            background = look.sideCircle()
+            setImageDrawable(look.icon(icon, look.color(Design.Color.text)))
+            background = Glass(look)
+            isGlass = true
             contentDescription = name
         }
 
-    private fun View.isOn(isOn: Boolean) {
+    private fun PressButton.isOn(isOn: Boolean) {
         isEnabled = isOn
-        alpha = if (isOn) 1f else Design.Opacity.disabledMic
+        imageAlpha = if (isOn) 255 else (255 * Design.Opacity.disabledMic).toInt()
     }
 
     fun refresh() {
@@ -125,39 +113,34 @@ class StripView(
         val isIdle = mic == Mic.Idle && !status.isBusy
         val row = status.row.takeIf { isIdle && !hasPanel }
         suggestions.isShown(suggests)
-        styles.isShown(row != null)
+        styles.comes(row != null)
         styles.show(row)
-        cancel.isShown(status.isBusy)
-        back.isShown(hasPanel && !status.isBusy)
-        pill.isShown(isIdle && !suggests && !hasPanel && row == null)
-        pill.text = Strings.Level.pill(status.shownStyle.title)
+        cancel.comes(status.isBusy)
+        back.comes(hasPanel && !status.isBusy)
+        pill.comes(status.isBusy || isIdle && !suggests && !hasPanel && row == null)
+        pill.text = status.shownStyle.title
         pill.contentDescription = Strings.Level.spoken(status.shownStyle.title)
+        pill.isEnabled = !status.isStarting && mic != Mic.Processing && (mic as? Mic.Recording)?.isRaw != true
 
-        val words = when {
-            mic is Mic.NeedsSetup -> mic.message
-            mic is Mic.Message -> mic.text
-            status.isBusy -> Strings.Strip.processing
+        val words = when (mic) {
+            is Mic.NeedsSetup -> mic.message
+            is Mic.Message -> mic.text
             else -> "" // room between the two sides
         }
         message.text = words
         message.isShown(!suggests && row == null && !(hasPanel && words.isEmpty()))
         title.isShown(hasPanel && words.isEmpty())
 
-        bin.isShown(hasPanel)
+        bin.comes(hasPanel && !status.isBusy)
         bin.isOn(controller.state.copied.value.list?.recent?.isNotEmpty() == true)
 
         // Also while a message shows, so that nothing moves.
         val hasRoom = !hasPanel && !status.isBusy
-        star.isShown(hasRoom && row == null && (mic !is Mic.NeedsSetup || suggests))
+        star.comes(hasRoom && row == null && (mic !is Mic.NeedsSetup || suggests))
         star.isOn(isIdle && status.canRewrite && !status.isFixing || suggests && status.canRewrite)
-        dots.isShown(hasRoom && !status.isPassword && (controller.state.offersMenu || mic is Mic.Message) && (row == null || fits(styles)))
+        dots.comes(hasRoom && !status.isPassword && (controller.state.offersMenu || mic is Mic.Message) && (row == null || fits(styles)))
         dots.show(isOn = controller.state.offersMenu && !status.isWriting, isFixing = status.isFixing)
-
-        this.mic.isEnabled = mic == Mic.Idle && !status.isStarting || mic is Mic.Message
-        this.mic.alpha = if (this.mic.isEnabled) 1f else Design.Opacity.disabledMic
-        this.mic.setImageDrawable(look.icon(if (mic == Mic.Processing) R.drawable.ic_sparkle else R.drawable.ic_mic, look.color(Design.Color.onAccent)))
-        val margin = look.round((Design.Size.stripMic - Design.Size.stripMicSymbol - 4) / 2)
-        this.mic.setPadding(margin, margin, margin, margin)
+        this.mic.refresh()
     }
 
     /** On a small phone there is no room for the dots beside the row. */
@@ -170,26 +153,21 @@ class StripView(
     fun showSuggestions(words: List<String>) = suggestions.show(words)
 }
 
-/** The round background of a button beside the mic. */
-private fun Look.sideCircle() =
-    pill(color(Design.Color.accent, Design.Opacity.sideButton), margin = (Design.Size.strip - Design.Size.stripMic) / 2)
-
 /** The three dots. Light runs along them while Fix, which is behind them, corrects. */
 @SuppressLint("ViewConstructor")
 class DotsButton(private val look: Look, private val tap: () -> Unit) : View(look.context) {
-    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.color(Design.Color.accent) }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.color(Design.Color.text) }
     private val light = RunningLight { invalidate() }
     private var isFixing = false
 
     init {
-        background = look.sideCircle()
+        background = Glass(look)
         contentDescription = Strings.Strip.more
         setOnClickListener { tap() }
     }
 
     fun show(isOn: Boolean, isFixing: Boolean) {
         isEnabled = isOn
-        alpha = if (isOn || isFixing) 1f else Design.Opacity.disabledMic
         this.isFixing = isFixing
         contentDescription = if (isFixing) Strings.Strip.fixing else Strings.Strip.more
         light.isOn = isFixing
@@ -198,9 +176,14 @@ class DotsButton(private val look: Look, private val tap: () -> Unit) : View(loo
 
     override fun onDraw(canvas: Canvas) {
         for (i in 0..2) {
-            dot.alpha = if (isFixing) (255 * light.at((i + 0.5f) / 3)).toInt() else 255
+            dot.alpha = if (isFixing) (255 * light.at((i + 0.5f) / 3)).toInt() else if (isEnabled) 255 else (255 * Design.Opacity.disabledMic).toInt()
             canvas.drawCircle(width / 2f + (i - 1) * look.px(7f), height / 2f, look.px(2.25f), dot)
         }
+    }
+
+    override fun setPressed(pressed: Boolean) {
+        if (pressed != isPressed) givesIn(pressed)
+        super.setPressed(pressed)
     }
 
     override fun getAccessibilityClassName(): CharSequence = android.widget.Button::class.java.name
@@ -337,7 +320,7 @@ class SuggestionBar(private val look: Look, private val pick: (String) -> Unit) 
 
 /**
  * ✕ · Raw · Balanced · Polish: writes the last dictation, or what was typed, in another way. What is chosen is filled, and
- * Polish shows how many steps it went: Polish². Also on the voice screen.
+ * Polish shows how many steps it went: Polish².
  */
 @SuppressLint("ViewConstructor")
 class StyleRowView(private val look: Look, controller: KeyboardController, feedback: Feedback) : LinearLayout(look.context) {
@@ -356,15 +339,18 @@ class StyleRowView(private val look: Look, controller: KeyboardController, feedb
     private val close = PressButton(context, press = feedback::button, tap = { controller.styles.close() }).apply {
         setImageDrawable(look.icon(R.drawable.ic_close, look.color(Design.Color.secondaryText)))
         contentDescription = Strings.Strip.closeStyles
-        setPadding(look.round(10f), 0, look.round(10f), 0)
+        background = Glass(look)
+        isGlass = true
+        setPadding(look.round(12f), 0, look.round(12f), 0)
     }
     private val chips = WritingStyle.entries.map { style ->
         Chip(style, TextButton(context) {
             feedback.button()
             controller.styles.tap(style)
         }.apply {
-            setTextDp(Design.Size.stripText)
+            setTextDp(Design.Size.stripButtonText)
             typeface = Look.semibold
+            isGlass = true
             setPadding(look.round(11f), 0, look.round(11f), 0)
             minWidth = look.round(Design.Size.touchTarget)
         })
@@ -372,6 +358,7 @@ class StyleRowView(private val look: Look, controller: KeyboardController, feedb
 
     init {
         gravity = Gravity.CENTER_VERTICAL
+        clipChildren = false
         addView(close, LayoutParams(look.round(Design.Size.stripMic), look.round(Design.Size.touchTarget)))
         for (chip in chips) {
             addView(chip.label, LayoutParams(WRAP, look.round(Design.Size.touchTarget)).apply { marginStart = look.round(Design.Size.chipGap) })
@@ -383,7 +370,7 @@ class StyleRowView(private val look: Look, controller: KeyboardController, feedb
             val isChosen = row?.way == chip.style
             val isWorking = row?.isWorking == true
             val label = chip.label
-            chip.ink = look.color(if (isChosen) Design.Color.onAccent else Design.Color.accent)
+            chip.ink = look.color(if (isChosen) Design.Color.onAccent else Design.Color.text)
             chip.light.isOn = isChosen && isWorking
             if (row == null) continue
             val number = row.versions[chip.style]?.size ?: 0
@@ -392,10 +379,8 @@ class StyleRowView(private val look: Look, controller: KeyboardController, feedb
             label.contentDescription = if (number > 1) Strings.Strip.version(chip.style.title, "$number") else chip.style.title
             label.isSelected = isChosen
             label.isEnabled = !isWorking
-            label.alpha = if (isWorking && !isChosen) 0.4f else 1f
-            label.setTextColor(chip.ink)
-            label.background = look.pill(look.color(Design.Color.accent, if (isChosen) 1f else Design.Opacity.pill),
-                margin = (Design.Size.touchTarget - Design.Size.chipHeight) / 2)
+            label.setTextColor(Look.faded(chip.ink, if (isWorking && !isChosen) 0.4f else 1f))
+            label.background = Glass(look, look.color(if (isChosen) Design.Color.accent else Design.Color.barGlass))
             label.setSpokenHint(when (chip.style) {
                 WritingStyle.RAW -> if (isChosen) "" else if (row.isTyped) Strings.Strip.typedRawHint else Strings.Strip.rawHint
                 WritingStyle.BALANCED -> Strings.Strip.balancedHint
@@ -439,8 +424,7 @@ class MenuView(private val look: Look, private val controller: KeyboardControlle
     )
     private val container = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        background = look.rounded(look.color(Design.Color.popup), Design.Size.stripMic / 2)
-        elevation = look.px(8f)
+        background = Glass(look, height = 0f)
         isClickable = true // a tap between its buttons doesn't close it
         setPadding(0, look.round(4f), 0, look.round(4f))
         for (option in options) addView(option.button, LinearLayout.LayoutParams(MATCH, look.round(Design.Size.touchTarget)))
@@ -453,6 +437,7 @@ class MenuView(private val look: Look, private val controller: KeyboardControlle
     init {
         setOnClickListener { controller.closeMenu() }
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        clipChildren = false
         ViewCompat.setAccessibilityPaneTitle(container, Strings.Strip.more)
         addView(container, LayoutParams(WRAP, WRAP))
         refresh()

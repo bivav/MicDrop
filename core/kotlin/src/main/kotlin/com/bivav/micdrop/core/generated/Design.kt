@@ -20,22 +20,17 @@ public object Design {
         /** A switch that is on. Its knob is white, so a white fill would hide it. */
         public val switchOn: ThemeColor = ThemeColor(dark = 0xFF8E8E93.toInt(), light = 0xFF111113.toInt())
         /** Letters and space, tuned to sit on the keyboard panel. */
-        public val key: ThemeColor = ThemeColor(dark = 0xFF4A4B50.toInt(), light = 0xFFFFFFFF.toInt())
-        public val keyPressed: ThemeColor = ThemeColor(dark = 0xFF606168.toInt(), light = 0xFFD0D1D6.toInt())
+        public val key: ThemeColor = ThemeColor(dark = 0xFF4F4F4F.toInt(), light = 0xFFFBFCFC.toInt())
+        public val keyPressed: ThemeColor = ThemeColor(dark = 0xFF666666.toInt(), light = 0xFFBCC1CB.toInt())
         /** Shift, delete, page, emoji and return. */
-        public val specialKey: ThemeColor = ThemeColor(dark = 0xFF2E2F34.toInt(), light = 0xFFD0D1D6.toInt())
-        public val specialKeyPressed: ThemeColor = ThemeColor(dark = 0xFF4A4B50.toInt(), light = 0xFFFFFFFF.toInt())
+        public val specialKey: ThemeColor = ThemeColor(dark = 0xFF3C3C3C.toInt(), light = 0xFFBCC1CB.toInt())
+        public val specialKeyPressed: ThemeColor = ThemeColor(dark = 0xFF4F4F4F.toInt(), light = 0xFFFBFCFC.toInt())
         /** The bubble above a pressed key. */
         public val popup: ThemeColor = ThemeColor(dark = 0xFF5B5C62.toInt(), light = 0xFFFFFFFF.toInt())
         /** A fine line along the top of dark keys. */
         public val keyHighlight: ThemeColor = ThemeColor(dark = 0x0FFFFFFF.toInt(), light = 0x00FFFFFF.toInt())
         public val keyShadow: ThemeColor = ThemeColor(dark = 0x40000000.toInt(), light = 0x33000000.toInt())
         public val popupShadow: ThemeColor = ThemeColor(dark = 0x59000000.toInt(), light = 0x2E000000.toInt())
-        /** The voice wave's strands, the brightest first. */
-        public val wave1: ThemeColor = ThemeColor(dark = 0xFFFFFFFF.toInt(), light = 0xFF121212.toInt())
-        public val wave2: ThemeColor = ThemeColor(dark = 0xFFD6D6D6.toInt(), light = 0xFF3D3D3D.toInt())
-        public val wave3: ThemeColor = ThemeColor(dark = 0xFFADADAD.toInt(), light = 0xFF616161.toInt())
-        public val wave4: ThemeColor = ThemeColor(dark = 0xFF8C8C8C.toInt(), light = 0xFF808080.toInt())
         /** Behind the keys. iPhone draws its own; Android uses this. */
         public val panel: ThemeColor = ThemeColor(dark = 0xFF2B2B2B.toInt(), light = 0xFFD1D4D9.toInt())
         /** Letters and space on iPhone: its own panel shows through. */
@@ -47,20 +42,31 @@ public object Design {
         public val clearKeyEdge: ThemeColor = ThemeColor(dark = 0x59000000.toInt(), light = 0x38000000.toInt())
         /** Baby pink: the light that runs over the keys when the mic lands. */
         public val voice: ThemeColor = ThemeColor(dark = 0xFFFFAFC7.toInt(), light = 0xFFFFAFC7.toInt())
-        /** Below the glass buttons on iPhone. */
+        /** Below the glass buttons above the keys. */
         public val glassShadow: ThemeColor = ThemeColor(dark = 0x29000000.toInt(), light = 0x14000000.toInt())
+        /** The buttons above the keys on Android, as the iPhone's glass looks there. Then the light along their edge. */
+        public val barGlass: ThemeColor = ThemeColor(dark = 0xFF202020.toInt(), light = 0xFFF1F3F6.toInt())
+        public val barGlassEdge: ThemeColor = ThemeColor(dark = 0x24FFFFFF.toInt(), light = 0xFFFFFFFF.toInt())
         /** The mic while it listens. The three ribbons of its wave, and the thread in the middle. */
         public val silkDeep: ThemeColor = ThemeColor(dark = 0xFFFA4780.toInt(), light = 0xFFE23474.toInt())
         public val silkMiddle: ThemeColor = ThemeColor(dark = 0xFFFF7096.toInt(), light = 0xFFFF6E9B.toInt())
         public val silkSoft: ThemeColor = ThemeColor(dark = 0xFFFFAFC7.toInt(), light = 0xFFFF96BA.toInt())
         public val silkThread: ThemeColor = ThemeColor(dark = 0xFFFFF1F5.toInt(), light = 0xFFB21854.toInt())
-        /** Behind Home on iPhone: soft light in Mochi's colours. The next three drift in it. */
+        /** Behind Home: soft light in Mochi's colours. The next three drift in it. */
         public val stage: ThemeColor = ThemeColor(dark = 0xFF0A0709.toInt(), light = 0xFFFFFAF9.toInt())
         public val stageGlow: ThemeColor = ThemeColor(dark = 0xFF54203A.toInt(), light = 0xFFFFD9E2.toInt())
         public val stageWarm: ThemeColor = ThemeColor(dark = 0xFF2E1614.toInt(), light = 0xFFFFE9DA.toInt())
         public val stageCool: ThemeColor = ThemeColor(dark = 0xFF1B1430.toInt(), light = 0xFFEFE8FF.toInt())
         /** The spotlight on Mochi, and where it falls on the floor. */
         public val beam: ThemeColor = ThemeColor(dark = 0x24FFDCE6.toInt(), light = 0xB3FFFFFF.toInt())
+        /** What floats around Mochi, and the field, on Android: it has no glass of its own. */
+        public val stageGlass: ThemeColor = ThemeColor(dark = 0x4D000000.toInt(), light = 0xB3FFFFFF.toInt())
+        public val stageGlassEdge: ThemeColor = ThemeColor(dark = 0x2EFFD9E2.toInt(), light = 0xE0FFFFFF.toInt())
+        /** Behind the three styles on Android, as the iPhone's own control looks. Then the chosen one. */
+        public val stageTrack: ThemeColor = ThemeColor(dark = 0x3D787880.toInt(), light = 0x29787880.toInt())
+        public val stageChosen: ThemeColor = ThemeColor(dark = 0xFF69696E.toInt(), light = 0xFFFFFFFF.toInt())
+        /** The tick of a step that is done on Android. The iPhone has a green of its own. */
+        public val stepDone: ThemeColor = ThemeColor(dark = 0xFF30D158.toInt(), light = 0xFF34C759.toInt())
         /** The chosen style, in a row on glass. */
         public val chipSelected: ThemeColor = ThemeColor(dark = 0x33FFFFFF.toInt(), light = 0x17111113.toInt())
     }
@@ -82,11 +88,10 @@ public object Design {
         public const val popupText: Float = 32f
         /** Width of the line that follows a swiping finger. */
         public const val trail: Float = 6f
-        public const val stripPadding: Float = 10f
-        public const val stripGap: Float = 6f
-        /** Between the clipboard, Fix and the mic. */
+        public const val stripPadding: Float = 6f
+        /** Between the round buttons above the keys. */
         public const val stripButtonGap: Float = 8f
-        /** The mic, and the height of Fix and Undo beside it. */
+        /** The mic, and the height of everything beside it. */
         public const val stripMic: Float = 40f
         public const val stripMicSymbol: Float = 17f
         public const val stripText: Float = 13f
@@ -94,22 +99,15 @@ public object Design {
         public const val suggestionText: Float = 17f
         /** Nothing that can be tapped is smaller. */
         public const val touchTarget: Float = 44f
-        public const val chipHeight: Float = 28f
-        public const val chipText: Float = 12f
-        public const val chipGap: Float = 4f
-        public const val voiceTopBar: Float = 48f
-        public const val voiceTopPadding: Float = 8f
-        public const val voiceSidePadding: Float = 14f
-        public const val voiceButton: Float = 46f
-        public const val voiceButtonSymbol: Float = 18f
-        public const val voicePill: Float = 40f
-        public const val voicePillText: Float = 15f
-        /** The wave is never taller. */
-        public const val voiceWave: Float = 170f
-        public const val voiceStatusText: Float = 14f
-        public const val voiceKey: Float = 44f
-        public const val voiceKeyText: Float = 14f
-        public const val voiceReturnWidth: Float = 88f
+        /** Between the styles in the row. */
+        public const val chipGap: Float = 6f
+        /** How wide the mic is while it listens. The next three are the wave in it. */
+        public const val micListening: Float = 112f
+        public const val micWave: Float = 66f
+        public const val micWaveHeight: Float = 28f
+        public const val micWaveStart: Float = 10f
+        /** Half of Mochi's width when it drops on the keys. */
+        public const val mochiDrop: Float = 12.5f
         public const val emojiText: Float = 31f
         public const val emojiRows: Float = 4f
         /** The part of a column at the edge shows that it scrolls. */
@@ -120,14 +118,21 @@ public object Design {
         public const val emojiBarSymbol: Float = 16f
         public const val emojiInset: Float = 6f
         public const val clipText: Float = 14f
-        public const val clipLines: Float = 3f
         public const val clipGap: Float = 6f
         public const val clipPadding: Float = 10f
-        public const val clipCorner: Float = 10f
-        /** Every item, so the columns line up. */
-        public const val clipHeight: Float = 72f
-        public const val clipStar: Float = 12f
-        public const val clipTitleText: Float = 13f
+        public const val clipCorner: Float = 18f
+        /** On the card of a copied text. A few words or a number are large, and what follows the site of a link is small. */
+        public const val clipCardText: Float = 15f
+        public const val clipCardLarge: Float = 19f
+        public const val clipCardSmall: Float = 13f
+        public const val clipCardLines: Float = 4f
+        public const val clipCardSide: Float = 13f
+        public const val clipCardAbove: Float = 11f
+        public const val clipCardGap: Float = 8f
+        public const val clipCardLowest: Float = 44f
+        /** Room for the picture before a link, a mail address or a phone number. */
+        public const val clipCardSign: Float = 20f
+        public const val clipCardStar: Float = 18f
         /** The field an item is edited in: the strip and one more row of keys. */
         public const val clipEditor: Float = 103f
         public const val clipEditorText: Float = 17f
@@ -138,10 +143,7 @@ public object Design {
         public const val pill: Float = 0.12f
         /** Accent behind Fix and Undo. */
         public const val sideButton: Float = 0.14f
-        public const val sideButtonOff: Float = 0.06f
-        public const val sideButtonOffText: Float = 0.7f
         public const val disabledMic: Float = 0.4f
-        public const val voicePill: Float = 0.55f
         public const val trail: Float = 0.45f
         public const val divider: Float = 0.3f
         public const val otherSuggestion: Float = 0.8f
@@ -168,13 +170,6 @@ public object Design {
         /** Holding an emoji this long offers skin tones. */
         public const val emojiHold: Long = 350L
         public const val trailLength: Long = 350L
-        /** Keys shrinking into the mic. */
-        public const val melt: Long = 240L
-        public const val meltSpread: Long = 120L
-        public const val unmelt: Long = 450L
-        public const val unmeltSpread: Long = 100L
-        public const val voiceIn: Long = 380L
-        public const val voiceOut: Long = 180L
     }
 
     public object Layout {

@@ -39,7 +39,7 @@ extension KeyboardModel {
 /// never drew it again while it listened, so the wave lay flat or never came.
 final class SilkWaveView: UIView {
     /// The size of the Mac's wave.
-    static let size = CGSize(width: 66, height: 28) // not in shared/design: only the iPhone has it
+    static let size = CGSize(width: Design.Size.micWave, height: Design.Size.micWaveHeight)
     private let motion: WaveMotion
     private let isStill: () -> Bool
 

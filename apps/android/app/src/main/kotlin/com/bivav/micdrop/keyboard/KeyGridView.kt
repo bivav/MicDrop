@@ -10,8 +10,7 @@ import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
 import android.view.accessibility.AccessibilityManager
-import android.view.animation.AccelerateInterpolator
-import android.view.animation.OvershootInterpolator
+import androidx.core.graphics.withTranslation
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.customview.widget.ExploreByTouchHelper
@@ -27,7 +26,13 @@ import com.bivav.micdrop.core.SwipeLayout
 import com.bivav.micdrop.core.TouchRollover
 import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.Strings
+import com.bivav.micdrop.mochi.MochiDrop
+import com.bivav.micdrop.mochi.MochiView
+import kotlin.math.PI
+import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.pow
+import kotlin.math.sin
 
 /**
  * The keys: draws them and owns every touch on them.
@@ -71,9 +76,6 @@ class KeyGridView(
     private val arming = LinkedHashMap<Int, Hold>()
     private var swipe: Swipe? = null
     private var lastLetter: Double? = null
-
-    /** 0: the keys are there. 1: they went into the mic. */
-    private var melted = 0f
 
     init {
         contentDescription = null
@@ -126,7 +128,6 @@ class KeyGridView(
         val finger = event.getPointerId(i)
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if (melted > 0) return false
                 cancelTouches() // whatever is left of a touch whose end never came
                 down(finger, event.x, event.y, event.eventTime)
             }
@@ -289,50 +290,31 @@ class KeyGridView(
         if (isCancelled) typing.swiping.cancel() else typing.swiping.end(swipe.path())
     }
 
-    // Into the mic and back
+    // Mochi lands on them
 
-    /** The keys shrink towards the mic and fade, the nearest first, or spring back out of it. */
-    fun melt(isMelted: Boolean, moves: Boolean) {
-        if (isMelted) cancelTouches()
-        val target = if (isMelted) 1f else 0f
-        melting?.cancel()
-        if (!moves) {
-            melted = target
-            return invalidate()
-        }
-        if (!isMelted) melted = 0f // the keys type as soon as they start coming back
-        val time = if (isMelted) Design.Time.melt + Design.Time.meltSpread else Design.Time.unmelt + Design.Time.unmeltSpread
-        val total = time.toFloat()
-        isUnmelting = !isMelted
-        melting = android.animation.ValueAnimator.ofFloat(0f, total).apply {
-            duration = time
-            interpolator = null
-            addUpdateListener {
-                meltTime = it.animatedValue as Float
-                melted = if (isMelted) maxOf(0.001f, meltTime / total) else 0f
-                if (meltTime >= total) {
-                    melted = target
-                    melting = null
-                }
-                invalidate()
-            }
-            start()
-        }
+    private class Shake(val drop: MochiDrop, val began: Double, val left: Float, val top: Float)
+
+    private var shake: Shake? = null
+
+    /** The keys give way where it lands, and a ring of pink light runs out from there. [began]: on the clock of [MochiView]. */
+    fun shake(drop: MochiDrop, began: Double) {
+        shake = Shake(drop, began, left.toFloat(), top.toFloat())
+        postInvalidateOnAnimation()
     }
 
-    private var melting: android.animation.ValueAnimator? = null
-    private var isUnmelting = false
-    private var meltTime = 0f
-    private val meltIn = AccelerateInterpolator()
-    private val springOut = OvershootInterpolator(1.1f)
-
-    /** How far [key] is into the mic: 0 in its place, 1 gone. */
-    private fun melted(distance: Float): Float {
-        if (melting == null) return melted
-        val spread = if (isUnmelting) Design.Time.unmeltSpread else Design.Time.meltSpread
-        val time = if (isUnmelting) Design.Time.unmelt else Design.Time.melt
-        val progress = ((meltTime - spread * distance) / time).coerceIn(0f, 1f)
-        return if (isUnmelting) 1 - springOut.getInterpolation(progress) else meltIn.getInterpolation(progress)
+    /** How far the key at [frame] goes down, in pixels, and how much light is on it, 0 to 1. */
+    private fun Shake.at(frame: Rect, now: Double): Pair<Float, Float> {
+        val dp = look.px(1f)
+        var down = 0.0
+        var lit = 0.0
+        for (hit in drop.hits) {
+            val far = hypot((frame.centerX + left) / dp - hit.x, ((frame.centerY + top) / dp - hit.y) * 1.15)
+            val since = now - began - hit.time
+            val felt = since - far / 900
+            if (felt > 0) down += 8.5 * hit.power * exp(-far / 175 - 7.5 * felt) * sin(2 * PI * felt / 0.27)
+            if (since > 0) lit += 0.85 * hit.power * exp(-((since * 620 - far) / 44).pow(2) - far / 230)
+        }
+        return (down * dp).toFloat() to lit.coerceAtMost(1.0).toFloat()
     }
 
     // Drawing
@@ -384,31 +366,20 @@ class KeyGridView(
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (melted == 1f && melting == null) return
         val pressed = fingers.pressedKeys
-        val micX = width - look.px(30f)
-        val micY = -look.px(Design.Size.strip) / 2
-        val farthest = hypot(width.toFloat(), height.toFloat())
+        val now = MochiView.now()
+        val shake = shake?.takeIf { now < it.began + it.drop.end + 1 }
+        this.shake = shake
         for (i in frames.indices) {
-            val frame = frames[i]
-            val away = if (melting == null) 0f else melted(hypot(frame.centerX - micX, frame.centerY - micY) / farthest)
-            if (away >= 1f) continue
-            if (away == 0f) {
-                draw(canvas, keys[i], frame, keys[i] in pressed)
-                continue
-            }
-            val scale = 1 - 0.88f * away
-            canvas.saveLayerAlpha(null, ((1 - away).coerceIn(0f, 1f) * 255).toInt())
-            canvas.translate((micX - frame.centerX) * 0.6f * away, (micY - frame.centerY) * 0.6f * away)
-            canvas.scale(scale, scale, frame.centerX, frame.centerY)
-            draw(canvas, keys[i], frame, false)
-            canvas.restore()
+            val (down, lit) = shake?.at(frames[i], now) ?: STILL
+            canvas.withTranslation(0f, down) { draw(this, keys[i], frames[i], keys[i] in pressed, lit) }
         }
+        if (shake != null) postInvalidateOnAnimation()
         drawTrail(canvas)
         drawPopup(canvas)
     }
 
-    private fun draw(canvas: Canvas, key: Key, at: Rect, isPressed: Boolean) {
+    private fun draw(canvas: Canvas, key: Key, at: Rect, isPressed: Boolean, lit: Float) {
         val face = face(key)
         val line = look.px(1f)
         fill.color = look.color(Design.Color.keyShadow)
@@ -419,6 +390,10 @@ class KeyGridView(
             Fill.PRIMARY -> if (isPressed) Design.Color.accentPressed else Design.Color.accent
         })
         canvas.drawRoundRect(at.left, at.top, at.right, at.bottom, corner, corner, fill)
+        if (lit > 0.004f) {
+            fill.color = look.color(Design.Color.voice, lit)
+            canvas.drawRoundRect(at.left, at.top, at.right, at.bottom, corner, corner, fill)
+        }
         if (look.isDark) {
             fill.color = look.color(Design.Color.keyHighlight)
             canvas.drawRect(at.left + corner / 2, at.top, at.right - corner / 2, at.top + line / 2, fill)
@@ -484,7 +459,7 @@ class KeyGridView(
         override fun getVirtualViewAt(x: Float, y: Float): Int = KeyTargeting.nearest(Point(x, y), frames) ?: INVALID_ID
 
         override fun getVisibleVirtualViews(ids: MutableList<Int>) {
-            if (melted < 1f) ids += frames.indices
+            ids += frames.indices
         }
 
         override fun onPopulateNodeForVirtualView(id: Int, node: AccessibilityNodeInfoCompat) {
@@ -513,5 +488,9 @@ class KeyGridView(
             }
             return true
         }
+    }
+
+    private companion object {
+        val STILL = 0f to 0f
     }
 }

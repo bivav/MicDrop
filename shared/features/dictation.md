@@ -4,25 +4,23 @@ Speak, and a clean message appears in the box you were typing in.
 
 ## Start and finish
 
-- Tapping or holding the mic opens the voice screen in place of the keys, and starts the recorder at once.
-- Until the microphone really listens, the wave rests, no time shows, and ✓ is dimmed and does nothing. This lasts only as
-  long as the microphone needs. It never looks as if it listens before it does.
+- Tapping or holding the mic starts the recorder at once. The keys stay, and the strip above them listens. The mic is last on
+  the right. While it listens, only the mic grows: it is pink, with the Mac's wave beside it, and ✕ is left of it. A tap on it
+  finishes. There is no time.
+- Until the microphone really listens, no wave shows, and the mic is dimmed and does nothing. This lasts only as long as the
+  microphone needs. It never looks as if it listens before it does.
 - It never waits forever either. On the iPhone, iOS can freeze or end the hidden page that records while the keyboard sleeps:
   one that doesn't answer is replaced, and the dictation starts a moment later. Without any microphone, it says so.
-- While listening, the wave follows the voice and the time shows below it, from 0:00. ✓, the mic or the wave finishes. The wave
-  shows how far a voice stands out from the room, so a soft one moves it as well as a loud one.
-- A double tap on the mic doesn't finish: a tap less than `doubleTapMic` after the one that started it is ignored, on ✓, the
-  mic and the wave.
-- While writing, the wave calms down and stars run along it. Then the text goes into the box, with a space before it if it
-  follows a word, and the voice screen stays open for another one.
+- While listening, the wave follows the voice. It shows how far a voice stands out from the room, so a soft one moves it as well
+  as a loud one.
+- A double tap on the mic doesn't finish: a tap less than `doubleTapMic` after the one that started it is ignored.
+- The keys work meanwhile. Emoji search and the clipboard wait until it is done.
+- While writing, three dots move in the mic. Then the text goes into the box, with a space before it if it follows a word.
 - Less than `shortestRecording`, or nothing said, types nothing. The first costs nothing either.
-- On the iPhone there is no voice screen: the keys stay, and the strip above them listens. The mic is last on the right.
-  While it listens, only the mic grows: it is pink, with the Mac's wave beside it, and ✕ is left of it. A tap on it finishes.
-  There is no time.
-- Then the Mac's Mochi drops out of the mic onto the lowest row of keys, with two or three bounces. The keys give way, and a ring
-  of pink light runs out over them. With Full Access the phone taps softly and makes the Mac's soft thud, with the second knock
-  where it bounces. The thud is quiet in silent mode and never stops music. The keys work meanwhile, and the drop never holds up
-  the text. Three dots move until the text is there. With Reduce Motion, nothing falls.
+- When it is done listening, the Mac's Mochi drops out of the mic onto the lowest row of keys, with two or three bounces. The keys
+  give way, and a ring of pink light runs out over them. The phone taps softly (on the iPhone with Full Access) and makes the Mac's
+  soft thud, with the second knock where it bounces. The thud is quiet in silent mode and never stops music. The keys work
+  meanwhile, and the drop never holds up the text. With Reduce Motion, or animations off, nothing falls.
 
 ## Raw
 

@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         model.tidyHistory()
+        model.checkKeyAgain()
     }
 
     /** Also after Android's list of keyboards, which only covers the app. */
