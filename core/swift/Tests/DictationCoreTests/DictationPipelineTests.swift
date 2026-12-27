@@ -40,6 +40,36 @@ extension StubbedNetwork {
         #expect(!FileManager.default.fileExists(atPath: store.audioURL(for: rec.id).path))
     }
 
+    private func voiceNote(in store: HistoryStore, seconds: TimeInterval = 42) throws -> DictationRecord {
+        let sound = FileManager.default.temporaryDirectory.appendingPathComponent("note-\(UUID().uuidString).opus")
+        try Data("OggS".utf8).write(to: sound)
+        return try store.addVoiceNote(sound, mimeType: "audio/ogg", seconds: seconds)
+    }
+
+    @Test func aVoiceNoteIsWrittenDownAsItWasSaid() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"um भोलि aaija, write it in Nepali"}"#), cleanupPath: chat("WRONG")])
+        let (p, store, _) = try setup()
+        let note = try voiceNote(in: store)
+        _ = await p.process(note.id)
+        let r = try current(store, note.id)
+        #expect(r.status == .done && r.isVoiceNote == true)
+        #expect(r.cleaned == EnglishLetters.spellOut("um भोलि aaija, write it in Nepali"), "What they said is no command")
+        #expect(StubURLProtocol.requests.map { $0.request.url?.path } == [transcribePath], "Not tidied")
+        #expect(StubURLProtocol.requests.first?.request.timeoutInterval == 23, "By its length: the file is small")
+        #expect(!FileManager.default.fileExists(atPath: store.audioURL(for: note.id).path))
+    }
+
+    @Test func aVoiceNoteThatFailedCanBeTriedAgain() async throws {
+        StubURLProtocol.reset(.failure(.notConnectedToInternet))
+        let (p, store, _) = try setup()
+        let note = try voiceNote(in: store)
+        _ = await p.process(note.id)
+        #expect(try current(store, note.id).status == .transcribeFailed)
+        #expect(FileManager.default.fileExists(atPath: store.audioURL(for: note.id).path))
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"aaija"}"#)])
+        #expect(await p.process(note.id) == .insert("aaija"))
+    }
+
     @Test func blankTranscriptReturnsNothingAndMakesNoCleanupCall() async throws {
         StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"  \n"}"#)])
         let (p, store, rec) = try setup()

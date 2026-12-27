@@ -932,6 +932,88 @@
         ]
       }
     },
+    "voiceNotes.open": {
+      "page": "voice-notes.md",
+      "title": "Open one",
+      "ios": {
+        "done": [
+          "VoiceNoteTests: testOtherAppsOfferMicDropForSound",
+          "VoiceNoteTests: testItIsWrittenDownInHistory",
+          "VoiceNoteTests: testAnotherKindIsMadeIntoOneOpenAITakes",
+          "VoiceNoteTests: testTheCopyThatIOSMadeIsDeleted"
+        ]
+      },
+      "android": {
+        "done": [
+          "VoiceNoteTest: isWrittenDownInHistory",
+          "VoiceNoteTest: aPathIsNotOpened"
+        ],
+        "different": "A kind of sound that OpenAI doesn't take isn't opened."
+      },
+      "mac": {
+        "different": "Voice notes come to the phone, so they are read there."
+      }
+    },
+    "voiceNotes.words": {
+      "page": "voice-notes.md",
+      "title": "What it says",
+      "ios": {
+        "done": [
+          "DictationPipelineTests: aVoiceNoteIsWrittenDownAsItWasSaid"
+        ]
+      },
+      "android": {
+        "done": [
+          "DictationPipelineTest: aVoiceNoteIsWrittenDownAsItWasSaid"
+        ]
+      },
+      "mac": {
+        "different": "Voice notes come to the phone, so they are read there."
+      }
+    },
+    "voiceNotes.kept": {
+      "page": "voice-notes.md",
+      "title": "Where it stays",
+      "ios": {
+        "done": [
+          "HistoryStoreTests: aVoiceNoteIsCopiedAndWaits",
+          "HistoryStoreTests: readVoiceNotesGoAndTheOthersStay",
+          "DictationPipelineTests: aVoiceNoteThatFailedCanBeTriedAgain",
+          "VoiceNoteTests: testWithoutAConnectionItCanBeTriedAgain",
+          "VoiceNoteTests: testWithHistoryOffItGoesAfterItWasRead"
+        ]
+      },
+      "android": {
+        "done": [
+          "HistoryStoreTest: aVoiceNoteIsCopiedAndWaits",
+          "HistoryStoreTest: readVoiceNotesGoAndTheOthersStay",
+          "VoiceNoteTest: canBeTriedAgain",
+          "VoiceNoteTest: withHistoryOffItGoesAfterItWasRead"
+        ]
+      },
+      "mac": {
+        "different": "Voice notes come to the phone, so they are read there."
+      }
+    },
+    "voiceNotes.refused": {
+      "page": "voice-notes.md",
+      "title": "When it can't be opened",
+      "ios": {
+        "done": [
+          "VoiceNoteTests: testWhatIsNotSoundIsNotKept",
+          "VoiceNoteTests: testWhatIsTooBigIsNotSent"
+        ]
+      },
+      "android": {
+        "done": [
+          "VoiceNoteTest: whatIsNoSoundIsNotKept",
+          "VoiceNoteTest: whatIsTooBigIsNotSent"
+        ]
+      },
+      "mac": {
+        "different": "Voice notes come to the phone, so they are read there."
+      }
+    },
     "clipboard.keep": {
       "page": "clipboard.md",
       "title": "Keep what is copied",

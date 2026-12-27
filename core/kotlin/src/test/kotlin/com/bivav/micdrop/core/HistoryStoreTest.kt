@@ -97,6 +97,31 @@ class HistoryStoreTest {
         assertTrue(store.audioFile(kept.id).exists())
     }
 
+    private fun note(age: Long, status: Status): DictationRecord {
+        val sound = File(folder.parentFile, "note-${System.nanoTime()}.opus").apply { writeText("OggS") }
+        val record = store.addVoiceNote(sound, "audio/ogg", 42.0, now - age)
+        assertTrue(sound.delete(), "The other app's file stays")
+        return record.copy(status = status).also(store::update)
+    }
+
+    @Test fun aVoiceNoteIsCopiedAndWaits() {
+        val record = note(0, Status.PENDING)
+        assertEquals("OggS", store.audioFile(record.id).readText())
+        assertTrue(record.isVoiceNote && record.seconds == 42.0)
+        assertEquals(listOf(record.id), store.recoverable(now).map { it.id })
+        assertFailsWith<IOException> { store.addVoiceNote(File(folder, "nothing"), "audio/ogg", 1.0, now) }
+        assertEquals(1, store.all().size)
+    }
+
+    /** With History off. */
+    @Test fun readVoiceNotesGoAndTheOthersStay() {
+        note(3_600_000, Status.DONE)
+        note(3_600_000, Status.EMPTY)
+        val stay = listOf(note(3_600_000, Status.TRANSCRIBE_FAILED), note(3_599_000, Status.DONE), record(3600))
+        store.deleteReadVoiceNotes(now)
+        assertEquals(stay.map { it.id }.toSet(), ids().toSet())
+    }
+
     @Test fun clearLeavesNothing() {
         val record = record(5)
         File(folder, "records.damaged-1.json").writeText("old")

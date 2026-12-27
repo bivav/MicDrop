@@ -65,23 +65,16 @@ public class OpenAIClient(
     private val http = http.newBuilder().followRedirects(false).followSslRedirects(false).cache(null).build()
 
     /** @throws DictationError */
-    public suspend fun transcribe(audio: File, mimeType: String): String {
+    public suspend fun transcribe(audio: File, mimeType: String, seconds: Double = 0.0): String {
         if (!audio.exists()) throw DictationError.EmptyResponse
         val body = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("model", transcriptionModel)
             .addFormDataPart("response_format", "json")
             .addFormDataPart("prompt", Prompts.transcription)
-            .addFormDataPart("file", "audio.${ending(mimeType)}", audio.asRequestBody(mimeType.toMediaType()))
+            .addFormDataPart("file", "audio.${SoundFile.ending(mimeType)}", audio.asRequestBody(mimeType.toMediaType()))
             .build()
-        val reply = send(request("audio/transcriptions").post(body), transcriptionTimeout(audio.length()))
+        val reply = send(request("audio/transcriptions").post(body), transcriptionTimeout(audio.length(), seconds))
         return decode<Transcription>(reply)?.text?.trimmed() ?: throw DictationError.EmptyResponse
-    }
-
-    /** OpenAI goes by the name of the file. */
-    private fun ending(mimeType: String) = when {
-        "ogg" in mimeType -> "ogg"
-        "wav" in mimeType -> "wav"
-        else -> "m4a"
     }
 
     /** @throws DictationError */
@@ -171,8 +164,11 @@ public class OpenAIClient(
         /** How long uploading may take on top of waiting for the answer, in seconds. */
         const val LEASE_MARGIN = 30L
 
-        /** Seconds to wait for a transcript: 15, and 1 more for every 5 s of speech (about 8 KB a second). */
-        fun transcriptionTimeout(audioBytes: Long): Long = 15 + audioBytes / 40_000
+        /**
+         * Seconds to wait for a transcript: 15, and 1 more for every 5 s of speech (about 8 KB a second). A voice note's
+         * file is smaller, so its length counts as well.
+         */
+        fun transcriptionTimeout(audioBytes: Long, seconds: Double = 0.0): Long = 15 + maxOf(audioBytes / 40_000, (seconds / 5).toLong())
 
         /** Seconds to wait for a message of [length] characters. The reply is about as long. */
         fun chatTimeout(length: Int): Long = 8L + length / 250

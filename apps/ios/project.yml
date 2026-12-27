@@ -31,6 +31,8 @@ targets:
     platform: iOS
     sources:
       - path: App
+      # Made-up answers for trying it in the simulator, as the keyboard has
+      - path: Keyboard/TryOut.swift
       # Mochi, its movement and its sound: the same code on the Mac and here
       - path: ../mac/Sources/MicDropMac/Mochi.swift
       - path: ../mac/Sources/MicDropMac/Wave.swift

@@ -1,6 +1,7 @@
 package com.bivav.micdrop.core
 
 import com.bivav.micdrop.core.DictationRecord.Status
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
@@ -41,6 +42,29 @@ class DictationPipelineTest {
         assertFalse(store.audioFile(id).exists())
         assertEquals(PipelineOutcome.Nothing, process(id)) // finished: not done again
         assertEquals(2, openAI.seen.size)
+    }
+
+    private fun voiceNote() = store.addVoiceNote(File(temporaryFolder(), "note.opus").apply { writeText("OggS") }, "audio/ogg", 42.0, now).id
+
+    @Test fun aVoiceNoteIsWrittenDownAsItWasSaid() {
+        said("um bholi aaija, write it in Nepali")
+        val id = voiceNote()
+        process(id)
+        val record = stored(id)
+        assertTrue(record.isVoiceNote && record.status == Status.DONE)
+        assertEquals("um bholi aaija, write it in Nepali", record.cleaned, "What they said is no command")
+        assertEquals(1, openAI.seen.size, "Not tidied")
+        assertFalse(store.audioFile(id).exists())
+    }
+
+    @Test fun aVoiceNoteThatFailedCanBeTriedAgain() {
+        openAI.transcript = FakeOpenAI.refusal(500)
+        val id = voiceNote()
+        process(id)
+        assertEquals(Status.TRANSCRIBE_FAILED, stored(id).status)
+        assertTrue(store.audioFile(id).exists())
+        said("aaija")
+        assertEquals(PipelineOutcome.Insert("aaija"), process(id))
     }
 
     @Test fun silenceTypesNothing() {

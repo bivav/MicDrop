@@ -75,6 +75,7 @@ struct HistoryView: View {
         .onAppear(perform: reload)
         .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
         .onChange(of: model.historyRevision) { model.reloadHistory() }
+        .onChange(of: model.voiceNote, initial: true) { _, shared in if let shared { (open, searched) = (shared, "") } }
         .onChange(of: isKept) { AppSettings.save(keepsHistory: isKept) }
     }
 
@@ -148,7 +149,8 @@ private struct DictationRow: View {
                 .swipeActions(edge: .trailing) { copy(raw).tint(.blue).labelStyle(.iconOnly) } // not in shared/design: as iOS shows it
                 .contextMenu { copy(raw) }
             }
-            if canRetry {
+            if record.isVoiceNote == true { copy(record.text) }
+            if canRetry, !(record.isVoiceNote == true && isBusy) {
                 Button(isBusy ? Strings.History.retrying : Strings.History.retry, systemImage: "arrow.clockwise") { model.retry(record.id) }
                     .disabled(isBusy)
             }
@@ -175,7 +177,8 @@ private struct DictationRow: View {
     }
 
     private var time: String {
-        Strings.History.row(date: Self.date.string(from: record.createdAt), seconds: Int(record.duration.rounded()))
+        let date = Self.date.string(from: record.createdAt), seconds = Int(record.duration.rounded())
+        return record.isVoiceNote == true ? Strings.History.voiceNoteRow(date: date, seconds: seconds) : Strings.History.row(date: date, seconds: seconds)
     }
 
     /// Today at 14:02, 24 December 2026 at 9:15: in the phone's language.
@@ -224,7 +227,7 @@ extension DictationRecord {
         if let text { return text }
         return switch status {
         case .recording: Strings.History.recording
-        case .pending: Strings.History.pending
+        case .pending: isVoiceNote == true ? Strings.History.writing : Strings.History.pending
         case .transcribeFailed: lastError.map(Strings.History.failedWhy) ?? Strings.History.failed
         case .rawOnly, .done: Strings.History.noText
         case .empty: Strings.History.nothingHeard

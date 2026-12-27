@@ -16,6 +16,7 @@ struct MicDropApp: App {
                 .environment(model)
                 // Privacy: hide content in the app switcher and whenever the app is not active.
                 .privacyBlur()
+                .onOpenURL { url in Task { await model.take(url) } }
                 .onChange(of: scenePhase, initial: true) { _, phase in
                     if phase == .active { model.didBecomeActive() }
                 }
@@ -25,13 +26,18 @@ struct MicDropApp: App {
 
 /// Three flat pages in the system's own tab bar. Nothing on them opens another page.
 struct RootView: View {
+    enum Page { case home, history, settings }
+    @Environment(AppModel.self) private var model
+
     var body: some View {
-        TabView {
-            Tab(Strings.Home.title, systemImage: "house.fill") { HomeView() }
-            Tab(Strings.History.title, systemImage: "clock.fill") { HistoryView() }
-            Tab(Strings.Settings.title, systemImage: "gearshape.fill") { SettingsView() }
+        @Bindable var model = model
+        TabView(selection: $model.page) {
+            Tab(Strings.Home.title, systemImage: "house.fill", value: Page.home) { HomeView() }
+            Tab(Strings.History.title, systemImage: "clock.fill", value: Page.history) { HistoryView() }
+            Tab(Strings.Settings.title, systemImage: "gearshape.fill", value: Page.settings) { SettingsView() }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .alert(model.voiceNoteProblem ?? "", isPresented: Binding { model.voiceNoteProblem != nil } set: { if !$0 { model.voiceNoteProblem = nil } }) {}
     }
 }
 
@@ -57,16 +63,34 @@ final class AppModel {
     /// Asks OpenAI whether the saved key works.
     @ObservationIgnored private let tryKey: @MainActor () async throws(DictationError) -> Void
 
-    init(defaults: UserDefaults = .standard,
-         tryKey: @escaping @MainActor () async throws(DictationError) -> Void = { () async throws(DictationError) in
+    @ObservationIgnored private let history: @MainActor () -> HistoryStore?
+    @ObservationIgnored private let client: @MainActor () -> OpenAIClient
+
+    static func openAI() -> OpenAIClient {
+        #if DEBUG && targetEnvironment(simulator)
+        if TryOut.isOn { return TryOut.client }
+        #endif
+        return OpenAIClient(secrets: KeychainStore.shared())
+    }
+
+    init(defaults: UserDefaults = .standard, tryKey: @escaping @MainActor () async throws(DictationError) -> Void = { () async throws(DictationError) in
              try await OpenAIClient(secrets: KeychainStore.shared()).validateKey()
-         }) {
+         }, history: @escaping @MainActor () -> HistoryStore? = { .shared() },
+         client: @escaping @MainActor () -> OpenAIClient = AppModel.openAI) {
         self.defaults = defaults
         self.tryKey = tryKey
+        self.history = history
+        self.client = client
         guard let refusal = defaults.string(forKey: Self.refusalKey).flatMap({ Self.refusals[$0] }) else { return }
         keyIsRefused = true
         tellAboutKey(Self.problem(refusal), isWrong: true)
     }
+
+    var page = RootView.Page.home
+    /// The one that was shared last. History opens it.
+    private(set) var voiceNote: UUID?
+    /// Why the last one couldn't be opened, until it was read.
+    var voiceNoteProblem: String?
 
     var keyboardEnabled = false
     var fullAccess = false
@@ -96,17 +120,17 @@ final class AppModel {
     }
 
     func reloadHistory() {
-        let new = HistoryStore.shared()?.all() ?? []
+        let new = history()?.all() ?? []
         if new != records { records = new }
     }
 
     func delete(_ record: DictationRecord) {
-        try? HistoryStore.shared()?.delete(id: record.id)
+        try? history()?.delete(id: record.id)
         reloadHistory()
     }
 
     func clearHistory() {
-        try? HistoryStore.shared()?.clear()
+        try? history()?.clear()
         reloadHistory()
     }
 
@@ -232,14 +256,45 @@ final class AppModel {
     // MARK: - History
 
     /// Its result goes to History only.
-    func retry(_ id: UUID) {
-        guard let history = HistoryStore.shared(), claim(id) else { return }
-        let pipeline = DictationPipeline(client: OpenAIClient(secrets: KeychainStore.shared()), history: history, settings: .current)
-        Task {
-            _ = await pipeline.process(id)
-            release(id)
-            reloadHistory()
+    func retry(_ id: UUID) { Task { await write(id) } }
+
+    private func write(_ id: UUID) async {
+        guard let history = history(), claim(id) else { return }
+        let pipeline = DictationPipeline(client: client(), history: history, settings: .current)
+        // Going back to the other app meanwhile doesn't stop it. iOS closes an app that doesn't give this time back.
+        var time = UIBackgroundTaskIdentifier.invalid
+        func giveBack() {
+            UIApplication.shared.endBackgroundTask(time)
+            time = .invalid
         }
+        time = UIApplication.shared.beginBackgroundTask { giveBack() }
+        _ = await pipeline.process(id)
+        release(id)
+        reloadHistory()
+        giveBack()
+    }
+
+    /// A sound file that was shared to MicDrop: see `shared/features/voice-notes.md`.
+    func take(_ url: URL) async {
+        // iOS copied it into the app's own folder.
+        defer { if url.path.contains("/Documents/Inbox/") { try? FileManager.default.removeItem(at: url) } }
+        voiceNoteProblem = nil
+        let record: DictationRecord
+        do {
+            guard let history = history() else { return voiceNoteProblem = Strings.Message.storageUnavailable }
+            let note = try await VoiceNote(url)
+            defer { note.deleteConverted() }
+            record = try history.addVoiceNote(note.file, mimeType: note.mimeType, seconds: note.seconds)
+        } catch VoiceNote.Problem.unreadable {
+            return voiceNoteProblem = Strings.History.cannotOpen
+        } catch VoiceNote.Problem.tooBig {
+            return voiceNoteProblem = Strings.History.tooBig
+        } catch {
+            return voiceNoteProblem = Strings.Message.storageUnavailable
+        }
+        reloadHistory()
+        (voiceNote, page) = (record.id, .history)
+        await write(record.id)
     }
 
     func requestMic() async {
@@ -255,14 +310,14 @@ final class AppModel {
 
     /// Prunes History, then runs every recoverable record through the pipeline one at a time.
     private func recoverHistory() {
-        guard !recovering, let history = HistoryStore.shared() else { return }
+        guard !recovering, let history = history() else { return }
         recovering = true
         try? history.prune(now: Date())
+        if !AppSettings.current.keepsHistory { try? history.deleteReadVoiceNotes(now: Date()) }
         let pending = history.recoverable(now: Date())
         guard !pending.isEmpty else { recovering = false; historyRevision += 1; return }
         let settings = UserDefaults.appGroup.map(AppSettings.load(from:)) ?? AppSettings()
-        let pipeline = DictationPipeline(client: OpenAIClient(secrets: KeychainStore.shared()),
-                                         history: history, settings: settings)
+        let pipeline = DictationPipeline(client: client(), history: history, settings: settings)
         Task {
             for record in pending {
                 guard claim(record.id) else { continue }

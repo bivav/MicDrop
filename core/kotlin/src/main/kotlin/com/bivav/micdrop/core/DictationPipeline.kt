@@ -24,7 +24,8 @@ public class DictationPipeline(
      */
     public suspend fun process(id: String, heard: String? = null): PipelineOutcome {
         val audio = history.audioFile(id)
-        val wait = OpenAIClient.transcriptionTimeout(audio.length())
+        val seconds = history.all().find { it.id == id }?.seconds ?: 0.0
+        val wait = OpenAIClient.transcriptionTimeout(audio.length(), seconds)
         val leased = try {
             history.lease(id, until = until(wait), now = now())
         } catch (_: IOException) {
@@ -35,7 +36,7 @@ public class DictationPipeline(
         save(record)
 
         val raw = storedRaw ?: heard?.ifEmpty { null } ?: try {
-            client.transcribe(audio, record.mimeType)
+            client.transcribe(audio, record.mimeType, record.seconds)
         } catch (error: DictationError) {
             save(record.copy(status = DictationRecord.Status.TRANSCRIBE_FAILED, lastError = error.message, processingUntil = null))
             return PipelineOutcome.Failed(error)
@@ -44,8 +45,8 @@ public class DictationPipeline(
             finish(record.copy(status = DictationRecord.Status.EMPTY, raw = null))
             return PipelineOutcome.Nothing
         }
-        // "… in Nepali" at the end picks the script. The command itself is never typed.
-        val command = LanguageCommand.parse(raw)
+        // "… in Nepali" at the end picks the script. The command itself is never typed. In someone else's words it is no command.
+        val command = if (record.isVoiceNote) LanguageCommand.Parsed(raw, null) else LanguageCommand.parse(raw)
         if (record.rawMode) {
             finish(record.copy(status = DictationRecord.Status.DONE, raw = raw, cleaned = command.asSaid))
             return PipelineOutcome.Insert(command.asSaid)

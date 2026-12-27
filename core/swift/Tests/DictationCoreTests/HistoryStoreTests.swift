@@ -52,6 +52,43 @@ struct HistoryStoreTests {
         #expect(try s.begin(mimeType: "audio/mp4", rawMode: false).status == .recording)
     }
 
+    private func note(_ s: HistoryStore, at time: Date, _ status: DictationRecord.Status) throws -> DictationRecord {
+        let sound = FileManager.default.temporaryDirectory.appendingPathComponent("note-\(UUID().uuidString).opus")
+        try Data([7, 8]).write(to: sound)
+        var r = try s.addVoiceNote(sound, mimeType: "audio/ogg", seconds: 42, now: time)
+        #expect(FileManager.default.fileExists(atPath: sound.path), "The other app's file stays")
+        r.status = status
+        try s.update(r)
+        return r
+    }
+
+    @Test func aVoiceNoteIsCopiedAndWaits() throws {
+        let s = store(), r = try note(s, at: now, .pending)
+        #expect(try Data(contentsOf: s.audioURL(for: r.id)) == Data([7, 8]))
+        #expect(r.isVoiceNote == true && r.duration == 42 && r.mimeType == "audio/ogg")
+        #expect(s.recoverable(now: now).map(\.id) == [r.id], "Picked up again when the app was closed meanwhile")
+        #expect(throws: (any Error).self) { try s.addVoiceNote(URL(fileURLWithPath: "/nothing"), mimeType: "audio/ogg", seconds: 1) }
+        #expect(s.all().count == 1)
+    }
+
+    /// With History off.
+    @Test func readVoiceNotesGoAndTheOthersStay() throws {
+        let s = store(), old = now.addingTimeInterval(-3601)
+        let read = try note(s, at: old, .done), silent = try note(s, at: old, .empty)
+        let failed = try note(s, at: old, .transcribeFailed), fresh = try note(s, at: now.addingTimeInterval(-3599), .done)
+        let dictation = try makeRecord(s, age: 3601)
+        try s.deleteReadVoiceNotes(now: now)
+        #expect(Set(s.all().map(\.id)) == [failed.id, fresh.id, dictation.id])
+        _ = (read, silent)
+    }
+
+    @Test func aListFromBeforeVoiceNotesIsRead() throws {
+        let dir = tempDir(), s = store(dir), r = try makeRecord(s, age: 5)
+        let text = try String(contentsOf: dir.appendingPathComponent("records.json"), encoding: .utf8)
+        #expect(!text.contains("isVoiceNote"))
+        #expect(s.all().map(\.id) == [r.id] && s.all()[0].isVoiceNote == nil)
+    }
+
     @Test func appendAudioConcatenates() throws {
         let s = store()
         let r = try s.begin(mimeType: "audio/mp4", rawMode: false)

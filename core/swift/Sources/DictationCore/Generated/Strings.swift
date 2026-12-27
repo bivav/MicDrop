@@ -209,6 +209,10 @@ public enum Strings {
         public static let empty = "No Dictations Yet"
         public static let clearQuestion = "Delete every dictation in History?"
         public static func row(date: String, seconds: Int) -> String { "\(date) · \(seconds) s" }
+        public static func voiceNoteRow(date: String, seconds: Int) -> String { "Voice note · \(date) · \(seconds) s" }
+        public static let writing = "Writing it down…"
+        public static let cannotOpen = "MicDrop can't read this file"
+        public static let tooBig = "This recording is too big for OpenAI"
         public static let recording = "Recording…"
         public static let pending = "Pending"
         public static let failed = "Transcription failed"

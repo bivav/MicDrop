@@ -199,7 +199,8 @@ class SharedExamplesTest {
                 if (parts[0] == "tone") history.withTone(parts[2].toIntOrNull()?.let(EmojiTone.entries::get), parts[1])
                 else history.using(history.preferred(parts[1]))
             }.recents
-            "transcriptionTimeout" -> OpenAIClient.transcriptionTimeout(i.number("bytes").toLong())
+            "transcriptionTimeout" -> OpenAIClient.transcriptionTimeout(i.number("bytes").toLong(), i.optionalNumber("seconds") ?: 0.0)
+            "soundType" -> SoundFile.type(i.text("start").chunked(2).map { it.toInt(16).toByte() }.toByteArray()) ?: None
             "chatTimeout" -> OpenAIClient.chatTimeout(i.number("length").toInt())
             "refusal" -> refusal(OpenAIClient.refusal(i.number("status").toInt(), i.text("body")))
             "chatRequest" -> Json.parseToJsonElement(OpenAIClient.chatBody("m", i.text("system"), i.text("user"), i.number("length").toInt()))

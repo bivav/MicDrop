@@ -84,12 +84,14 @@ val copyLicences = tasks.register<CopyLicences>("copyLicences") {
     files.from(listOf("LICENSE", "THIRD-PARTY.md", "licenses/Apache-2.0.txt").map { rootDir.resolve("../../$it") })
 }
 val copyScenes = tasks.register<CopyAsset>("copyScenes") { file = rootDir.resolve("../../shared/pictures/scenes.json") }
+val copyVoiceNote = tasks.register<CopyAsset>("copyVoiceNote") { file = rootDir.resolve("../../shared/pictures/voice-note.opus") }
 
 androidComponents {
     onVariants {
         it.sources.assets?.addGeneratedSourceDirectory(copyWords, CopyAsset::folder)
         it.sources.assets?.addGeneratedSourceDirectory(copyLicences, CopyLicences::folder)
         it.androidTest?.sources?.assets?.addGeneratedSourceDirectory(copyScenes, CopyAsset::folder)
+        it.androidTest?.sources?.assets?.addGeneratedSourceDirectory(copyVoiceNote, CopyAsset::folder)
     }
 }
 

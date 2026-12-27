@@ -41,6 +41,26 @@ public final class HistoryStore: @unchecked Sendable {
         }
     }
 
+    /// Copies the sound file of a voice note, to be written down. The file itself stays where it is.
+    public func addVoiceNote(_ sound: URL, mimeType: String, seconds: TimeInterval, now: Date = Date()) throws -> DictationRecord {
+        try locked {
+            let record = DictationRecord(createdAt: now, duration: seconds, status: .pending, rawMode: true, mimeType: mimeType, isVoiceNote: true)
+            let copy = audioURL(for: record.id)
+            try FileManager.default.copyItem(at: sound, to: copy)
+            do { try save(pruned(try loadRecords(), to: Self.maxEntries - 1, now: now) + [record]) } catch {
+                try? FileManager.default.removeItem(at: copy)
+                throw error
+            }
+            return record
+        }
+    }
+
+    /// With History off, the ones that were there to be read for `voiceNoteStays`. One that failed stays.
+    public func deleteReadVoiceNotes(now: Date) throws {
+        for record in all() where record.isVoiceNote == true && [.done, .empty].contains(record.status)
+            && now.timeIntervalSince(record.createdAt) >= Design.Time.voiceNoteStays { try delete(id: record.id) }
+    }
+
     public func appendAudio(_ data: Data, to id: UUID) throws {
         try locked {
             let handle = try FileHandle(forWritingTo: audioURL(for: id))

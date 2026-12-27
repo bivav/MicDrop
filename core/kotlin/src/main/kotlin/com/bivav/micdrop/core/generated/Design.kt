@@ -163,6 +163,8 @@ public object Design {
         public const val longestRest: Long = 1000L
         /** How long the last dictation can be re-styled. */
         public const val restyleOffer: Long = 30000L
+        /** With History off, a voice note that was written down can be read for this long. */
+        public const val voiceNoteStays: Long = 3600000L
         /** Anything shorter is dropped without asking OpenAI. */
         public const val shortestRecording: Long = 300L
         /** Holding a copied text this long offers what can be done with it. */

@@ -35,6 +35,8 @@ class OpenAIClientTest {
         assertContains(openAI.seen.last().body, "filename=\"audio.m4a\"")
         client.transcribe(audio, "audio/wav")
         assertContains(openAI.seen.last().body, "filename=\"audio.wav\"")
+        client.transcribe(audio, "audio/mpeg", seconds = 300.0)
+        assertContains(openAI.seen.last().body, "filename=\"audio.mp3\"")
     }
 
     @Test fun aBlankTranscriptIsEmptyAndAStrangeAnswerAnError() = runBlocking {

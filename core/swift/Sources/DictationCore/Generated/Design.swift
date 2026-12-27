@@ -161,6 +161,8 @@ public enum Design {
         public static let longestRest: TimeInterval = 1
         /// How long the last dictation can be re-styled.
         public static let restyleOffer: TimeInterval = 30
+        /// With History off, a voice note that was written down can be read for this long.
+        public static let voiceNoteStays: TimeInterval = 3600
         /// Anything shorter is dropped without asking OpenAI.
         public static let shortestRecording: TimeInterval = 0.3
         /// Holding a copied text this long offers what can be done with it.

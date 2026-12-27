@@ -23,10 +23,11 @@ public struct DictationPipeline: Sendable {
     public func process(_ id: UUID, heard: String? = nil) async -> PipelineOutcome {
         let audio = history.audioURL(for: id)
         let audioBytes = (try? audio.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
-        let lease = OpenAIClient.transcriptionTimeout(audioBytes: audioBytes) + Self.leaseMargin
         guard let stored = history.all().first(where: { $0.id == id }),
-              stored.status != .done, stored.status != .empty,
-              let leased = try? history.lease(id, until: Date().addingTimeInterval(lease), now: Date())
+              stored.status != .done, stored.status != .empty
+        else { return .nothing }
+        let lease = OpenAIClient.transcriptionTimeout(audioBytes: audioBytes, seconds: stored.duration) + Self.leaseMargin
+        guard let leased = try? history.lease(id, until: Date().addingTimeInterval(lease), now: Date())
         else { return .nothing }
         var record = leased
         let storedRaw = record.status == .rawOnly && !record.rawMode ? record.raw.flatMap { $0.isEmpty ? nil : $0 } : nil
@@ -42,7 +43,7 @@ public struct DictationPipeline: Sendable {
             raw = heard
         } else {
             do {
-                raw = try await client.transcribe(audioFile: audio, mimeType: record.mimeType)
+                raw = try await client.transcribe(audioFile: audio, mimeType: record.mimeType, seconds: record.duration)
             } catch {
                 record.status = .transcribeFailed
                 record.lastError = error.chipText
@@ -61,8 +62,8 @@ public struct DictationPipeline: Sendable {
             return .nothing
         }
         record.raw = raw
-        // "… in Nepali" at the end picks the script; the command itself is never typed.
-        let command = LanguageCommand.parse(raw)
+        // "… in Nepali" at the end picks the script; the command itself is never typed. In someone else's words it is no command.
+        let command = record.isVoiceNote == true ? LanguageCommand.Parsed(text: raw, script: nil) : LanguageCommand.parse(raw)
 
         if record.rawMode {
             record.cleaned = command.asSaid

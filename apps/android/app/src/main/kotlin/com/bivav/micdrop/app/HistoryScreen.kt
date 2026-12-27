@@ -183,19 +183,25 @@ private fun Dictation(record: DictationRecord, isOpen: Boolean, swiped: MutableS
                 } else {
                     // Today, yesterday, or the date, in the phone's language.
                     val date = format.format(Date(record.createdAt))
-                    Note(Strings.History.row(date, record.seconds.roundToInt()))
+                    val seconds = record.seconds.roundToInt()
+                    Note(if (record.isVoiceNote) Strings.History.voiceNoteRow(date, seconds) else Strings.History.row(date, seconds))
                 }
             }
             if (isOpen && text != null) record.lastError?.let { Note(it, color = MaterialTheme.colorScheme.error) }
         }
         if (!isOpen) return@Column
-        val heard = record.raw?.takeIf { it.isNotEmpty() && it != text }
+        // A voice note is only there as it was said.
+        val heard = record.raw?.takeIf { !record.isVoiceNote && it.isNotEmpty() && it != text }
         if (heard != null) {
             Line()
             Swiped(record.id + " heard", swiped, listOf(copying(heard)), tap = null) {
                 Note(Strings.History.youSaid)
                 Text(heard)
             }
+        }
+        if (record.isVoiceNote && text != null) {
+            Line()
+            ButtonRow(Strings.History.copy) { copying(text).act() }
         }
         if (record.status in canBeTriedAgain) {
             Line()
@@ -214,7 +220,7 @@ private fun textOf(record: DictationRecord): String? = record.cleaned?.ifEmpty {
 
 private fun whyNone(record: DictationRecord): String = when (record.status) {
     DictationRecord.Status.RECORDING -> Strings.History.recording
-    DictationRecord.Status.PENDING -> Strings.History.pending
+    DictationRecord.Status.PENDING -> if (record.isVoiceNote) Strings.History.writing else Strings.History.pending
     DictationRecord.Status.TRANSCRIBE_FAILED -> record.lastError?.let(Strings.History::failedWhy) ?: Strings.History.failed
     DictationRecord.Status.RAW_ONLY, DictationRecord.Status.DONE -> Strings.History.noText
     DictationRecord.Status.EMPTY -> Strings.History.nothingHeard

@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,9 +31,11 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -66,7 +70,7 @@ private enum class Tab(val title: String, @param:DrawableRes val icon: Int) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AppScreens(model: AppModel, phone: PhoneSettings) {
+fun AppScreens(model: AppModel, phone: PhoneSettings, voiceNote: String? = null, problem: String? = null, forgetProblem: () -> Unit = {}) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var entersKey by rememberSaveable { mutableStateOf(false) }
     val enterKey = {
@@ -74,6 +78,16 @@ fun AppScreens(model: AppModel, phone: PhoneSettings) {
         entersKey = true
     }
     val version = LocalContext.current.run { remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() } }
+    LaunchedEffect(voiceNote) {
+        if (voiceNote != null) {
+            tab = Tab.HISTORY
+            entersKey = false
+        }
+    }
+    if (problem != null) {
+        AlertDialog(forgetProblem, { TextButton(forgetProblem) { Text(stringResource(android.R.string.ok)) } }, text = { Text(problem) },
+            containerColor = Design.Color.card.shown)
+    }
     val isWriting = WindowInsets.isImeVisible
     LaunchedEffect(isWriting) { if (!isWriting) model.readSettings() }
     Scaffold(
@@ -101,8 +115,10 @@ fun AppScreens(model: AppModel, phone: PhoneSettings) {
             when (tab) {
                 Tab.HOME -> HomeScreen(model.setup, model.settings.style, { style -> model.change { it.copy(style = style) } }, phone,
                     below = inside.calculateBottomPadding(), enterKey)
-                Tab.HISTORY -> HistoryScreen(model.history, model.settings.keepsHistory, { isOn -> model.change { it.copy(keepsHistory = isOn) } },
-                    HistoryActs(model.retrying, model::startRetrying, model::delete, model::clearHistory))
+                Tab.HISTORY -> key(voiceNote) {
+                    HistoryScreen(model.history, model.settings.keepsHistory, { isOn -> model.change { it.copy(keepsHistory = isOn) } },
+                        HistoryActs(model.retrying, model::startRetrying, model::delete, model::clearHistory), opened = voiceNote)
+                }
                 Tab.SETTINGS -> SettingsScreen(model.settings, model::change, model.setup, version,
                     SettingsActs(enterKey, model::deleteKey, model::keepClipboard, model::clearHistory, model::clearClipboard, model::clearLearnedWords))
             }

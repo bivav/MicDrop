@@ -44,19 +44,21 @@ public struct OpenAIClient: Sendable {
         self.baseURL = baseURL
     }
 
-    /// How long to wait for a transcript: 15 s, and 1 s more for every 5 s of speech (about 8 KB a second).
-    static func transcriptionTimeout(audioBytes: Int) -> TimeInterval { 15 + TimeInterval(audioBytes / 40_000) }
+    /// How long to wait for a transcript: 15 s, and 1 s more for every 5 s of speech (about 8 KB a second). A voice note's file
+    /// is smaller, so its length counts as well.
+    static func transcriptionTimeout(audioBytes: Int, seconds: TimeInterval = 0) -> TimeInterval {
+        15 + max(TimeInterval(audioBytes / 40_000), (seconds / 5).rounded(.down))
+    }
 
     /// How long to wait for a message of `length` characters; the reply is about as long.
     static func chatTimeout(length: Int) -> TimeInterval { 8 + TimeInterval(length / 250) }
 
-    public func transcribe(audioFile: URL, mimeType: String) async throws(DictationError) -> String {
+    public func transcribe(audioFile: URL, mimeType: String, seconds: TimeInterval = 0) async throws(DictationError) -> String {
         let audio: Data
         do { audio = try Data(contentsOf: audioFile) } catch { throw .network(error.localizedDescription) }
         var request = try makeRequest(path: "audio/transcriptions", method: "POST",
-                                      timeout: Self.transcriptionTimeout(audioBytes: audio.count))
+                                      timeout: Self.transcriptionTimeout(audioBytes: audio.count, seconds: seconds))
         let boundary = "Boundary-\(UUID().uuidString)"
-        let ext = mimeType.contains("webm") ? "webm" : "m4a"
         var body = Data()
         func field(_ name: String, _ value: String) {
             body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".utf8))
@@ -64,7 +66,7 @@ public struct OpenAIClient: Sendable {
         field("model", transcriptionModel)
         field("response_format", "json")
         field("prompt", TranscriptionHint.default)
-        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.\(ext)\"\r\nContent-Type: \(mimeType)\r\n\r\n".utf8))
+        body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.\(SoundFile.ending(mimeType))\"\r\nContent-Type: \(mimeType)\r\n\r\n".utf8))
         body.append(audio)
         body.append(Data("\r\n--\(boundary)--\r\n".utf8))
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")

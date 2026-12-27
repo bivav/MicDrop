@@ -321,7 +321,10 @@ struct SharedExamplesTests {
 
     private static func openAI(_ call: String, _ i: Input) throws -> Any? {
         switch call {
-        case "transcriptionTimeout": return OpenAIClient.transcriptionTimeout(audioBytes: Int(i.number("bytes")))
+        case "transcriptionTimeout": return OpenAIClient.transcriptionTimeout(audioBytes: Int(i.number("bytes")), seconds: i.number("seconds"))
+        case "soundType":
+            let digits = Array(i.text("start"))
+            return orNull(SoundFile.type(start: Data(stride(from: 0, to: digits.count, by: 2).map { UInt8(String(digits[$0...($0 + 1)]), radix: 16)! })))
         case "chatTimeout": return OpenAIClient.chatTimeout(length: Int(i.number("length")))
         case "refusal": return "\(OpenAIClient.refusal(status: Int(i.number("status")), body: Data(i.text("body").utf8)))"
         case "chatRequest":

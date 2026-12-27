@@ -41,6 +41,13 @@ extension StubbedNetwork {
         _ = try await client().transcribe(audioFile: file, mimeType: "audio/webm")
         let webm = String(decoding: try #require(StubURLProtocol.requests.last).body, as: UTF8.self)
         #expect(webm.contains("filename=\"audio.webm\""))
+
+        // OpenAI goes by the name of the file.
+        for (type, name) in [("audio/ogg", "ogg"), ("audio/mpeg", "mp3"), ("audio/wav", "wav"), ("audio/flac", "flac")] {
+            _ = try await client().transcribe(audioFile: file, mimeType: type)
+            let body = String(decoding: try #require(StubURLProtocol.requests.last).body, as: UTF8.self)
+            #expect(body.contains("filename=\"audio.\(name)\""))
+        }
     }
 
     /// `URLSession.shared` writes requests, key included, to a cache file outside the Keychain.
@@ -62,6 +69,13 @@ extension StubbedNetwork {
         #expect(try await timeout(seconds: 5) == 16)
         #expect(try await timeout(seconds: 60) == 27)
         #expect(try await timeout(seconds: 300) == 75)
+    }
+
+    /// WhatsApp's files are four times smaller than the keyboard's.
+    @Test func aSmallFileOfALongRecordingGetsMoreTimeToo() async throws {
+        StubURLProtocol.reset(ok(#"{"text":"hi"}"#))
+        _ = try await client().transcribe(audioFile: tempAudio(), mimeType: "audio/ogg", seconds: 300)
+        #expect(try #require(StubURLProtocol.requests.last).request.timeoutInterval == 75)
     }
 
     @Test func cleanupSendsWrappedTranscriptAndStoreFalse() async throws {

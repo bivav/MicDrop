@@ -1,5 +1,6 @@
 package com.bivav.micdrop.core
 
+import com.bivav.micdrop.core.generated.Design
 import java.io.File
 import java.io.IOException
 import java.util.UUID
@@ -21,6 +22,8 @@ public data class DictationRecord(
     val lastError: String? = null,
     /** Until then someone is working on it (the keyboard or the app), and nobody else may. */
     val processingUntil: Long? = null,
+    /** Someone else's words, shared from another app. */
+    val isVoiceNote: Boolean = false,
 ) {
     public enum class Status { RECORDING, PENDING, TRANSCRIBE_FAILED, RAW_ONLY, DONE, EMPTY }
 
@@ -43,6 +46,31 @@ public class HistoryStore(private val directory: File) {
         audioFile(record.id).createNewFile()
         save(pruned(load(), MAX_ENTRIES - 1, now) + record)
         record
+    }
+
+    /** Copies the sound file of a voice note, to be written down. @throws IOException */
+    public fun addVoiceNote(sound: File, mimeType: String, seconds: Double, now: Long): DictationRecord = synchronized(lock) {
+        audio.mkdirs()
+        val record = DictationRecord(
+            UUID.randomUUID().toString(), createdAt = now, seconds = seconds, status = DictationRecord.Status.PENDING, rawMode = true,
+            mimeType = mimeType, isVoiceNote = true,
+        )
+        try {
+            sound.copyTo(audioFile(record.id))
+            save(pruned(load(), MAX_ENTRIES - 1, now) + record)
+        } catch (error: IOException) {
+            audioFile(record.id).delete()
+            throw error
+        }
+        record
+    }
+
+    /** With History off, the ones that were there to be read for `voiceNoteStays`. One that failed stays. @throws IOException */
+    public fun deleteReadVoiceNotes(now: Long) {
+        val read = setOf(DictationRecord.Status.DONE, DictationRecord.Status.EMPTY)
+        for (record in all()) {
+            if (record.isVoiceNote && record.status in read && now - record.createdAt >= Design.Time.voiceNoteStays) delete(record.id)
+        }
     }
 
     public fun audioFile(id: String): File = File(audio, "$id.bin")
