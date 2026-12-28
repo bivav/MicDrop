@@ -12,6 +12,7 @@ import com.bivav.micdrop.core.LiveLine
 import com.bivav.micdrop.core.OpenAIClient
 import com.bivav.micdrop.core.SettingsStore
 import com.bivav.micdrop.core.SwipeWords
+import com.bivav.micdrop.core.WritingLanguage
 import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Strings
 import java.io.File
@@ -34,7 +35,7 @@ class Phone(
     val uptime: () -> Long,
     val clipboard: PhoneClipboard,
     /** For Raw, when it is typed while it is said. */
-    val liveLine: () -> LiveLine = client::liveLine,
+    val liveLine: (names: List<String>) -> LiveLine = client::liveLine,
     /** Milliseconds since 1970. */
     val now: () -> Long = System::currentTimeMillis,
 )
@@ -54,6 +55,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     val typing = Typing(box, state, words, scope, background, feedback, phone.uptime)
     val styles: Styles = Styles(
         box, state, typing, words, phone.client, scope, phone.uptime, show = { text, time -> dictation.show(text, time) }, setStyle = ::setStyle,
+        names = { settings.load().names },
     )
     val dictation: Dictation = Dictation(
         box, state, typing, styles, phone.recorder, phone.liveLine, history, settings,
@@ -190,7 +192,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     }
 
     private fun useSettings(settings: AppSettings) {
-        state.status.value = state.status.value.copy(style = settings.style)
+        state.status.value = state.status.value.copy(style = settings.style, writesIn = settings.writesIn)
     }
 
     /** The star. */
@@ -207,6 +209,21 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     }
 
     fun closeMenu() = undoing.close()
+
+    /** "Always write in", in the menu. */
+    fun showLanguages() {
+        feedback.button()
+        undoing.showLanguages()
+    }
+
+    /** What every dictation is written in from now on. Null: in the language it is said in. */
+    fun write(language: WritingLanguage?) {
+        feedback.button()
+        undoing.close()
+        if (language == state.status.value.writesIn) return
+        state.status.value = state.status.value.copy(writesIn = language)
+        ignoringFullStorage { settings.update { it.copy(writesIn = language) } }
+    }
 
     fun fix() {
         feedback.button()

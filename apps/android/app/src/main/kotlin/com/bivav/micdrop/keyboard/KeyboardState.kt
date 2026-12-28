@@ -2,6 +2,7 @@ package com.bivav.micdrop.keyboard
 
 import com.bivav.micdrop.core.OutputScript
 import com.bivav.micdrop.core.ShiftState
+import com.bivav.micdrop.core.WritingLanguage
 import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Strings
 
@@ -94,7 +95,7 @@ data class StyleRow(
     /** The words as they were said, and as they were written first. */
     val raw: String,
     val written: String,
-    /** "… in Nepali" or "… in Hindi" was said at the end: Balanced and Polish write in those letters too. */
+    /** "… in Nepali" or "… in Hindi" was said at the end, or it is always one language: so is what the row writes. */
     val script: OutputScript? = null,
     /** How they were written first. Null for typed text: nobody wrote that but the user. */
     val first: WritingStyle? = null,
@@ -125,12 +126,19 @@ data class Rewritten(
     val raw: String,
     /** The same as it was written first: where Polish starts. */
     val start: String,
+    /** The same with other words for the dictation. As it was when it isn't clear where that is. */
+    val written: (words: String) -> String,
     /** Only the user's keys wrote it: its words are learned, as they are in the end. */
     val isHandTyped: Boolean,
 )
 
 /** The three dots are open. */
-data class Menu(val canUndo: Boolean, val canRedo: Boolean)
+data class Menu(
+    val canUndo: Boolean,
+    val canRedo: Boolean,
+    /** What to always write in stands in for the rest of it. */
+    val showsLanguages: Boolean = false,
+)
 
 data class Status(
     val mic: Mic = Mic.Idle,
@@ -138,6 +146,8 @@ data class Status(
     val isStarting: Boolean = false,
     /** How the next dictation is written: what was chosen last, in the row, on the pill or in the app. */
     val style: WritingStyle = WritingStyle.BALANCED,
+    /** What every dictation is written in: chosen behind the three dots or in the app. Null: in the language it is said in. */
+    val writesIn: WritingLanguage? = null,
     /** There are words in the box that Fix can correct and the star can polish. */
     val canRewrite: Boolean = false,
     val isFixing: Boolean = false,
