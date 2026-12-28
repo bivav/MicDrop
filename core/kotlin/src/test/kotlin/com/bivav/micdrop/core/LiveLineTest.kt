@@ -25,11 +25,12 @@ class LiveLineTest {
     private val server = MockWebServer()
     private val heard = CopyOnWriteArrayList<String>()
     private val sound = CopyOnWriteArrayList<String>()
+    private val settings = CopyOnWriteArrayList<String>()
 
     @AfterTest fun stop() = server.close()
 
     /** [streamed] with the first sound, [early] right before it, [final] after the last: null for no answer. */
-    private fun finish(streamed: String, final: String?, early: String? = null): LiveLine.Heard = runBlocking {
+    private fun finish(streamed: String, final: String?, early: String? = null, names: List<String> = emptyList()): LiveLine.Heard = runBlocking {
         val hasStreamed = CountDownLatch(1)
         server.enqueue(MockResponse.Builder().webSocketUpgrade(object : WebSocketListener() {
             private fun tell(socket: WebSocket, kind: String, name: String, text: String) {
@@ -43,6 +44,7 @@ class LiveLineTest {
             override fun onMessage(webSocket: WebSocket, text: String) {
                 val event = Json.parseToJsonElement(text).jsonObject
                 when (event["type"]!!.jsonPrimitive.content) {
+                    "session.update" -> settings += text
                     "input_audio_buffer.append" -> {
                         sound += event["audio"]!!.jsonPrimitive.content
                         if (hasStreamed.count == 0L) return
@@ -55,7 +57,7 @@ class LiveLineTest {
             }
         }).build())
         server.start()
-        val line = OpenAILiveLine(OkHttpClient(), LiveSession.address(server.url("/v1/")), patience = 500) { "sk-made-up" }
+        val line = OpenAILiveLine(OkHttpClient(), LiveSession.address(server.url("/v1/")), patience = 500, names = names) { "sk-made-up" }
         line.open { heard += it }
         line.add(ByteArray(LiveSession.PIECE + 100))
         assertTrue(hasStreamed.await(5, TimeUnit.SECONDS))
@@ -71,6 +73,11 @@ class LiveLineTest {
         assertEquals("/v1/realtime?intent=transcription", request.target)
         assertEquals("Bearer sk-made-up", request.headers["Authorization"])
         assertEquals(2, sound.size) // the rest of the sound went out before the end
+    }
+
+    @Test fun itIsToldTheNames() {
+        finish("um ", "Um", names = listOf("Lumbini", "<b>Patan"))
+        assertTrue(settings.single().contains("\"Lumbini\",\"bPatan\"]"), settings.single())
     }
 
     @Test fun silenceIsWhole() = assertEquals(LiveLine.Heard("", true), finish("", ""))

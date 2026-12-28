@@ -64,13 +64,27 @@ public class OpenAIClient(
 ) {
     private val http = http.newBuilder().followRedirects(false).followSslRedirects(false).cache(null).build()
 
-    /** @throws DictationError */
-    public suspend fun transcribe(audio: File, mimeType: String): String {
+    /**
+     * [names]: see [SpokenNames]. When OpenAI refuses the request, it is sent again without them: no dictation is lost to a name.
+     * @throws DictationError
+     */
+    public suspend fun transcribe(audio: File, mimeType: String, names: List<String> = emptyList()): String {
+        val known = SpokenNames.clean(names)
+        return try {
+            listen(audio, mimeType, known)
+        } catch (error: DictationError.Server) {
+            if (error.status != 400 || known.isEmpty()) throw error
+            listen(audio, mimeType, emptyList())
+        }
+    }
+
+    private suspend fun listen(audio: File, mimeType: String, names: List<String>): String {
         if (!audio.exists()) throw DictationError.EmptyResponse
         val body = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("model", transcriptionModel)
             .addFormDataPart("response_format", "json")
             .addFormDataPart("prompt", Prompts.transcription)
+            .apply { for (name in names) addFormDataPart("keywords[]", name) }
             .addFormDataPart("file", "audio.${ending(mimeType)}", audio.asRequestBody(mimeType.toMediaType()))
             .build()
         val reply = send(request("audio/transcriptions").post(body), transcriptionTimeout(audio.length()))
@@ -96,14 +110,18 @@ public class OpenAIClient(
         chat(ProofreadPrompt.SYSTEM, ProofreadPrompt.userMessage(text), text.characterCount)
 
     /**
-     * Rewrites a message, saying the same (see [Rewrite.prompt]).
+     * Rewrites a message, saying the same (see [Rewrite.prompt]). [names] only count for what was said: typed ones are right
+     * already.
      * @throws DictationError
      */
-    public suspend fun rewrite(text: String, rewrite: Rewrite, isSpoken: Boolean = false, script: OutputScript? = null): String =
-        chat(rewrite.prompt(isSpoken, script), ProofreadPrompt.userMessage(text), text.characterCount)
+    public suspend fun rewrite(
+        text: String, rewrite: Rewrite, isSpoken: Boolean = false, script: OutputScript? = null, names: List<String> = emptyList(),
+    ): String =
+        chat(SpokenNames.told(rewrite.prompt(isSpoken, script), if (isSpoken) names else emptyList()), ProofreadPrompt.userMessage(text), text.characterCount)
 
     /** For words that come while they are being said. */
-    public fun liveLine(): LiveLine = OpenAILiveLine(http, LiveSession.address(baseUrl), readKey = readKey)
+    public fun liveLine(names: List<String> = emptyList()): LiveLine =
+        OpenAILiveLine(http, LiveSession.address(baseUrl), names = names, readKey = readKey)
 
     /**
      * Whether the key works. Reading the list of models works without credit, so this also asks for a word (a tiny part
@@ -128,9 +146,12 @@ public class OpenAIClient(
         }
     }
 
-    /** [length]: characters in the message itself. The reply is about as long, so its limit and the wait grow with it. */
+    /**
+     * [length]: characters in the message itself. The reply is about as long, so its limit and the wait grow with it. The
+     * limit is twice that: a letter of Punjabi or Kannada can take more than one token, and a translation can be longer.
+     */
     private suspend fun chat(system: String, user: String, length: Int, timeout: Long = chatTimeout(length)): String {
-        val body = chatBody(cleanupModel, system, user, length).toRequestBody("application/json".toMediaType())
+        val body = chatBody(cleanupModel, system, user, 2 * length).toRequestBody("application/json".toMediaType())
         return reply(send(request("chat/completions").post(body), timeout)) ?: throw DictationError.EmptyResponse
     }
 

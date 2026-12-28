@@ -68,7 +68,7 @@ class SharedExamplesTest {
         val shift get() = ShiftState.valueOf(text("state").uppercase())
         val style get() = WritingStyle.valueOf(text("style").uppercase())
         val rewrite get() = Rewrite.valueOf(text("rewrite").uppercase())
-        val script get() = optionalText("script")?.let { OutputScript.valueOf(it.uppercase()) }
+        val script get() = optionalText("script")?.let { scripts.getValue(it) }
     }
 
     private fun name(state: ShiftState) = state.name.lowercase()
@@ -103,7 +103,7 @@ class SharedExamplesTest {
         "normalizedKey" -> ApiKeyFormat.normalized(i.text("key")) ?: None
         "maskedKey" -> ApiKeyFormat.masked(i.text("key"))
         "languageCommand" -> LanguageCommand.parse(i.text("transcript"))
-            .let { mapOf("text" to it.text, "script" to it.script?.name?.lowercase(), "asSaid" to it.asSaid) }
+            .let { mapOf("text" to it.text, "script" to it.script?.let { said -> scripts.entries.first { it.value == said }.key }, "asSaid" to it.asSaid) }
         "prompt" -> short(AppSettings(i.style, i.text("custom")).prompt(i.script))
         "nextStyle" -> i.style.next(withRaw = !i.bool("isListening")).name.lowercase()
         "englishLetters" -> EnglishLetters.spellOut(i.text("text"))
@@ -346,3 +346,5 @@ class SharedExamplesTest {
         val search by lazy { EmojiSearch() }
     }
 }
+
+private val scripts = mapOf("romanized" to OutputScript.Romanized, "nepali" to OutputScript.Nepali, "hindi" to OutputScript.Hindi)

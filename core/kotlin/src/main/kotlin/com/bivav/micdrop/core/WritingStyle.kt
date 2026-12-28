@@ -23,10 +23,10 @@ public enum class Rewrite {
     BALANCED,
     ;
 
-    /** [isSpoken]: the message is as it was said, not written yet. [script]: what the dictation in it was asked to be in. */
+    /** [isSpoken]: the message is as it was said, not written yet. [script]: what the dictation in it was asked to be in, or what all of them are in. */
     public fun prompt(isSpoken: Boolean = false, script: OutputScript? = null): String {
         val language = when (script) {
-            null, OutputScript.ROMANIZED -> Prompts.rewriteRomanized
+            null, OutputScript.Romanized -> Prompts.rewriteRomanized
             else -> CleanupPrompt.scriptRules(script)
         }
         return (if (this == POLISH) Prompts.polish else Prompts.balanced)
@@ -43,14 +43,19 @@ public enum class Rewrite {
         REFUSED,
     }
 
-    /** What was said can take a number or a link back, so [isSpoken] words don't have to keep every one. */
-    public fun verdict(original: String, answer: String, isSpoken: Boolean = false): Verdict {
+    /**
+     * What was said can take a number or a link back, so [isSpoken] words don't have to keep every one. [OutputScript.Always]:
+     * it can be a translation, which can be longer than what was said, also when it is short.
+     */
+    public fun verdict(original: String, answer: String, isSpoken: Boolean = false, script: OutputScript? = null): Verdict {
         val rewritten = answer.trimmed()
         if (rewritten.isEmpty()) return Verdict.REFUSED
         if (rewritten == original) return Verdict.NO_FURTHER
         val before = original.characterCount
         val after = rewritten.characterCount
-        val isPlausible = after <= 1.6 * before + 24 && // longer than this it is an answer
+        // A Chinese or Nepali letter says more than an English one, and takes more bytes.
+        val room = if (isSpoken && script is OutputScript.Always) original.encodeToByteArray().size else before
+        val isPlausible = after <= 1.6 * room + 24 && // longer than this it is an answer
             if (isSpoken) after >= 0.12 * before
             else after >= minOf(0.45 * before, 12 + 0.2 * before) && keepsNumbers(original, rewritten) && keepsLinks(original, rewritten)
         return if (isPlausible) Verdict.GOOD else Verdict.REFUSED

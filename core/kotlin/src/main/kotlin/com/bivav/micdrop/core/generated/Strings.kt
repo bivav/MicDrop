@@ -127,6 +127,7 @@ public object Strings {
         public const val nothingToPolish: String = "Nothing to polish here"
         public const val looksGood: String = "Looks good ✓"
         public const val cannotFix: String = "Couldn't fix that"
+        public const val cannotTranslate: String = "Couldn't translate — typed as you said it"
         public const val cannotRewrite: String = "Couldn't rewrite that — nothing changed"
         public const val keyRejected: String = "OpenAI key rejected — update it in the app"
         public const val keyNotAllowed: String = "Your OpenAI key can't use the models"
@@ -230,6 +231,12 @@ public object Strings {
     }
 
     public object Settings {
+        public const val writesIn: String = "Always write in"
+        public const val spokenLanguage: String = "Spoken language"
+        public const val names: String = "Names"
+        public const val nameField: String = "Add a name, spelled right"
+        public const val deleteName: String = "Delete"
+        public fun rawSummaryIn(language: String): String = "Every word you said, in ${language}."
         public const val ownWordsHint: String = "How Polish should write, in your words."
         public const val historyHint: String = "What you say, for 30 days, on this phone only. Off, it is deleted once it is typed."
         public const val clearHistory: String = "Clear history"

@@ -37,6 +37,45 @@ class OpenAIClientTest {
         assertContains(openAI.seen.last().body, "filename=\"audio.wav\"")
     }
 
+    /** The names go to the speech model itself: Raw has no clean-up that could put them right. */
+    @Test fun transcribeSendsTheNames() = runBlocking {
+        client.transcribe(audio, "audio/ogg", listOf("Lumbini", "Pashupatinath Temple", "<b>"))
+        val body = openAI.seen.last().body
+        for (name in listOf("Lumbini", "Pashupatinath Temple", "b")) assertTrue(Regex("name=\"keywords\\[]\"\r\n(?:[^\r\n]+\r\n)*\r\n$name\r\n").containsMatchIn(body), name)
+        client.transcribe(audio, "audio/ogg")
+        assertFalse("keywords" in openAI.seen.last().body)
+    }
+
+    /** OpenAI doesn't say how many names it takes. A dictation is never lost to one: it is sent again without them. */
+    @Test fun namesThatAreRefusedDontStopADictation() = runBlocking {
+        openAI.transcript = FakeOpenAI.refusal(400)
+        assertEquals(400, assertFailsWith<DictationError.Server> { client.transcribe(audio, "audio/ogg", listOf("Lumbini")) }.status)
+        assertEquals(listOf(true, false), openAI.seen.map { "keywords" in it.body })
+        // Nothing else is tried twice
+        openAI.seen.clear()
+        openAI.transcript = FakeOpenAI.refusal(500)
+        assertFailsWith<DictationError.Server> { client.transcribe(audio, "audio/ogg", listOf("Lumbini")) }
+        openAI.transcript = FakeOpenAI.refusal(400)
+        assertFailsWith<DictationError.Server> { client.transcribe(audio, "audio/ogg") }
+        assertEquals(2, openAI.seen.size)
+    }
+
+    /** What is typed by hand is spelled as the user wants it already. */
+    @Test fun onlyWhatWasSaidIsRewrittenWithTheNames() = runBlocking {
+        client.rewrite("lumbini is open", Rewrite.BALANCED, isSpoken = true, names = listOf("Lumbini"))
+        assertContains(openAI.seen.last().body, "often says these names")
+        client.rewrite("lumbini is open", Rewrite.BALANCED, names = listOf("Lumbini"))
+        assertFalse("often says these names" in openAI.seen.last().body)
+        client.proofread("lumbini is open")
+        assertFalse("often says these names" in openAI.seen.last().body)
+    }
+
+    /** A letter of Punjabi or Kannada can take more than one token, and a translation can be longer. */
+    @Test fun aTranslationHasRoom() = runBlocking {
+        client.cleanup("x".repeat(1000), "p")
+        assertContains(openAI.seen.last().body, "\"max_completion_tokens\":2000")
+    }
+
     @Test fun aBlankTranscriptIsEmptyAndAStrangeAnswerAnError() = runBlocking {
         openAI.transcript = MockResponse(body = """{"text":"  \n"}""")
         assertEquals("", client.transcribe(audio, "audio/ogg"))

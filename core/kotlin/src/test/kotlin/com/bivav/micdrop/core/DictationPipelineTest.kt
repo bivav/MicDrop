@@ -138,6 +138,67 @@ class DictationPipelineTest {
         assertEquals(PipelineOutcome.Insert("malai bholi phone gara hai"), process(begin()))
     }
 
+    private val written = mapOf(
+        WritingLanguage.ENGLISH to "I don't feel like going to the office today.", WritingLanguage.HINGLISH to "Aaj office jaane ka mann nahi hai.",
+        WritingLanguage.HINDI to "आज office जाने का मन नहीं है।", WritingLanguage.NEPALI to "आज office जान मन छैन।",
+        WritingLanguage.ROMANIZED_NEPALI to "Aaja office jana man chaina.", WritingLanguage.PUNJABI to "ਅੱਜ office ਜਾਣ ਦਾ ਮਨ ਨਹੀਂ ਹੈ।",
+        WritingLanguage.KANNADA to "ಇವತ್ತು office ಗೆ ಹೋಗೋಕೆ ಮನಸ್ಸಿಲ್ಲ.", WritingLanguage.JAPANESE to "今日は会社に行く気分じゃないな。",
+    )
+
+    /** Whatever language is spoken, it is written in the chosen one, and History keeps what was said. Raw too. */
+    @Test fun alwaysInOneLanguage() {
+        val words = "malai aaja office jana man chaina"
+        assertEquals(WritingLanguage.entries.toSet(), written.keys)
+        for ((language, text) in written) {
+            val settings = AppSettings(writesIn = language)
+            for (isRaw in listOf(false, true)) {
+                said(words)
+                openAI.chat = FakeOpenAI.answer(text)
+                val id = begin(isRaw)
+                assertEquals(PipelineOutcome.Insert(text), process(id, settings))
+                assertEquals(listOf<Any?>(Status.DONE, words, text), stored(id).run { listOf(status, raw, cleaned) })
+                assertContains(openAI.seen.last().body, "Output language: ${language.title.uppercase()},")
+                assertEquals(isRaw, "Editing level: RAW" in openAI.seen.last().body)
+                // OpenAI can't be asked: the words go in as they were said, and it can be tried again in History, without the sound
+                openAI.chat = FakeOpenAI.answer("")
+                val failed = begin(isRaw)
+                assertEquals(PipelineOutcome.Insert(words), process(failed, settings))
+                assertEquals(Status.RAW_ONLY, stored(failed).status)
+                openAI.seen.clear()
+                openAI.chat = FakeOpenAI.answer(text)
+                assertEquals(PipelineOutcome.Insert(text), process(failed, settings))
+                assertEquals(listOf(FakeOpenAI.CHAT), openAI.seen.map { it.path })
+            }
+        }
+    }
+
+    /** "… in Nepali" is for this one dictation, and Raw writes it by rules as ever. */
+    @Test fun whatWasAskedForComesBeforeTheLanguage() {
+        val settings = AppSettings(writesIn = WritingLanguage.KANNADA)
+        said("k cha bro in Nepali")
+        process(begin(), settings)
+        assertContains(openAI.seen.last().body, "NEPALI in Devanagari")
+        said("मलाई भोलि phone गर है in Nepali")
+        openAI.seen.clear()
+        assertEquals(PipelineOutcome.Insert("मलाई भोलि phone गर है"), process(begin(rawMode = true), settings))
+        assertEquals(1, openAI.seen.size)
+        said("k cha bro in English")
+        process(begin(rawMode = true), settings)
+        assertContains(openAI.seen.last().body, "Output language: ENGLISH,")
+    }
+
+    /** Raw has no clean-up, so there the speech model alone has to know the names. */
+    @Test fun theNamesGoWithEveryRequest() {
+        val settings = AppSettings(names = listOf("Lumbini"))
+        process(begin(), settings)
+        assertEquals(listOf(true, false), openAI.seen.map { "keywords" in it.body })
+        assertContains(openAI.seen.last().body, "often says these names")
+        assertContains(openAI.seen.last().body, ": Lumbini.")
+        openAI.seen.clear()
+        process(begin(rawMode = true), settings)
+        assertTrue("keywords" in openAI.seen.single().body)
+    }
+
     @Test fun whatWasHeardWhileItWasSaidIsNotAskedForAgain() = runBlocking {
         val id = begin(rawMode = true)
         assertEquals(PipelineOutcome.Insert("um hi"), pipeline().process(id, heard = "um hi"))
