@@ -238,7 +238,7 @@ you turn it on.
     <td align="center"><img src="docs/images/iphone/history.png" width="180" alt="History: a list of earlier dictations, on iPhone"><br>History</td>
     <td align="center"><img src="docs/images/iphone/settings.png" width="180" alt="Settings: OpenAI key, recording length, swipe typing and what is kept, on iPhone"><br>Settings</td>
     <td align="center"><img src="docs/images/android/history.png" width="180" alt="History: a list of earlier dictations, on Android"><br>History</td>
-    <td align="center"><img src="docs/images/android/settings.png" width="180" alt="Settings: OpenAI key, recording length, swipe typing and what is kept, on Android"><br>Settings</td>
+    <td align="center"><img src="docs/images/android/settings.png" width="180" alt="Settings: OpenAI key, the language it writes in, recording length, names and swipe typing, on Android"><br>Settings</td>
   </tr>
 </table>
 
