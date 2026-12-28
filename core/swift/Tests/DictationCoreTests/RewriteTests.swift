@@ -50,6 +50,36 @@ import Testing
         #expect(rewrite.verdict(original: said, answer: answer) == .refused)
     }
 
+    private static let translated = [
+        (Rewrite.balanced, "मलाई भोलि phone गर है", "Call me tomorrow, okay?", WritingLanguage.english),
+        (.balanced, "k cha", "How are you?", .english), // longer than what was said, and still the first version
+        (.polish, "明天的会议取消了，我来不了", "Tomorrow's meeting has been cancelled. I won't be able to make it.", .english),
+        (.polish, "um send it tomorrow", "Send it tomorrow.", .english),
+        (.balanced, "um so call me when you reach home okay", "ಮನೆ ತಲುಪಿದ ಮೇಲೆ call ಮಾಡು.", .kannada),
+        (.balanced, "um so call me when you reach home okay", "ਘਰ ਪਹੁੰਚ ਕੇ call ਕਰੀਂ।", .punjabi),
+        (.polish, "I'm really sorry but I don't think that I can come to the office today because I have a fever", "熱があるので、今日は休みます。", .japanese),
+        (.polish, "明日の会議は中止になりました", "Kal ki meeting cancel ho gayi hai, toh aane ki zaroorat nahi.", .hinglish),
+    ]
+
+    /// What was said in another language can become longer, or much shorter.
+    @Test(arguments: translated)
+    func aTranslationIsTaken(rewrite: Rewrite, said: String, answer: String, language: WritingLanguage) {
+        #expect(rewrite.verdict(original: said, answer: answer, isSpoken: true, script: .always(language)) == .good)
+    }
+
+    @Test(arguments: Rewrite.allCases, WritingLanguage.allCases)
+    func alwaysInOneLanguageSaysSoAndNothingElse(rewrite: Rewrite, language: WritingLanguage) {
+        let p = rewrite.prompt(isSpoken: true, script: .always(language))
+        #expect(p.contains("Output language: \(language.title.uppercased()),") && !p.contains("Never translate") && !p.contains("{"))
+    }
+
+    @Test func anAnswerIsNotATranslation() {
+        #expect(Rewrite.polish.verdict(original: Self.long, answer: "Sure!", isSpoken: true, script: .always(.english)) == .refused)
+        #expect(Rewrite.balanced.verdict(original: "k cha", answer: String(repeating: "I am doing very well. ", count: 5), isSpoken: true, script: .always(.english)) == .refused)
+        // Once it is written, it has to stay the same message
+        #expect(Rewrite.balanced.verdict(original: Self.long, answer: "Could we move the meeting to Friday?", script: .always(.english)) == .refused)
+    }
+
     @Test func anAnswerToWhatWasSaidIsStillRefused() {
         #expect(Rewrite.polish.verdict(original: "whats the capital of france", answer: "The capital of France is Paris, a city that is widely known for the Eiffel Tower, its museums, and its food.",
                                        isSpoken: true) == .refused)

@@ -58,6 +58,9 @@ public final class ClipboardStore: @unchecked Sendable {
         }
     }
 
+    /// Whether `clear` would take anything away: a damaged file holds copies as well.
+    public func canClear(now: Date = Date()) -> Bool { !list(now: now).recent.isEmpty || locked { DamagedFile.isThere(of: file) } }
+
     /// All but the favourites. A damaged file that was set aside goes too.
     public func clear(now: Date = Date()) throws {
         try change(now: now) { $0.clear() }

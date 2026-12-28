@@ -17,7 +17,11 @@ if [ "${1:-}" != "--testing" ] && grep -q MICDROP_SELFTEST "$BIN"; then echo "Th
 
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BIN" "$APP/Contents/MacOS/MicDropMac"
-cp Resources/AppIcon.icns "$ROOT/LICENSE" "$APP/Contents/Resources/"
+cp "$ROOT/LICENSE" "$APP/Contents/Resources/"
+# The app icon, the same document as on the iPhone: Assets.car has its glass, AppIcon.icns is for what can't show that.
+xcrun actool "$ROOT/shared/design/AppIcon.icon" --compile "$APP/Contents/Resources" --app-icon AppIcon --platform macosx \
+  --minimum-deployment-target 26.0 --output-partial-info-plist /dev/null --errors --output-format human-readable-text >/dev/null
+[ -s "$APP/Contents/Resources/Assets.car" ] && [ -s "$APP/Contents/Resources/AppIcon.icns" ] || { echo "The app icon wasn't made."; exit 1; }
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -27,6 +31,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>CFBundleDisplayName</key><string>$NAME</string>
   <key>CFBundleExecutable</key><string>MicDropMac</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
+  <key>CFBundleIconName</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$(cat "$ROOT/VERSION")</string>
   <key>CFBundleVersion</key><string>1</string>

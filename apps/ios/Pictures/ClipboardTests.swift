@@ -1,6 +1,7 @@
 import DictationCore
 import UIKit
 import XCTest
+@testable import MicDrop
 
 /// The clipboard in the keyboard, with a pretend text box and clipboard. What is kept, and how: `ClipboardStoreTests`,
 /// `CopyReaderTests` and `ClipDraftTests`.
@@ -116,18 +117,125 @@ final class ClipboardTests: XCTestCase {
         XCTAssertEqual(model.clips.shown?.recent.map(\.start), ["one"])
     }
 
-    func testSaysWhenACopyCouldNotBeRead() async {
-        clipboard.isAllowed = false
+    /// iOS asks once, and then never again until the user was in its settings.
+    func testAfterOneQuestionNothingIsReadUntilTheUserWasInTheSettings() async {
+        clipboard.asks = true
         clipboard.copy("one")
         turnOn()
         model.openClipboard()
         await settle()
         XCTAssertEqual(model.clips.notice, .notAllowed)
-        clipboard.isAllowed = true
         clipboard.copy("two")
         await settle(1.3)
+        openKeyboard()
+        await settle()
+        XCTAssertEqual(clipboard.reads, 1)
+        XCTAssertEqual(model.clips.notice, .notAllowed)
+        PasteAccess(defaults: defaults).openedSettings()
+        clipboard.asks = false
+        openKeyboard()
+        model.openClipboard()
+        await settle()
         XCTAssertNil(model.clips.notice)
         XCTAssertEqual(model.clips.shown?.recent.map(\.start), ["two"])
+        clipboard.copy("three")
+        await settle(1.3)
+        XCTAssertEqual(recent, ["three", "two"])
+    }
+
+    // MARK: - The tab in the app
+
+    private func app() -> Copies { Copies(store: store, clipboard: clipboard, reader: CopyReader(boot: "test"), defaults: defaults) }
+
+    /// What the button in the tab starts: the way to the settings and back.
+    func testTheAppSeesWhetherItWasFixed() async {
+        clipboard.asks = true
+        clipboard.copy("one")
+        turnOn()
+        await settle()
+        let copies = app()
+        XCTAssertTrue(copies.isAsked)
+        await copies.look()
+        copies.becameActive()
+        await settle()
+        XCTAssertEqual(clipboard.reads, 1) // it only shows how to fix it
+        copies.goesToSettings()
+        clipboard.asks = false
+        copies.becameActive()
+        await settle()
+        XCTAssertFalse(copies.isAsked)
+        XCTAssertEqual(copies.recent.map(\.text), ["one"])
+        XCTAssertEqual(clipboard.reads, 2)
+        XCTAssertFalse(clipboard.wasReadOnTheMainThread)
+    }
+
+    /// Allowed in the iPhone's settings without that button.
+    func testOpeningClipboardSeesThatItWasAllowed() async {
+        clipboard.asks = true
+        clipboard.copy("one")
+        turnOn()
+        await settle()
+        clipboard.asks = false
+        clipboard.copy("two")
+        await settle(1.3)
+        XCTAssertEqual(clipboard.reads, 1)
+        model.openClipboard()
+        await settle()
+        XCTAssertNil(model.clips.notice)
+        XCTAssertEqual(model.clips.shown?.recent.map(\.start), ["two"])
+        clipboard.copy("three")
+        await settle(1.3)
+        XCTAssertEqual(recent, ["three", "two"])
+
+        PasteAccess(defaults: defaults).isAsked = true
+        model.willDisappear()
+        clipboard.copy("four")
+        let copies = app()
+        await copies.look() // another page is shown
+        XCTAssertTrue(copies.isAsked)
+        await copies.look(isOpening: true)
+        XCTAssertFalse(copies.isAsked)
+        XCTAssertEqual(copies.recent.map(\.text), ["four", "three", "two"])
+    }
+
+    func testTheAppTurnsItOnAndOff() async {
+        clipboard.copy("one")
+        let copies = app()
+        await copies.look()
+        XCTAssertFalse(copies.isOn)
+        XCTAssertEqual(clipboard.reads, 0)
+        copies.turn(on: true)
+        await settle()
+        XCTAssertTrue(copies.isOn && AppSettings.load(from: defaults).keepsClipboard)
+        XCTAssertEqual(copies.recent.map(\.text), ["one"])
+        copies.turn(on: false)
+        clipboard.copy("two")
+        await copies.look()
+        XCTAssertEqual(copies.recent.map(\.text), ["one"]) // what is there stays
+        XCTAssertFalse(AppSettings.load(from: defaults).keepsClipboard)
+    }
+
+    func testTheAppChangesWhatIsKept() throws {
+        for (i, text) in ["one", "two", "three"].enumerated() { try store.take(text, marker: "\(i)", now: Date(timeIntervalSinceNow: Double(i) - 100)) }
+        let copies = app()
+        XCTAssertEqual(copies.recent.map(\.text), ["three", "two", "one"])
+        copies.setFavourite(copies.recent[2], true)
+        XCTAssertEqual(copies.favourites.map(\.text), ["one"])
+        copies.delete(copies.recent[0])
+        XCTAssertEqual(recent, ["two"])
+        copies.clear()
+        XCTAssertEqual(recent, [])
+        XCTAssertEqual(favourites, ["one"])
+        copies.setFavourite(copies.favourites[0], false)
+        XCTAssertEqual(copies.recent.map(\.text), ["one"])
+        copies.clear()
+        XCTAssertFalse(copies.canClear)
+        let damaged = folder.appending(path: "clips.damaged-1.json")
+        try Data("one".utf8).write(to: damaged)
+        copies.reload()
+        XCTAssertTrue(copies.canClear)
+        copies.clear()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: damaged.path) || copies.canClear)
     }
 
     // MARK: - Panel
@@ -369,11 +477,12 @@ final class ClipboardTests: XCTestCase {
 /// Counts when its text is asked for, which is when iOS asks the user.
 private final class PretendClipboard: PhoneClipboard, @unchecked Sendable {
     private let lock = NSLock()
-    private var copied: String?, count = 0, allowed = true, readCount = 0, asked = false, onMain = false
+    private var copied: String?, count = 0, asking = false, readCount = 0, asked = false, onMain = false
 
-    var isAllowed: Bool {
-        get { lock.withLock { allowed } }
-        set { lock.withLock { allowed = newValue } }
+    /// iOS asks about every copy, and the user says no.
+    var asks: Bool {
+        get { lock.withLock { asking } }
+        set { lock.withLock { asking = newValue } }
     }
     var reads: Int { lock.withLock { readCount } }
     /// Anything at all, also what iOS doesn't ask about.
@@ -384,11 +493,11 @@ private final class PretendClipboard: PhoneClipboard, @unchecked Sendable {
 
     var changeCount: Int { lock.withLock { asked = true; return count } }
     var hasStrings: Bool { lock.withLock { copied != nil } }
-    func text() -> String? {
+    func text() -> CopyRead {
         lock.withLock {
             readCount += 1
             if Thread.isMainThread { onMain = true }
-            return allowed ? copied : nil
+            return CopyRead(text: asking ? nil : copied, wasAsked: asking)
         }
     }
 }

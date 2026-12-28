@@ -110,7 +110,7 @@ struct SetupRows: View {
 
     private func row(_ title: String, done: Bool, detail: String, @ViewBuilder _ control: () -> some View) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: done ? "checkmark.circle.fill" : "circle").font(.title3).foregroundStyle(done ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
+            Image(line: done ? .circleCheck : .circle).foregroundStyle(done ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
                 .accessibilityLabel(done ? MacText.Setup.done : MacText.Setup.notDone)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)

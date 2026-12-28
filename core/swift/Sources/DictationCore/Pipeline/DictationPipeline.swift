@@ -30,7 +30,7 @@ public struct DictationPipeline: Sendable {
         guard let leased = try? history.lease(id, until: Date().addingTimeInterval(lease), now: Date())
         else { return .nothing }
         var record = leased
-        let storedRaw = record.status == .rawOnly && !record.rawMode ? record.raw.flatMap { $0.isEmpty ? nil : $0 } : nil
+        let storedRaw = record.status == .rawOnly ? record.raw.flatMap { $0.isEmpty ? nil : $0 } : nil
 
         record.status = .pending
         record.lastError = nil
@@ -43,7 +43,8 @@ public struct DictationPipeline: Sendable {
             raw = heard
         } else {
             do {
-                raw = try await client.transcribe(audioFile: audio, mimeType: record.mimeType, seconds: record.duration)
+                raw = try await client.transcribe(audioFile: audio, mimeType: record.mimeType, seconds: record.duration,
+                                                  names: settings.names)
             } catch {
                 record.status = .transcribeFailed
                 record.lastError = error.chipText
@@ -65,7 +66,7 @@ public struct DictationPipeline: Sendable {
         // "… in Nepali" at the end picks the script; the command itself is never typed. In someone else's words it is no command.
         let command = record.isVoiceNote == true ? LanguageCommand.Parsed(text: raw, script: nil) : LanguageCommand.parse(raw)
 
-        if record.rawMode {
+        if record.rawMode, record.isVoiceNote == true || settings.script(asked: command.script)?.isAlways != true {
             record.cleaned = command.asSaid
             record.status = .done
             record.processingUntil = nil
@@ -82,7 +83,7 @@ public struct DictationPipeline: Sendable {
         let cleanupError: DictationError
         do throws(DictationError) {
             let cleaned = try await client.cleanup(transcript: command.text,
-                                                   systemPrompt: settings.effectivePrompt(script: command.script))
+                                                   systemPrompt: settings.effectivePrompt(script: command.script, isRaw: record.rawMode))
             if !cleaned.isEmpty {
                 record.cleaned = cleaned
                 record.status = .done

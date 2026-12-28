@@ -41,7 +41,7 @@ people use doesn't have: any program could start it with a sound of its own, and
   key presses, and other apps a few pasted words at a time, because macOS corrects what is typed there.
 - **Live words** come from OpenAI's `gpt-live-transcribe` (`LiveWords.swift`), over a WebSocket to `api.openai.com`. It
   writes Hindi and Nepali in Hindi letters, so `Hinglish.swift` and `Nepali.swift` in `core/swift` turn them into English ones by rules, at once. Orders use `gpt-6-luna`.
-- **Files.** `~/Library/Application Support/MicDrop for Mac/` has the History, and `words.txt` if you make one: names that it
-  should spell right, one on each line.
+- **Files.** `~/Library/Application Support/MicDrop for Mac/` has the History, and `words.txt`: the names it should spell
+  right, one on each line. The card shows and changes the same file (`NamesFile.swift`).
 - **Its prompts** are in `MacPrompt.swift` and `Command.swift`, not in `shared/data/prompts`: those are for chat on a phone, and
-  add emoji.
+  add emoji. Only what is said about the names is shared (`names.txt` there).

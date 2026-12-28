@@ -17,6 +17,8 @@ final class WebAudioRecorder: NSObject {
     var onChunk: ((Data) -> Void)?
     /// The sound itself (16 bit, mono, `LiveSession.rate`), after `start(withSound: true)`.
     var onSound: ((Data) -> Void)?
+    /// Some of the sound for `onSound` is missing: only the recording has all of it.
+    var onGap: (() -> Void)?
     /// The recording ended by itself: nothing more will be recorded until the next `start()`.
     var onFailure: (() -> Void)?
     private(set) var mimeType: String?
@@ -179,6 +181,8 @@ final class WebAudioRecorder: NSObject {
             if let b64 = body["b64"] as? String, let data = Data(base64Encoded: b64) { onChunk?(data) }
         case "sound":
             if let b64 = body["b64"] as? String, let data = Data(base64Encoded: b64) { onSound?(data) }
+        case "gap":
+            onGap?()
         case "started":
             mimeType = body["mime"] as? String
         case "failed":

@@ -12,6 +12,8 @@ final class LiveTyping {
     private var shown = "" // the same, without the space before it
     private let line: any LiveLine
     let field: UUID?
+    /// iOS paused the sound: words can be missing.
+    private var hasGap = false
     private let box: () -> (any UITextDocumentProxy)?
     private let onTyped: (String, UUID) -> Void
 
@@ -26,12 +28,13 @@ final class LiveTyping {
 
     func open() { line.open() }
     func add(_ sound: Data) { line.add(sound) }
+    func missed() { hasGap = true }
 
     /// Everything that was heard, or nil when the recording has to be used.
     func finish() async -> String? {
         let last = await line.finish()
         line.onText = nil
-        return last.isWhole ? last.text : nil
+        return last.isWhole && !hasGap ? last.text : nil
     }
 
     func close() {

@@ -65,9 +65,8 @@ struct ShareCard: View {
     var body: some View {
         VStack(spacing: 16) {
             if let outcome = state.outcome {
-                Image(systemName: outcome.isSaved ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                    .font(.system(size: 56)) // not in shared/design: only the iPhone has it
-                    .transition(.symbolEffect(.drawOn))
+                Image(line: outcome.isSaved ? .circleCheck : .triangleAlert, size: 56) // not in shared/design: only the iPhone has it
+                    .transition(.scale.combined(with: .opacity))
                 Text(outcome.text).font(.title3).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
             } else {
                 ProgressView().controlSize(.large)

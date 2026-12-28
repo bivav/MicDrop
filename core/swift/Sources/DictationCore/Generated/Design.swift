@@ -82,6 +82,16 @@ public enum Design {
         public static let keyText: CGFloat = 23
         public static let keySpecialText: CGFloat = 15
         public static let keySymbol: CGFloat = 18
+        /// The line of every icon on screen, at any size. iPhone and Mac.
+        public static let iconStroke: CGFloat = 1.4
+        /// The box of an icon, in a button or a row: its drawing is a little smaller. iPhone and Mac, like the next three.
+        public static let icon: CGFloat = 20
+        /// Beside small text.
+        public static let iconSmall: CGFloat = 16
+        /// On a key, and in the tab bar.
+        public static let iconKey: CGFloat = 24
+        /// Alone on an empty page.
+        public static let iconLarge: CGFloat = 56
         public static let popupHeight: CGFloat = 46
         public static let popupCorner: CGFloat = 9
         public static let popupText: CGFloat = 32

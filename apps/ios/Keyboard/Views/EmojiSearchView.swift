@@ -46,8 +46,7 @@ final class EmojiSearchView: UIView {
         field.accessibilityLabel = Strings.Emoji.search
         field.accessibilityTraits = .searchField
         addSubview(field)
-        icon.image = UIImage(systemName: "magnifyingglass",
-                             withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .medium))
+        icon.image = LineIcon.search.image(size: Design.Size.iconSmall)
         icon.tintColor = KeyboardTheme.secondaryText
         icon.contentMode = .center
         field.addSubview(icon)
@@ -56,9 +55,7 @@ final class EmojiSearchView: UIView {
         field.addSubview(queryLabel)
         field.addSubview(caret)
 
-        closeButton.setImage(UIImage(systemName: "xmark",
-                                     withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)),
-                             for: .normal)
+        closeButton.setImage(LineIcon.x.image(), for: .normal)
         closeButton.tintColor = KeyboardTheme.secondaryText
         closeButton.accessibilityLabel = Strings.Emoji.closeSearch
         closeButton.addAction(UIAction { [weak self] _ in

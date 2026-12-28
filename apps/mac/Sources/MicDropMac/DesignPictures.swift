@@ -59,6 +59,13 @@ final class DesignPictures: NSObject, NSApplicationDelegate {
             }
             model.isOpen = true
             await shoot("4-card")
+            model.names = ["Lumbini", "Pashupatinath Temple", "Bhaktapur", "Keychron", "Mochi"]
+            await shoot("4-card-names")
+            model.showsNames = true
+            await shoot("9-names")
+            model.names = []
+            await shoot("9-names-empty")
+            model.showsNames = false
             model.picking = true
             await shoot("5-picking")
             model.picking = false; model.unusable = true; choices.shortcut = Shortcut(key: 61)
@@ -261,7 +268,7 @@ final class DesignPictures: NSObject, NSApplicationDelegate {
         var plain: Bool
         var body: some View {
             VStack(spacing: 0) {
-                HStack { Text("Notes").bold(); Text("File"); Text("Edit"); Spacer(); Image(systemName: "mic"); Text("3:31 PM") } // not in shared/design: only behind the pictures
+                HStack { Text("Notes").bold(); Text("File"); Text("Edit"); Spacer(); Image(line: .mic); Text("3:31 PM") } // not in shared/design: only behind the pictures
                     .font(.system(size: 13)).padding(.horizontal, 14).frame(height: 30)
                 Text(String(repeating: "Let's meet on Wednesday at six. ", count: 60)).font(.system(size: 14)).lineSpacing(4).padding(24)
                 Spacer(minLength: 0)

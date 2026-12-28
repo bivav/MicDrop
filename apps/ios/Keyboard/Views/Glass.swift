@@ -130,25 +130,3 @@ private struct RunningLight: ViewModifier {
             }
     }
 }
-
-/// The star that polishes: a large and a small one with four points.
-struct StarShape: Shape {
-    func path(in rect: CGRect) -> Path {
-        let unit = min(rect.width, rect.height) / 24
-        var path = Path()
-        func star(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) {
-            // Each side bends in towards the middle: the same curve, turned four times.
-            var side: [CGPoint] = [CGPoint(x: 0.12 * r, y: -0.38 * r), CGPoint(x: 0.38 * r, y: -0.12 * r), CGPoint(x: r, y: 0)]
-            func at(_ p: CGPoint) -> CGPoint { CGPoint(x: rect.minX + (x + p.x) * unit, y: rect.minY + (y + p.y) * unit) }
-            path.move(to: at(CGPoint(x: 0, y: -r)))
-            for _ in 0..<4 {
-                path.addCurve(to: at(side[2]), control1: at(side[0]), control2: at(side[1]))
-                side = side.map { CGPoint(x: -$0.y, y: $0.x) }
-            }
-            path.closeSubpath()
-        }
-        star(10, 13.4, 9.2)
-        star(19, 5, 4.2)
-        return path
-    }
-}

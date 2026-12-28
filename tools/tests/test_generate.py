@@ -22,6 +22,24 @@ class LiteralTests(unittest.TestCase):
         self.assertEqual(generate.kotlin_text("आज 🙏"), '"आज 🙏"')
 
 
+class IconTests(unittest.TestCase):
+    def test_every_command_becomes_lines_and_curves(self):
+        self.assertEqual(generate.simple_path("m6 9 6 6 6-6"), "M 6 9 L 12 15 L 18 9")
+        self.assertEqual(generate.simple_path("M3 6h18v2H3z"), "M 3 6 L 21 6 L 21 8 L 3 8 Z")
+        self.assertEqual(generate.simple_path("M8 14s1.5 2 4 2"), "M 8 14 C 8 14 9.5 16 12 16")
+        self.assertEqual(generate.simple_path("M0 0q3 3 6 0"), "M 0 0 C 2 2 4 2 6 0")
+
+    def test_an_arc_goes_through_where_it_should(self):
+        path = generate.simple_path("M2 12a10 10 0 0 1 10-10")
+        self.assertEqual(path, "M 2 12 C 2 6.477 6.477 2 12 2")
+        self.assertEqual(generate.simple_path("M2 12a10 10 0 0110-10"), path) # the flags stick to the next number
+
+    def test_a_path_that_makes_no_sense(self):
+        for data in ("M1", "M1 2B3 4", "M1 2L3 x"):
+            with self.assertRaises(generate.Problem):
+                generate.simple_path(data)
+
+
 class TextTests(unittest.TestCase):
     def lines(self, value, platform="ios"):
         return generate.text_lines("group.name", value, platform)

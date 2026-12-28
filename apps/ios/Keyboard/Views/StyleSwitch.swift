@@ -40,13 +40,15 @@ struct StyleSwitch: View {
             .mask { SoftEnds(left: isOpen ? Design.Size.stripMic : 24) }
             .opacity(form == .back ? 0 : 1)
             Spark(cross: isOpen && !isRolledUp ? 1 : 0)
-                .fill(isOpen && !isRolledUp ? Color.keyboardSecondary : Color.keyboardText)
-                .frame(width: 14, height: 14) // not in shared/design: the size of a symbol in its button
+                .stroke(isOpen && !isRolledUp ? Color.keyboardSecondary : Color.keyboardText,
+                        style: StrokeStyle(lineWidth: Design.Size.iconStroke, lineCap: .round, lineJoin: .round))
+                .frame(width: isRolledUp ? Spark.asInTheStar : Spark.side, height: isRolledUp ? Spark.asInTheStar : Spark.side)
+                .frame(width: Spark.side, height: Spark.side)
                 .rotationEffect(.degrees(form == .back ? -90 : 0))
-                .scaleEffect(form == .back ? 0.2 : isRolledUp ? 1.44 : 1) // as large as in the star it comes out of
+                .scaleEffect(form == .back ? 0.2 : 1)
                 .opacity(form == .back ? 0 : 1)
-                .offset(x: isRolledUp ? 11 : isOpen || form == .back ? 13 : 11, y: isRolledUp ? 1.4 : 0) // not in shared/design: where that symbol is
-            Image(systemName: "chevron.left").font(.system(size: 17, weight: .semibold)).offset(x: -1) // not in shared/design: the size of a symbol in its button
+                .offset(x: isOpen && !isRolledUp || form == .back ? 13 : 11) // not in shared/design: where that symbol is
+            Image(line: .chevronLeft, size: Design.Size.iconKey).offset(x: -1)
                 .foregroundStyle(Color.keyboardText)
                 .frame(width: Design.Size.stripMic)
                 .scaleEffect(form == .back ? 1 : 0.2)
@@ -357,27 +359,30 @@ private struct SoftEnds: View {
     }
 }
 
-/// A star with four points, whose points turn into the arms of a cross.
+/// The line around a star with four points, which get thinner and turn until they are the arms of a cross.
 private struct Spark: Shape {
+    static let side: CGFloat = 14 // not in shared/design: the size of a symbol in its button
+    /// As large as the star in Lucide's `sparkles`, which it comes out of: that reaches 9.2 of 24 from its middle.
+    static let asInTheStar = side * Design.Size.icon * (9.2 / 24) / long
+    private static let long: CGFloat = 6
+
     /// 0 is the star, 1 the cross.
     var cross: CGFloat
     var animatableData: CGFloat { get { cross } set { cross = newValue } }
 
     func path(in rect: CGRect) -> Path {
-        let p = min(max(cross, 0), 1.15), unit = min(rect.width, rect.height) / 14
-        let long = (6.4 - 1.2 * p) * unit, middle = (2.6 - 1.7 * p) * unit, tip = 0.9 * p * unit
+        let p = min(max(cross, 0), 1), unit = min(rect.width, rect.height) / Self.side
+        let long = (Self.long - p) * unit, middle = 1.5 * (1 - p) * unit
         var path = Path()
+        path.move(to: CGPoint(x: 0, y: -long))
         for turn in 0..<4 {
-            // One arm, from the middle out: a point, or as wide at its end as in the middle and round there
-            var arm = Path()
-            arm.move(to: CGPoint(x: -middle, y: 0))
-            arm.addQuadCurve(to: CGPoint(x: -tip, y: -long + tip), control: CGPoint(x: -middle * (0.55 + 0.45 * p), y: -long * 0.42))
-            arm.addQuadCurve(to: CGPoint(x: tip, y: -long + tip), control: CGPoint(x: 0, y: -long - tip))
-            arm.addQuadCurve(to: CGPoint(x: middle, y: 0), control: CGPoint(x: middle * (0.55 + 0.45 * p), y: -long * 0.42))
-            arm.closeSubpath()
-            path = path.union(arm.applying(CGAffineTransform(rotationAngle: (.pi / 2) * CGFloat(turn) + (.pi * 0.75) * cross)))
+            // From one point in to the middle and out to the next
+            let place = CGAffineTransform(rotationAngle: .pi / 2 * CGFloat(turn)), bend = middle + 0.35 * (long - middle)
+            path.addQuadCurve(to: CGPoint(x: middle, y: -middle).applying(place), control: CGPoint(x: 0.6 * middle, y: -bend).applying(place))
+            path.addQuadCurve(to: CGPoint(x: long, y: 0).applying(place), control: CGPoint(x: bend, y: -0.6 * middle).applying(place))
         }
-        return path.offsetBy(dx: rect.midX, dy: rect.midY)
+        path.closeSubpath()
+        return path.applying(CGAffineTransform(rotationAngle: .pi * 0.75 * cross)).offsetBy(dx: rect.midX, dy: rect.midY)
     }
 }
 
@@ -393,7 +398,7 @@ struct RowStar: View {
 
     var body: some View {
         Button { model.openStyles() } label: {
-            StarShape().fill(Color.keyboardText).frame(width: 24, height: 24).glassCircle(isOn: isOn) // not in shared/design: the size of a symbol in its button
+            Image(line: .sparkles).glassCircle(isOn: isOn)
         }
         .buttonStyle(AsDrawn())
         .disabled(!isOn)

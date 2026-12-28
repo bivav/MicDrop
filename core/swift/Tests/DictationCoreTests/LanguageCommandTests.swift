@@ -92,7 +92,8 @@ extension StubbedNetwork {
         func read() throws -> String? { "sk-test" }; func write(_ v: String) throws {}; func delete() throws {}
     }
 
-    private func run(_ transcript: String, answer: String = "आज मेरो meeting छ", rawMode: Bool = false, style: WritingStyle = .default, custom: String = "") async throws
+    private func run(_ transcript: String, answer: String = "आज मेरो meeting छ", rawMode: Bool = false, style: WritingStyle = .default, custom: String = "",
+                     always: WritingLanguage? = nil) async throws
         -> (PipelineOutcome, [[String: String]]?, HistoryStore, DictationRecord) {
         StubURLProtocol.reset(ok("x"), routes: ["/v1/audio/transcriptions": ok(#"{"text":"\#(transcript)"}"#),
                                                 "/v1/chat/completions": chat(answer)])
@@ -100,7 +101,7 @@ extension StubbedNetwork {
         let rec = try store.begin(mimeType: "audio/mp4", rawMode: rawMode)
         try store.appendAudio(Data("AUDIO".utf8), to: rec.id)
         let p = DictationPipeline(client: OpenAIClient(secrets: Secrets(), session: StubURLProtocol.makeSession()),
-                                  history: store, settings: AppSettings(style: style, customCleanupPrompt: custom))
+                                  history: store, settings: AppSettings(style: style, customCleanupPrompt: custom, writesIn: always))
         let outcome = await p.process(rec.id)
         let chatReq = StubURLProtocol.requests.first { $0.request.url?.path == "/v1/chat/completions" }
         let messages = try chatReq.flatMap { try JSONSerialization.jsonObject(with: $0.body) as? [String: Any] }?["messages"]
@@ -143,6 +144,36 @@ extension StubbedNetwork {
         #expect(messages == nil)
         let record = store.all().first { $0.id == rec.id }
         #expect(record?.cleaned == typed && record?.raw == heard)
+    }
+
+    private static let written: [(WritingLanguage, String)] = [
+        (.english, "I don't feel like going to the office today."), (.hinglish, "Aaj office jaane ka mann nahi hai."),
+        (.hindi, "आज office जाने का मन नहीं है।"), (.nepali, "आज office जान मन छैन।"), (.romanizedNepali, "Aaja office jana man chaina."), (.punjabi, "ਅੱਜ office ਜਾਣ ਦਾ ਮਨ ਨਹੀਂ ਹੈ।"),
+        (.kannada, "ಇವತ್ತು office ಗೆ ಹೋಗೋಕೆ ಮನಸ್ಸಿಲ್ಲ."), (.japanese, "今日は会社に行く気分じゃないな。"),
+    ]
+
+    /// Whatever language is spoken, it is written in the chosen one, and History keeps what was said. Raw too.
+    @Test(arguments: written)
+    func alwaysInOneLanguage(language: WritingLanguage, written: String) async throws {
+        let said = "malai aaja office jana man chaina"
+        let (outcome, messages, store, rec) = try await run(said, answer: written, always: language)
+        #expect(outcome == .insert(written))
+        #expect(messages?[0]["content"] == WritingStyle.balanced.prompt(script: .always(language)))
+        #expect(messages?[1]["content"] == CleanupPrompt.userMessage(for: said))
+        #expect(store.all().first { $0.id == rec.id }?.raw == said)
+
+        let raw = try await run(said, answer: written, rawMode: true, always: language)
+        #expect(raw.0 == .insert(written))
+        #expect(raw.1?[0]["content"] == AppSettings(writesIn: language).effectivePrompt(script: nil, isRaw: true))
+        let nepali = try await run(said + ", in Nepali", always: language)
+        #expect(nepali.1?[0]["content"] == WritingStyle.balanced.prompt(script: .nepali))
+        let rawNepali = try await run("मलाई भोलि phone गर है in Nepali", rawMode: true, always: language)
+        #expect(rawNepali.0 == .insert("मलाई भोलि phone गर है") && rawNepali.1 == nil)
+        let failed = try await run(said, answer: "", always: language)
+        #expect(failed.0 == .insert(said))
+        let rawFailed = try await run(said, answer: "", rawMode: true, always: language)
+        #expect(rawFailed.0 == .insert(said))
+        #expect(rawFailed.2.all().first { $0.id == rawFailed.3.id }?.status == .rawOnly, "It can be tried again in History")
     }
 
     @Test func soAreTheWordsWhenTheCleanupFails() async throws {

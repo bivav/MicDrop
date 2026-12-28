@@ -150,7 +150,7 @@ private struct ClipEditorBar: View {
     var body: some View {
         let isThere = look.isOwn
         HStack(spacing: 0) {
-            Button { answer { $0.closeDraft() } } label: { sign(isThere ? "xmark" : "chevron.backward") }
+            Button { answer { $0.closeDraft() } } label: { sign(isThere ? .x : .chevronLeft) }
                 .buttonStyle(.glass)
                 .frame(width: Design.Size.stripMic, height: Design.Size.stripMic)
                 .accessibilityLabel(Strings.Clipboard.cancel)
@@ -166,13 +166,13 @@ private struct ClipEditorBar: View {
             .padding(.leading, 10)
             Spacer(minLength: 0)
             if !isThere {
-                Image(systemName: "trash").font(.system(size: 16, weight: .medium)).glassCircle() // not in shared/design: the size of a symbol in its button
+                Image(line: .trash2).glassCircle()
                     .padding(.trailing, 6)
                     .transition(.glass(from: .trailing, isStill: reduceMotion))
                     .accessibilityHidden(true)
             }
             Button { answer { $0.saveDraft() } } label: {
-                sign(isThere ? "checkmark" : "mic").foregroundStyle(isThere ? Color.keyboardOnAccent : .keyboardText)
+                sign(isThere ? .check : .mic).foregroundStyle(isThere ? Color.keyboardOnAccent : .keyboardText)
             }
             .buttonStyle(.glassProminent)
             .tint(isThere ? .keyboardAccent : Color(KeyboardTheme.characterKey))
@@ -186,10 +186,8 @@ private struct ClipEditorBar: View {
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
-    private func sign(_ name: String) -> some View {
-        Image(systemName: name)
-            .contentTransition(.symbolEffect(.replace))
-            .font(.system(size: 16, weight: .semibold)) // not in shared/design: the size of a symbol in its button
+    private func sign(_ icon: LineIcon) -> some View {
+        ChangingIcon(icon)
             .frame(width: Design.Size.stripMic - 14, height: Design.Size.stripMic - 14) // iOS puts 7 around it
     }
 

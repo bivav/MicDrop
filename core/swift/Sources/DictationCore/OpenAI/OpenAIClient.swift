@@ -53,9 +53,20 @@ public struct OpenAIClient: Sendable {
     /// How long to wait for a message of `length` characters; the reply is about as long.
     static func chatTimeout(length: Int) -> TimeInterval { 8 + TimeInterval(length / 250) }
 
-    public func transcribe(audioFile: URL, mimeType: String, seconds: TimeInterval = 0) async throws(DictationError) -> String {
+    /// `names`: see `SpokenNames`. When OpenAI refuses the request, it is sent again without them: no dictation is lost to a name.
+    public func transcribe(audioFile: URL, mimeType: String, seconds: TimeInterval = 0, names: [String] = []) async throws(DictationError) -> String {
         let audio: Data
         do { audio = try Data(contentsOf: audioFile) } catch { throw .network(error.localizedDescription) }
+        let names = SpokenNames.clean(names)
+        do {
+            return try await transcribe(audio, mimeType: mimeType, seconds: seconds, names: names)
+        } catch {
+            guard error == .server(400), !names.isEmpty else { throw error }
+            return try await transcribe(audio, mimeType: mimeType, seconds: seconds, names: [])
+        }
+    }
+
+    private func transcribe(_ audio: Data, mimeType: String, seconds: TimeInterval, names: [String]) async throws(DictationError) -> String {
         var request = try makeRequest(path: "audio/transcriptions", method: "POST",
                                       timeout: Self.transcriptionTimeout(audioBytes: audio.count, seconds: seconds))
         let boundary = "Boundary-\(UUID().uuidString)"
@@ -66,6 +77,7 @@ public struct OpenAIClient: Sendable {
         field("model", transcriptionModel)
         field("response_format", "json")
         field("prompt", TranscriptionHint.default)
+        for name in names { field("keywords[]", name) }
         body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.\(SoundFile.ending(mimeType))\"\r\nContent-Type: \(mimeType)\r\n\r\n".utf8))
         body.append(audio)
         body.append(Data("\r\n--\(boundary)--\r\n".utf8))
@@ -86,21 +98,22 @@ public struct OpenAIClient: Sendable {
                        length: text.count, timeout: timeout)
     }
 
-    /// Rewrites a message, saying the same: nicer or shorter.
-    public func rewrite(_ text: String, as rewrite: Rewrite, isSpoken: Bool = false, script: OutputScript? = nil,
+    /// Rewrites a message, saying the same: nicer or shorter. `names` only count for what was said: typed ones are right already.
+    public func rewrite(_ text: String, as rewrite: Rewrite, isSpoken: Bool = false, script: OutputScript? = nil, names: [String] = [],
                         timeout: TimeInterval? = nil) async throws(DictationError) -> String {
-        try await chat(system: rewrite.prompt(isSpoken: isSpoken, script: script), user: PolishPrompt.userMessage(for: text),
-                       length: text.count, timeout: timeout)
+        try await chat(system: SpokenNames.told(rewrite.prompt(isSpoken: isSpoken, script: script), isSpoken ? names : []),
+                       user: PolishPrompt.userMessage(for: text), length: text.count, timeout: timeout)
     }
 
-    /// `length`: characters in the message itself. The reply is about as long, so its limit and the wait grow with it.
+    /// `length`: characters in the message itself. The reply is about as long, so its limit and the wait grow with it. The limit
+    /// is twice that: a letter of Punjabi or Kannada can take more than one token, and a translation can be longer.
     private func chat(system: String, user: String, length: Int,
                       timeout: TimeInterval?) async throws(DictationError) -> String {
         var request = try makeRequest(path: "chat/completions", method: "POST",
                                       timeout: timeout ?? Self.chatTimeout(length: length))
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         let body: Data
-        do { body = try Self.chatBody(model: cleanupModel, system: system, user: user, length: length) }
+        do { body = try Self.chatBody(model: cleanupModel, system: system, user: user, length: 2 * length) }
         catch { throw .network(error.localizedDescription) }
         guard let reply = Self.reply(in: try await send(request, body: body)) else { throw .emptyResponse }
         return reply

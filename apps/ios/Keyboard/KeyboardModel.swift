@@ -31,7 +31,7 @@ final class KeyboardModel {
         /// The words as they were said, and as they were written first.
         let raw: String
         let written: String
-        /// "… in Nepali" or "… in Hindi" was said at the end: Balanced and Polish write in those letters too.
+        /// "… in Nepali" or "… in Hindi" was said at the end, or it is always one language: so is what the row writes.
         var script: OutputScript?
         /// How they were written first. Nil for typed text: nobody wrote that but the user.
         var first: Way?
@@ -55,7 +55,15 @@ final class KeyboardModel {
 
     /// The whole message, as it is in the text field.
     struct RewrittenMessage: Equatable {
+        /// The message as it was read, and which of its words were dictated.
+        struct Said: Equatable {
+            let message: String, inserted: String, before: String, after: String
+            /// The message with other words for the dictation. As it was when it isn't clear where that is.
+            func written(as text: String) -> String { TypingRules.message(message, changing: inserted, to: text, before: before, after: after) }
+        }
+
         var text: String
+        let said: Said
         /// The same with the dictation as it was said.
         let raw: String
         /// The same as it was written first: where the others start.
@@ -135,7 +143,7 @@ final class KeyboardModel {
     private(set) var isFixing = false
     /// Non-nil while the row for the last dictation or for typed text is there.
     private(set) var restyle: RestyleState?
-    /// The three dots are open: Clipboard, Undo and Redo.
+    /// The three dots are open: Fix, Clipboard, Undo, Redo and the language.
     private(set) var isMenuOpen = false {
         didSet { if isMenuOpen, !oldValue { onMenuOpen?() } }
     }
@@ -148,6 +156,8 @@ final class KeyboardModel {
     /// How the next dictation is written: what was chosen last, in the row, on the pill or in the app. The pill shows it.
     /// With Raw, words are typed while they are said.
     private(set) var style = WritingStyle.default
+    /// What every dictation is written in: chosen behind the three dots or in Settings. Nil: in the language it is said in.
+    private(set) var writesIn: WritingLanguage?
     @ObservationIgnored private var swipeTyping = true
 
     // Key state is not observed by SwiftUI: the UIKit key grid redraws from `onKeyStateChange`, which fires
@@ -210,7 +220,7 @@ final class KeyboardModel {
     @ObservationIgnored private var currentRecordID: UUID?
     /// From the mic tap until the recorder runs. The strip shows it, so it never looks like listening before it is.
     private(set) var isStarting = false
-    /// Mochi is there in place of the mic, or on its way down.
+    /// Mochi is there in place of the mic, or on its way out.
     var showsMochi = false
     /// When the mic was tapped (or held) to start, so a double tap isn't taken for "done".
     @ObservationIgnored private var startedAt = ContinuousClock.now
@@ -313,6 +323,7 @@ final class KeyboardModel {
     func readSettings() {
         let loaded = AppSettings.load(from: UserDefaults.appGroup ?? .standard)
         style = loaded.style
+        writesIn = loaded.writesIn
         swipeTyping = loaded.swipeTyping
     }
 
@@ -399,9 +410,23 @@ final class KeyboardModel {
     func setStyle(_ new: WritingStyle) {
         guard style != new else { return }
         style = new
+        save(\.style, new)
+    }
+
+    /// The last row behind the three dots. The next dictation reads it.
+    func write(in language: WritingLanguage?) {
+        keyFeedback(click: true)
+        closeMenu()
+        guard writesIn != language else { return }
+        writesIn = language
+        save(\.writesIn, language)
+    }
+
+    /// Only this one: the app may have changed the others.
+    private func save<Value>(_ path: WritableKeyPath<AppSettings, Value>, _ new: Value) {
         let defaults = UserDefaults.appGroup ?? .standard
         var settings = AppSettings.load(from: defaults)
-        settings.style = new
+        settings[keyPath: path] = new
         settings.save(to: defaults)
     }
 
@@ -747,11 +772,11 @@ final class KeyboardModel {
     /// Without a key, the simulator gets made-up answers.
     private static var hasKey: Bool { true }
     private static var client: OpenAIClient { TryOut.isOn ? TryOut.client : OpenAIClient(secrets: KeychainStore.shared()) }
-    private static var liveLine: any LiveLine { TryOut.isOn ? TryOut.Line() : OpenAILiveLine(secrets: KeychainStore.shared()) }
+    private static func liveLine(names: [String]) -> any LiveLine { TryOut.isOn ? TryOut.Line() : OpenAILiveLine(secrets: KeychainStore.shared(), names: names) }
     #else
     private static var hasKey: Bool { (try? KeychainStore.shared().read()) != nil }
     private static var client: OpenAIClient { OpenAIClient(secrets: KeychainStore.shared()) }
-    private static var liveLine: any LiveLine { OpenAILiveLine(secrets: KeychainStore.shared()) }
+    private static func liveLine(names: [String]) -> any LiveLine { OpenAILiveLine(secrets: KeychainStore.shared(), names: names) }
     #endif
 
     /// Disables the mic with a message when something needed for dictation is missing.
@@ -868,6 +893,7 @@ final class KeyboardModel {
             if let live {
                 self.live = live
                 recorder.onSound = { live.add($0) }
+                recorder.onGap = { live.missed() }
             }
             do {
                 try await recorder.start(withSound: live != nil)
@@ -899,8 +925,9 @@ final class KeyboardModel {
 
     /// For Raw, when it is typed while it is said. Nil when only the recording is sent, at the end.
     func newLive(raw: Bool, in startSession: Int) -> LiveTyping? {
-        guard AppSettings.load(from: UserDefaults.appGroup ?? .standard).typesLive(raw: raw) else { return nil }
-        return LiveTyping(line: Self.liveLine, field: dictationDocument,
+        let settings = AppSettings.load(from: UserDefaults.appGroup ?? .standard)
+        guard settings.typesLive(raw: raw) else { return nil }
+        return LiveTyping(line: Self.liveLine(names: settings.names), field: dictationDocument,
                           box: { [weak self] in self?.liveBox(startSession) },
                           onTyped: { [weak self] in self?.typedLive($0, of: $1) })
     }
@@ -913,6 +940,7 @@ final class KeyboardModel {
     private func detachRecorder() {
         recorder.onChunk = nil
         recorder.onSound = nil
+        recorder.onGap = nil
         recorder.onLevel = nil
         recorder.onFailure = nil
     }
@@ -1031,12 +1059,14 @@ final class KeyboardModel {
                 dictated = fieldTakesWords ? text : nil
                 if let record = history.all().first(where: { $0.id == id }), let raw = record.raw, !raw.isEmpty {
                     let said = LanguageCommand.parse(raw)
-                    offerRestyle(inserted: inserted, raw: said.asSaid, script: said.script,
+                    offerRestyle(inserted: inserted, raw: said.asSaid, script: settings.script(asked: said.script),
                                  as: record.rawMode || record.status == .rawOnly ? .raw : settings.style)
                 }
+                let isUntranslated = settings.writesIn != nil && history.all().first { $0.id == id }?.status == .rawOnly
                 forget(id, settings)
                 mic = .idle
                 if cutShort { showChip(Strings.Message.microphoneStoppedEarly, for: 4) }
+                else if isUntranslated { showChip(Strings.Message.cannotTranslate, for: 3) }
                 updateAutoCapitalization()
             case .nothing:
                 if let record = history.all().first(where: { $0.id == id }), record.status != .empty {
@@ -1245,8 +1275,8 @@ final class KeyboardModel {
         choose(way)
     }
 
-    /// Raw is the words as they were said or typed. Balanced and Polish write their first version, or show the last one they
-    /// wrote. Chosen once more, Polish writes the next one, and the others stay as they are. What is chosen is also how the next dictation is written.
+    /// Raw is the words as they were said or typed, in the language everything is always written in. Balanced and Polish write their
+    /// first version, or show the last one they wrote. Chosen once more, Polish writes the next one, and the others stay as they are. What is chosen is also how the next dictation is written.
     func choose(_ way: Way) {
         guard let state = restyle, !state.isWorking, mic == .idle, !isReadingMessage else { return }
         if state.way == way {
@@ -1255,20 +1285,22 @@ final class KeyboardModel {
             return rewrite(way)
         }
         keyFeedback()
-        let known = way == .raw ? state.message?.raw : state.versions[way]?.last ?? (way == state.first ? state.message?.start : nil)
+        // Always in one language: Raw has to be written as well, unless the dictation was
+        let writesRaw = way == .raw && state.first != .raw && state.script?.isAlways == true
+        let known = state.versions[way]?.last ?? (way == state.first ? state.message?.start : way == .raw && !writesRaw ? state.message?.raw : nil)
         let old: String, new: String, place: FieldPlace
         if let message = state.message {
             guard let known else { return rewrite(way) }
             (old, new, place) = (message.text, known, message.place)
         } else {
-            guard way == .raw || way == state.first else { return rewrite(way) }
+            guard !writesRaw, way == .raw || way == state.first else { return rewrite(way) }
             if state.isTyped { // nothing was written yet: it is as it was typed
                 restyle?.way = way
                 return setStyle(way)
             }
             guard restyleDeleteCount() != nil else { return lostRestyle() }
             (old, place) = (state.inserted, fieldPlace) // the rest of the message isn't read for this
-            new = TypingRules.restyleReplacementText(way == .raw ? state.raw : state.written, inserted: old,
+            new = TypingRules.restyleReplacementText(way == state.first ? state.written : state.raw, inserted: old,
                                                      before: proxy?.documentContextBeforeInput)
         }
         setStyle(way)
@@ -1289,17 +1321,18 @@ final class KeyboardModel {
                 setTypedRun(message.isHandTyped ? new : "")
             } else {
                 restyle?.inserted = new
-                if dictated != nil { dictated = way == .raw ? state.raw : state.written }
+                if dictated != nil { dictated = way == state.first ? state.written : state.raw }
             }
             finishRestyle()
         }
     }
 
-    /// Balanced or Polish: the first version from the message as it was, the next one of Polish from the one before.
+    /// Balanced or Polish: the first version from the message as it was, the next one of Polish from the one before. Or Raw, when what
+    /// was said has to be translated: only the dictation, not what else is in the message.
     private func rewrite(_ way: Way) {
         guard var state = restyle else { return }
         guard !hasSelection else { return showChip(Strings.Message.deselectFirst, for: 2) }
-        let rewrite: Rewrite = way == .balanced ? .balanced : .polish
+        let rewrite: Rewrite = way == .polish ? .polish : .balanced
         restyle?.isWorking = true
         restyle?.way = way
         restyleExpiry?.cancel()
@@ -1315,9 +1348,9 @@ final class KeyboardModel {
                 let text = await readMessage()
                 guard token == restyleToken, isActive(startSession) else { return }
                 if state.isTyped { restyle?.typedAt = fieldPlace } // the cursor is at the end now
+                let said = RewrittenMessage.Said(message: text, inserted: state.inserted, before: before, after: after)
                 message = RewrittenMessage(
-                    text: text, raw: TypingRules.message(text, changing: state.inserted, to: state.raw, before: before, after: after),
-                    start: TypingRules.message(text, changing: state.inserted, to: state.written, before: before, after: after),
+                    text: text, said: said, raw: said.written(as: state.raw), start: said.written(as: state.written),
                     isHandTyped: typedRun.text == text, place: fieldPlace)
                 // What the dictation was written as is the first version of that option
                 if let first = state.first, first != .raw { state.versions[first] = [message.start] }
@@ -1326,15 +1359,18 @@ final class KeyboardModel {
                 restyle?.versions = state.versions
             }
             // Balanced keeps everything that was said, and Polish may have left some of it out
-            let last = state.versions[way]?.last ?? (way == .balanced ? message.raw : message.start), original = TypedRun(last)
+            let last = state.versions[way]?.last ?? (way == .polish ? message.start : message.raw), original = TypedRun(way == .raw ? state.raw : last)
             // What was taken back while it was said isn't written: "at 10:30, no wait, 11:15"
-            let isSpoken = state.versions[way] == nil && (state.first == .raw || state.first == .polish && way == .balanced)
+            let isSpoken = way == .raw || state.versions[way] == nil && (state.first == .raw || state.first == .polish && way == .balanced)
             guard MessageToFix.isWorthFixing(last) else { return pauseRestyle(Strings.Message.nothingToPolish, way: state.way) }
             do throws(DictationError) {
-                let answer = try await Self.client.rewrite(original.core, as: rewrite, isSpoken: isSpoken, script: state.script)
+                let names = AppSettings.load(from: UserDefaults.appGroup ?? .standard).names
+                let answer = way == .raw
+                    ? try await Self.client.cleanup(transcript: original.core, systemPrompt: SpokenNames.told(CleanupPrompt.raw(script: state.script ?? .romanized), names))
+                    : try await Self.client.rewrite(original.core, as: rewrite, isSpoken: isSpoken, script: state.script, names: names)
                 guard token == restyleToken, isActive(startSession) else { return }
                 var end: String?
-                switch rewrite.verdict(original: original.core, answer: answer, isSpoken: isSpoken) {
+                switch rewrite.verdict(original: original.core, answer: answer, isSpoken: isSpoken, script: state.script) {
                 case .good: break
                 case .noFurther:
                     end = Strings.Message.looksGood
@@ -1342,7 +1378,15 @@ final class KeyboardModel {
                 case .refused: return pauseRestyle(Strings.Message.cannotRewrite, way: state.way)
                 }
                 // Already as good as it gets: that is the first version
-                let new = end == nil ? original.replacement(fixed: answer) : last
+                var new = end == nil ? original.replacement(fixed: answer) : last
+                if way == .raw, end == nil {
+                    let words = new
+                    new = message.said.written(as: words)
+                    // Nowhere, or in two places
+                    guard new != message.said.message || words == state.inserted.trimmingCharacters(in: .whitespaces) else {
+                        return pauseRestyle(Strings.Message.cannotRewrite, way: state.way)
+                    }
+                }
                 if new != message.text {
                     let step = UUID()
                     rowSteps[step] = (state, nil)
@@ -1358,7 +1402,7 @@ final class KeyboardModel {
                 setTypedRun(message.isHandTyped ? new : "")
                 setStyle(way)
                 finishRestyle()
-                if let end { showChip(end, for: 2) }
+                if let end, way != .raw { showChip(end, for: 2) }
             } catch {
                 guard token == restyleToken, isActive(startSession) else { return }
                 pauseRestyle(Self.proofreadErrorText(error), way: state.way, for: 3)
@@ -2069,6 +2113,7 @@ extension KeyboardModel {
     func stage(_ scene: String, _ content: SceneContent) {
         chipTask?.cancel()
         mic = .idle
+        isStarting = false
         style = .default
         shift = .off
         notes = []

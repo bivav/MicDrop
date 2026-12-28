@@ -11,9 +11,11 @@
 "use strict";
 (function () {
   // Hidden recorder for the keyboard extension. Local file only, no network (see CSP above).
-  // Messages to Swift (handler "rec"): level, chunk, sound, started, stopped, failed, error.
+  // Messages to Swift (handler "rec"): level, chunk, sound, gap, started, stopped, failed, error.
   const MIME_CANDIDATES = ["audio/mp4", "audio/webm;codecs=opus"];
   const LEVEL_INTERVAL_MS = 100;
+  // So many levels of nothing at all, and what measures them is replaced. Twice as many the next time.
+  const PATIENCE_LEVELS = 10;
   const TIMESLICE_MS = 1000;
   // Plenty for speech; the default (~182 kbps measured on device) only slows uploads.
   const AUDIO_BITS_PER_SECOND = 64000;
@@ -77,25 +79,49 @@
     soundNode.connect(audioCtx.destination); // it only runs when connected; what it plays is silence
   }
 
-  function startLevels(s, live) {
+  // What measures the stream. live: also passes the sound itself on.
+  function listen(s, live) {
     audioCtx = live ? new AudioContext({ sampleRate: SOUND_RATE }) : new AudioContext();
     const source = audioCtx.createMediaStreamSource(s);
     const analyser = audioCtx.createAnalyser();
     analyser.fftSize = 1024;
     source.connect(analyser);
-    const buf = new Float32Array(analyser.fftSize);
-    const myGen = gen;
-    if (live) startSound(source, myGen);
+    if (live) startSound(source, gen);
     audioCtx.resume().catch(function () {});
-    const meter = audioCtx;
+    return analyser;
+  }
+
+  function startLevels(s, live) {
+    const myGen = gen;
+    let analyser = listen(s, live);
+    const buf = new Float32Array(analyser.fftSize);
+    let hasRun = false, nothing = 0, patience = PATIENCE_LEVELS;
     levelTimer = setInterval(function () {
+      const runs = audioCtx.state === "running";
       // iOS can pause it for a sound or a call, while the recording goes on.
-      if (meter.state !== "running" && meter.state !== "closed") meter.resume().catch(function () {});
+      if (!runs) audioCtx.resume().catch(function () {});
+      if (!runs && hasRun && live) post({ type: "gap", gen: myGen });
+      hasRun = runs;
       analyser.getFloatTimeDomainData(buf);
       let sum = 0;
       for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
       const rms = Math.sqrt(sum / buf.length);
       post({ type: "level", v: Math.min(1, rms), gen: myGen });
+      // It can also run and hear nothing at all, or never go on: WebKit does that after it was in the background
+      // (webkit.org/b/291892). A microphone always hears a little, so then a new one measures the same recording.
+      nothing = runs && rms > 0 ? 0 : nothing + 1;
+      if (nothing < patience) return;
+      nothing = 0;
+      patience *= 2; // a microphone can really be off
+      if (live) post({ type: "gap", gen: myGen });
+      const old = audioCtx;
+      try {
+        if (soundNode) soundNode.onaudioprocess = null;
+        analyser = listen(s, live);
+        old.close().catch(function () {});
+      } catch (e) {
+        post({ type: "error", msg: "levels: " + String(e) });
+      }
     }, LEVEL_INTERVAL_MS);
   }
 

@@ -58,5 +58,18 @@ struct DeleteButton: View {
     let title: String
     let action: () -> Void
 
-    var body: some View { Button(title, systemImage: "trash", role: .destructive, action: action).tint(.red) } // not in shared/design: as iOS shows it
+    var body: some View { Button(title, line: .trash2, role: .destructive) { action() }.tint(.red) } // not in shared/design: as iOS shows it
+}
+
+extension Date {
+    private static let words: DateFormatter = {
+        let format = DateFormatter()
+        format.dateStyle = .long
+        format.timeStyle = .short
+        format.doesRelativeDateFormatting = true
+        return format
+    }()
+
+    /// Today at 14:02, 24 December 2026 at 9:15: in the phone's language.
+    @MainActor var inWords: String { Self.words.string(from: self) }
 }

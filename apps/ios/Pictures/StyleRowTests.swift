@@ -178,6 +178,120 @@ final class StyleRowTests: XCTestCase {
         XCTAssertEqual(box.before, "malai bholi phone gara hai")
     }
 
+    /// Always in one language: Raw is what was said, and the others are in it, also when the dictation was Raw.
+    func testAlwaysInOneLanguageTheOthersAreInItToo() async {
+        box.before = "malai bholi phone gara hai"
+        model.offerRestyle(inserted: box.before, raw: box.before, script: .always(.english), as: .raw)
+        await choose(.balanced)
+        XCTAssertEqual(box.before, "Call me tomorrow, okay?")
+        await choose(.polish)
+        XCTAssertEqual(box.before, "Give me a call tomorrow, okay?")
+        await choose(.raw)
+        XCTAssertEqual(box.before, "malai bholi phone gara hai")
+    }
+
+    /// Each has its own letters, and iOS deletes some of them piece by piece: what goes in is what comes out, and nothing stays behind.
+    func testEveryLanguageCanBeExchangedInTheBox() async {
+        defer { MadeUpAnswers.answer = nil }
+        for (language, balanced, polish) in [
+            (WritingLanguage.hinglish, "Ghar pahunch ke call karna, theek hai?", "Ghar pahunch ke call karna."),
+            (.hindi, "घर पहुँचकर call करना, ठीक है?", "घर पहुँचकर call करना।"),
+            (.nepali, "घर पुगेपछि call गर है, हुन्छ?", "घर पुगेपछि call गर है।"),
+            (.romanizedNepali, "Ghar pugepachi call gara hai, huncha?", "Ghar pugepachi call gara hai."),
+            (.punjabi, "ਘਰ ਪਹੁੰਚ ਕੇ call ਕਰੀਂ, ਠੀਕ ਹੈ?", "ਘਰ ਪਹੁੰਚ ਕੇ call ਕਰੀਂ।"),
+            (.kannada, "ಮನೆ ತಲುಪಿದ ಮೇಲೆ call ಮಾಡು, ಆಯ್ತಾ?", "ಮನೆ ತಲುಪಿದ ಮೇಲೆ call ಮಾಡು."),
+            (.japanese, "家に着いたら電話してね、いい？", "家に着いたら電話して。"),
+        ] {
+            let said = "um call me when you reach home okay"
+            box.before = said
+            model.offerRestyle(inserted: said, raw: said, script: .always(language), as: .raw)
+            for (way, text) in [(KeyboardModel.Way.balanced, balanced), (.polish, polish)] {
+                MadeUpAnswers.answer = text
+                await choose(way)
+                XCTAssertEqual(box.before, text)
+            }
+            await choose(.raw)
+            XCTAssertEqual(box.before, said)
+        }
+    }
+
+    /// What replaces a text counts how often iOS has to delete. Too few leaves letters behind, too many takes the user's own.
+    func testIOSDeletesEachLanguageAsItIsCounted() throws {
+        let window = UIWindow(windowScene: try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
+        let field = UITextView(frame: CGRect(x: 0, y: 0, width: 300, height: 200))
+        window.addSubview(field)
+        for (language, text) in TryOut.translated {
+            field.text = "|" + text
+            field.selectedRange = NSRange(location: field.text.utf16.count, length: 0)
+            var count = 0
+            while field.text.count > 1, count < 500 { field.deleteBackward(); count += 1 }
+            XCTAssertEqual(count, TypingRules.deleteBackwardCount(for: text), language)
+        }
+    }
+
+    /// Balanced was written in English, so Raw has to be as well: the dictation, and nothing else of the message. The second time it is
+    /// there already. After a Raw dictation it is what was typed.
+    func testRawIsInTheLanguageToo() async {
+        for language in [WritingLanguage.english, .kannada] {
+            let raw = TryOut.translated[language.title.uppercased()] ?? ""
+            box.before = "yaar "
+            box.insertText("Tell me which place you like.")
+            model.offerRestyle(inserted: "Tell me which place you like.", raw: TryOut.spoken, script: .always(language), as: .balanced)
+            let asked = MadeUpAnswers.asked
+            await choose(.raw)
+            XCTAssertEqual(box.before, "yaar " + raw)
+            XCTAssertTrue(MadeUpAnswers.question.contains("Editing level: RAW"))
+            await choose(.balanced)
+            XCTAssertEqual(box.before, "yaar Tell me which place you like.")
+            await choose(.raw)
+            XCTAssertEqual(box.before, "yaar " + raw)
+            XCTAssertEqual(MadeUpAnswers.asked, asked + 1)
+
+            box.before = raw
+            model.offerRestyle(inserted: raw, raw: TryOut.spoken, script: .always(language), as: .raw)
+            await choose(.polish)
+            await choose(.raw)
+            XCTAssertEqual(box.before, raw)
+        }
+    }
+
+    /// The same words can be in the message twice. Only the ones that were dictated are written again.
+    func testRawChangesOnlyTheDictation() async {
+        let raw = TryOut.translated["ENGLISH"] ?? "", typed = " Thik cha, " + TryOut.spoken
+        box.before = "yaar "
+        box.after = typed
+        box.insertText("Tell me which place you like.")
+        model.offerRestyle(inserted: "Tell me which place you like.", raw: TryOut.spoken, script: .always(.english), as: .balanced)
+        await choose(.raw)
+        XCTAssertEqual(box.before + box.after, "yaar " + raw + typed)
+        await choose(.balanced)
+        XCTAssertEqual(box.before + box.after, "yaar Tell me which place you like." + typed)
+    }
+
+    /// Without one, Raw is what was said, and nobody is asked.
+    func testRawAsksNobodyOtherwise() async {
+        dictate(as: .balanced)
+        let asked = MadeUpAnswers.asked
+        await choose(.raw)
+        XCTAssertEqual(box.before, said)
+        XCTAssertEqual(MadeUpAnswers.asked, asked)
+    }
+
+    /// The choice is for what is said. What was typed by hand stays in its language.
+    func testTypedTextIsNotTranslated() async {
+        let defaults = UserDefaults.appGroup ?? .standard, earlier = AppSettings.load(from: defaults)
+        defer { earlier.save(to: defaults) }
+        var settings = earlier
+        settings.writesIn = .kannada
+        settings.save(to: defaults)
+        box.before = "malai bholi phone gara hai"
+        model.textDidChange()
+        model.openStyles()
+        XCTAssertNil(model.restyle?.script)
+        await choose(.polish)
+        XCTAssertEqual(box.before, "Malai bholi phone gara hai.")
+    }
+
     /// Close the row, and the pill says what was chosen in it: one of the same three.
     func testThePillShowsWhatWasChosenInTheRow() async {
         for way in [KeyboardModel.Way.balanced, .raw, .polish] {

@@ -7,12 +7,10 @@ struct KeyFace: Equatable {
     enum Tint { case text, secondary, onAccent }
 
     var text: String?
-    var symbol: String?
+    var icon: LineIcon?
     var isCharacterFont = false
     var tint: Tint = .text
     var fill: Fill = .special
-    /// Caps lock: a small line under the symbol.
-    var underline = false
     var isSelected = false
     var accessibilityLabel: String?
 }
@@ -28,8 +26,7 @@ final class KeyCapView: UIView {
     /// What shows of the key's shadow: a fine line below it.
     private let edge = CAShapeLayer()
     private let label = UILabel()
-    private let symbolView = UIImageView()
-    private let underline = CALayer()
+    private let iconView = UIImageView()
     /// Pink, while a ring of light passes.
     private var light: CALayer?
     private var isPressed = false
@@ -46,11 +43,8 @@ final class KeyCapView: UIView {
         label.adjustsFontSizeToFitWidth = true
         label.minimumScaleFactor = 0.7
         addSubview(label)
-        symbolView.contentMode = .center
-        addSubview(symbolView)
-        underline.cornerRadius = 1
-        underline.isHidden = true
-        layer.addSublayer(underline)
+        iconView.contentMode = .center
+        addSubview(iconView)
         registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in self.applyColors() }
     }
 
@@ -70,12 +64,12 @@ final class KeyCapView: UIView {
         }
         // The label's vertical offset depends on the font kind.
         if face.isCharacterFont != old.isCharacterFont { setNeedsLayout() }
-        if face.symbol != old.symbol || keyChanged {
-            symbolView.image = face.symbol.flatMap { UIImage(systemName: $0, withConfiguration: KeyboardTheme.symbolConfiguration) }
+        if face.icon != old.icon || face.isSelected != old.isSelected || keyChanged {
+            iconView.image = face.icon?.image(size: Design.Size.iconKey, isChosen: face.isSelected)
         }
         let tint = Self.color(face.tint)
         label.textColor = tint
-        symbolView.tintColor = tint
+        iconView.tintColor = tint
         accessibilityLabel = face.accessibilityLabel
         isAccessibilityElement = face.accessibilityLabel != nil
         accessibilityTraits = face.isSelected ? [.keyboardKey, .selected] : .keyboardKey
@@ -115,12 +109,11 @@ final class KeyCapView: UIView {
         let b = bounds
         // Characters sit a touch above center, like the system keyboard.
         label.frame = b.insetBy(dx: 3, dy: 0).offsetBy(dx: 0, dy: face.isCharacterFont ? -1 : 0)
-        symbolView.frame = b
+        iconView.frame = b
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         body.frame = b
         light?.frame = b
-        underline.frame = CGRect(x: b.midX - 7, y: b.midY + 13, width: 14, height: 2)
         let key = UIBezierPath(roundedRect: b, cornerRadius: KeyboardTheme.keyCornerRadius).cgPath
         var down = CGAffineTransform(translationX: 0, y: 1)
         edge.path = key.copy(using: &down)?.subtracting(key)
@@ -142,8 +135,6 @@ final class KeyCapView: UIView {
         CATransaction.setDisableActions(true)
         body.backgroundColor = fill.resolvedColor(with: traits).cgColor
         edge.fillColor = KeyboardTheme.keyEdge.resolvedColor(with: traits).cgColor
-        underline.backgroundColor = Self.color(face.tint).resolvedColor(with: traits).cgColor
-        underline.isHidden = !face.underline
         CATransaction.commit()
     }
 

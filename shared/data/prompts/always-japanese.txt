@@ -1,0 +1,4 @@
+- Write it in kanji, hiragana and katakana, the way people text in Japan, never in English (Latin) letters, except for names and words that are written so in Japan as well (LINE, OK). Words from English are in katakana (ミーティング).
+- Use 、 and 。 and no spaces between words. Leave out I and you where Japanese does.
+- To a friend, write the plain form. When they are polite, or it is about work, write です and ます.
+- For example: "Call me when you reach home." → "家に着いたら電話して。" "aaj office jaane ka mann nahi hai" → "今日は会社に行く気分じゃないな。" "kal milte hain" → "また明日ね。"

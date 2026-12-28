@@ -78,6 +78,35 @@ extension StubbedNetwork {
         #expect(try #require(StubURLProtocol.requests.last).request.timeoutInterval == 75)
     }
 
+    /// The names go to the speech model itself: Raw has no clean-up that could put them right.
+    @Test func transcribeSendsTheNames() async throws {
+        let file = try tempAudio()
+        StubURLProtocol.reset(ok(#"{"text":"Lumbini is open"}"#))
+        #expect(try await client().transcribe(audioFile: file, mimeType: "audio/mp4", names: ["Lumbini", "Pashupatinath Temple"]) == "Lumbini is open")
+        let body = String(decoding: try #require(StubURLProtocol.requests.first).body, as: UTF8.self)
+        #expect(body.contains("name=\"keywords[]\"\r\n\r\nLumbini\r\n") && body.contains("name=\"keywords[]\"\r\n\r\nPashupatinath Temple\r\n"))
+        StubURLProtocol.reset(ok(#"{"text":"hi"}"#))
+        _ = try await client().transcribe(audioFile: file, mimeType: "audio/mp4")
+        #expect(!String(decoding: try #require(StubURLProtocol.requests.first).body, as: UTF8.self).contains("keywords"))
+    }
+
+    /// OpenAI doesn't say how many names it takes. A dictation is never lost to one: it is sent again without them.
+    @Test func namesThatAreRefusedDontStopADictation() async throws {
+        let file = try tempAudio()
+        StubURLProtocol.reset(.response(status: 400, body: Data("{}".utf8)))
+        await #expect(throws: DictationError.server(400)) { try await client().transcribe(audioFile: file, mimeType: "audio/mp4", names: ["Lumbini"]) }
+        #expect(StubURLProtocol.requests.count == 2)
+        #expect(!String(decoding: try #require(StubURLProtocol.requests.last).body, as: UTF8.self).contains("keywords"))
+        // The second time gets as long as the first
+        StubURLProtocol.reset(.response(status: 400, body: Data("{}".utf8)))
+        await #expect(throws: DictationError.server(400)) { try await client().transcribe(audioFile: file, mimeType: "audio/ogg", seconds: 300, names: ["Lumbini"]) }
+        #expect(StubURLProtocol.requests.map(\.request.timeoutInterval) == [75, 75])
+        // Nothing else is tried twice
+        StubURLProtocol.reset(.response(status: 500, body: Data("{}".utf8)))
+        await #expect(throws: DictationError.server(500)) { try await client().transcribe(audioFile: file, mimeType: "audio/mp4", names: ["Lumbini"]) }
+        #expect(StubURLProtocol.requests.count == 1)
+    }
+
     @Test func cleanupSendsWrappedTranscriptAndStoreFalse() async throws {
         StubURLProtocol.reset(ok(#"{"choices":[{"message":{"content":"  What time is it?\n"}}]}"#))
         let out = try await client().cleanup(transcript: "what time is it", systemPrompt: CleanupPrompt.prompt(for: .balanced))
@@ -112,6 +141,18 @@ extension StubbedNetwork {
         #expect(messages[1]["content"] == "<text>\ni dont no\n</text>")
     }
 
+    /// A typed message has its names right already.
+    @Test func onlyWhatWasSaidIsRewrittenWithTheNames() async throws {
+        for isSpoken in [true, false] {
+            StubURLProtocol.reset(ok(#"{"choices":[{"message":{"content":"Lumbini is open."}}]}"#))
+            _ = try await client().rewrite("lum beanie is open", as: .balanced, isSpoken: isSpoken, names: ["Lumbini"])
+            let sent = try #require(StubURLProtocol.requests.first)
+            let json = try #require(try JSONSerialization.jsonObject(with: sent.body) as? [String: Any])
+            let prompt = try #require((json["messages"] as? [[String: String]])?[0]["content"])
+            #expect(prompt == SpokenNames.told(Rewrite.balanced.prompt(isSpoken: isSpoken), isSpoken ? ["Lumbini"] : []))
+        }
+    }
+
     @Test(arguments: Rewrite.allCases)
     func rewriteSendsItsPromptAndTheWrappedText(rewrite: Rewrite) async throws {
         StubURLProtocol.reset(ok(#"{"choices":[{"message":{"content":"How about Wednesday?\n"}}]}"#))
@@ -135,7 +176,7 @@ extension StubbedNetwork {
         _ = try await client().proofread(String(repeating: "abcd ", count: 500))
         let req = try #require(StubURLProtocol.requests.first)
         let json = try #require(try JSONSerialization.jsonObject(with: req.body) as? [String: Any])
-        #expect(json["max_completion_tokens"] as? Int == 2500)
+        #expect(json["max_completion_tokens"] as? Int == 5000)
         #expect(req.request.timeoutInterval == 18)
     }
 

@@ -1,0 +1,4 @@
+- Write every Punjabi word in Gurmukhi, also when it was said or written in other letters. An English sentence is translated too. Only names and the English words people normally use when texting in Punjabi (meeting, office, phone, call, okay, sorry) stay English, in English (Latin) letters.
+- It is Punjabi, not Hindi in Gurmukhi letters: ਮੈਨੂੰ, ਤੁਸੀਂ, ਕੀ ਕਰ ਰਹੇ ਹੋ.
+- When it isn't clear whether someone is a man or a woman, use wording that fits both if there is a natural one.
+- For example: "Call me when you reach home." → "ਘਰ ਪਹੁੰਚ ਕੇ call ਕਰੀਂ।" "aaj office jaane ka mann nahi hai" → "ਅੱਜ office ਜਾਣ ਦਾ ਮਨ ਨਹੀਂ ਹੈ।" "kal milde haan" → "ਕੱਲ੍ਹ ਮਿਲਦੇ ਹਾਂ।"

@@ -21,6 +21,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     let clipboard: ClipboardWatcher
     let secrets: SecretStore
     let folder: URL
+    private var names: NamesFile { NamesFile(url: folder.appendingPathComponent("words.txt")) }
     private let test: TestSetup?
     let choices: ChoiceStore
     private let setup: SetupModel
@@ -30,7 +31,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     let pointer = MochiPointer()
     private var following: Set<AnyCancellable> = []
     private var status: NSStatusItem?
-    private var icon = ""
+    private var icon: (LineIcon, isChosen: Bool)?
     private var limit: Timer?
     private var talk = 0          // goes up with every recording, so a late answer of an older one is ignored
     private var jobs = 0
@@ -106,7 +107,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         try? history.prune(now: Date())
         history.keepInterrupted()
         connect(card.model)
-        card.onOpen = { [weak self] in self?.setup.refresh(); self?.showHistory(); self?.clipboard.look(); self?.showClips(); self?.card.model.paused = IsSecureEventInputEnabled() }
+        card.onOpen = { [weak self] in self?.setup.refresh(); self?.showHistory(); self?.clipboard.look(); self?.showClips(); self?.showNames(); self?.card.model.paused = IsSecureEventInputEnabled() }
         card.onClose = { [weak self] in self?.stopPicking() }
         permissionsChanged()
         Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
@@ -203,6 +204,12 @@ final class AppController: NSObject, NSApplicationDelegate {
         model.favourClip = { [weak self] id, on in self?.change { $0.setFavourite(id, on, now: Date()) } }
         model.deleteClip = { [weak self] id in self?.change { $0.delete(id) } }
         model.clearClips = { [weak self] in try? self?.clips.clear(); self?.showClips() }
+        model.addNames = { [weak self] typed in
+            guard let self else { return typed }
+            defer { showNames() }
+            return (try? names.add(typed)) ?? typed
+        }
+        model.deleteName = { [weak self] in try? self?.names.delete($0); self?.showNames() }
         model.allowClips = { NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Pasteboard")!) }
     }
 
@@ -257,6 +264,9 @@ final class AppController: NSObject, NSApplicationDelegate {
         let entries = history.all().compactMap(Entry.init)
         if entries != card.model.entries { card.model.entries = entries }
     }
+
+    /// As they are in the file, which can be edited by hand.
+    private func showNames() { card.model.names = names.names }
 
     // MARK: Talking
 
@@ -320,7 +330,7 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     /// While the shortcut is held, the words are typed as they are said. After a tap nothing is sent until it is over.
     private func startLive(_ mine: Int, _ start: Task<Place?, Never>) {
-        let words = LiveWords(secrets: secrets, words: MacPrompt.words(in: folder.appendingPathComponent("words.txt")),
+        let words = LiveWords(secrets: secrets, words: names.names,
                               server: test?.server ?? URL(string: "https://api.openai.com/v1")!, testAudio: test?.audio)
         live = LiveTyping(words: words, typer: typer, start: start, show: { [weak self] in self?.note.hear($0) }, isFree: { [weak self] in self?.jobs == 0 })
         DispatchQueue.main.asyncAfter(deadline: .now() + PressMachine.holdTime + 0.05) { [weak self] in
@@ -436,7 +446,7 @@ final class AppController: NSObject, NSApplicationDelegate {
     private func run(_ id: UUID, for place: Place?) async -> Ending {
         let reader = ScreenReader(typer: typer)
         let pipeline = MacPipeline(client: client, history: history, commands: commands,
-                                   words: MacPrompt.words(in: folder.appendingPathComponent("words.txt")), choices: choices.now) { [weak self] in
+                                   words: names.names, choices: choices.now) { [weak self] in
             guard let place else { return Material() }
             let found = await reader.read(place)
             if let self, !self.watcher.machine.isListening { self.note.show(.working(found.kind)) }
@@ -510,12 +520,16 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     // MARK: Icon and menu
 
+    static func icon(works: Bool, listens: Bool) -> (LineIcon, isChosen: Bool) { works ? (.mic, listens) : (.triangleAlert, false) }
+
     private func setIcon() {
         let listening = watcher.machine.isListening
-        let name = !watcher.isRunning || setup.savedKey == nil && test == nil ? "exclamationmark.triangle" : listening ? "mic.fill" : "mic"
-        guard name != icon else { return }
-        icon = name
-        status?.button?.image = NSImage(systemSymbolName: name, accessibilityDescription: Strings.App.name)
+        let now = Self.icon(works: watcher.isRunning && (setup.savedKey != nil || test != nil), listens: listening)
+        if let icon, icon == now { return }
+        icon = now
+        let image = now.0.image(isChosen: now.isChosen)
+        image?.accessibilityDescription = Strings.App.name
+        status?.button?.image = image
     }
 
     /// ⌘Q and ⌘W only close the card: the shortcut keeps working. Turning it off is in the card itself.

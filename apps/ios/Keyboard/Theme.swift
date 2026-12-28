@@ -59,7 +59,6 @@ enum KeyboardTheme {
     static let characterFont = UIFont.systemFont(ofSize: Design.Size.keyText, weight: .regular)
     static let specialFont = UIFont.systemFont(ofSize: Design.Size.keySpecialText, weight: .medium)
     static let popupFont = UIFont.systemFont(ofSize: Design.Size.popupText, weight: .regular)
-    static let symbolConfiguration = UIImage.SymbolConfiguration(pointSize: Design.Size.keySymbol, weight: .medium)
 }
 
 /// SwiftUI colors for the mic strip.

@@ -83,6 +83,16 @@ public object Design {
         public const val keyText: Float = 23f
         public const val keySpecialText: Float = 15f
         public const val keySymbol: Float = 18f
+        /** The line of every icon on screen, at any size. iPhone and Mac. */
+        public const val iconStroke: Float = 1.4f
+        /** The box of an icon, in a button or a row: its drawing is a little smaller. iPhone and Mac, like the next three. */
+        public const val icon: Float = 20f
+        /** Beside small text. */
+        public const val iconSmall: Float = 16f
+        /** On a key, and in the tab bar. */
+        public const val iconKey: Float = 24f
+        /** Alone on an empty page. */
+        public const val iconLarge: Float = 56f
         public const val popupHeight: Float = 46f
         public const val popupCorner: Float = 9f
         public const val popupText: Float = 32f

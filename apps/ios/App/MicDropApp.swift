@@ -23,15 +23,27 @@ struct MicDropApp: App {
     }
 }
 
-/// Three flat pages in the system's own tab bar. Nothing on them opens another page.
+/// Four flat pages in the system's own tab bar. Nothing on them opens another page.
 struct RootView: View {
+    private enum Page { case home, clipboard, history, settings }
+
+    @Environment(AppModel.self) private var model
+    @State private var page = Page.home
+
     var body: some View {
-        TabView {
-            Tab(Strings.Home.title, systemImage: "house.fill") { HomeView() }
-            Tab(Strings.History.title, systemImage: "clock.fill") { HistoryView() }
-            Tab(Strings.Settings.title, systemImage: "gearshape.fill") { SettingsView() }
+        TabView(selection: $page) {
+            Tab(value: Page.home) { HomeView() } label: { label(Strings.Home.title, .house, .home) }
+            Tab(value: Page.clipboard) { ClipboardView() } label: { label(Strings.Clipboard.title, .copy, .clipboard) }
+                .badge(model.copies.isAsked ? Text(verbatim: "!") : nil)
+            Tab(value: Page.history) { HistoryView() } label: { label(Strings.History.title, .clock, .history) }
+            Tab(value: Page.settings) { SettingsView() } label: { label(Strings.Settings.title, .settings, .settings) }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+    }
+
+    /// Only the page that is open has a filled icon.
+    private func label(_ title: String, _ icon: LineIcon, _ of: Page) -> some View {
+        Label(title, line: icon, size: Design.Size.iconKey, isChosen: page == of)
     }
 }
 
@@ -68,10 +80,12 @@ final class AppModel {
         return OpenAIClient(secrets: KeychainStore.shared())
     }
 
-    init(defaults: UserDefaults = .standard, tryKey: @escaping @MainActor () async throws(DictationError) -> Void = { () async throws(DictationError) in
+    init(copies: Copies = Copies(), defaults: UserDefaults = .standard,
+         tryKey: @escaping @MainActor () async throws(DictationError) -> Void = { () async throws(DictationError) in
              try await OpenAIClient(secrets: KeychainStore.shared()).validateKey()
          }, history: @escaping @MainActor () -> HistoryStore? = { .shared() },
          client: @escaping @MainActor () -> OpenAIClient = AppModel.openAI, inbox: VoiceNoteInbox? = .shared()) {
+        self.copies = copies
         self.defaults = defaults
         self.tryKey = tryKey
         self.history = history
@@ -91,6 +105,7 @@ final class AppModel {
     var historyRevision = 0
     /// Newest first.
     private(set) var records: [DictationRecord] = []
+    let copies: Copies
     private var recovering = false
     /// Record ids currently being processed (recovery or manual Retry); each id runs at most once at a time.
     private(set) var inFlight: Set<UUID> = []
@@ -127,6 +142,7 @@ final class AppModel {
     func didBecomeActive() {
         refresh()
         reloadHistory()
+        copies.becameActive()
         writeStatus()
         recoverHistory()
         Task { await checkAgain() }

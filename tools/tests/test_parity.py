@@ -40,6 +40,19 @@ class FeatureTests(unittest.TestCase):
         self.save()
         return "\n".join(parity.feature_problems(self.root) + parity.table_problems(self.root) + parity.source_problems(self.root))
 
+    def test_an_icon_of_another_set(self):
+        self.write("apps/ios/App/Page.swift", 'Image(line: .trash2)\nImage(systemName: "trash")\nImage(systemName: "mic") // not in shared/design: why\n')
+        found = [problem for problem in self.problems().splitlines() if "another set" in problem]
+        self.assertEqual(len(found), 1)
+        self.assertIn("Page.swift:2", found[0])
+
+    def test_an_icon_that_nothing_shows(self):
+        self.write("shared/design/icons.json", json.dumps({"icons": {"trash-2": {}, "undo-2": {}, "x": {}}}))
+        self.write("apps/ios/App/Page.swift", "Image(line: .trash2)\nImage(line: isOpen ? .x : .undo2)\n")
+        self.assertEqual(parity.icon_problems(self.root), [])
+        self.write("apps/ios/App/Page.swift", "Image(line: .trash2)\nImage(line: .undo2)\n")
+        self.assertIn("nothing shows “x”", "\n".join(parity.icon_problems(self.root)))
+
     def test_nothing_wrong(self):
         self.assertEqual(self.problems(), "")
 

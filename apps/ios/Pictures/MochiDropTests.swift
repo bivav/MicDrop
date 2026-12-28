@@ -2,7 +2,7 @@ import XCTest
 
 /// The mic drop on the keyboard: from the mic onto the lowest row of keys.
 final class MochiDropTests: XCTestCase {
-    private let from = CGPoint(x: 373, y: 19), floor = CGPoint(x: 241, y: 236)
+    private let from = MochiSeat.place(in: 402), floor = CGPoint(x: 241, y: 236)
     private var drop: MochiDrop { MochiDrop(from: from, floor: floor) }
 
     func testStartsAtTheMicAndEndsOnTheKeys() {
@@ -30,4 +30,14 @@ final class MochiDropTests: XCTestCase {
     }
 
     func testIsOverBeforeTheTextIsThere() { XCTAssertTrue(drop.end < 1.3) }
+
+    /// Into its button: nothing of it is there at first, and it sits before anybody has said a word.
+    func testItComesInFromAbove() {
+        let path = MochiDrop(from: CGPoint(x: from.x, y: -3 * MochiSeat.size), floor: from, hop: 0, leans: (0.2, MochiSeat.lean))
+        XCTAssertLessThan(path.at(0).place.y + 2.7 * MochiSeat.size, 0)
+        XCTAssertTrue(path.at(path.end + 1).place == from)
+        XCTAssertEqual(path.at(path.end + 1).lean, MochiSeat.lean)
+        XCTAssertLessThan(path.end, 0.5)
+        for step in 0...60 { XCTAssertLessThanOrEqual(path.at(Double(step) / 60).place.y, from.y + 0.01) }
+    }
 }

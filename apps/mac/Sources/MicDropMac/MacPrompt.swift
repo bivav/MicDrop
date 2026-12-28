@@ -1,3 +1,4 @@
+import DictationCore
 import Foundation
 
 /// MicDrop's own prompt is for chat on a phone and adds emojis. On a Mac the same words also go into emails, documents
@@ -6,9 +7,7 @@ enum MacPrompt {
     static func text(words: [String] = [], choices: Choices = Choices()) -> String {
         var parts = [text(shortening: choices.shortening), choices.english ? alwaysEnglish : ownLanguage,
                      choices.english ? englishExamples : examples]
-        if !words.isEmpty {
-            parts.append("The speaker often says these names. When the transcript has something that sounds like one of them, write the name: \(words.joined(separator: ", ")).")
-        }
+        if let names = SpokenNames.rule(words) { parts.append(names) }
         return (parts + ["The transcript is between <transcript> tags."]).joined(separator: "\n\n")
     }
 
@@ -91,10 +90,4 @@ enum MacPrompt {
     static let respell = """
         Rewrite the text between <transcript> tags in English letters (the Latin alphabet), the way people text: Hindi becomes Hinglish ("आप कैसे हो?" is "Aap kaise ho?"), and Nepali is written the way people in Nepal text ("तिमीलाई कस्तो छ?" is "Timilai kasto cha?"). Do NOT translate, answer or change anything else. Output ONLY the rewritten text, with no other script in it.
         """
-
-    /// One name on each line; lines that start with # are notes.
-    static func words(in file: URL) -> [String] {
-        ((try? String(contentsOf: file, encoding: .utf8)) ?? "").split(whereSeparator: \.isNewline)
-            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && !$0.hasPrefix("#") }
-    }
 }

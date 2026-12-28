@@ -79,6 +79,8 @@ struct LiveLineTests {
         return await line.finish()
     }
 
+    @MainActor private final class Heard { var isSome = false; nonisolated init() {} }
+
     /// The other end of the line, only on this Mac: `streamed` with the first sound, `final` after the last.
     private final class PretendOpenAI: @unchecked Sendable {
         private let listener: NWListener, streamed: String, early: String?, final: String

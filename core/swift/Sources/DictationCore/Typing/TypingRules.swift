@@ -85,10 +85,15 @@ public enum TypingRules {
     /// after whitespace, or after an opening/separator character.
     public static func textToInsert(dictated: String, before: String?) -> String {
         guard !dictated.isEmpty, let last = before?.last else { return dictated }
-        if last.isWhitespace || last.isNewline || noSpaceAfter.contains(last) {
+        if last.isWhitespace || last.isNewline || noSpaceAfter.contains(last) || hasNoSpaces(last) || hasNoSpaces(dictated[dictated.startIndex]) {
             return dictated
         }
         return " " + dictated
+    }
+
+    /// Japanese and Chinese letters and their full stops: no spaces are written around them.
+    private static func hasNoSpaces(_ letter: Character) -> Bool {
+        letter.unicodeScalars.first.map { (0x3000...0x30FF).contains($0.value) || (0x3400...0x9FFF).contains($0.value) || (0xFF00...0xFFEF).contains($0.value) } ?? false
     }
 
     /// True at field start or after a sentence terminator followed by a space, or after a newline.

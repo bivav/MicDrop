@@ -351,6 +351,14 @@ struct SettingsTests {
         #expect(defaults.keepsHistory && loaded.keepsHistory)
         AppSettings(keepsHistory: false).save(to: d)
         #expect(!AppSettings.load(from: d).keepsHistory)
+        #expect(defaults.writesIn == nil && loaded.writesIn == nil)
+        for language in WritingLanguage.allCases {
+            AppSettings(writesIn: language).save(to: d)
+            #expect(AppSettings.load(from: d).writesIn == language)
+            #expect(AppSettings().taking(from: AppSettings(), to: AppSettings(writesIn: language)).writesIn == language)
+        }
+        AppSettings().save(to: d)
+        #expect(AppSettings.load(from: d).writesIn == nil)
     }
 
     /// It costs about four times as much, so nothing is sent while you speak unless it was turned on. Balanced and Polish never do.

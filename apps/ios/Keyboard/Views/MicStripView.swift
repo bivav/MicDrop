@@ -92,7 +92,7 @@ struct MicStripView: View {
     @ViewBuilder private var right: some View {
         if model.canCancel {
             GlassButton(label: Strings.Voice.cancel) { model.cancelDictation() } icon: {
-                Image(systemName: "xmark").font(.system(size: 14, weight: .bold)) // not in shared/design: the size of a symbol in its button
+                Image(line: .x)
             }
             .transition(.glass(from: .trailing, isStill: reduceMotion))
         } else if shown == .clipboard {
@@ -126,14 +126,14 @@ struct MicStripView: View {
     private var bin: some View {
         Menu {
             Section(Strings.Clipboard.clearQuestion) {
-                Button(Strings.Clipboard.clear, systemImage: "trash", role: .destructive) {
+                Button(Strings.Clipboard.clear, line: .trash2, role: .destructive) {
                     model.keyFeedback(click: true)
                     model.clips.clear()
                 }
                 .tint(.red) // not in shared/design: as iOS shows it, the picture too
             }
         } label: {
-            Image(systemName: "trash").font(.system(size: 16, weight: .medium)).glassCircle(isOn: model.clips.canClear) // not in shared/design: the size of a symbol in its button
+            Image(line: .trash2).glassCircle(isOn: model.clips.canClear)
         }
         .menuStyle(.button)
         .buttonStyle(AsDrawn())
@@ -217,8 +217,8 @@ private struct MessageText: View {
 }
 
 /// Tap → `tapMic`; held (`Design.Time.holdForRaw`) → `longPressMic`, which fires while still held; the release then does nothing.
-/// While it listens it is wide, with the wave beside a pink mic, and a tap finishes. Then Mochi drops from here
-/// (`MochiStage`), three dots move while it writes, and the mic comes back.
+/// While it listens it is wide, with the wave beside Mochi, which sits in the mic's place (`MochiStage`), and a tap finishes. Then
+/// it drops from here, three dots move while it writes, and the mic comes back.
 struct MicButton: View {
     /// While a dictation runs.
     static let wide = Design.Size.micListening
@@ -260,9 +260,9 @@ struct MicButton: View {
             .accessibilityAction { model.tapMic() }
     }
 
+    /// Pink only for as long as Mochi isn't there.
     private var sign: some View {
-        Image(systemName: "mic")
-            .font(.system(size: 16, weight: .semibold)) // not in shared/design: the size of a symbol in its button
+        Image(line: .mic)
             .foregroundStyle(model.isListening ? Design.Color.silkDeep.color : .keyboardText)
             .opacity(model.showsMochi ? 0 : isEnabled ? 1 : Design.Opacity.disabledMic)
             .scaleEffect(model.showsMochi ? 0.3 : 1)

@@ -1,13 +1,35 @@
 import Foundation
 
-/// The script a dictation is written in.
-public enum OutputScript: String, Sendable, Codable, CaseIterable {
+/// The language and letters a dictation is written in.
+public enum OutputScript: Hashable, Sendable {
     /// Nepali/Hindi in English letters, as people text ("k cha bro"). The default.
     case romanized
     /// Nepali words in Devanagari, English words in English letters.
     case nepali
     /// Hindi words in Devanagari, English words in English letters.
     case hindi
+    /// Everything in this language, whatever was spoken: the choice in Settings. Never what was said at the end, see `parse`.
+    case always(WritingLanguage)
+
+    public var isAlways: Bool { if case .always = self { true } else { false } }
+}
+
+/// What can be chosen in Settings to always write in.
+public enum WritingLanguage: String, Sendable, CaseIterable {
+    case english, hinglish, hindi, nepali, romanizedNepali, punjabi, kannada, japanese
+
+    public var title: String {
+        switch self {
+        case .english: Strings.Language.english
+        case .hinglish: Strings.Language.hinglish
+        case .hindi: Strings.Language.hindi
+        case .nepali: Strings.Language.nepali
+        case .romanizedNepali: Strings.Language.romanizedNepali
+        case .punjabi: Strings.Language.punjabi
+        case .kannada: Strings.Language.kannada
+        case .japanese: Strings.Language.japanese
+        }
+    }
 }
 
 /// A spoken language command at the very end of a dictation: "… in Nepali", "… Hindi mein", "… in English".
@@ -20,7 +42,7 @@ public enum LanguageCommand {
         /// As it was said, for when no AI writes it: in English letters, unless others were asked for.
         public var asSaid: String {
             switch script {
-            case nil, .romanized: EnglishLetters.spellOut(text)
+            case nil, .romanized, .always: EnglishLetters.spellOut(text)
             case .nepali, .hindi: text
             }
         }

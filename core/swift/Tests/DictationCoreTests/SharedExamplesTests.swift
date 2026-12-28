@@ -159,14 +159,16 @@ struct SharedExamplesTests {
 
     // MARK: - Language and prompts
 
+    private static let scripts: [OutputScript] = [.romanized, .nepali, .hindi]
+
     private static func language(_ call: String, _ i: Input) -> Any? {
-        let script = i.optionalText("script").flatMap(OutputScript.init(rawValue:))
+        let script = i.optionalText("script").flatMap { name in Self.scripts.first { "\($0)" == name } }
         let style = WritingStyle(rawValue: i.text("style")) ?? .default, rewrite: Rewrite = i.text("rewrite") == "polish" ? .polish : .balanced
         func short(_ prompt: String) -> [String: Any] { ["length": prompt.unicodeScalars.count, "end": String(prompt.suffix(160))] }
         switch call {
         case "languageCommand":
             let parsed = LanguageCommand.parse(i.text("transcript"))
-            return ["text": parsed.text, "script": orNull(parsed.script?.rawValue), "asSaid": parsed.asSaid]
+            return ["text": parsed.text, "script": orNull(parsed.script.map { "\($0)" }), "asSaid": parsed.asSaid]
         case "prompt":
             return short(AppSettings(style: style, customCleanupPrompt: i.text("custom")).effectivePrompt(script: script))
         case "nextStyle": return style.next(withRaw: !i.bool("isListening")).rawValue

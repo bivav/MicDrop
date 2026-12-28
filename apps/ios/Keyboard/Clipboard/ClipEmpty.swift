@@ -9,10 +9,9 @@ struct ClipEmpty: View {
 
     var body: some View {
         ContentUnavailableView {
-            Label(title, systemImage: clips.notice == nil ? "document.on.clipboard" : "clipboard")
+            Label { Text(title) } icon: { ChangingIcon(clips.notice == .notAllowed ? .hand : .copy, size: Design.Size.iconLarge) }
                 .font(.system(size: Design.Size.clipEditorText, weight: .semibold))
                 .foregroundStyle(Color.keyboardText)
-                .contentTransition(.symbolEffect(.replace))
         } description: {
             Text(words).font(.system(size: Design.Size.clipText)).contentTransition(.interpolate)
         } actions: {

@@ -7,9 +7,11 @@
 Standard library only.
 """
 import json
+import math
 import pathlib
 import re
 import sys
+import xml.etree.ElementTree as ET
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DESIGN, DATA = ROOT / "shared/design", ROOT / "shared/data"
@@ -180,6 +182,150 @@ def nested(kind, name, groups):
     return out + ["}"]
 
 
+# Icons
+
+def arc(x0, y0, rx, ry, turn, large, sweep, x, y):
+    """An SVG arc as curves: the points of one or more C commands."""
+    if (x0, y0) == (x, y):
+        return []
+    if not rx or not ry:
+        return [(x0, y0, x, y, x, y)]
+    rx, ry, phi = abs(rx), abs(ry), math.radians(turn)
+    cos, sin = math.cos(phi), math.sin(phi)
+    # SVG 1.1, appendix F.6.5: from the two ends to the middle of the ellipse
+    dx, dy = (x0 - x) / 2, (y0 - y) / 2
+    px, py = cos * dx + sin * dy, cos * dy - sin * dx
+    grow = math.sqrt(max(1, (px / rx) ** 2 + (py / ry) ** 2))
+    rx, ry = rx * grow, ry * grow
+    below = (rx * py) ** 2 + (ry * px) ** 2
+    k = math.sqrt(max(0, (rx * ry) ** 2 / below - 1)) * (-1 if large == sweep else 1)
+    qx, qy = k * rx * py / ry, -k * ry * px / rx
+    cx, cy = cos * qx - sin * qy + (x0 + x) / 2, sin * qx + cos * qy + (y0 + y) / 2
+    start = math.atan2((py - qy) / ry, (px - qx) / rx)
+    angle = math.atan2((-py - qy) / ry, (-px - qx) / rx) - start
+    if sweep and angle < 0:
+        angle += 2 * math.pi
+    elif not sweep and angle > 0:
+        angle -= 2 * math.pi
+    count = max(1, math.ceil(abs(angle) / (math.pi / 2) - 1e-9))
+    step = angle / count
+    reach = 4 / 3 * math.tan(step / 4)
+
+    def at(u, v):
+        return cx + cos * rx * u - sin * ry * v, cy + sin * rx * u + cos * ry * v
+
+    curves = []
+    for i in range(count):
+        a, b = start + i * step, start + (i + 1) * step
+        end = (x, y) if i == count - 1 else at(math.cos(b), math.sin(b))
+        curves.append((*at(math.cos(a) - reach * math.sin(a), math.sin(a) + reach * math.cos(a)),
+                       *at(math.cos(b) + reach * math.sin(b), math.sin(b) - reach * math.cos(b)), *end))
+    return curves
+
+
+NUMBER = re.compile(r"[-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?")
+TAKES = {"M": 2, "L": 2, "H": 1, "V": 1, "C": 6, "S": 4, "Q": 4, "T": 2, "A": 7, "Z": 0}
+
+
+def simple_path(data):
+    """An SVG path with nothing but M, L, C and Z, all measured from the corner."""
+    out, x, y, start, bend, last = [], 0.0, 0.0, (0.0, 0.0), None, ""
+
+    def add(command, *points):
+        out.append(" ".join([command] + [f"{round(p, 3) + 0:g}" for p in points]))
+
+    for command, rest in re.findall(r"([A-Za-z])([^A-Za-z]*)", data):
+        kind, moves = command.upper(), command.islower()
+        if kind not in TAKES:
+            raise Problem(f"an icon has a path with “{command}”")
+        values, place = [], 0
+        while True: # the two flags of an arc may stick to what comes after them
+            while place < len(rest) and rest[place] in " ,\n\t":
+                place += 1
+            if place >= len(rest):
+                break
+            flag = kind == "A" and len(values) % 7 in (3, 4)
+            found = re.compile("[01]").match(rest, place) if flag else NUMBER.match(rest, place)
+            if not found:
+                raise Problem(f"an icon has a path that can't be read: “{data}”")
+            values.append(float(found[0]))
+            place = found.end()
+        size = TAKES[kind]
+        if bool(size) != bool(values) or size and len(values) % size:
+            raise Problem(f"an icon has a path that can't be read: “{data}”")
+        for i in range(0, max(len(values), 1), size or 1):
+            v = values[i:i + size]
+            ox, oy = (x, y) if moves else (0, 0)
+            this = kind
+            if kind == "Z":
+                add("Z")
+                x, y = start
+            elif kind == "M" and i == 0:
+                x, y = v[0] + ox, v[1] + oy
+                start = (x, y)
+                add("M", x, y)
+            elif kind in "MLHV":
+                x, y = (v[0] + ox, y) if kind == "H" else (x, v[0] + oy) if kind == "V" else (v[0] + ox, v[1] + oy)
+                add("L", x, y)
+            elif kind in "CS":
+                first = ((2 * x - bend[0], 2 * y - bend[1]) if last in ("C", "S") else (x, y)) if kind == "S" else (v[0] + ox, v[1] + oy)
+                bend, (x, y) = (v[-4] + ox, v[-3] + oy), (v[-2] + ox, v[-1] + oy)
+                add("C", *first, *bend, x, y)
+            elif kind in "QT":
+                bend = ((2 * x - bend[0], 2 * y - bend[1]) if last in ("Q", "T") else (x, y)) if kind == "T" else (v[0] + ox, v[1] + oy)
+                end = (v[-2] + ox, v[-1] + oy)
+                add("C", x + (bend[0] - x) * 2 / 3, y + (bend[1] - y) * 2 / 3, end[0] + (bend[0] - end[0]) * 2 / 3, end[1] + (bend[1] - end[1]) * 2 / 3, *end)
+                x, y = end
+            else:
+                end = (v[5] + ox, v[6] + oy)
+                for curve in arc(x, y, *v[:5], *end):
+                    add("C", *curve)
+                x, y = end
+            last = this
+    return " ".join(out)
+
+
+def icon_part(element):
+    """One element of an SVG as a path."""
+    def of(name):
+        return float(element.get(name, 0))
+    tag = element.tag
+    if tag == "path":
+        return simple_path(element.get("d"))
+    if tag == "line":
+        return simple_path(f"M{of('x1')} {of('y1')}L{of('x2')} {of('y2')}")
+    if tag == "circle":
+        x, y, r = of("cx"), of("cy"), of("r")
+        return simple_path(f"M{x - r} {y}A{r} {r} 0 0 1 {x + r} {y}A{r} {r} 0 0 1 {x - r} {y}Z")
+    if tag == "rect":
+        x, y, w, h, r = of("x"), of("y"), of("width"), of("height"), of("rx")
+        turn = f"a{r} {r} 0 0 1"
+        return simple_path(f"M{x + r} {y}h{w - 2 * r}{turn} {r} {r}v{h - 2 * r}{turn} {-r} {r}h{2 * r - w}{turn} {-r} {-r}v{2 * r - h}{turn} {r} {-r}Z")
+    raise Problem(f"an icon has a <{tag}>, which shared/generate doesn't know")
+
+
+def icons_file():
+    """For Swift only: Android has its own drawings."""
+    icons = read_json(DESIGN / "icons.json")["icons"]
+    body = ["/// Lucide's icons. `LineIcon.draw` draws them, and `Image(line:)` shows them.",
+            "public enum LineIcon: String, CaseIterable, Sendable {"]
+    parts = []
+    for name, icon in icons.items():
+        words = name.split("-")
+        case = words[0] + "".join(map(capitalized, words[1:]))
+        body.append(f"    case {case}" + (f' = "{name}"' if case != name else ""))
+        elements = list(ET.fromstring(f"<svg>{icon['svg']}</svg>"))
+        styles = icon.get("chosen", "").split()
+        if styles and (len(styles) != len(elements) or set(styles) - {"fill", "line", "cut", "hole", "ring"}):
+            raise Problem(f"icons.json: “chosen” of {name} needs one of fill, line, cut, hole and ring for each of its {len(elements)} parts")
+        parts.append(f"        .{case}: [")
+        for i, element in enumerate(elements):
+            more = (", isDot: true" if element.get("fill") == "currentColor" else "") + (f", chosen: .{styles[i]}" if styles else "")
+            parts.append(f"            Part({swift_text(icon_part(element))}{more}),")
+        parts.append("        ],")
+    return swift_file("shared/design/icons.json", body + ["", "    /// In a box of 24 by 24.", "    static let parts: [LineIcon: [Part]] = ["] + parts + ["    ]", "}"])
+
+
 def design_files():
     tokens, layouts = read_json(DESIGN / "tokens.json"), read_json(DESIGN / "layouts.json")
     swift, kotlin = [], []
@@ -218,6 +364,7 @@ def design_files():
     return {
         SWIFT / "Design.swift": swift_file(source, nested("public enum", "Design", swift), ["CoreGraphics", "Foundation"]),
         KOTLIN / "Design.kt": kotlin_file(source, nested("public object", "Design", public(kotlin)), ["com.bivav.micdrop.core.ThemeColor"]),
+        SWIFT / "LineIcon.swift": icons_file(),
         SWIFT / "Strings.swift": swift_file(source, nested("public enum", "Strings", strings("ios"))),
         KOTLIN / "Strings.kt": kotlin_file(source, nested("public object", "Strings", public(strings("android")))),
     }

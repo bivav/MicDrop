@@ -59,6 +59,16 @@ extension StubbedNetwork {
         #expect(!FileManager.default.fileExists(atPath: store.audioURL(for: note.id).path))
     }
 
+    /// Always Write In is for what the user says. A friend's words stay in the language they were said in.
+    @Test func aVoiceNoteIsNotTranslated() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"timi k gardai"}"#), cleanupPath: chat("WRONG")])
+        let (_, store, _) = try setup()
+        let pipeline = DictationPipeline(client: OpenAIClient(secrets: FakeSecrets(), session: StubURLProtocol.makeSession()), history: store,
+                                         settings: AppSettings(writesIn: .english))
+        #expect(await pipeline.process(try voiceNote(in: store).id) == .insert("timi k gardai"))
+        #expect(StubURLProtocol.requests.count == 1)
+    }
+
     @Test func aVoiceNoteThatFailedCanBeTriedAgain() async throws {
         StubURLProtocol.reset(.failure(.notConnectedToInternet))
         let (p, store, _) = try setup()
@@ -68,6 +78,18 @@ extension StubbedNetwork {
         #expect(FileManager.default.fileExists(atPath: store.audioURL(for: note.id).path))
         StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"aaija"}"#)])
         #expect(await p.process(note.id) == .insert("aaija"))
+    }
+
+    /// Raw has no clean-up, so there the speech model alone has to know the names.
+    @Test(arguments: [false, true]) func theNamesGoWithEveryRequest(rawMode: Bool) async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"Lumbini is open"}"#), cleanupPath: chat("Lumbini is open.")])
+        let (_, store, rec) = try setup(rawMode: rawMode)
+        let pipeline = DictationPipeline(client: OpenAIClient(secrets: FakeSecrets(), session: StubURLProtocol.makeSession()), history: store,
+                                         settings: AppSettings(names: ["Lumbini"]))
+        #expect(await pipeline.process(rec.id) == .insert(rawMode ? "Lumbini is open" : "Lumbini is open."))
+        let sent = StubURLProtocol.requests.map { String(decoding: $0.body, as: UTF8.self) }
+        #expect(sent.count == (rawMode ? 1 : 2) && sent[0].contains("name=\"keywords[]\"\r\n\r\nLumbini\r\n"))
+        if !rawMode { #expect(sent[1].contains("often says these names") && sent[1].contains(": Lumbini.")) }
     }
 
     @Test func blankTranscriptReturnsNothingAndMakesNoCleanupCall() async throws {

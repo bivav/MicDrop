@@ -28,7 +28,8 @@ is typed.
 
 ## What it says
 
-The words as they were said, not tidied: they are someone else's. Nepali and Hindi are in English letters, as in Raw. "In Nepali" at the
+The words as they were said, not tidied and not translated, also when [Always Write In](settings.md#always-write-in) has a language: they are
+someone else's. Nepali and Hindi are in English letters, as in Raw. "In Nepali" at the
 end is part of what they said, not a command. No words are learned from it.
 
 ## Where it stays

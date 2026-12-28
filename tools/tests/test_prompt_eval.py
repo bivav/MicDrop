@@ -29,7 +29,10 @@ class PromptTests(unittest.TestCase):
                 with self.subTest(level=level, script=script):
                     result = printed("--level", level, "--script", script)
                     self.assertEqual((result.returncode, result.stderr), (0, ""))
-                    parts = [words("cleanup"), words(f"script-{script}"), words(f"level-{level}")]
+                    # As CleanupPrompt puts them together: the language's rules go in their place
+                    parts = [words("cleanup").replace("{language}", words("cleanup-language")), words(f"script-{script}"), words(f"level-{level}")]
+                    self.assertIn("Never translate", result.stdout)
+                    self.assertNotIn("{", result.stdout)
                     self.assertEqual(result.stdout, "\n".join(parts) + "\nThe transcript is between <transcript> tags.\n")
 
 

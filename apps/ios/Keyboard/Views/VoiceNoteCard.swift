@@ -36,7 +36,7 @@ struct VoiceNoteCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
-                Label(title, systemImage: "waveform")
+                Label(title, line: .audioLines)
                     .font(.system(size: Design.Size.stripText, weight: .semibold))
                     .foregroundStyle(Color.keyboardSecondary)
                     .accessibilityAddTraits(.isHeader)
@@ -47,7 +47,7 @@ struct VoiceNoteCard: View {
                         .frame(minWidth: Design.Size.touchTarget, minHeight: Design.Size.touchTarget)
                 }
                 Button { model.closeNotes() } label: {
-                    Image(systemName: "xmark").font(.system(size: 13, weight: .bold)) // not in shared/design: the size of a symbol in its button
+                    Image(line: .x)
                         .frame(width: Design.Size.touchTarget, height: Design.Size.touchTarget)
                         .contentShape(Rectangle())
                 }

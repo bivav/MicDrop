@@ -274,7 +274,8 @@ final class FixTests: XCTestCase {
     /// A word that was swiped can be swapped, or taken back with one backspace.
     func testChangingTheSwipedWordStopsIt() async throws {
         let keys = SwipeLayout.qwerty(rowHeight: 1.4), stops = "hello".utf8.map { keys.centers[Int($0) - 97] }
-        let path = zip(stops, stops.dropFirst()).flatMap { a, b in (0..<10).map { a + (b - a) * Float($0) / 10 } } + [stops.last!]
+        var path = zip(stops, stops.dropFirst()).flatMap { a, b in (0..<10).map { step -> SIMD2<Float> in a + (b - a) * (Float(step) / 10) } }
+        path.append(try XCTUnwrap(stops.last))
         MadeUpAnswers.wait = 0.3
         defer { MadeUpAnswers.wait = 0.05 }
         for takesBack in [false, true] {

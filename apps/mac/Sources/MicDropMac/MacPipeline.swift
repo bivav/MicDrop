@@ -62,10 +62,10 @@ struct MacPipeline: Sendable {
     /// Nil when there is no sound in the recording.
     private func hear(_ record: DictationRecord) async throws(DictationError) -> String? {
         let file = history.audioURL(for: record.id)
-        guard record.mimeType == Recorder.mimeType else { return try await client.transcribe(audioFile: file, mimeType: record.mimeType) } // from an older MicDrop
+        guard record.mimeType == Recorder.mimeType else { return try await client.transcribe(audioFile: file, mimeType: record.mimeType, names: words) } // from an older MicDrop
         guard let copy = try M4A.copy(of: file) else { return nil }
         defer { try? FileManager.default.removeItem(at: copy) }
-        return try await client.transcribe(audioFile: copy, mimeType: "audio/mp4")
+        return try await client.transcribe(audioFile: copy, mimeType: "audio/mp4", names: words)
     }
 
     /// `heard`: the whole sentence, with "mic drop".

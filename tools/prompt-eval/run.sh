@@ -42,8 +42,11 @@ case "$ONLY" in ""|all|cleanup|proofread|lang) ;; *) echo "invalid --only '$ONLY
 # Exactly what ProofreadPrompt.system and CleanupPrompt.prompt(for: level, script:) return.
 app_prompt() { # kind(cleanup|proofread) script
   if [ "$1" = proofread ]; then printf '%s' "$(cat "$PROMPTS/proofread.txt")"; return; fi
-  local part
-  for part in cleanup "script-$2" "level-$LEVEL"; do
+  local part cleanup language
+  cleanup="$(cat "$PROMPTS/cleanup.txt")" && language="$(cat "$PROMPTS/cleanup-language.txt")" || return 1
+  case "$cleanup" in *"{language}"*) ;; *) echo "cleanup.txt has no place for the language" >&2; return 1 ;; esac
+  printf '%s%s%s\n' "${cleanup%%"{language}"*}" "$language" "${cleanup#*"{language}"}"
+  for part in "script-$2" "level-$LEVEL"; do
     printf '%s\n' "$(cat "$PROMPTS/$part.txt")"
   done
   printf 'The transcript is between <transcript> tags.\n'

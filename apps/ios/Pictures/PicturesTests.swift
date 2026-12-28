@@ -12,6 +12,7 @@ final class PicturesTests: XCTestCase {
             struct Entry: Decodable { let text: String; let seconds: Double }
             let history: [Entry]
             let voiceNote: String, voiceNoteSeconds: Double
+            let clipboardFavourites: [String], clipboardRecent: [String]
         }
         let keyboard: [String], app: [String], ios: [String], content: Content
     }
@@ -69,7 +70,7 @@ final class PicturesTests: XCTestCase {
         let store = try XCTUnwrap(HistoryStore.shared(), "sign the app to run locally, so it has its App Group")
         AppSettings.save(.balanced)
         for name in scenes.app + scenes.ios {
-            let model = AppModel()
+            var model = AppModel()
             model.keyboardEnabled = true
             try store.clear()
             AppSettings.save(keepsHistory: !name.hasPrefix("history-off"))
@@ -94,16 +95,61 @@ final class PicturesTests: XCTestCase {
             case "settings":
                 model.maskedKey = Self.madeUpKey
                 view = AnyView(SettingsView())
+            case "settings-names":
+                model.maskedKey = Self.madeUpKey
+                try save(names: ["Lumbini", "Pashupatinath", "Bhaktapur"])
+                view = AnyView(SettingsView(showsNames: true))
+            case "copies", "copies-asked", "copies-asked-empty", "copies-off":
+                model = AppModel(copies: try copies(name))
+                view = AnyView(ClipboardView())
             case "key-entry": view = AnyView(SettingsView(asksForKey: true))
             default: return XCTFail("no such scene: \(name)")
             }
+            defer { try? FileManager.default.removeItem(at: Self.folder) }
             let controller = UIHostingController(rootView: view.tint(AppTheme.accent).environment(model))
             show(controller, size: CGSize(width: 393, height: 852), dark: name.hasSuffix("-dark"))
             try await settle()
             try save(name)
+            try save(names: [])
         }
         AppSettings.save(keepsHistory: true)
         try store.clear()
+    }
+
+    private func save(names: [String]) throws {
+        let defaults = try XCTUnwrap(UserDefaults.appGroup)
+        var settings = AppSettings.load(from: defaults)
+        settings.names = names
+        settings.save(to: defaults)
+    }
+
+    private struct NothingCopied: PhoneClipboard {
+        let changeCount = 0, hasStrings = false
+        func text() -> CopyRead { CopyRead(text: nil, wasAsked: false) }
+    }
+
+    private static let folder = FileManager.default.temporaryDirectory.appending(path: "pictures-copies")
+
+    /// Fixed dates here, too. Nothing is there on the first page of who never turned it on, and where iOS asked first.
+    private func copies(_ name: String) throws -> Copies {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: "pictures")), store = ClipboardStore(directory: Self.folder)
+        defaults.removePersistentDomain(forName: "pictures")
+        var settings = AppSettings()
+        settings.keepsClipboard = name != "copies-off"
+        settings.save(to: defaults)
+        PasteAccess(defaults: defaults).isAsked = name.hasPrefix("copies-asked")
+        if name == "copies" || name == "copies-asked" {
+            let now = Date(timeIntervalSince1970: 1_797_940_800)
+            for (i, text) in (scenes.content.clipboardFavourites + scenes.content.clipboardRecent).reversed().enumerated() {
+                try store.take(text, marker: "\(i)", now: now + Double(i) * 3600)
+            }
+            try store.change(now: now) { list in
+                for text in scenes.content.clipboardFavourites.reversed() {
+                    if let id = list.clips.first(where: { $0.text == text })?.id { list.setFavourite(id, true, now: now) }
+                }
+            }
+        }
+        return Copies(store: store, clipboard: NothingCopied(), reader: CopyReader(boot: "pictures"), defaults: defaults)
     }
 
     private static let madeUpKey = APIKeyFormat.masked("sk-made-up-for-pictures")

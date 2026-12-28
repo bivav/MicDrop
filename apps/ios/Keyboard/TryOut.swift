@@ -41,7 +41,9 @@ enum TryOut {
     /// What was "said", and how each style writes it.
     static func answer(to body: String, isAudio: Bool) -> String {
         if isAudio { return spoken }
+        if body.contains(spoken), let language = translated.keys.first(where: { body.contains("Output language: \($0),") }) { return translated[language] ?? "" }
         if body.contains("Output language: NEPALI") { return body.contains("You tidy up") ? "मलाई भोलि phone गर है।" : "भोलि phone गर" }
+        if body.contains("Output language: ENGLISH"), text(in: body) == "malai bholi phone gara hai" { return body.contains("You tidy up") ? "Call me tomorrow, okay?" : "Give me a call tomorrow, okay?" }
         if body.contains("You proofread a chat message") { return polished(text(in: body), leaving: shorthand) }
         if body.contains("You polish a message") {
             let text = text(in: body), further = next(polish, for: text)
@@ -74,7 +76,14 @@ enum TryOut {
         return text.replacingOccurrences(of: step, with: steps[step] ?? step)
     }
 
-    fileprivate static let spoken = "um and tell me like which place you like and ill book it"
+    static let spoken = "um and tell me like which place you like and ill book it"
+    static let translated = [
+        "ENGLISH": "And tell me which place you like, and I'll book it.", "HINGLISH": "Aur batana kaunsi jagah pasand hai, phir book karte hain.",
+        "HINDI": "और बताना कौन सी जगह पसंद है, फिर book करते हैं।", "NEPALI": "अनि कुन ठाउँ मन पर्छ भन है, म book गर्छु।",
+        "ROMANIZED NEPALI": "Ani kun thau man parcha bhana hai, ma book garchu.",
+        "PUNJABI": "ਤੇ ਦੱਸੀਂ ਕਿਹੜੀ ਜਗ੍ਹਾ ਪਸੰਦ ਹੈ, ਫਿਰ book ਕਰਦੇ ਹਾਂ।", "KANNADA": "ಯಾವ ಜಾಗ ಇಷ್ಟ ಅಂತ ಹೇಳು, ನಾನು book ಮಾಡ್ತೀನಿ.",
+        "JAPANESE": "どこがいいか教えて。予約しておくね。",
+    ]
     private static let balanced = [
         spoken: "And tell me which place you like, and I'll book it.",
         "um so can you maybe send me the files from yesterday": "Can you maybe send me the files from yesterday?",
@@ -115,6 +124,8 @@ final class MadeUpAnswers: URLProtocol {
     nonisolated(unsafe) static var wait = 1.6
     /// How often something was asked.
     nonisolated(unsafe) static var asked = 0
+    /// The last question to the model, with its rules.
+    nonisolated(unsafe) static var question = ""
     /// There is no connection.
     nonisolated(unsafe) static var isOffline = false
     /// Instead of what `TryOut` would answer.
@@ -131,6 +142,7 @@ final class MadeUpAnswers: URLProtocol {
         let isAudio = request.url?.path.hasSuffix("transcriptions") == true
         struct Chat: Decodable { struct Message: Decodable { let content: String }; let messages: [Message] }
         let body = isAudio ? "" : (try? JSONDecoder().decode(Chat.self, from: sent()))?.messages.map(\.content).joined(separator: "\n") ?? ""
+        if !isAudio { Self.question = body }
         let answer = Self.answer ?? TryOut.answer(to: body, isAudio: isAudio)
         let reply: [String: Any] = isAudio ? ["text": answer] : ["choices": [["message": ["content": answer], "finish_reason": "stop"]]]
         guard let url = request.url, let data = try? JSONSerialization.data(withJSONObject: reply),

@@ -7,6 +7,10 @@ options:
   bundleIdPrefix: com.bivav
   deploymentTarget:
     iOS: "26.0"
+  fileTypes:
+    icon: # from Icon Composer: one document, though it is a folder
+      file: true
+      buildPhase: resources
 
 configFiles:
   Debug: Config/Signing.xcconfig
@@ -33,6 +37,8 @@ targets:
       - path: App
       # Made-up answers for trying it in the simulator, as the keyboard has
       - path: Keyboard/TryOut.swift
+      # The app icon: the same document on the Mac and here
+      - path: ../../shared/design/AppIcon.icon
       # Mochi, its movement and its sound: the same code on the Mac and here
       - path: ../mac/Sources/MicDropMac/Mochi.swift
       - path: ../mac/Sources/MicDropMac/Wave.swift

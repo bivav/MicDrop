@@ -1,0 +1,1 @@
+The speaker often says these names. When the transcript has something that sounds like one of them, and it makes sense there, write that name exactly as it is spelled here, also inside another language or script: {names}. Never add one that wasn't said.

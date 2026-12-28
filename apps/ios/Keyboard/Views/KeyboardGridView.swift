@@ -64,7 +64,7 @@ final class KeyboardGridView: UIView {
         isMultipleTouchEnabled = true
         clipsToBounds = false // the popup rises above the top row
 
-        globe.setImage(UIImage(systemName: "globe", withConfiguration: KeyboardTheme.symbolConfiguration), for: .normal)
+        globe.setImage(LineIcon.globe.image(size: Design.Size.iconKey), for: .normal)
         globe.tintColor = KeyboardTheme.text
         globe.accessibilityLabel = Strings.Key.nextKeyboard
         model.attachGlobe(globe)
@@ -140,25 +140,24 @@ final class KeyboardGridView: UIView {
             let text = s.page == 0 && s.shift != .off ? c.uppercased() : c
             return KeyFace(text: text, isCharacterFont: true, fill: .character, accessibilityLabel: text)
         case .shift:
-            return KeyFace(symbol: s.shift == .off ? "shift" : s.shift == .once ? "shift.fill" : "capslock.fill",
+            return KeyFace(icon: s.shift == .locked ? .arrowBigUpDash : .arrowBigUp,
                            tint: s.shift == .off ? .text : .onAccent,
                            fill: s.shift == .off ? .special : .primary, // active: a filled key, like iOS
-                           underline: s.shift == .locked,
                            isSelected: s.shift != .off, accessibilityLabel: Strings.Key.shift)
         case .backspace:
-            return KeyFace(symbol: "delete.left", accessibilityLabel: Strings.Key.delete)
+            return KeyFace(icon: .delete, accessibilityLabel: Strings.Key.delete)
         case .page(_, let label):
             return KeyFace(text: label, accessibilityLabel: label)
         case .globe:
             return KeyFace() // the UIButton on top draws the symbol and is the accessibility element
         case .emoji:
-            return KeyFace(symbol: "face.smiling", accessibilityLabel: Strings.Key.emoji)
+            return KeyFace(icon: .smile, accessibilityLabel: Strings.Key.emoji)
         case .space:
             return KeyFace(text: Strings.Key.space, tint: .secondary, fill: .character, accessibilityLabel: Strings.Key.space)
         case .period:
             return KeyFace(text: ".", isCharacterFont: true, fill: .character, accessibilityLabel: Strings.Key.period)
         case .returnKey:
-            return KeyFace(symbol: "return.left", accessibilityLabel: s.returnLabel)
+            return KeyFace(icon: .cornerDownLeft, accessibilityLabel: s.returnLabel)
         }
     }
 

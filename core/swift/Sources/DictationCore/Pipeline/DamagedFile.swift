@@ -18,5 +18,10 @@ enum DamagedFile {
         }
     }
 
+    static func isThere(of file: URL) -> Bool {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: file.deletingLastPathComponent().path)) ?? []
+        return names.contains { $0.hasPrefix(prefix(file)) }
+    }
+
     private static func prefix(_ file: URL) -> String { file.deletingPathExtension().lastPathComponent + ".damaged-" }
 }

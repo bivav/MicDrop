@@ -32,6 +32,7 @@ struct CardWindow: View {
         .animation(.smooth(duration: 0.24), value: model.searching)
         .animation(.smooth(duration: 0.24), value: model.changingKey)
         .animation(.smooth(duration: 0.24), value: model.showsClips)
+        .animation(.smooth(duration: 0.24), value: model.showsNames)
         .animation(.smooth(duration: 0.24), value: model.editing)
         .animation(.smooth(duration: 0.24), value: setup.isReady)
         .animation(.smooth(duration: 0.24), value: model.entries)
@@ -80,7 +81,7 @@ struct CardView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             top.padding(.horizontal, 20).padding(.top, 17).padding(.bottom, 14)
-            if model.showsClips { ClipsView(model: model, choices: choices) } else { main }
+            if model.showsClips { ClipsView(model: model, choices: choices) } else if model.showsNames { NamesView(model: model) } else { main }
         }
         .font(.system(size: 13.5))
     }
@@ -107,12 +108,16 @@ struct CardView: View {
             if model.showsClips {
                 Text(model.editing == nil ? Strings.Clipboard.title : Strings.Clipboard.edit).font(.system(size: 16, weight: .semibold))
                 Spacer(minLength: 0)
-                if model.editing == nil { Button(Strings.Clipboard.close, systemImage: "xmark") { model.resetCard() } }
+                if model.editing == nil { Button(Strings.Clipboard.close, line: .x) { model.resetCard() } }
+            } else if model.showsNames {
+                Text(MacText.Settings.names).font(.system(size: 16, weight: .semibold))
+                Spacer(minLength: 0)
+                Button(MacText.Names.close, line: .x) { model.resetCard() }
             } else if model.searching {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                Image(line: .search).foregroundStyle(.secondary)
                 TextField(MacText.Card.searchField, text: $model.search).textFieldStyle(.plain).focused($finding)
                     .onExitCommand { model.resetCard() }
-                Button(MacText.Card.closeSearch, systemImage: "xmark") { model.resetCard() }
+                Button(MacText.Card.closeSearch, line: .x) { model.resetCard() }
             } else {
                 VStack(alignment: .leading, spacing: 1) {
                     Text(title).font(.system(size: 16, weight: .semibold))
@@ -120,9 +125,9 @@ struct CardView: View {
                 }
                 Spacer(minLength: 0)
                 if !model.entries.isEmpty {
-                    Button(MacText.Card.search, systemImage: "magnifyingglass") { model.searching = true; model.takeKeyboard(); DispatchQueue.main.async { finding = true } }
+                    Button(MacText.Card.search, line: .search) { model.searching = true; model.takeKeyboard(); DispatchQueue.main.async { finding = true } }
                 }
-                Button(Strings.Clipboard.title, systemImage: "list.clipboard") { model.showsClips = true }.help(Strings.Clipboard.title)
+                Button(Strings.Clipboard.title, line: .copy) { model.showsClips = true }.help(Strings.Clipboard.title)
                 more
             }
         }
@@ -143,12 +148,14 @@ struct CardView: View {
     }
 
     private var more: some View {
-        Menu(MacText.Card.more, systemImage: "ellipsis") {
+        Menu {
             if let old = model.replaced { Button(MacText.Card.copyReplaced) { model.copy(old) } }
             Toggle(MacText.Card.startAtLogin, isOn: Binding(get: { setup.startsAtLogin }, set: setup.setLogin))
             if setup.isReady { Button(MacText.Card.changeKey) { model.changingKey = true } }
             Divider()
             Button(MacText.Card.turnOff, action: model.turnOff)
+        } label: {
+            Label(MacText.Card.more, line: .ellipsis)
         }
         .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
     }
@@ -168,6 +175,14 @@ struct CardView: View {
                 .pickerStyle(.segmented).labelsHidden().controlSize(.large).buttonSizing(.flexible)
                 Text(choices.now.shortening.explanation).font(.system(size: 12)).foregroundStyle(.secondary)
                     .contentTransition(.opacity).animation(.smooth(duration: 0.2), value: choices.now)
+            }
+            row(MacText.Settings.names) {
+                Button { model.showsNames = true } label: {
+                    Text(model.names.isEmpty ? MacText.Settings.addNames : model.names.joined(separator: ", ")).lineLimit(1)
+                        .fontWeight(.medium).padding(.horizontal, 12).padding(.vertical, 5)
+                        .background(.quaternary, in: .rect(cornerRadius: 8)).contentShape(.rect)
+                }
+                .buttonStyle(.plain).help(MacText.Names.about)
             }
             VStack(alignment: .leading, spacing: 4) {
                 row(MacText.Settings.shortcut) {
@@ -302,10 +317,10 @@ struct EntryRow: View {
         } label: {
             HStack(spacing: 10) {
                 Text(entry.when()).monospacedDigit().foregroundStyle(.secondary).frame(width: 44, alignment: .leading)
-                if let failure = entry.failure { Label(failure, systemImage: "exclamationmark.triangle") }
+                if let failure = entry.failure { Label(failure, line: .triangleAlert, size: Design.Size.iconSmall) }
                 else { Text(entry.text.replacingOccurrences(of: "\n", with: "  ")) }
                 Spacer(minLength: 0)
-                if copied { Label(MacText.Card.copied, systemImage: "checkmark").foregroundStyle(Look.on) }
+                if copied { Label(MacText.Card.copied, line: .check, size: Design.Size.iconSmall).foregroundStyle(Look.on) }
                 else if entry.failure != nil || hovering { Text(entry.failure == nil ? MacText.Card.copy : MacText.Card.retry).foregroundStyle(.secondary) }
             }
             .lineLimit(1)

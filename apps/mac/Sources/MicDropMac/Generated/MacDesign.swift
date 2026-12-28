@@ -56,6 +56,14 @@ enum MacText {
         static let notAllowed = "To keep copies, allow MicDrop in Paste from Other Apps."
     }
 
+    enum Names {
+        static let about = "Names and words that come out wrong, spelled the way you want them. They go to OpenAI with what you say."
+        static let field = "Add a name, spelled right"
+        static let empty = "The names you add will be here."
+        static let delete = "Delete"
+        static let close = "Close"
+    }
+
     enum Settings {
         static let english = "Always write in English"
         static let shorten = "Shorten what I say"
@@ -67,6 +75,8 @@ enum MacText {
         static let lightHint = "Cuts only the thinking out loud."
         static let mediumHint = "Cuts the thinking out loud, and trims the rest a little."
         static let strongHint = "Keeps just enough to be clear."
+        static let names = "Names"
+        static let addNames = "Add"
         static let history = "Save to history"
         static let shortcut = "Shortcut"
         static let pickHint = "Pick another key"

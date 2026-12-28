@@ -50,13 +50,42 @@ import XCTest
         """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         recorder.webView.reload()
         try await Task.sleep(for: .seconds(1))
-        try await recorder.start()
+        var gaps = 0
+        recorder.onGap = { gaps += 1 }
+        try await recorder.start(withSound: true)
         try await Task.sleep(for: .seconds(0.5))
+        XCTAssertEqual(gaps, 0)
         _ = try await recorder.webView.callAsyncJavaScript("await window.all[1].suspend();", arguments: [:], in: nil, contentWorld: .page)
         try await Task.sleep(for: .seconds(0.7))
         let state = try await recorder.webView.callAsyncJavaScript("return window.all[1].state;", arguments: [:], in: nil, contentWorld: .page)
         XCTAssertEqual(state as? String, "running")
+        XCTAssertEqual(gaps, 1)
         _ = try await recorder.stop()
+    }
+
+    /// What measures it can run and still hear nothing, while the recording is fine: WebKit does that after it was in the background
+    /// (webkit.org/b/291892). Going on doesn't help then, only a new one.
+    func testItMeasuresAnewWhenItHearsNothing() async throws {
+        recorder.webView.configuration.userContentController.addUserScript(WKUserScript(source: """
+        const Real = AudioContext; let made = 0;
+        window.AudioContext = class extends Real {
+          createMediaStreamSource(stream) { return made++ ? super.createMediaStreamSource(stream) : this.createGain(); }
+        };
+        """, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        recorder.webView.reload()
+        try await Task.sleep(for: .seconds(1))
+        let heard = expectation(description: "How loud it is"), sound = expectation(description: "The sound itself")
+        heard.assertForOverFulfill = false
+        sound.assertForOverFulfill = false
+        var gaps = 0
+        recorder.onLevel = { if $0 > 0.01 { heard.fulfill() } }
+        recorder.onSound = { if $0.contains(where: { $0 != 0 }) { sound.fulfill() } }
+        recorder.onGap = { gaps += 1 }
+        try await recorder.start(withSound: true)
+        await fulfillment(of: [heard, sound], timeout: 4)
+        XCTAssertEqual(gaps, 1, "What was said before is missing in the sound")
+        let long = try await recorder.stop()
+        XCTAssertGreaterThan(long, 0.5, "The recording goes on meanwhile")
     }
 
     func testAFrozenRecorderIsReplaced() async throws {
@@ -116,6 +145,48 @@ import XCTest
         XCTAssertFalse(ended)
         try await recorder.start()
         _ = try await recorder.stop()
+    }
+
+    /// From the choice in Settings to the text in the box, for every style and a held mic, and right after the choice was changed, with
+    /// the keyboard still open.
+    func testWhatIsSaidIsTypedInTheChosenLanguage() async throws {
+        try XCTSkipUnless(TryOut.isOn, "With a key, OpenAI would be asked")
+        MadeUpAnswers.wait = 0.05
+        let defaults = UserDefaults.appGroup ?? .standard, earlier = AppSettings.load(from: defaults)
+        let folder = FileManager.default.temporaryDirectory.appending(path: "recorder-\(UUID().uuidString)")
+        let box = PretendBox(), host = PretendHost(box)
+        let model = KeyboardModel(recorder: recorder, history: HistoryStore(directory: folder))
+        model.host = host
+        model.willAppear()
+        model.mic = .idle // without a key it asks for one
+        defer {
+            model.willDisappear()
+            earlier.save(to: defaults)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        for (language, style, isHeld) in [(WritingLanguage.english, WritingStyle.raw, false), (.kannada, .raw, false), (.punjabi, .balanced, false),
+                                          (.japanese, .polish, false), (.hinglish, .balanced, true), (.romanizedNepali, .balanced, false), (nil, .raw, false)] {
+            // As the app does it
+            let old = AppSettings.load(from: defaults)
+            var new = old
+            new.writesIn = language
+            new.typesRawLive = true
+            old.taking(from: old, to: new).save(to: defaults)
+            model.setStyle(style)
+            box.before = ""
+            MadeUpAnswers.question = ""
+            isHeld ? model.longPressMic() : model.tapMic()
+            for _ in 0..<80 { if case .recording = model.mic { break }; try await Task.sleep(for: .milliseconds(100)) }
+            try await Task.sleep(for: .seconds(1.2))
+            model.tapMic()
+            for _ in 0..<60 where model.restyle == nil { try await Task.sleep(for: .milliseconds(100)) }
+            let name = "\(language.map(\.title) ?? "as it was said"), \(style)\(isHeld ? ", held" : "")"
+            XCTAssertEqual(box.before, language.flatMap { TryOut.translated[$0.title.uppercased()] } ?? TryOut.spoken, name)
+            XCTAssertEqual(MadeUpAnswers.question.contains("Editing level: RAW"), language != nil && (style == .raw || isHeld), name)
+            XCTAssertEqual(model.restyle?.way, isHeld ? .raw : style, name)
+            model.closeStyles()
+            for _ in 0..<30 where model.mic != .idle { try await Task.sleep(for: .milliseconds(100)) }
+        }
     }
 
     /// ✕ while a slow microphone starts, and the mic again: the first one is ready only when the second already records.

@@ -8,7 +8,7 @@
     "voice-note", "voice-note-dark", "voice-note-failed"
   ],
   "app": ["setup", "setup-dark", "home", "home-dark", "history", "history-open", "history-empty", "history-off", "history-off-empty", "history-notes", "settings", "key-entry"],
-  "ios": ["home-large"],
+  "ios": ["home-large", "settings-names", "copies", "copies-asked", "copies-asked-empty", "copies-off"],
   "content": {
     "suggestions": ["meeting", "meet", "meetings"],
     "error": "No connection — try again",

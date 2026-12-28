@@ -9,6 +9,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     private var grid: KeyboardGridView?
     private var strip: UIView?
     private var wave: UIView?
+    private var seat: UIView?
     /// The emoji panel, emoji search or the clipboard, whichever is open.
     private var panel: UIView?
     /// The one that was open before, on its way out.
@@ -83,6 +84,10 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         wave.translatesAutoresizingMaskIntoConstraints = false
         view.insertSubview(wave, aboveSubview: strip.view)
         self.wave = wave
+        let seat = stage.seat
+        seat.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(seat, aboveSubview: wave)
+        self.seat = seat
 
         self.strip = strip.view
 
@@ -117,6 +122,10 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
             stage.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             stage.topAnchor.constraint(equalTo: strip.view.topAnchor),
             stage.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            seat.leadingAnchor.constraint(equalTo: stage.leadingAnchor),
+            seat.trailingAnchor.constraint(equalTo: stage.trailingAnchor),
+            seat.topAnchor.constraint(equalTo: stage.topAnchor),
+            seat.bottomAnchor.constraint(equalTo: stage.bottomAnchor),
         ])
     }
 
@@ -180,6 +189,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         if !isBeside { grid.refresh() } // on their way out they stay as they are
         strip.isHidden = mode == .emojiSearch || editor != nil
         wave?.isHidden = strip.isHidden
+        seat?.isHidden = strip.isHidden
         var focus: UIView = grid
         switch mode {
         case .letters:

@@ -19,11 +19,19 @@
           "WaveDrawingTests: testItFollowsTheVoice",
           "WaveDrawingTests: testItGoesWhenTheDictationEnds",
           "RecorderTests: testItGoesOnMeasuringAfterIOSPausedThat",
+          "MochiSeatTests: testItSitsInTheButtonWhileItListens",
+          "MochiSeatTests: testItSleepsUntilTheMicrophoneListens",
+          "MochiSeatTests: testItDropsFromWhereItSits",
+          "MochiSeatTests: testCancelTakesItAway",
+          "MochiSeatTests: testItKeepsStillWithReduceMotion",
+          "MochiSeatTests: testItGoesAlongWhenThePhoneIsTurned",
+          "MochiDropTests: testItComesInFromAbove",
           "ThudTests: testItKnocksWhenMochiLandsAndBounces",
           "ThudTests: testItSoundsOnceForEachDrop",
           "picture: voice-listening",
           "picture: voice-starting"
-        ]
+        ],
+        "different": "Mochi sits in the mic button while it listens, and drops onto the keys from there. On Android the mic stays, and Mochi drops out of it."
       },
       "android": {
         "done": [
@@ -178,6 +186,62 @@
           "NepaliTests: afterATap"
         ],
         "different": "Always English letters: “in Nepali” at the end is typed as words. A switch translates everything into English."
+      }
+    },
+    "dictation.alwaysIn": {
+      "page": "dictation.md",
+      "title": "Always in one language",
+      "ios": {
+        "done": [
+          "LanguageCommandTests: alwaysInOneLanguage",
+          "CleanupLevelTests: itTakesThePlaceOfTheSpeakersOwnLanguage",
+          "CleanupLevelTests: rawIsInItToo",
+          "CleanupLevelTests: theExamplesAreInItsOwnLetters",
+          "CleanupLevelTests: romanizedNepaliIsNepaliAsPeopleTextIt",
+          "CleanupLevelTests: whatWasAskedForComesBeforeTheChoice",
+          "RewriteTests: aTranslationIsTaken",
+          "StyleRowTests: testAlwaysInOneLanguageTheOthersAreInItToo",
+          "StyleRowTests: testEveryLanguageCanBeExchangedInTheBox",
+          "StyleRowTests: testRawIsInTheLanguageToo",
+          "StyleRowTests: testRawChangesOnlyTheDictation",
+          "StyleRowTests: testTypedTextIsNotTranslated",
+          "RecorderTests: testWhatIsSaidIsTypedInTheChosenLanguage",
+          "LanguageMenuTests: testItIsTheLastRowAndSaysWhatIsChosen",
+          "LanguageMenuTests: testTheMenuTicksWhatIsChosen",
+          "LanguageMenuTests: testAChoiceIsKeptAndClosesTheMenu",
+          "LanguageMenuTests: testItIsWhatSettingsSays"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: thePromptFollowsThem"
+        ],
+        "different": "A switch, for English only: everything after a tap. “in Nepali” at the end is typed as words."
+      }
+    },
+    "dictation.names": {
+      "page": "dictation.md",
+      "title": "Names spelled right",
+      "ios": {
+        "done": [
+          "SpokenNamesTests: everyDictationIsToldTheNames",
+          "SpokenNamesTests: nothingIsSentThatOpenAIRefuses",
+          "OpenAIClientTests: transcribeSendsTheNames",
+          "OpenAIClientTests: namesThatAreRefusedDontStopADictation",
+          "OpenAIClientTests: onlyWhatWasSaidIsRewrittenWithTheNames",
+          "DictationPipelineTests: theNamesGoWithEveryRequest"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "done": [
+          "NamesTests: theyGoWithTheSoundAndTheCleanUp"
+        ]
       }
     },
     "dictation.cancel": {
@@ -988,7 +1052,8 @@
       "title": "What it says",
       "ios": {
         "done": [
-          "DictationPipelineTests: aVoiceNoteIsWrittenDownAsItWasSaid"
+          "DictationPipelineTests: aVoiceNoteIsWrittenDownAsItWasSaid",
+          "DictationPipelineTests: aVoiceNoteIsNotTranslated"
         ]
       },
       "android": {
@@ -1085,10 +1150,11 @@
           "ClipboardTests: testNothingIsReadWhileItIsOff",
           "ClipboardTests: testTurningItOnKeepsWhatIsThereNow",
           "ClipboardTests: testTurningItOffKeepsWhatIsThere",
-          "ClipboardTests: testSaysWhenACopyCouldNotBeRead",
           "picture: clipboard-off",
-          "picture: settings"
-        ]
+          "ClipboardTests: testTheAppTurnsItOnAndOff",
+          "picture: copies-off"
+        ],
+        "different": "The switch is in the Clipboard tab instead of in Settings."
       },
       "android": {
         "done": [
@@ -1107,6 +1173,31 @@
           "ClipboardTests: nothingIsKeptWhileItIsOff"
         ],
         "different": "The switch is with the list. macOS says whether it asks first, so then nothing is read."
+      }
+    },
+    "clipboard.asksOnce": {
+      "page": "clipboard.md",
+      "title": "iPhone asks once",
+      "ios": {
+        "done": [
+          "CopyReaderTests: afterOneQuestionNothingElseIsRead",
+          "CopyReaderTests: onceItIsAllowedEveryCopyIsKeptAgain",
+          "CopyReaderTests: whoChangedNothingInTheSettingsIsAskedOnce",
+          "CopyReaderTests: openingClipboardAfterAnotherCopyLooksAgain",
+          "CopyReaderTests: openingClipboardAsksOnceForACopy",
+          "CopyReaderTests: aReadThatFailsOnceStopsNothing",
+          "PasteQuestionTests: leavingTheAppIsNoQuestion",
+          "CopyReaderTests: lookingAgainBringsNothingBackThatWasDeleted",
+          "ClipboardTests: testAfterOneQuestionNothingIsReadUntilTheUserWasInTheSettings",
+          "ClipboardTests: testTheAppSeesWhetherItWasFixed"
+        ],
+        "byHand": "Set Paste from Other Apps to Ask, copy in another app and open the keyboard: one question. Copy again: none, and the tab says how to stop it."
+      },
+      "android": {
+        "different": "Android asks nobody."
+      },
+      "mac": {
+        "different": "The Mac asks nobody."
       }
     },
     "clipboard.panel": {
@@ -1140,6 +1231,26 @@
       "mac": {
         "byHand": "Press ⌃⌘V in any app and click a text. `apps/mac/selftest.sh clipboard` does it too.",
         "different": "One list on the card, opened with ⌃⌘V or from the menu bar."
+      }
+    },
+    "clipboard.tab": {
+      "page": "clipboard.md",
+      "title": "Clipboard tab",
+      "ios": {
+        "done": [
+          "ClipboardTests: testTheAppChangesWhatIsKept",
+          "ClipboardTests: testTheAppTurnsItOnAndOff",
+          "picture: copies",
+          "picture: copies-asked",
+          "picture: copies-asked-empty",
+          "picture: copies-off"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "different": "The list is on the card."
       }
     },
     "clipboard.change": {
@@ -1387,6 +1498,47 @@
         "different": "Holding the shortcut always types while it is said, and a tap never does."
       }
     },
+    "settings.alwaysIn": {
+      "page": "settings.md",
+      "title": "Always write in",
+      "ios": {
+        "done": [
+          "HistoryStoreTests: settingsRoundTripAndDefaults",
+          "picture: settings"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: theyAreRemembered"
+        ],
+        "different": "A switch, for English only."
+      }
+    },
+    "settings.names": {
+      "page": "settings.md",
+      "title": "Names",
+      "ios": {
+        "done": [
+          "SpokenNamesTests: whatIsTypedBecomesNames",
+          "SpokenNamesTests: whatHasNoRoomIsLeft",
+          "SpokenNamesTests: theyAreKept",
+          "picture: settings-names"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "done": [
+          "NamesTests: theListIsTheFile",
+          "NamesTests: whatCouldNotBeAddedStaysInTheBox"
+        ],
+        "different": "On the card, in the place of the settings."
+      }
+    },
     "settings.swipe": {
       "page": "settings.md",
       "title": "Swipe typing switch",
@@ -1432,8 +1584,9 @@
       "ios": {
         "done": [
           "ClipboardTests: testTurningItOffKeepsWhatIsThere",
-          "picture: settings"
-        ]
+          "ClipboardTests: testTheAppTurnsItOnAndOff"
+        ],
+        "different": "In the menu of the Clipboard tab."
       },
       "android": {
         "done": [
@@ -1626,6 +1779,44 @@
           "ClipboardTests: theShortcutIsOnlyTakenWhenItIsOn",
           "ClipboardTests: whatMicDropPutsThereIsNotKept",
           "ClipboardTests: filesAreNotText"
+        ]
+      }
+    },
+    "icons.set": {
+      "page": "icons.md",
+      "title": "One set",
+      "ios": {
+        "done": [
+          "LineIconTests: itIsAsWideAtEverySize",
+          "LineIconTests: theyAreLucides",
+          "LineIconTests: nothingOfItIsCutOff"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "done": [
+          "IconTests: theyTakeTheColourOfTheirPlace"
+        ]
+      }
+    },
+    "icons.chosen": {
+      "page": "icons.md",
+      "title": "Filled when chosen",
+      "ios": {
+        "done": [
+          "LineIconTests: onlyTheChosenOneIsFilled",
+          "IconTests: testOnlyTheGroupOfEmojisThatIsOpenIsFilled",
+          "IconTests: testShiftIsOnlyFilledWhileItIsOn"
+        ]
+      },
+      "android": {
+        "missing": "A test on the iPhone first."
+      },
+      "mac": {
+        "done": [
+          "IconTests: theMicrophoneIsFilledWhileItListens"
         ]
       }
     }

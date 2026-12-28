@@ -68,6 +68,16 @@ struct ClipboardStoreTests {
     }
 
     /// Nothing that was copied stays longer than it says.
+    @Test func whatWasSetAsideCanBeClearedOnItsOwn() throws {
+        #expect(!store.canClear())
+        try store.change { $0.add("one", now: Date()) }
+        #expect(store.canClear())
+        try Data("{\"list\": my address".utf8).write(to: folder.appendingPathComponent("clips.json"))
+        #expect(store.canClear() && store.list().clips.isEmpty)
+        try store.clear()
+        #expect(try !store.canClear() && setAside().isEmpty)
+    }
+
     @Test func whatWasSetAsideGoesWithTheClearingOrAfterThirtyDays() throws {
         try store.take("one", marker: "1", now: now)
         try damage()

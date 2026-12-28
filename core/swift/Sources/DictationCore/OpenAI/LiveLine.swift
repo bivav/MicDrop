@@ -17,6 +17,7 @@ public final class OpenAILiveLine: LiveLine, @unchecked Sendable {
     @MainActor public var onText: (@MainActor (String) -> Void)?
     private let secrets: SecretStore
     private let url: URL
+    private let names: [String]
     private let patience: TimeInterval
     private let queue = DispatchQueue(label: "micdrop.live", qos: .userInitiated)
     // Only on `queue`
@@ -27,9 +28,10 @@ public final class OpenAILiveLine: LiveLine, @unchecked Sendable {
     private var waiting: CheckedContinuation<(text: String, isWhole: Bool), Never>?
     private var givingUp: DispatchWorkItem?
 
-    /// `patience`: seconds without a word, after the last sound, that are too long.
-    public init(secrets: SecretStore, server: URL = URL(string: "https://api.openai.com/v1")!, patience: TimeInterval = 6) {
+    /// `names`: see `SpokenNames`. `patience`: seconds without a word, after the last sound, that are too long.
+    public init(secrets: SecretStore, names: [String] = [], server: URL = URL(string: "https://api.openai.com/v1")!, patience: TimeInterval = 6) {
         self.secrets = secrets
+        self.names = SpokenNames.clean(names)
         self.patience = patience
         url = LiveSession.url(server: server)
     }
@@ -46,7 +48,7 @@ public final class OpenAILiveLine: LiveLine, @unchecked Sendable {
             let socket = URLSession.openAI.webSocketTask(with: request)
             self.socket = socket
             socket.resume()
-            send(LiveSession.settings())
+            send(LiveSession.settings(words: names))
             receive(from: socket)
         }
     }

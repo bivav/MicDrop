@@ -195,7 +195,7 @@ struct NoteView: View {
                 case .working(.box): Busy(text: MacText.Note.workingOnBox, still: still)
                 case .working(.nothing): Busy(text: MacText.Note.working, still: still)
                 case .message(let text, let good):
-                    Image(systemName: good ? "checkmark" : "exclamationmark.triangle.fill").font(.system(size: 10.5, weight: .bold))
+                    Image(line: good ? .check : .triangleAlert, size: Design.Size.iconSmall)
                         .foregroundStyle(good ? Look.voice : Color.yellow)
                     Text(text)
                 }

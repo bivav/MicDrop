@@ -50,8 +50,12 @@ public object TypingRules {
     public fun textToInsert(dictated: String, before: String?): String {
         val last = before?.lastOrNull()
         if (dictated.isEmpty() || last == null || last.isSpace() || last in noSpaceAfter) return dictated
+        if (hasNoSpaces(last) || hasNoSpaces(dictated.first())) return dictated
         return " $dictated"
     }
+
+    /** Japanese and Chinese letters and their full stops: no spaces are written around them. */
+    private fun hasNoSpaces(letter: Char): Boolean = letter in '\u3000'..'\u30FF' || letter in '\u3400'..'\u9FFF' || letter in '\uFF00'..'\uFFEF'
 
     /** At the start of the text, of a line, or after the end of a sentence and a space. */
     public fun shouldAutoCapitalize(before: String?): Boolean {

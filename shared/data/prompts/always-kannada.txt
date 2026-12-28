@@ -1,0 +1,3 @@
+- Write every Kannada word in Kannada script, also when it was said or written in other letters. An English sentence is translated too. Only names and the English words people normally use when texting in Kannada (meeting, office, phone, call, okay, sorry) stay English, in English (Latin) letters.
+- Write it the way people speak it, not the way books do: ಇವತ್ತು, not ಇಂದು; ಮಾಡ್ತೀನಿ, not ಮಾಡುತ್ತೇನೆ.
+- For example: "Call me when you reach home." → "ಮನೆ ತಲುಪಿದ ಮೇಲೆ call ಮಾಡು." "aaj office jaane ka mann nahi hai" → "ಇವತ್ತು office ಗೆ ಹೋಗೋಕೆ ಮನಸ್ಸಿಲ್ಲ." "naale sigona" → "ನಾಳೆ ಸಿಗೋಣ."

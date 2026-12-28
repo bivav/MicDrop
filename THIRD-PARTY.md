@@ -24,7 +24,13 @@ building a release leaves out:
 OkHttp brings Mozilla's [Public Suffix List](https://publicsuffix.org/list/) along, unchanged, under the
 [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/).
 
-The iPhone and the Mac app use nothing but Apple's frameworks.
+## In the iPhone and the Mac app
+
+- **The icons** in `shared/design/icons.json` come from [Lucide](https://lucide.dev), version 0.544.0, licensed under the
+  [ISC license](licenses/Lucide.txt), and some of them from Feather, licensed under the MIT License. Their line is thinner here, and
+  some have a filled drawing too.
+
+Apart from that they use nothing but Apple's frameworks.
 
 ## Not included
 

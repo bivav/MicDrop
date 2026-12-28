@@ -102,6 +102,15 @@ final class LiveRawTests: XCTestCase {
         XCTAssertEqual(inserted, " um so let's meet")
     }
 
+    /// iOS paused the sound for a moment. The line heard all it got, but not all that was said: the recording has it.
+    func testTheRecordingIsUsedWhenSoundWasMissing() async {
+        _ = say("um ", "meet")
+        line.end = ("um meet", true)
+        live.missed()
+        let heard = await live.finish()
+        XCTAssertNil(heard)
+    }
+
     /// ✕ while the last words are put right: whenever it comes, nothing of the dictation stays.
     func testACancelledEndTakesEverythingBack() async {
         for wait in [0, 15, 45, 80, 150] {
@@ -164,6 +173,7 @@ final class LiveRawTests: XCTestCase {
         let defaults = UserDefaults.appGroup ?? .standard, before = AppSettings.load(from: defaults)
         defer { before.save(to: defaults) }
         var settings = before
+        settings.writesIn = nil // a chosen language needs the whole recording
         settings.typesRawLive = false
         settings.save(to: defaults)
         XCTAssertNil(model.newLive(raw: true, in: model.session))

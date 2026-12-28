@@ -34,11 +34,11 @@ enum ClipKind: Equatable {
         return .link(site: host.lowercased().hasPrefix("www.") ? String(host.dropFirst(4)) : host, rest: rest == "/" ? "" : String(rest))
     }
 
-    var symbol: String? {
+    var icon: LineIcon? {
         switch self {
-        case .link: "link"
-        case .email: "envelope"
-        case .phone: "phone"
+        case .link: .link
+        case .email: .mail
+        case .phone: .phone
         case .text, .short, .color: nil
         }
     }
@@ -74,8 +74,8 @@ struct ClipCard: View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
             words.frame(maxWidth: .infinity, alignment: .leading)
             if item.isFavourite {
-                Image(systemName: "star.fill")
-                    .font(.system(size: 11, weight: .semibold)) // not in shared/design: the size of a symbol in its button
+                Image(line: .star, size: Design.Size.iconSmall, isChosen: true)
+                    .besideText()
                     .foregroundStyle(Color.keyboardText)
                     .frame(width: Self.star, alignment: .trailing)
                     .transition(.scale.combined(with: .opacity))
@@ -126,13 +126,17 @@ struct ClipCard: View {
 
     private func signed(_ kind: ClipKind, @ViewBuilder _ words: () -> some View) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 0) {
-            Image(systemName: kind.symbol ?? "")
-                .font(.system(size: 12, weight: .semibold)) // not in shared/design: the size of a symbol in its button
+            Group { if let icon = kind.icon { Image(line: icon, size: Design.Size.iconSmall).besideText() } }
                 .foregroundStyle(Color.keyboardSecondary)
                 .frame(width: Self.sign, alignment: .leading)
             words()
         }
     }
+}
+
+private extension View {
+    /// An icon beside words: in the middle of their capitals.
+    func besideText() -> some View { alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 5 } } // not in shared/design: half as high as a capital there
 }
 
 /// A card in the panel: a tap types it, and held, iOS's own menu grows out of it with what else can be done with it.
@@ -145,9 +149,9 @@ struct ClipTile: View {
     var body: some View {
         Menu {
             Button(item.isFavourite ? Strings.Clipboard.unfavourite : Strings.Clipboard.favourite,
-                   systemImage: item.isFavourite ? "star.slash" : "star") { onPick(.favourite) }
-            Button(Strings.Clipboard.edit, systemImage: "pencil") { onPick(.edit) }
-            Button(Strings.Clipboard.delete, systemImage: "trash", role: .destructive) { onPick(.delete) }
+                   line: item.isFavourite ? .starOff : .star) { onPick(.favourite) }
+            Button(Strings.Clipboard.edit, line: .pencil) { onPick(.edit) }
+            Button(Strings.Clipboard.delete, line: .trash2, role: .destructive) { onPick(.delete) }
                 .tint(.red) // not in shared/design: as iOS shows it, the picture too
         } label: {
             Text(item.start)

@@ -1,0 +1,2 @@
+- Write every Nepali word in Devanagari, also when it was said or written in English letters. An English sentence is translated too. Only names and the English words people normally use when texting in Nepali (meeting, office, phone, call, okay, sorry) stay English, in English (Latin) letters.
+- For example: "Call me when you reach home." → "घर पुगेपछि call गर है।" "aaj office jaane ka mann nahi hai" → "आज office जान मन छैन।" "bholi bhetaula" → "भोलि भेटौँला।"

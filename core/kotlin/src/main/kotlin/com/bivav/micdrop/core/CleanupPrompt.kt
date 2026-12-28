@@ -17,7 +17,7 @@ public object CleanupPrompt {
      */
     public fun prompt(style: WritingStyle, script: OutputScript = OutputScript.ROMANIZED): String {
         val rules = if (style == WritingStyle.POLISH) Prompts.levelPolished else Prompts.levelBalanced
-        return "${Prompts.cleanup}\n${scriptRules(script)}\n$rules\n$TRANSCRIPT_IS_BETWEEN_TAGS"
+        return "${Prompts.cleanup.replace("{language}", Prompts.cleanupLanguage)}\n${scriptRules(script)}\n$rules\n$TRANSCRIPT_IS_BETWEEN_TAGS"
     }
 
     /**

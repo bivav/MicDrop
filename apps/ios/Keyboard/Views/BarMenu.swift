@@ -2,32 +2,39 @@ import DictationCore
 import SwiftUI
 
 /// The three dots of the bar, opened: the round button grows down into a small container, and each dot becomes one of
-/// Clipboard, Undo and Redo, with Fix above them. Undo and Redo leave it open for the next tap.
+/// Clipboard, Undo and Redo, with Fix above them and, under a line, the language dictations are written in: iOS's own menu
+/// takes this one's place for that. Undo and Redo leave it open for the next tap.
 struct BarMenu: View {
     // not in shared/design: a test on the iPhone first
-    static let dot: CGFloat = 4.5, dotGap: CGFloat = 7 // not in shared/design: only the iPhone has it
+    /// As in Lucide's `ellipsis`.
+    static let dot = Design.Size.icon * 2 / 24 + Design.Size.iconStroke, dotGap = Design.Size.icon * 7 / 24
     private static let button = Design.Size.stripMic, row: CGFloat = 42, inset: CGFloat = 4, corner: CGFloat = 22 // not in shared/design: only the iPhone has it
     private static let iconAt: CGFloat = 25, textAt: CGFloat = 46, font = UIFont.systemFont(ofSize: 15, weight: .medium) // not in shared/design: only the iPhone has it
+    private static let line: CGFloat = 9, smallFont = UIFont.systemFont(ofSize: 12), arrow = Design.Size.icon, end: CGFloat = 16 // not in shared/design: only the iPhone has it
 
     private struct Option: Identifiable {
-        enum Kind: Int { case fix, clipboard, undo, redo }
+        enum Kind: Int { case fix, clipboard, undo, redo, language }
 
-        let kind: Kind, title: String, icon: String
-        /// The dot that becomes its icon, from the left. Fix has none: it grows out of the first.
+        let kind: Kind, title: String, icon: LineIcon
+        /// The dot that becomes its icon, from the left. Fix and the language have none: they grow out of the first.
         var dot: Int?
         /// How far the icon turns when it is tapped.
         var turn = 0.0
         /// Its place, from the top.
         var id: Int { kind.rawValue }
-        static let all = [Option(kind: .fix, title: Strings.Strip.fix, icon: "text.badge.checkmark"),
-                          Option(kind: .clipboard, title: Strings.Clipboard.title, icon: "clipboard", dot: 0),
-                          Option(kind: .undo, title: Strings.Strip.undo, icon: "arrow.uturn.backward", dot: 1, turn: -28),
-                          Option(kind: .redo, title: Strings.Strip.redo, icon: "arrow.uturn.forward", dot: 2, turn: 28)]
+        var top: CGFloat { inset + CGFloat(id) * row + (kind == .language ? line : 0) }
+        static let all = [Option(kind: .fix, title: Strings.Strip.fix, icon: .spellCheck),
+                          Option(kind: .clipboard, title: Strings.Clipboard.title, icon: .copy, dot: 0),
+                          Option(kind: .undo, title: Strings.Strip.undo, icon: .undo2, dot: 1, turn: -28),
+                          Option(kind: .redo, title: Strings.Strip.redo, icon: .redo2, dot: 2, turn: 28),
+                          Option(kind: .language, title: Strings.Settings.writesIn, icon: .languages)]
     }
 
     private static let size: CGSize = {
-        let text = Option.all.map { ($0.title as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
-        return CGSize(width: (textAt + text + 18).rounded(.up), height: CGFloat(Option.all.count) * row + 2 * inset)
+        func width(_ text: String, _ font: UIFont) -> CGFloat { (text as NSString).size(withAttributes: [.font: font]).width }
+        let text = Option.all.map { width($0.title, font) + ($0.kind == .language ? arrow + 8 : 0) } // not in shared/design: only the iPhone has it
+            + ([nil] + WritingLanguage.allCases).map { width(LanguageButton.name(of: $0), smallFont) + arrow + 8 } // not in shared/design: only the iPhone has it
+        return CGSize(width: (textAt + (text.max() ?? 0) + end).rounded(.up), height: CGFloat(Option.all.count) * row + line + 2 * inset)
     }()
 
     /// Where the dots are in a bar so wide: always beside the mic.
@@ -44,17 +51,23 @@ struct BarMenu: View {
     let onClosed: () -> Void
     @State private var isOpen = false
     @State private var taps = Option.all.map { _ in 0 }
+    @State private var languages = LanguageButton()
+    /// iOS's menu with the languages is there, and this one out of its way.
+    @State private var showsLanguages = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         GeometryReader { space in
-            let place = isOpen || reduceMotion ? Self.open(in: space.size.width) : Self.home(in: space.size.width)
+            let home = Self.home(in: space.size.width), place = isOpen || reduceMotion ? Self.open(in: space.size.width) : home
+            Placed(view: languages).frame(width: home.width, height: home.height).offset(x: home.minX, y: home.minY)
+                .allowsHitTesting(false)
             container
                 .frame(width: place.width, height: place.height, alignment: .topLeading)
                 .barGlass(.rect(cornerRadius: isOpen ? Self.corner : Self.button / 2, style: .continuous))
                 .opacity(isOpen || !reduceMotion && model.offersMenu ? 1 : 0)
                 .offset(x: place.minX, y: place.minY)
                 .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.4, bounce: 0.24), value: isOpen)
+                .opacity(showsLanguages ? 0 : 1)
         }
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -64,6 +77,7 @@ struct BarMenu: View {
     }
 
     private func change() {
+        if model.isMenuOpen { showsLanguages = false } else { languages.close() }
         withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.4, bounce: 0.24), completionCriteria: .logicallyComplete) {
             isOpen = model.isMenuOpen
         } completion: {
@@ -75,6 +89,10 @@ struct BarMenu: View {
 
     private var container: some View {
         ZStack(alignment: .topLeading) {
+            Divider()
+                .frame(width: Self.size.width - 2 * Self.end, height: Self.line)
+                .offset(x: Self.end, y: Self.inset + CGFloat(Option.all.count - 1) * Self.row)
+                .opacity(isOpen ? 1 : 0)
             ForEach(Option.all) { option in
                 button(option)
                 sign(option)
@@ -84,19 +102,30 @@ struct BarMenu: View {
 
     private func button(_ option: Option) -> some View {
         Button { tapped(option) } label: {
-            Text(option.title)
-                .font(Font(Self.font))
-                .foregroundStyle(Color.keyboardText)
+            HStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(option.title).font(Font(Self.font)).foregroundStyle(Color.keyboardText)
+                    if option.kind == .language {
+                        Text(LanguageButton.name(of: model.writesIn)).font(Font(Self.smallFont)).foregroundStyle(Color.keyboardSecondary)
+                    }
+                }
                 .fixedSize()
-                .padding(.leading, Self.textAt)
-                .frame(width: Self.size.width, height: Self.row, alignment: .leading)
-                .contentShape(Rectangle())
+                Spacer(minLength: 0)
+                if option.kind == .language {
+                    Image(line: .chevronRight, size: Self.arrow).foregroundStyle(Color.keyboardSecondary)
+                }
+            }
+            .padding(.leading, Self.textAt)
+            .padding(.trailing, Self.end)
+            .frame(width: Self.size.width, height: Self.row)
+            .contentShape(Rectangle())
         }
         .buttonStyle(MenuRow())
         .disabled(!isOn(option))
         .accessibilityLabel(option.kind == .fix ? Strings.Strip.fixSpoken : option.title)
+        .accessibilityValue(option.kind == .language ? LanguageButton.name(of: model.writesIn) : "")
         .accessibilityHint(option.kind == .fix ? Strings.Strip.fixHint : "")
-        .offset(x: isOpen || reduceMotion ? 0 : -14, y: Self.inset + CGFloat(option.id) * Self.row)
+        .offset(x: isOpen || reduceMotion ? 0 : -14, y: option.top)
         .blur(radius: isOpen || reduceMotion ? 0 : 4)
         .opacity(isOpen ? isOn(option) ? 1 : 0.35 : 0)
         .animation(isOpen ? .easeOut(duration: 0.22).delay(0.1 + 0.035 * Double(option.id)) : .easeOut(duration: 0.1), value: isOpen)
@@ -109,7 +138,7 @@ struct BarMenu: View {
             Circle().frame(width: Self.dot, height: Self.dot)
                 .scaleEffect(isIcon ? 2.4 : 1)
                 .opacity(isIcon || option.dot == nil ? 0 : 1)
-            Image(systemName: option.icon).font(.system(size: 16, weight: .semibold)) // not in shared/design: the size of a symbol in its button
+            Image(line: option.icon)
                 .scaleEffect(isIcon ? 1 : 0.2)
                 .opacity(isIcon ? isOn(option) ? 1 : 0.35 : 0)
                 .keyframeAnimator(initialValue: 0.0, trigger: taps[option.id]) { icon, turn in
@@ -120,7 +149,7 @@ struct BarMenu: View {
                 }
         }
         .foregroundStyle(Color.keyboardText)
-        .position(isIcon ? CGPoint(x: Self.iconAt, y: Self.inset + (CGFloat(option.id) + 0.5) * Self.row)
+        .position(isIcon ? CGPoint(x: Self.iconAt, y: option.top + 0.5 * Self.row)
                   : CGPoint(x: Self.button / 2 + CGFloat((option.dot ?? 0) - 1) * Self.dotGap, y: Self.button / 2))
         .animation(reduceMotion ? nil : .spring(duration: 0.42, bounce: 0.3).delay(isOpen ? 0.03 * Double(option.id) : 0), value: isOpen)
         .allowsHitTesting(false)
@@ -130,7 +159,7 @@ struct BarMenu: View {
     private func isOn(_ option: Option) -> Bool {
         switch option.kind {
         case .fix: model.canFix
-        case .clipboard: true
+        case .clipboard, .language: true
         case .undo: model.canUndo
         case .redo: model.canRedo
         }
@@ -145,6 +174,13 @@ struct BarMenu: View {
         case .clipboard:
             model.keyFeedback(click: true)
             model.openClipboard()
+        case .language:
+            model.keyFeedback(click: true)
+            languages.open(chosen: model.writesIn) { model.write(in: $0) } onEnd: {
+                model.showsMenu = false // iOS's menu goes back into the dots
+                model.closeMenu()
+            }
+            withAnimation(.easeOut(duration: 0.15)) { showsLanguages = true }
         }
     }
 }

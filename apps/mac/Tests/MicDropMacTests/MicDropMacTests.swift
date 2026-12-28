@@ -97,16 +97,6 @@ struct TyperTests {
 }
 
 struct PromptTests {
-    @Test func wordsAreReadFromTheFile() throws {
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("words-\(UUID().uuidString).txt")
-        defer { try? FileManager.default.removeItem(at: file) }
-        #expect(MacPrompt.words(in: file).isEmpty)
-        try "# names\nKeychron\n\n  Figma \n".write(to: file, atomically: true, encoding: .utf8)
-        #expect(MacPrompt.words(in: file) == ["Keychron", "Figma"])
-        #expect(MacPrompt.text(words: ["Keychron", "Figma"]).contains("Keychron, Figma"))
-        #expect(!MacPrompt.text().contains("often says these names"))
-    }
-
     @Test func otherLettersAreFound() {
         #expect(EnglishLetters.missing(in: "Kal meeting है"))
         #expect(EnglishLetters.missing(in: "ਕੀ ਹਾਲ"))

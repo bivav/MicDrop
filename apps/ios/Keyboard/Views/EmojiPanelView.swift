@@ -14,7 +14,7 @@ import UIKit
 final class EmojiPanelView: UIView {
     private struct Section {
         let title: String
-        let symbol: String
+        let icon: LineIcon
         let emoji: [String]
     }
 
@@ -45,8 +45,8 @@ final class EmojiPanelView: UIView {
             ? UITraitCollection.current.displayScale : 3)
         let recents = model.emojiHistory.recents
         recentsCount = recents.count
-        sections = (recents.isEmpty ? [] : [Section(title: Strings.Emoji.recent, symbol: "clock", emoji: recents)])
-            + EmojiCategory.allCases.map { Section(title: $0.title, symbol: Self.symbol($0), emoji: $0.emoji) }
+        sections = (recents.isEmpty ? [] : [Section(title: Strings.Emoji.recent, icon: .clock, emoji: recents)])
+            + EmojiCategory.allCases.map { Section(title: $0.title, icon: Self.icon($0), emoji: $0.emoji) }
         layout.scrollDirection = .horizontal
         layout.minimumLineSpacing = 0
         layout.minimumInteritemSpacing = 0
@@ -82,15 +82,13 @@ final class EmojiPanelView: UIView {
         addSubview(lettersButton)
 
         if model.offersSearch {
-            addButton("magnifyingglass", label: Strings.Emoji.search) { $0.searchEmoji() }
-            if model.hasClipboard { addButton("clipboard", label: Strings.Clipboard.title) { $0.openClipboard() } }
+            addButton(.search, label: Strings.Emoji.search) { $0.searchEmoji() }
+            if model.hasClipboard { addButton(.copy, label: Strings.Clipboard.title) { $0.openClipboard() } }
         }
 
         for (i, section) in sections.enumerated() {
             let button = UIButton(type: .custom)
-            button.setImage(UIImage(systemName: section.symbol,
-                                    withConfiguration: UIImage.SymbolConfiguration(pointSize: Design.Size.emojiBarSymbol, weight: .medium)),
-                            for: .normal)
+            button.setImage(section.icon.image(), for: .normal)
             button.accessibilityLabel = section.title
             button.addAction(UIAction { [weak self] _ in
                 self?.model.keyFeedback()
@@ -112,11 +110,9 @@ final class EmojiPanelView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) is not supported") }
 
-    private func addButton(_ symbol: String, label: String, action: @escaping (KeyboardModel) -> Void) {
+    private func addButton(_ icon: LineIcon, label: String, action: @escaping (KeyboardModel) -> Void) {
         let button = UIButton(type: .custom)
-        button.setImage(UIImage(systemName: symbol,
-                                withConfiguration: UIImage.SymbolConfiguration(pointSize: Design.Size.emojiBarSymbol, weight: .medium)),
-                        for: .normal)
+        button.setImage(icon.image(), for: .normal)
         button.tintColor = KeyboardTheme.text
         button.accessibilityLabel = label
         button.addAction(UIAction { [weak model] _ in
@@ -128,16 +124,16 @@ final class EmojiPanelView: UIView {
         addSubview(button)
     }
 
-    private static func symbol(_ category: EmojiCategory) -> String {
+    private static func icon(_ category: EmojiCategory) -> LineIcon {
         switch category {
-        case .people: "face.smiling"
-        case .nature: "pawprint"
-        case .food: "fork.knife"
-        case .activity: "soccerball"
-        case .travel: "car"
-        case .objects: "lightbulb"
-        case .symbols: "heart"
-        case .flags: "flag"
+        case .people: .smile
+        case .nature: .pawPrint
+        case .food: .utensils
+        case .activity: .volleyball
+        case .travel: .car
+        case .objects: .lightbulb
+        case .symbols: .heart
+        case .flags: .flag
         }
     }
 
@@ -182,6 +178,7 @@ final class EmojiPanelView: UIView {
         currentSection = section
         titleLabel.text = sections[section].title
         for (i, button) in categoryButtons.enumerated() {
+            button.setImage(sections[i].icon.image(isChosen: i == section), for: .normal)
             button.tintColor = i == section ? KeyboardTheme.text : KeyboardTheme.secondaryText.withAlphaComponent(0.7)
             button.accessibilityTraits = i == section ? [.button, .selected] : .button
         }
@@ -309,7 +306,7 @@ private final class RepeatDeleteButton: UIButton {
 
     init() {
         super.init(frame: .zero)
-        setImage(UIImage(systemName: "delete.left", withConfiguration: KeyboardTheme.symbolConfiguration), for: .normal)
+        setImage(LineIcon.delete.image(size: Design.Size.iconKey), for: .normal)
         tintColor = KeyboardTheme.text
         accessibilityLabel = Strings.Key.delete
         addAction(UIAction { [weak self] _ in self?.onPress() }, for: .touchDown)

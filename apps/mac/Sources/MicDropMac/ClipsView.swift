@@ -103,9 +103,9 @@ private struct ClipRow: View {
         .buttonStyle(.plain)
         .overlay(alignment: .trailing) {
             HStack(spacing: 0) {
-                if hovering { icon(Strings.Clipboard.edit, "pencil") { model.edit(clip) }.foregroundStyle(.secondary) }
+                if hovering { icon(Strings.Clipboard.edit, .pencil) { model.edit(clip) }.foregroundStyle(.secondary) }
                 if hovering || clip.isFavourite {
-                    icon(clip.isFavourite ? Strings.Clipboard.unfavourite : Strings.Clipboard.favourite, clip.isFavourite ? "star.fill" : "star") {
+                    icon(clip.isFavourite ? Strings.Clipboard.unfavourite : Strings.Clipboard.favourite, .star, isChosen: clip.isFavourite) {
                         model.favourClip(clip.id, !clip.isFavourite)
                     }
                     .foregroundStyle(clip.isFavourite ? AnyShapeStyle(Look.on) : AnyShapeStyle(.secondary))
@@ -123,8 +123,8 @@ private struct ClipRow: View {
         }
     }
 
-    private func icon(_ name: String, _ symbol: String, _ action: @escaping () -> Void) -> some View {
-        Button(name, systemImage: symbol, action: action).labelStyle(.iconOnly).buttonStyle(.plain)
+    private func icon(_ name: String, _ icon: LineIcon, isChosen: Bool = false, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) { Label(name, line: icon, isChosen: isChosen) }.labelStyle(.iconOnly).buttonStyle(.plain)
             .frame(width: 31, height: 34).contentShape(.rect).help(name)
     }
 }

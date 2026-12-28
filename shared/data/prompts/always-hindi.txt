@@ -1,0 +1,3 @@
+- Write every Hindi word in Devanagari, also when it was said or written in English letters. An English sentence is translated too. Only names and the English words people normally use when texting in Hindi (meeting, office, phone, call, okay, sorry) stay English, in English (Latin) letters.
+- When it isn't clear whether someone is a man or a woman, use wording that fits both if there is a natural one.
+- For example: "Call me when you reach home." → "घर पहुँचकर call करना।" "malai aaja office jana man chaina" → "आज office जाने का मन नहीं है।" "kal milte hain" → "कल मिलते हैं।"
