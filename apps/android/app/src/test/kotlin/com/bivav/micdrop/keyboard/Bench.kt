@@ -172,6 +172,9 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
     val recorder = PretendRecorder(uptime)
     val clipboard = PretendClipboard()
     val line = PretendLine()
+
+    /** What the line was told to listen for. */
+    var lineNames = emptyList<String>()
     private val began = System.currentTimeMillis()
     var key: String? = "sk-test"
     var hasMicrophone = true
@@ -226,7 +229,7 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
             folder, recorder, feedback,
             OpenAIClient(OkHttpClient.Builder().dispatcher(Dispatcher(AtOnce)).addInterceptor(openAI).build()) { key },
             list, hasKey = { key != null }, hasMicrophone = { hasMicrophone }, uptime,
-            clipboard, liveLine = { line }, now = { began + scope.testScheduler.currentTime },
+            clipboard, liveLine = { names -> line.also { lineNames = names } }, now = { began + scope.testScheduler.currentTime },
         ),
         scope.backgroundScope, dispatcher, dispatcher,
     )

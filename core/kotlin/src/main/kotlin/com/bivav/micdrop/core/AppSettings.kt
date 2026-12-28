@@ -27,13 +27,39 @@ public data class AppSettings(
     val keepsHistory: Boolean = true,
     /** Raw is typed while it is said. OpenAI asks about four times as much for that as for a recording, so it is off at first. */
     val typesRawLive: Boolean = false,
+    /** What is said in any language is written in this one, in every style. Null: in the language it was said in. */
+    val writesIn: WritingLanguage? = null,
+    /** Names a dictation should spell right, see [SpokenNames]. */
+    val names: List<String> = emptyList(),
 ) {
     public val hasCustomPrompt: Boolean get() = customPrompt.isNotBlank()
 
-    /** The instructions for a dictation that ended with a language command ([script]), or with none (null). */
-    public fun prompt(script: OutputScript?): String =
-        if (hasCustomPrompt && style != WritingStyle.BALANCED) CleanupPrompt.custom(customPrompt, script)
-        else CleanupPrompt.prompt(style, script ?: OutputScript.ROMANIZED)
+    /**
+     * Whether the sound goes to OpenAI while it is said. If not, the recording goes there at the end: also when it is written
+     * in another language than it was said in.
+     */
+    public fun typesLive(isRaw: Boolean): Boolean = isRaw && typesRawLive && writesIn == null
+
+    /** What a dictation is written in: what was [asked] at its end, or else the language they all are. */
+    public fun script(asked: OutputScript?): OutputScript? = when {
+        writesIn == null -> asked
+        asked == OutputScript.Romanized -> OutputScript.Always(WritingLanguage.ENGLISH) // "… in English": here that is the language, not only its letters
+        else -> asked ?: OutputScript.Always(writesIn)
+    }
+
+    /**
+     * The instructions for a dictation that ended with a language command ([asked]), or with none (null). [isRaw]: with Raw or
+     * a held mic, which only ask for one when it is always written in one language. All of them have the names.
+     */
+    public fun prompt(asked: OutputScript?, isRaw: Boolean = false): String {
+        val script = script(asked)
+        val prompt = when {
+            isRaw -> CleanupPrompt.raw(script ?: OutputScript.Romanized)
+            hasCustomPrompt && style != WritingStyle.BALANCED -> CleanupPrompt.custom(customPrompt, script)
+            else -> CleanupPrompt.prompt(style, script ?: OutputScript.Romanized)
+        }
+        return SpokenNames.told(prompt, names)
+    }
 
     public companion object {
         /** What can be picked for [maxRecordingSeconds]. */

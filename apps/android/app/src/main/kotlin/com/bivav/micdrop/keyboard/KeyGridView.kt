@@ -14,7 +14,6 @@ import androidx.core.graphics.withTranslation
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.customview.widget.ExploreByTouchHelper
-import com.bivav.micdrop.R
 import com.bivav.micdrop.core.Key
 import com.bivav.micdrop.core.KeyTargeting
 import com.bivav.micdrop.core.Layouts
@@ -25,6 +24,7 @@ import com.bivav.micdrop.core.SwipeDetector
 import com.bivav.micdrop.core.SwipeLayout
 import com.bivav.micdrop.core.TouchRollover
 import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.mochi.MochiDrop
 import com.bivav.micdrop.mochi.MochiView
@@ -329,12 +329,12 @@ class KeyGridView(
         color = look.color(Design.Color.accent, Design.Opacity.trail)
     }
     private val trailPath = Path()
-    private val icons = HashMap<Pair<Int, Int>, Drawable>()
+    private val icons = HashMap<Triple<LineIcon, Int, Boolean>, Drawable>()
     private val corner = look.px(Design.Size.keyCorner)
 
     private enum class Fill { CHARACTER, SPECIAL, PRIMARY }
     private class Face(
-        val text: String? = null, val icon: Int = 0, val isCharacter: Boolean = false, val fill: Fill = Fill.SPECIAL,
+        val text: String? = null, val icon: LineIcon? = null, val isChosen: Boolean = false, val isCharacter: Boolean = false, val fill: Fill = Fill.SPECIAL,
         val color: Int, val spoken: String,
     )
 
@@ -347,19 +347,19 @@ class KeyGridView(
                 Face(letter, isCharacter = true, fill = Fill.CHARACTER, color = ink, spoken = letter)
             }
             Key.Shift -> when (shown.shift) {
-                ShiftState.OFF -> Face(icon = R.drawable.ic_shift, color = ink, spoken = Strings.Key.shift)
-                ShiftState.ONCE -> Face(icon = R.drawable.ic_shift_on, fill = Fill.PRIMARY, color = onAccent, spoken = Strings.Key.shift)
-                ShiftState.LOCKED -> Face(icon = R.drawable.ic_shift_locked, fill = Fill.PRIMARY, color = onAccent, spoken = Strings.Key.shift)
+                ShiftState.OFF -> Face(icon = LineIcon.ARROW_BIG_UP, color = ink, spoken = Strings.Key.shift)
+                ShiftState.ONCE -> Face(icon = LineIcon.ARROW_BIG_UP, isChosen = true, fill = Fill.PRIMARY, color = onAccent, spoken = Strings.Key.shift)
+                ShiftState.LOCKED -> Face(icon = LineIcon.ARROW_BIG_UP_DASH, isChosen = true, fill = Fill.PRIMARY, color = onAccent, spoken = Strings.Key.shift)
             }
-            Key.Backspace -> Face(icon = R.drawable.ic_delete, color = ink, spoken = Strings.Key.delete)
+            Key.Backspace -> Face(icon = LineIcon.DELETE, color = ink, spoken = Strings.Key.delete)
             is Key.Page -> Face(key.label, color = ink, spoken = key.label)
-            Key.Globe -> Face(icon = R.drawable.ic_globe, color = ink, spoken = Strings.Key.nextKeyboard)
-            Key.Emoji -> Face(icon = R.drawable.ic_emoji, color = ink, spoken = Strings.Key.emoji)
+            Key.Globe -> Face(icon = LineIcon.GLOBE, color = ink, spoken = Strings.Key.nextKeyboard)
+            Key.Emoji -> Face(icon = LineIcon.SMILE, color = ink, spoken = Strings.Key.emoji)
             Key.Space -> Face(Strings.Key.space, fill = Fill.CHARACTER, color = look.color(Design.Color.secondaryText), spoken = Strings.Key.space)
             Key.Period -> Face(".", isCharacter = true, fill = Fill.CHARACTER, color = ink, spoken = Strings.Key.period)
             Key.Return -> {
                 val isPrimary = shown.returnIsPrimary && !isSearching && !isEditing
-                Face(icon = R.drawable.ic_enter, fill = if (isPrimary) Fill.PRIMARY else Fill.SPECIAL, color = if (isPrimary) onAccent else ink,
+                Face(icon = LineIcon.CORNER_DOWN_LEFT, fill = if (isPrimary) Fill.PRIMARY else Fill.SPECIAL, color = if (isPrimary) onAccent else ink,
                     spoken = if (isSearching) Strings.Key.backToEmoji else if (isEditing) Strings.Key.returnKey else shown.returnLabel)
             }
         }
@@ -404,11 +404,9 @@ class KeyGridView(
             text.textSize = look.px(if (face.isCharacter) Design.Size.keyText else Design.Size.keySpecialText)
             // Characters sit a touch above the centre.
             centered(canvas, face.text, at.centerX, at.centerY - if (face.isCharacter) line else 0f)
-        } else {
-            val size = look.px(Design.Size.keySymbol + 5) / 2 // the drawing has a margin
-            val icon = icons.getOrPut(face.icon to face.color) { look.icon(face.icon, face.color) }
-            icon.setBounds((at.centerX - size).toInt(), (at.centerY - size).toInt(), (at.centerX + size).toInt(), (at.centerY + size).toInt())
-            icon.draw(canvas)
+        } else if (face.icon != null) {
+            val icon = icons.getOrPut(Triple(face.icon, face.color, face.isChosen)) { look.icon(face.icon, face.color, Design.Size.iconKey, face.isChosen) }
+            canvas.withTranslation(at.centerX - icon.intrinsicWidth / 2f, at.centerY - icon.intrinsicHeight / 2f) { icon.draw(this) }
         }
     }
 

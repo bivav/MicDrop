@@ -40,6 +40,17 @@ class StoredFilesTest {
         assertEquals(AppSettings(swipeTyping = false, keepsClipboard = true), SettingsStore(folder).load())
     }
 
+    /** The keyboard and the app both change them, and an older file has neither. */
+    @Test fun theLanguageAndTheNamesAreKept() {
+        File(folder, "settings.json").writeText("""{"style":"RAW"}""")
+        val store = SettingsStore(folder)
+        assertEquals(listOf<Any?>(null, emptyList<String>()), store.load().run { listOf(writesIn, names) })
+        store.update { it.copy(writesIn = WritingLanguage.ROMANIZED_NEPALI, names = listOf("Lumbini", "Mochi")) }
+        assertEquals(AppSettings(WritingStyle.RAW, writesIn = WritingLanguage.ROMANIZED_NEPALI, names = listOf("Lumbini", "Mochi")), SettingsStore(folder).load())
+        store.update { it.copy(writesIn = null) }
+        assertNull(store.load().writesIn)
+    }
+
     @Test fun learnedWords() {
         val store = LearnedWordsStore(folder)
         repeat(2) { store.learn("timi k gardai ", isComplete = true) }

@@ -12,8 +12,8 @@ import android.view.animation.OvershootInterpolator
 import android.widget.Button
 import androidx.core.graphics.withTranslation
 import androidx.core.graphics.withScale
-import com.bivav.micdrop.R
 import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.mochi.WaveMotion
 import kotlin.math.PI
@@ -118,15 +118,13 @@ class MicButton(private val look: Look, private val controller: KeyboardControll
         if (waves.now > 0) canvas.withTranslation(start, middle - look.px(Design.Size.micWaveHeight) / 2) { wave.draw(this, waves.now * growth.now.coerceIn(0f, 1f)) }
         if (dots.now > 0) drawDots(canvas, start + look.px(Design.Size.micWave) / 2, middle)
         if (sign.now <= 0) return
-        val icon = look.icon(R.drawable.ic_mic, look.color(if (isListening) Design.Color.silkDeep else Design.Color.text))
+        val icon = look.icon(LineIcon.MIC, look.color(if (isListening) Design.Color.silkDeep else Design.Color.text))
         icon.alpha = (255 * sign.now.coerceIn(0f, 1f) * if (isEnabled) 1f else Design.Opacity.disabledMic).toInt()
         val x = getWidth() - look.px(Design.Size.stripMic) / 2
-        val half = look.round((Design.Size.stripMicSymbol + 4) / 2) // the drawing has a margin
         val size = 0.3f + 0.7f * sign.now
         canvas.withTranslation(x, middle) {
             withScale(size, size) {
-                icon.setBounds(-half, -half, half, half)
-                icon.draw(this)
+                withTranslation(-icon.intrinsicWidth / 2f, -icon.intrinsicHeight / 2f) { icon.draw(this) }
             }
         }
     }

@@ -34,8 +34,11 @@ TEXT = re.compile(
     r"(?:\b(?:Text|Label|Button|Section|Toggle|Picker|TextField|SecureField|navigationTitle|alert|confirmationDialog|accessibility\w+|setText)"
     r"\(|\b(?:text|contentDescription|hint|label|title) = )" + WORDS)
 STRING_RESOURCE = re.compile(r"<string (?!name=\"app_name\")")
-# Icons of another set: the apps of Apple's systems have the ones of shared/design/icons.json.
-ICON = re.compile(r"\b(?:systemName|systemImage|systemSymbolName|symbolName)\s*:|SymbolConfiguration\(")
+# Icons of another set than shared/design/icons.json.
+ICON = {
+    ".swift": re.compile(r"\b(?:systemName|systemImage|systemSymbolName|symbolName)\s*:|SymbolConfiguration\("),
+    ".kt": re.compile(r"\bR\.drawable\.|\bpainterResource\(|\bIcons\.\w+\.\w"),
+}
 ALLOWED = "// not in shared/design: "
 
 
@@ -116,8 +119,8 @@ def source_problems(root):
                     continue
                 if COLOUR.search(line):
                     problems.append(f"{at}: a colour written by hand. Put it in shared/design/tokens.json and use Design.Color.")
-                if path.suffix == ".swift" and ICON.search(line):
-                    problems.append(f"{at}: an icon of another set. Put it in shared/design/icons.json and use Image(line:).")
+                if path.suffix in ICON and ICON[path.suffix].search(line):
+                    problems.append(f"{at}: an icon of another set. Put it in shared/design/icons.json and use {'Image(line:)' if path.suffix == '.swift' else 'LineIcon'}.")
                 if TEXT.search(line):
                     problems.append(f"{at}: a text written by hand. Put it in shared/design/strings.json and use Strings.")
     return problems
@@ -127,12 +130,12 @@ def icon_problems(root):
     path = root / "shared/design/icons.json"
     if not path.exists():
         return []
-    code = "\n".join(file.read_text(encoding="utf-8") for pattern in SOURCES if pattern.endswith(".swift") for file in root.glob(pattern))
+    code = "\n".join(file.read_text(encoding="utf-8") for pattern in SOURCES if pattern.endswith((".swift", ".kt")) for file in root.glob(pattern))
     problems = []
     for name in json.loads(path.read_text(encoding="utf-8"))["icons"]:
         first, *more = name.split("-")
         case = first + "".join(word.capitalize() for word in more)
-        if not re.search(rf"\.{case}\b", code):
+        if not re.search(rf"\.{case}\b|\bLineIcon\.{name.replace('-', '_').upper()}\b", code):
             problems.append(f"shared/design/icons.json: nothing shows “{name}”. Take it out.")
     return problems
 

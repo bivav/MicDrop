@@ -304,9 +304,10 @@ def icon_part(element):
     raise Problem(f"an icon has a <{tag}>, which shared/generate doesn't know")
 
 
-def icons_file():
-    """For Swift only: Android has its own drawings."""
+def icon_files():
+    """The same drawings for Swift and for Kotlin."""
     icons = read_json(DESIGN / "icons.json")["icons"]
+    kotlin = ["/** Lucide's icons. `LineDrawing` draws them in the Android app. */", "public enum class LineIcon(public val parts: List<LinePart>) {"]
     body = ["/// Lucide's icons. `LineIcon.draw` draws them, and `Image(line:)` shows them.",
             "public enum LineIcon: String, CaseIterable, Sendable {"]
     parts = []
@@ -319,11 +320,16 @@ def icons_file():
         if styles and (len(styles) != len(elements) or set(styles) - {"fill", "line", "cut", "hole", "ring"}):
             raise Problem(f"icons.json: “chosen” of {name} needs one of fill, line, cut, hole and ring for each of its {len(elements)} parts")
         parts.append(f"        .{case}: [")
+        kotlin += [f"    {'_'.join(words).upper()}(", "        listOf("]
         for i, element in enumerate(elements):
             more = (", isDot: true" if element.get("fill") == "currentColor" else "") + (f", chosen: .{styles[i]}" if styles else "")
             parts.append(f"            Part({swift_text(icon_part(element))}{more}),")
+            more = more.replace("isDot: true", "isDot = true").replace("chosen: .", "chosen = LinePart.Chosen.")
+            more = re.sub(r"(?<=Chosen\.)\w+$", lambda word: word[0].upper(), more)
+            kotlin.append(f"            LinePart({kotlin_text(icon_part(element))}{more}),")
         parts.append("        ],")
-    return swift_file("shared/design/icons.json", body + ["", "    /// In a box of 24 by 24.", "    static let parts: [LineIcon: [Part]] = ["] + parts + ["    ]", "}"])
+        kotlin += ["        ),", "    ),"]
+    return swift_file("shared/design/icons.json", body + ["", "    /// In a box of 24 by 24.", "    static let parts: [LineIcon: [Part]] = ["] + parts + ["    ]", "}"]), kotlin_file("shared/design/icons.json", kotlin + ["}"], ["com.bivav.micdrop.core.LinePart"])
 
 
 def design_files():
@@ -361,10 +367,12 @@ def design_files():
     swift.append(("Layout", swift_rows))
     kotlin.append(("Layout", kotlin_rows))
     source = "shared/design"
+    swift_icons, kotlin_icons = icon_files()
     return {
         SWIFT / "Design.swift": swift_file(source, nested("public enum", "Design", swift), ["CoreGraphics", "Foundation"]),
         KOTLIN / "Design.kt": kotlin_file(source, nested("public object", "Design", public(kotlin)), ["com.bivav.micdrop.core.ThemeColor"]),
-        SWIFT / "LineIcon.swift": icons_file(),
+        SWIFT / "LineIcon.swift": swift_icons,
+        KOTLIN / "LineIcon.kt": kotlin_icons,
         SWIFT / "Strings.swift": swift_file(source, nested("public enum", "Strings", strings("ios"))),
         KOTLIN / "Strings.kt": kotlin_file(source, nested("public object", "Strings", public(strings("android")))),
     }

@@ -80,6 +80,8 @@ internal class JsonFile<T>(
             for (other in all) if (other.name.startsWith(damagedPrefix(file)) && other.lastModified() < time) other.delete()
         }
 
+        fun hasDamaged(file: File): Boolean = file.parentFile?.list().orEmpty().any { it.startsWith(damagedPrefix(file)) }
+
         private fun damagedPrefix(file: File) = "${file.nameWithoutExtension}.damaged-"
     }
 }

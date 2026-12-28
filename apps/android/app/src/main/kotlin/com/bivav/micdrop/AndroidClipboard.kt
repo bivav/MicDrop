@@ -25,7 +25,7 @@ class AndroidClipboard(context: Context) : PhoneClipboard {
         get() = extras?.getBoolean(IS_SENSITIVE) != true &&
             (hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) || hasMimeType(ClipDescription.MIMETYPE_TEXT_HTML))
 
-    private companion object {
+    companion object {
         /** `ClipDescription.EXTRA_IS_SENSITIVE`, which has a name since Android 13. Apps set it on older ones too. */
         const val IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
     }

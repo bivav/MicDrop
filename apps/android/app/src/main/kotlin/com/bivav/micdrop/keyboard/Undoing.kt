@@ -19,7 +19,12 @@ class Undoing(private val box: TextBox, private val state: KeyboardState, privat
 
     /** Something else changed the text or the cursor. */
     fun textChanged() {
-        if (status.menu != null) status = status.copy(menu = now())
+        if (status.menu != null) status = status.copy(menu = now().copy(showsLanguages = status.menu?.showsLanguages == true))
+    }
+
+    /** What to always write in, in place of the rest. */
+    fun showLanguages() {
+        status = status.copy(menu = status.menu?.copy(showsLanguages = true))
     }
 
     private fun now() = Menu(canUndo = box.canWalk(isBack = true), canRedo = box.canWalk(isBack = false))

@@ -1,15 +1,32 @@
 package com.bivav.micdrop.core
 
-/** The script a dictation is written in. */
-public enum class OutputScript {
+import com.bivav.micdrop.core.generated.Strings
+
+/** The language and letters a dictation is written in. */
+public sealed interface OutputScript {
     /** Nepali and Hindi in English letters, as people text ("k cha bro"). The default. */
-    ROMANIZED,
+    public data object Romanized : OutputScript
 
     /** Nepali words in Devanagari, English words in English letters. */
-    NEPALI,
+    public data object Nepali : OutputScript
 
     /** Hindi words in Devanagari, English words in English letters. */
-    HINDI,
+    public data object Hindi : OutputScript
+
+    /** Everything in this language, whatever was spoken: the choice in Settings. Never what was said at the end, see [LanguageCommand]. */
+    public data class Always(val language: WritingLanguage) : OutputScript
+}
+
+/** What can be chosen in Settings to always write in. */
+public enum class WritingLanguage(public val title: String) {
+    ENGLISH(Strings.Language.english),
+    HINGLISH(Strings.Language.hinglish),
+    HINDI(Strings.Language.hindi),
+    NEPALI(Strings.Language.nepali),
+    ROMANIZED_NEPALI(Strings.Language.romanizedNepali),
+    PUNJABI(Strings.Language.punjabi),
+    KANNADA(Strings.Language.kannada),
+    JAPANESE(Strings.Language.japanese),
 }
 
 /** A spoken language command at the very end of a dictation: "… in Nepali", "… Hindi mein", "… in English". */
@@ -18,7 +35,7 @@ public object LanguageCommand {
     public data class Parsed(val text: String, val script: OutputScript?) {
         /** The words as they were said, to type: in English letters, unless others were asked for. */
         val asSaid: String
-            get() = if (script == OutputScript.NEPALI || script == OutputScript.HINDI) text else EnglishLetters.spellOut(text)
+            get() = if (script == OutputScript.Nepali || script == OutputScript.Hindi) text else EnglishLetters.spellOut(text)
     }
 
     private val ignoringCase = setOf(RegexOption.IGNORE_CASE)
@@ -81,8 +98,8 @@ public object LanguageCommand {
     }
 
     private fun script(name: String) = when (name) {
-        "nepali", "nepaali", "napali", "nepalese", "नेपाली" -> OutputScript.NEPALI
-        "hindi", "hindee", "हिंदी", "हिन्दी" -> OutputScript.HINDI
-        else -> OutputScript.ROMANIZED
+        "nepali", "nepaali", "napali", "nepalese", "नेपाली" -> OutputScript.Nepali
+        "hindi", "hindee", "हिंदी", "हिन्दी" -> OutputScript.Hindi
+        else -> OutputScript.Romanized
     }
 }

@@ -11,6 +11,7 @@ import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.LearnedWordsStore
 import com.bivav.micdrop.core.LiveSession
 import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.core.WritingLanguage
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.keyboard.MicRecorder
 import java.io.File
@@ -205,6 +206,22 @@ class KeyboardTest {
         phone.assertStays("Hi", Box.MESSAGE, 500)
         phone.tap(letter)
         phone.assertText("Hia")
+    }
+
+    /** Behind the three dots, a list in the place of the menu. The choice is the one in Settings. */
+    @Test fun choosesTheLanguageBehindTheDots() {
+        phone.open(Box.MESSAGE)
+        phone.tap(Strings.Strip.more)
+        phone.eventually({ "it doesn't say what is chosen" }) { phone.stateOf(Strings.Settings.writesIn) == Strings.Settings.spokenLanguage }
+        phone.tap(Strings.Settings.writesIn)
+        phone.find(WritingLanguage.ENGLISH.title)
+        assertFalse(phone.shows(Strings.Strip.undo))
+        phone.tap(WritingLanguage.ENGLISH.title)
+        phone.eventually({ "it isn't kept" }) { app.settings.load().writesIn == WritingLanguage.ENGLISH }
+        phone.eventually({ "the menu stays" }) { !phone.shows(WritingLanguage.ENGLISH.title) }
+        phone.tap(Strings.Strip.more)
+        phone.find(Strings.Strip.undo)
+        phone.eventually({ "it says something else" }) { phone.stateOf(Strings.Settings.writesIn) == WritingLanguage.ENGLISH.title }
     }
 
     @Test fun theStarPolishesWhatWasTyped() {

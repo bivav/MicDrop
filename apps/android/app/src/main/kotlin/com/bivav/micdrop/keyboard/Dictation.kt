@@ -36,7 +36,7 @@ class Dictation(
     private val typing: Typing,
     private val styles: Styles,
     private val recorder: Recorder,
-    private val liveLine: () -> LiveLine,
+    private val liveLine: (names: List<String>) -> LiveLine,
     private val history: HistoryStore,
     private val settings: SettingsStore,
     private val pipeline: (AppSettings) -> DictationPipeline,
@@ -159,13 +159,14 @@ class Dictation(
         var recording: Recording? = null
         var record: DictationRecord? = null
         try {
-            val isLive = take.isRaw && withContext(files) { settings.load().typesRawLive }
+            val chosen = withContext(files) { settings.load() }
+            val isLive = chosen.typesLive(take.isRaw)
             withContext(NonCancellable) {
                 record = withContext(files) { begin(take.isRaw, isLive) }
                 take.id = record?.id?.also { claimed += it }
             }
             val started = record ?: return fail(take, Strings.Message.storageUnavailable, LONG)
-            val live = if (isLive) live(take, started.id) else null
+            val live = if (isLive) live(take, started.id, chosen.names) else null
             take.live = live
             try {
                 withContext(NonCancellable) {
@@ -199,8 +200,8 @@ class Dictation(
         }
     }
 
-    private fun live(take: Take, id: String) = LiveTyping(
-        liveLine(), box, id, scope, mayType = { isOpen && take.visit == visit && take.isInItsBox },
+    private fun live(take: Take, id: String, names: List<String>) = LiveTyping(
+        liveLine(names), box, id, scope, mayType = { isOpen && take.visit == visit && take.isInItsBox },
         onTyped = {
             typing.resetRun() // it wasn't typed by hand
             typing.updateCanRewrite()
@@ -303,8 +304,9 @@ class Dictation(
         typing.updateCapitals()
         val said = LanguageCommand.parse(record.raw.orEmpty())
         val isRaw = record.rawMode || record.status == DictationRecord.Status.RAW_ONLY
-        styles.offer(inserted, said.asSaid, said.script, if (isRaw) WritingStyle.RAW else settings.style)
+        styles.offer(inserted, said.asSaid, settings.script(said.script), if (isRaw) WritingStyle.RAW else settings.style)
         if (wasCut) show(Strings.Message.microphoneStoppedEarly, LONGER)
+        else if (settings.writesIn != null && record.status == DictationRecord.Status.RAW_ONLY) show(Strings.Message.cannotTranslate, LONG)
     }
 
     /** Nothing is typed. */

@@ -82,10 +82,9 @@ public object Design {
         public const val keyGapVertical: Float = 10f
         public const val keyText: Float = 23f
         public const val keySpecialText: Float = 15f
-        public const val keySymbol: Float = 18f
-        /** The line of every icon on screen, at any size. iPhone and Mac. */
+        /** The line of every icon on screen, at any size. */
         public const val iconStroke: Float = 1.4f
-        /** The box of an icon, in a button or a row: its drawing is a little smaller. iPhone and Mac, like the next three. */
+        /** The box of an icon, in a button or a row: its drawing is a little smaller. */
         public const val icon: Float = 20f
         /** Beside small text. */
         public const val iconSmall: Float = 16f
@@ -103,7 +102,6 @@ public object Design {
         public const val stripButtonGap: Float = 8f
         /** The mic, and the height of everything beside it. */
         public const val stripMic: Float = 40f
-        public const val stripMicSymbol: Float = 17f
         public const val stripText: Float = 13f
         public const val stripButtonText: Float = 14f
         public const val suggestionText: Float = 17f
@@ -125,7 +123,6 @@ public object Design {
         public const val emojiTitle: Float = 24f
         public const val emojiTitleText: Float = 13f
         public const val emojiBar: Float = 48f
-        public const val emojiBarSymbol: Float = 16f
         public const val emojiInset: Float = 6f
         public const val clipText: Float = 14f
         public const val clipGap: Float = 6f

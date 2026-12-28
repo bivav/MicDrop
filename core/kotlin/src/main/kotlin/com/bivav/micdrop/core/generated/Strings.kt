@@ -95,6 +95,7 @@ public object Strings {
         public const val recent: String = "Recent"
         public const val empty: String = "Text you copy will be here."
         public const val emptyTitle: String = "Nothing copied yet"
+        public const val offNote: String = "Off, new copies aren't kept."
         public const val off: String = "Keep what you copy?"
         public const val offHint: String = "Text you copy stays on this phone, so you can use it again. It is never sent to OpenAI."
         public const val turnOn: String = "Turn on"
@@ -127,6 +128,7 @@ public object Strings {
         public const val nothingToPolish: String = "Nothing to polish here"
         public const val looksGood: String = "Looks good ✓"
         public const val cannotFix: String = "Couldn't fix that"
+        public const val cannotTranslate: String = "Couldn't translate — typed as you said it"
         public const val cannotRewrite: String = "Couldn't rewrite that — nothing changed"
         public const val keyRejected: String = "OpenAI key rejected — update it in the app"
         public const val keyNotAllowed: String = "Your OpenAI key can't use the models"
@@ -243,6 +245,13 @@ public object Strings {
     }
 
     public object Settings {
+        public const val writesIn: String = "Always write in"
+        public const val spokenLanguage: String = "Spoken language"
+        public const val names: String = "Names"
+        public const val nameField: String = "Add a name, spelled right"
+        public const val deleteName: String = "Delete"
+        public const val namesHint: String = "Names and words that come out wrong, spelled the way you want them. They go to OpenAI with what you say."
+        public fun rawSummaryIn(language: String): String = "Every word you said, in ${language}."
         public const val ownWordsHint: String = "How Polish should write, in your words."
         public const val historyHint: String = "What you say, for 30 days, on this phone only. Off, it is deleted once it is typed."
         public const val clearHistory: String = "Clear history"
@@ -254,7 +263,7 @@ public object Strings {
         public fun bottom(version: String): String = "MicDrop ${version}"
         public const val title: String = "Settings"
         public const val liveRawSwitch: String = "Type Raw while you speak"
-        public const val liveRawHint: String = "Each word goes in as you say it. OpenAI charges about four times as much for this."
+        public const val liveRawHint: String = "Each word goes in as you say it. It needs “Spoken language”, and OpenAI charges about four times as much for it."
         public const val rawSummary: String = "Your exact words, just as you said them."
         public const val balancedSummary: String = "Everything you said, tidied up."
         public const val polishSummary: String = "What you meant, clear and to the point."

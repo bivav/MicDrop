@@ -31,12 +31,12 @@ public class DictationPipeline(
         } catch (_: IOException) {
             null
         } ?: return PipelineOutcome.Nothing
-        val storedRaw = leased.raw?.takeIf { leased.status == DictationRecord.Status.RAW_ONLY && !leased.rawMode && it.isNotEmpty() }
+        val storedRaw = leased.raw?.takeIf { leased.status == DictationRecord.Status.RAW_ONLY && it.isNotEmpty() }
         var record = leased.copy(status = DictationRecord.Status.PENDING, lastError = null)
         save(record)
 
         val raw = storedRaw ?: heard?.ifEmpty { null } ?: try {
-            client.transcribe(audio, record.mimeType, record.seconds)
+            client.transcribe(audio, record.mimeType, settings.names, record.seconds)
         } catch (error: DictationError) {
             save(record.copy(status = DictationRecord.Status.TRANSCRIBE_FAILED, lastError = error.message, processingUntil = null))
             return PipelineOutcome.Failed(error)
@@ -47,7 +47,7 @@ public class DictationPipeline(
         }
         // "… in Nepali" at the end picks the script. The command itself is never typed. In someone else's words it is no command.
         val command = if (record.isVoiceNote) LanguageCommand.Parsed(raw, null) else LanguageCommand.parse(raw)
-        if (record.rawMode) {
+        if (record.rawMode && (record.isVoiceNote || settings.script(command.script) !is OutputScript.Always)) {
             finish(record.copy(status = DictationRecord.Status.DONE, raw = raw, cleaned = command.asSaid))
             return PipelineOutcome.Insert(command.asSaid)
         }
@@ -56,7 +56,7 @@ public class DictationPipeline(
         record = record.copy(raw = raw, processingUntil = until(OpenAIClient.chatTimeout(command.text.characterCount)))
         save(record)
         val error = try {
-            val cleaned = client.cleanup(command.text, settings.prompt(command.script))
+            val cleaned = client.cleanup(command.text, settings.prompt(command.script, record.rawMode))
             if (cleaned.isNotEmpty()) {
                 finish(record.copy(status = DictationRecord.Status.DONE, cleaned = cleaned))
                 return PipelineOutcome.Insert(cleaned)

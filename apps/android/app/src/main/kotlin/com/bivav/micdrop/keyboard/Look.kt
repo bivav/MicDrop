@@ -20,11 +20,12 @@ import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.annotation.DrawableRes
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
+import com.bivav.micdrop.LineDrawable
 import com.bivav.micdrop.core.ThemeColor
 import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.core.generated.LineIcon
 import kotlin.math.roundToInt
 
 /** The shared design (`Design`, from shared/design) on this screen: its colours, light or dark, and its sizes in pixels. */
@@ -37,7 +38,10 @@ class Look(val context: Context) {
     /** The keyboard's sizes are fixed, like its keys: it doesn't grow with the phone's text size. */
     fun px(dp: Float): Float = dp * density
     fun round(dp: Float): Int = px(dp).roundToInt()
-    fun icon(@DrawableRes id: Int, color: Int): Drawable = checkNotNull(context.getDrawable(id)).mutate().apply { setTint(color) }
+
+    /** [size]: of its box. */
+    fun icon(icon: LineIcon, color: Int, size: Float = Design.Size.icon, isChosen: Boolean = false): Drawable =
+        LineDrawable(icon, round(size), px(Design.Size.iconStroke), color, isChosen)
 
     /** [margin]: above and below it, so that what can be tapped is taller than what is drawn. */
     fun pill(color: Int, margin: Float = 0f): Drawable {

@@ -9,8 +9,8 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
-import com.bivav.micdrop.R
 import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.keyboard.Notes.Companion.hasFailed
 import kotlin.math.roundToInt
@@ -29,8 +29,8 @@ class NotesView(private val look: Look, private val controller: KeyboardControll
     private val title = look.stripTitle("").apply {
         setTextDp(Design.Size.stripText)
         setTextColor(look.color(Design.Color.secondaryText))
-        val size = look.round(ICON)
-        setCompoundDrawablesRelative(look.icon(R.drawable.ic_wave, look.color(Design.Color.secondaryText)).apply { setBounds(0, 0, size, size) }, null, null, null)
+        val size = look.round(Design.Size.iconSmall)
+        setCompoundDrawablesRelative(look.icon(LineIcon.AUDIO_LINES, look.color(Design.Color.secondaryText), Design.Size.iconSmall).apply { setBounds(0, 0, size, size) }, null, null, null)
         compoundDrawablePadding = look.round(Design.Size.stripButtonGap)
     }
     private val retry = TextButton(context) {
@@ -44,10 +44,8 @@ class NotesView(private val look: Look, private val controller: KeyboardControll
         minWidth = look.round(Design.Size.touchTarget)
     }
     private val close = PressButton(context, press = feedback::button, tap = { controller.notes.close() }).apply {
-        setImageDrawable(look.icon(R.drawable.ic_close, look.color(Design.Color.text)))
+        setImageDrawable(look.icon(LineIcon.X, look.color(Design.Color.text)))
         contentDescription = Strings.VoiceNote.close
-        val margin = look.round((Design.Size.touchTarget - Design.Size.stripMicSymbol) / 2)
-        setPadding(margin, margin, margin, margin)
     }
     private val words = TextView(context).apply {
         setTextDp(Design.Size.voiceNoteText)
@@ -103,6 +101,5 @@ class NotesView(private val look: Look, private val controller: KeyboardControll
     private companion object {
         const val SIDE = 13f // not in shared/design: as on the iPhone, inside the card
         const val BELOW = 12f // not in shared/design: as on the iPhone, inside the card
-        const val ICON = 16f // not in shared/design: the size of a drawing
     }
 }

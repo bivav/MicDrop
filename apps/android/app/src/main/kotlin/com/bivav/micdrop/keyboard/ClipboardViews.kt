@@ -28,10 +28,10 @@ import androidx.core.view.ViewCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
-import com.bivav.micdrop.R
 import com.bivav.micdrop.core.Clip
 import com.bivav.micdrop.core.ThemeColor
 import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
 import kotlin.math.roundToInt
 
@@ -47,7 +47,7 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
     })
     private val side = look.round(Design.Size.clipCardSide)
     private val above = look.round(Design.Size.clipCardAbove)
-    private val star = look.icon(R.drawable.ic_star_on, look.color(Design.Color.text)).apply { look.round(14f).let { setBounds(0, 0, it, it) } }
+    private val star = look.icon(LineIcon.STAR, look.color(Design.Color.text), Design.Size.iconSmall, isChosen = true)
     private var isFavourite = false
     private val glass = Glass(look, look.color(Design.Color.key), height = 0f, Design.Size.clipCorner, hasShadow = false)
 
@@ -84,9 +84,9 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
         }
         ellipsize = if (kind == ClipKind.Email || kind == ClipKind.Phone) TextUtils.TruncateAt.MIDDLE else TextUtils.TruncateAt.END
         val sign = when (kind) {
-            is ClipKind.Link -> sign(R.drawable.ic_link)
-            ClipKind.Email -> sign(R.drawable.ic_mail)
-            ClipKind.Phone -> sign(R.drawable.ic_phone)
+            is ClipKind.Link -> sign(LineIcon.LINK)
+            ClipKind.Email -> sign(LineIcon.MAIL)
+            ClipKind.Phone -> sign(LineIcon.PHONE)
             is ClipKind.Color -> GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(kind.rgb or (0xFF shl 24)) // not in shared/design: the copied colour itself
@@ -96,7 +96,7 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
             else -> null
         }
         setCompoundDrawables(sign, null, null, null)
-        compoundDrawablePadding = if (sign == null) 0 else look.round(Design.Size.clipCardSign) - look.round(14f)
+        compoundDrawablePadding = if (sign == null) 0 else look.round(Design.Size.clipCardSign - Design.Size.iconSmall)
         isFavourite = clip.isFavourite
         ViewCompat.setStateDescription(this, if (isFavourite) Strings.Clipboard.favourite else null)
         // The star stands in the corner, beside the text.
@@ -104,7 +104,7 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
         invalidate()
     }
 
-    private fun sign(icon: Int) = look.icon(icon, look.color(Design.Color.secondaryText)).apply { look.round(14f).let { setBounds(0, 0, it, it) } }
+    private fun sign(icon: LineIcon) = look.icon(icon, look.color(Design.Color.secondaryText), Design.Size.iconSmall)
 
     /** The site, and the rest small below it. */
     private fun link(link: ClipKind.Link) = SpannableStringBuilder(link.site).apply {
@@ -265,7 +265,7 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         setPadding(look.round(24f), look.round(8f), look.round(24f), look.round(8f))
-        val picture = look.icon(R.drawable.ic_clipboard, look.color(Design.Color.secondaryText)).apply { look.round(34f).let { setBounds(0, 0, it, it) } }
+        val picture = look.icon(LineIcon.COPY, look.color(Design.Color.secondaryText), Design.Size.iconLarge)
         addView(note(title).apply {
             setTextDp(Design.Size.clipEditorText)
             typeface = Look.semibold
@@ -300,15 +300,15 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
         val beside = Rect(0, 0, cell.width, cell.height).also { offsetDescendantRectToMyCoords(cell, it) }
         val menu = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            choice(if (clip.isFavourite) R.drawable.ic_star_on else R.drawable.ic_star,
+            choice(if (clip.isFavourite) LineIcon.STAR_OFF else LineIcon.STAR,
                 if (clip.isFavourite) Strings.Clipboard.unfavourite else Strings.Clipboard.favourite) { clips.setFavourite(clip, !clip.isFavourite) }
-            choice(R.drawable.ic_edit, Strings.Clipboard.edit) { clips.edit(clip) }
-            choice(R.drawable.ic_bin, Strings.Clipboard.delete) { clips.delete(clip) }
+            choice(LineIcon.PENCIL, Strings.Clipboard.edit) { clips.edit(clip) }
+            choice(LineIcon.TRASH_2, Strings.Clipboard.delete) { clips.delete(clip) }
         }
         cover(menu, beside)
     }
 
-    private fun LinearLayout.choice(icon: Int, name: String, act: () -> Unit) {
+    private fun LinearLayout.choice(icon: LineIcon, name: String, act: () -> Unit) {
         val button = TextButton(context) {
             feedback.key()
             uncover()
@@ -318,8 +318,7 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
             setTextDp(Design.Size.suggestionText - 2)
             setTextColor(look.color(Design.Color.text))
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            val size = look.round(Design.Size.emojiBarSymbol + 4)
-            setCompoundDrawables(look.icon(icon, look.color(Design.Color.text)).apply { setBounds(0, 0, size, size) }, null, null, null)
+            setCompoundDrawables(look.icon(icon, look.color(Design.Color.text)), null, null, null)
             compoundDrawablePadding = look.round(12f)
             setPadding(look.round(14f), 0, look.round(18f), 0)
         }
@@ -432,8 +431,8 @@ class ClipEditorView(private val look: Look, private val controller: KeyboardCon
         clipToOutline = true
         addView(field, LayoutParams(MATCH, WRAP))
     }
-    private val cancel = button(R.drawable.ic_close, Strings.Clipboard.cancel, Design.Color.key, Design.Color.text) { controller.clips.stopEditing() }
-    private val save = button(R.drawable.ic_check, Strings.Clipboard.save, Design.Color.accent, Design.Color.onAccent) { controller.clips.save() }
+    private val cancel = button(LineIcon.X, Strings.Clipboard.cancel, Design.Color.key, Design.Color.text) { controller.clips.stopEditing() }
+    private val save = button(LineIcon.CHECK, Strings.Clipboard.save, Design.Color.accent, Design.Color.onAccent) { controller.clips.save() }
 
     init {
         orientation = VERTICAL
@@ -453,13 +452,11 @@ class ClipEditorView(private val look: Look, private val controller: KeyboardCon
         refresh()
     }
 
-    private fun button(icon: Int, name: String, fill: ThemeColor, ink: ThemeColor, tap: () -> Unit) =
+    private fun button(icon: LineIcon, name: String, fill: ThemeColor, ink: ThemeColor, tap: () -> Unit) =
         PressButton(context, press = feedback::button, tap = { tap() }).apply {
             background = look.pill(look.color(fill))
             setImageDrawable(look.icon(icon, look.color(ink)))
             contentDescription = name
-            val margin = look.round((Design.Size.stripMic - Design.Size.stripMicSymbol - 4) / 2) // the drawing has a margin
-            setPadding(margin, margin, margin, margin)
         }
 
     fun refresh() {

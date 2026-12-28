@@ -26,6 +26,8 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import com.bivav.micdrop.app.AppModel
+import com.bivav.micdrop.app.ClipActs
+import com.bivav.micdrop.app.ClipboardScreen
 import com.bivav.micdrop.app.HistoryActs
 import com.bivav.micdrop.app.HistoryScreen
 import com.bivav.micdrop.app.HomeScreen
@@ -39,6 +41,7 @@ import com.bivav.micdrop.core.Clip
 import com.bivav.micdrop.core.ClipList
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.ShiftState
+import com.bivav.micdrop.core.WritingLanguage
 import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.keyboard.Copied
@@ -88,7 +91,7 @@ class PicturesTest {
     @AfterTest fun close() = activity.close()
 
     @Test fun keyboard() {
-        for (name in scenes.getJSONArray("keyboard").strings()) {
+        for (name in scenes.getJSONArray("keyboard").strings() + scenes.getJSONArray("android").strings()) {
             val rows = Design.Size.keyRows + if (name == "clipboard-edit" || name.startsWith("emoji-search")) 1 else 0
             val notes = if (name.startsWith("voice-note")) noteHeight(name) else 0
             val height = notes + (Design.Size.strip + rows * Design.Size.keyRow).toInt()
@@ -110,6 +113,9 @@ class PicturesTest {
             content.getJSONArray("clipboardRecent").strings().mapIndexed { i, text -> Clip("recent $i", text, copiedAt = 100L - i) },
     )
 
+    /** The app says when, too: an hour apart, as on the iPhone. */
+    private val dated = ClipList(copied.clips.asReversed().mapIndexed { i, clip -> clip.copy(copiedAt = 1_797_940_800_000 + i * 3_600_000) }.asReversed())
+
     private fun stage(name: String, state: KeyboardState) {
         fun row(way: WritingStyle, versions: Int = 1) =
             Status(canRewrite = true, row = StyleRow("", "", way = way, versions = mapOf(way to List(versions) { "" }), place = TextBox.Place(0, "", "")))
@@ -129,6 +135,7 @@ class PicturesTest {
             }
             "fix-offered" -> status(Status(canRewrite = true, menu = Menu(canUndo = false, canRedo = false)))
             "fix-undo" -> status(Status(canRewrite = true, menu = Menu(canUndo = true, canRedo = false)))
+            "languages" -> status(Status(canRewrite = true, writesIn = WritingLanguage.NEPALI, menu = Menu(canUndo = false, canRedo = false, showsLanguages = true)))
             "restyle" -> status(row(WritingStyle.POLISH, versions = 2))
             "error" -> status(Status(mic = Mic.Message(content.getString("error"))))
             "voice-starting" -> status(Status(isStarting = true))
@@ -166,7 +173,8 @@ class PicturesTest {
     @Test fun app() {
         val phone = PhoneSettings({}, {}, {})
         val history = HistoryActs(emptySet(), {}, {}, {})
-        val settings = SettingsActs({}, {}, {}, {}, {}, {})
+        val settings = SettingsActs({}, {}, {}, {})
+        val copies = ClipActs({}, { _, _ -> }, {}, {})
         val none = AppModel.Setup(isTurnedOn = true, isChosen = true)
         val all = AppModel.Setup(isTurnedOn = true, isChosen = true, hasMicrophone = true, key = "sk-…")
         for (name in scenes.getJSONArray("app").strings()) {
@@ -179,6 +187,8 @@ class PicturesTest {
                     "history-empty", "history-off-empty" -> HistoryScreen(emptyList(), isKept = name == "history-empty", {}, history)
                     "history-notes" -> HistoryScreen(records() + note(), isKept = true, {}, history, opened = "note", startsWithNotes = true)
                     "settings" -> SettingsScreen(AppSettings(), {}, all, "1.0", settings)
+                    "settings-names" -> SettingsScreen(AppSettings(names = content.getJSONArray("settingsNames").strings()), {}, all, "1.0", settings, showsNames = true)
+                    "copies", "copies-off" -> ClipboardScreen(if (name == "copies") dated else ClipList(), isKept = name == "copies", canClear = true, copies)
                     "key-entry" -> Box(contentAlignment = Alignment.Center) {
                         SettingsScreen(AppSettings(), {}, none, "1.0", settings)
                         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))

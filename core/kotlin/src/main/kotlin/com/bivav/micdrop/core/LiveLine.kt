@@ -120,6 +120,7 @@ internal class OpenAILiveLine(
     http: OkHttpClient,
     private val address: String,
     private val patience: Long = 6_000,
+    private val names: List<String> = emptyList(),
     private val readKey: () -> String?,
 ) : LiveLine {
     private val http = http.newBuilder().connectTimeout(10, TimeUnit.SECONDS).callTimeout(0, TimeUnit.SECONDS).build()
@@ -138,7 +139,7 @@ internal class OpenAILiveLine(
         synchronized(this) {
             if (socket != null || last.isCompleted) return
             socket = http.newWebSocket(Request.Builder().url(address).header("Authorization", "Bearer $key").build(), Listener(onText))
-            send(LiveSession.settings())
+            send(LiveSession.settings(SpokenNames.clean(names)))
         }
     }
 

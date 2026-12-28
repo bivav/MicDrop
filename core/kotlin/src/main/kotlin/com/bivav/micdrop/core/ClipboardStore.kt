@@ -44,6 +44,9 @@ public class ClipboardStore(private val directory: File) {
         list
     }
 
+    /** Whether [clear] would take anything away: a damaged file holds copies as well. */
+    public fun canClear(now: Long): Boolean = synchronized(lock) { list(now).recent.isNotEmpty() || JsonFile.hasDamaged(file) }
+
     /**
      * All but the favourites. A damaged file that was set aside goes too.
      * @throws IOException

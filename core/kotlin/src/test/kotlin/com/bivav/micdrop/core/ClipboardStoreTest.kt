@@ -72,10 +72,14 @@ class ClipboardStoreTest {
 
     /** Nothing that was copied stays longer than it says. */
     @Test fun whatWasSetAsideGoesWithTheClearingOrAfterThirtyDays() {
+        assertFalse(store.canClear(now))
         file.writeText("nonsense")
+        store.take(null, "1", now)
+        assertTrue(store.canClear(now) && store.list(now).clips.isEmpty())
         store.take("two", "2", now)
         store.clear(now)
         assertTrue(setAside().isEmpty() && store.list(now).clips.isEmpty())
+        assertFalse(store.canClear(now))
 
         file.writeText("nonsense")
         file.setLastModified(now)
