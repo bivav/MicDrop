@@ -3,26 +3,40 @@ package com.bivav.micdrop.keyboard
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.graphics.Canvas
+import android.graphics.ColorFilter
 import android.graphics.LinearGradient
+import android.graphics.Outline
 import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.Shader
+import android.graphics.drawable.Drawable
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.TextUtils
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.accessibility.AccessibilityEvent
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.graphics.withTranslation
 import androidx.core.view.ViewCompat
-import com.bivav.micdrop.R
+import androidx.core.view.isVisible
+import com.bivav.micdrop.core.WritingLanguage
 import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.mochi.WaveMotion
 import kotlin.math.abs
@@ -40,8 +54,8 @@ class StripView(
 ) : LinearLayout(look.context) {
     private val suggestions = SuggestionBar(look, controller.typing::pickSuggestion)
     private val styles = StyleRowView(look, controller, feedback)
-    private val cancel = circle(R.drawable.ic_close, Strings.Voice.cancel, feedback, controller.dictation::cancel)
-    private val back = circle(R.drawable.ic_back, Strings.Clipboard.close, feedback, controller.clips::hide)
+    private val cancel = circle(LineIcon.X, Strings.Voice.cancel, feedback, controller.dictation::cancel)
+    private val back = circle(LineIcon.CHEVRON_LEFT, Strings.Clipboard.close, feedback, controller.clips::hide, Design.Size.iconKey)
     private val title = look.stripTitle(Strings.Clipboard.title)
     private val pill = TextButton(context, controller::nextStyle).apply {
         setTextDp(Design.Size.stripButtonText)
@@ -49,8 +63,7 @@ class StripView(
         setTextColor(look.color(Design.Color.text))
         background = Glass(look)
         isGlass = true
-        val size = look.round(16f)
-        setCompoundDrawables(look.icon(R.drawable.ic_sparkle, look.color(Design.Color.text)).apply { setBounds(0, 0, size, size) }, null, null, null)
+        setCompoundDrawables(SparkDrawable(look), null, null, null)
         compoundDrawablePadding = look.round(4f)
         setPadding(look.round(10f), 0, look.round(13f), 0)
         setSpokenHint(Strings.Level.switchHint)
@@ -62,8 +75,8 @@ class StripView(
         ellipsize = TextUtils.TruncateAt.END
         gravity = Gravity.CENTER_VERTICAL or Gravity.START
     }
-    private val bin = circle(R.drawable.ic_bin, Strings.Clipboard.clear, feedback, askToClear)
-    private val star = circle(R.drawable.ic_polish, Strings.Strip.rewrite, feedback = null, controller::openStyles).apply {
+    private val bin = circle(LineIcon.TRASH_2, Strings.Clipboard.clear, feedback, askToClear)
+    private val star = circle(LineIcon.SPARKLES, Strings.Strip.rewrite, feedback = null, controller::openStyles).apply {
         setSpokenHint(Strings.Strip.rewriteHint)
     }
 
@@ -89,12 +102,9 @@ class StripView(
         refresh()
     }
 
-    private fun circle(icon: Int, name: String, feedback: Feedback?, tap: () -> Unit) =
+    private fun circle(icon: LineIcon, name: String, feedback: Feedback?, tap: () -> Unit, size: Float = Design.Size.icon) =
         PressButton(context, press = { feedback?.button() }, tap = { tap() }).apply {
-            val side = (Design.Size.stripMic - Design.Size.stripMicSymbol - 5) / 2 // the drawing has a margin of its own
-            val above = (Design.Size.strip - Design.Size.stripMic) / 2
-            setPadding(look.round(side), look.round(side + above), look.round(side), look.round(side + above))
-            setImageDrawable(look.icon(icon, look.color(Design.Color.text)))
+            setImageDrawable(look.icon(icon, look.color(Design.Color.text), size))
             background = Glass(look)
             isGlass = true
             contentDescription = name
@@ -153,11 +163,53 @@ class StripView(
     fun showSuggestions(words: List<String>) = suggestions.show(words)
 }
 
+/** The line around a star with four points, on the pill: the one in Lucide's `sparkles`. */
+private class SparkDrawable(look: Look) : Drawable() {
+    private val size = look.round(Design.Size.iconSmall)
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = look.px(Design.Size.iconStroke)
+        strokeJoin = Paint.Join.ROUND
+        color = look.color(Design.Color.text)
+    }
+    private val star = Path().apply {
+        val long = look.px(6f)
+        val middle = long / 4
+        val bend = middle + 0.35f * (long - middle)
+        moveTo(0f, -long)
+        // From one point in to the middle and out to the next
+        for ((cos, sin) in listOf(1f to 0f, 0f to 1f, -1f to 0f, 0f to -1f)) {
+            fun x(x: Float, y: Float) = cos * x - sin * y
+            fun y(x: Float, y: Float) = sin * x + cos * y
+            quadTo(x(0.6f * middle, -bend), y(0.6f * middle, -bend), x(middle, -middle), y(middle, -middle))
+            quadTo(x(bend, -0.6f * middle), y(bend, -0.6f * middle), x(long, 0f), y(long, 0f))
+        }
+        close()
+    }
+
+    init {
+        setBounds(0, 0, size, size)
+    }
+
+    override fun draw(canvas: Canvas) = canvas.withTranslation(bounds.exactCenterX(), bounds.exactCenterY()) { drawPath(star, paint) }
+    override fun getIntrinsicWidth() = size
+    override fun getIntrinsicHeight() = size
+    override fun setAlpha(alpha: Int) = Unit
+    override fun setColorFilter(filter: ColorFilter?) = Unit
+
+    @Deprecated("Android asks for it")
+    override fun getOpacity() = PixelFormat.TRANSLUCENT
+}
+
 /** The three dots. Light runs along them while Fix, which is behind them, corrects. */
 @SuppressLint("ViewConstructor")
 class DotsButton(private val look: Look, private val tap: () -> Unit) : View(look.context) {
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.color(Design.Color.text) }
     private val light = RunningLight { invalidate() }
+
+    /** As in Lucide's `ellipsis`. */
+    private val gap = look.px(Design.Size.icon * 7 / 24)
+    private val radius = look.px(Design.Size.icon / 24 + Design.Size.iconStroke / 2)
     private var isFixing = false
 
     init {
@@ -177,7 +229,7 @@ class DotsButton(private val look: Look, private val tap: () -> Unit) : View(loo
     override fun onDraw(canvas: Canvas) {
         for (i in 0..2) {
             dot.alpha = if (isFixing) (255 * light.at((i + 0.5f) / 3)).toInt() else if (isEnabled) 255 else (255 * Design.Opacity.disabledMic).toInt()
-            canvas.drawCircle(width / 2f + (i - 1) * look.px(7f), height / 2f, look.px(2.25f), dot)
+            canvas.drawCircle(width / 2f + (i - 1) * gap, height / 2f, radius, dot)
         }
     }
 
@@ -337,11 +389,10 @@ class StyleRowView(private val look: Look, controller: KeyboardController, feedb
     }
 
     private val close = PressButton(context, press = feedback::button, tap = { controller.styles.close() }).apply {
-        setImageDrawable(look.icon(R.drawable.ic_close, look.color(Design.Color.secondaryText)))
+        setImageDrawable(look.icon(LineIcon.X, look.color(Design.Color.secondaryText)))
         contentDescription = Strings.Strip.closeStyles
         background = Glass(look)
         isGlass = true
-        setPadding(look.round(12f), 0, look.round(12f), 0)
     }
     private val chips = WritingStyle.entries.map { style ->
         Chip(style, TextButton(context) {
@@ -406,29 +457,55 @@ class StyleRowView(private val look: Look, controller: KeyboardController, feedb
 }
 
 /**
- * The three dots, opened: Fix, Clipboard, Undo and Redo in a small container that grows out of them, over the keys. Undo and
- * Redo leave it open for the next tap. A touch anywhere else only closes it.
+ * The three dots, opened: Fix, Clipboard, Undo and Redo in a small container that grows out of them, over the keys, and below
+ * a line the language dictations are written in. That one puts the languages in the place of the rest. Undo and Redo leave it
+ * open for the next tap. A touch anywhere else only closes it.
  */
 @SuppressLint("ViewConstructor")
 class MenuView(private val look: Look, private val controller: KeyboardController, private val dots: View) : FrameLayout(look.context) {
     private class Option(val button: TextButton, val isOn: (Status) -> Boolean)
 
     private val options = listOf(
-        option(R.drawable.ic_fix, Strings.Strip.fix, { it.canFix }, controller::fix).apply {
+        option(LineIcon.SPELL_CHECK, Strings.Strip.fix, { it.canFix }, controller::fix).apply {
             button.contentDescription = Strings.Strip.fixSpoken
             button.setSpokenHint(Strings.Strip.fixHint)
         },
-        option(R.drawable.ic_clipboard, Strings.Clipboard.title, { true }, controller::openClipboard),
-        option(R.drawable.ic_undo, Strings.Strip.undo, { it.menu?.canUndo == true }, controller::undo),
-        option(R.drawable.ic_redo, Strings.Strip.redo, { it.menu?.canRedo == true }, controller::redo),
+        option(LineIcon.COPY, Strings.Clipboard.title, { true }, controller::openClipboard),
+        option(LineIcon.UNDO_2, Strings.Strip.undo, { it.menu?.canUndo == true }, controller::undo),
+        option(LineIcon.REDO_2, Strings.Strip.redo, { it.menu?.canRedo == true }, controller::redo),
     )
-    private val container = LinearLayout(context).apply {
-        orientation = LinearLayout.VERTICAL
+
+    /** What is chosen is small below its name. */
+    private val language = row(controller::showLanguages).apply {
+        val arrow = look.icon(LineIcon.CHEVRON_RIGHT, look.color(Design.Color.secondaryText))
+        setCompoundDrawables(look.icon(LineIcon.LANGUAGES, look.color(Design.Color.text)), null, arrow, null)
+        maxLines = 2
+        contentDescription = Strings.Settings.writesIn
+        setPadding(paddingLeft, 0, look.round(10f), 0)
+    }
+    private val languages = (listOf(null) + WritingLanguage.entries).map { which -> which to row { controller.write(which) }.apply { text = nameOf(which) } }
+    private val first = column(options.map { it.button }, listOf(language))
+    private val second = column(listOf(languages.first().second), languages.drop(1).map { it.second })
+
+    /** All rows are higher than the keys when the phone lies on its side, and the languages always are. */
+    private val scroll = ScrollView(context).apply {
+        isVerticalScrollBarEnabled = false
+        clipToOutline = true
+        outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) = outline.setRoundRect(0, 0, view.width, view.height, look.px(Design.Size.stripMic / 2))
+        }
+        addView(FrameLayout(context).apply {
+            setPadding(0, look.round(4f), 0, look.round(4f))
+            addView(first, LayoutParams(WRAP, WRAP))
+            addView(second, LayoutParams(WRAP, WRAP))
+        })
+    }
+    private val container = FrameLayout(context).apply {
         background = Glass(look, height = 0f)
         isClickable = true // a tap between its buttons doesn't close it
-        setPadding(0, look.round(4f), 0, look.round(4f))
-        for (option in options) addView(option.button, LinearLayout.LayoutParams(MATCH, look.round(Design.Size.touchTarget)))
+        addView(scroll, LayoutParams(WRAP, WRAP))
     }
+    private var showsLanguages = false
     private var isClosing = false
 
     /** Of the three dots. */
@@ -439,23 +516,39 @@ class MenuView(private val look: Look, private val controller: KeyboardControlle
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
         clipChildren = false
         ViewCompat.setAccessibilityPaneTitle(container, Strings.Strip.more)
-        addView(container, LayoutParams(WRAP, WRAP))
+        second.isVisible = false
+        addView(container, LayoutParams(WRAP, WRAP).apply { bottomMargin = look.round(6f) })
         refresh()
     }
 
-    private fun option(icon: Int, name: String, isOn: (Status) -> Boolean, act: () -> Unit) = Option(
-        TextButton(context, act).apply {
+    private fun option(icon: LineIcon, name: String, isOn: (Status) -> Boolean, act: () -> Unit) = Option(
+        row(act).apply {
             text = name
-            setTextDp(Design.Size.suggestionText - 2)
-            setTextColor(look.color(Design.Color.text))
-            gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            val size = look.round(Design.Size.emojiBarSymbol + 4)
-            setCompoundDrawables(look.icon(icon, look.color(Design.Color.text)).apply { setBounds(0, 0, size, size) }, null, null, null)
-            compoundDrawablePadding = look.round(12f)
-            setPadding(look.round(14f), 0, look.round(18f), 0)
+            setCompoundDrawables(look.icon(icon, look.color(Design.Color.text)), null, null, null)
         },
         isOn,
     )
+
+    private fun row(act: () -> Unit) = TextButton(context, act).apply {
+        setTextDp(Design.Size.suggestionText - 2)
+        setTextColor(look.color(Design.Color.text))
+        gravity = Gravity.CENTER_VERTICAL or Gravity.START
+        compoundDrawablePadding = look.round(12f)
+        setPadding(look.round(14f), 0, look.round(18f), 0)
+    }
+
+    /** Rows, a line, and more rows. */
+    private fun column(rows: List<View>, more: List<View>) = LinearLayout(context).apply {
+        orientation = LinearLayout.VERTICAL
+        val high = look.round(Design.Size.touchTarget)
+        for (row in rows) addView(row, LinearLayout.LayoutParams(MATCH, high))
+        val line = FrameLayout(context).apply { setBackgroundColor(look.color(Design.Color.secondaryText, Design.Opacity.divider)) }
+        val (side, above) = look.round(14f) to look.round(4f)
+        addView(line, LinearLayout.LayoutParams(MATCH, look.round(1f)).apply { setMargins(side, above, side, above) })
+        for (row in more) addView(row, LinearLayout.LayoutParams(MATCH, high))
+    }
+
+    private fun nameOf(language: WritingLanguage?) = language?.title ?: Strings.Settings.spokenLanguage
 
     fun refresh() {
         val status = controller.state.status.value
@@ -463,6 +556,32 @@ class MenuView(private val look: Look, private val controller: KeyboardControlle
         for (option in options) {
             option.button.isEnabled = option.isOn(status)
             option.button.alpha = if (option.button.isEnabled) 1f else 0.35f
+        }
+        val chosen = nameOf(status.writesIn)
+        language.text = SpannableStringBuilder(Strings.Settings.writesIn).append("\n").apply {
+            val start = length
+            append(chosen)
+            setSpan(RelativeSizeSpan(0.8f), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            setSpan(ForegroundColorSpan(look.color(Design.Color.secondaryText)), start, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        ViewCompat.setStateDescription(language, chosen)
+        if (status.menu.showsLanguages != showsLanguages) showLanguages(status.menu.showsLanguages, status.writesIn)
+    }
+
+    private fun showLanguages(shows: Boolean, chosen: WritingLanguage?) {
+        showsLanguages = shows
+        first.isVisible = !shows
+        second.isVisible = shows
+        ViewCompat.setAccessibilityPaneTitle(container, if (shows) Strings.Settings.writesIn else Strings.Strip.more)
+        for ((which, row) in languages) {
+            row.isSelected = which == chosen
+            // The names stay below each other
+            val tick = look.icon(LineIcon.CHECK, look.color(Design.Color.text)).apply { alpha = if (which == chosen) 255 else 0 }
+            row.setCompoundDrawables(tick, null, null, null)
+        }
+        scroll.post {
+            val row = languages.first { it.first == chosen }.second
+            scroll.scrollTo(0, if (shows) row.bottom + look.round(20f) - scroll.height else 0)
         }
     }
 

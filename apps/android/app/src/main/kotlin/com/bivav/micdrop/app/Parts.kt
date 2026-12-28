@@ -1,6 +1,7 @@
 package com.bivav.micdrop.app
 
-import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -18,15 +19,19 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -45,9 +50,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -55,12 +63,17 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.bivav.micdrop.R
+import com.bivav.micdrop.LineDrawing
 import com.bivav.micdrop.core.ThemeColor
 import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
 
 /** "Black & White", from shared/design. */
@@ -106,6 +119,34 @@ fun CardScreen(title: String, action: (@Composable () -> Unit)? = null, cards: L
 
 private val WIDEST: Dp = 640.dp
 
+/** While there is nothing on a page: why, and a [button] when something can be done about it. */
+@Composable
+fun LazyItemScope.EmptyPage(icon: LineIcon, title: String, text: String, button: String?, tap: () -> Unit) =
+    Column(Modifier.fillParentMaxSize(), Arrangement.spacedBy(14.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        Symbol(icon, Design.Color.secondaryText.shown, Design.Size.iconLarge.dp)
+        Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = Design.Color.secondaryText.shown, textAlign = TextAlign.Center)
+        if (button != null) Button(tap) { Text(button) }
+    }
+
+/** The three dots of a page: whether what it shows is kept, and clearing it. */
+@Composable
+fun KeptMenu(title: String, icon: LineIcon, isKept: Boolean, keep: (Boolean) -> Unit, clearTitle: String, canClear: Boolean, clear: () -> Unit) = Box {
+    var isOpen by remember { mutableStateOf(false) }
+    IconButton({ isOpen = true }, Modifier.semantics { contentDescription = Strings.History.more }) { Symbol(LineIcon.ELLIPSIS, Design.Color.text.shown) }
+    Dropdown(isOpen, { isOpen = false }) {
+        MenuItem(title, if (isKept) LineIcon.CHECK else icon, Modifier.semantics { toggleableState = ToggleableState(isKept) }) {
+            isOpen = false
+            keep(!isKept)
+        }
+        Line()
+        MenuItem(clearTitle, LineIcon.TRASH_2, isEnabled = canClear, isDestructive = true) {
+            isOpen = false
+            clear()
+        }
+    }
+}
+
 /** Rows on a card, with a note below. */
 @Composable
 fun Card(note: String? = null, noteColor: Color = MaterialTheme.colorScheme.onSurfaceVariant, rows: @Composable ColumnScope.() -> Unit) = Column {
@@ -129,8 +170,11 @@ fun CardRow(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
 
 /** A field to write in, with [hint] while it is empty. */
 @Composable
-fun Field(text: String, change: (String) -> Unit, hint: String, name: String, modifier: Modifier = Modifier, isOneLine: Boolean = false) = BasicTextField(
-    text, change, modifier.fillMaxWidth().semantics { contentDescription = name }, singleLine = isOneLine,
+fun Field(
+    text: String, change: (String) -> Unit, hint: String, name: String, modifier: Modifier = Modifier, isOneLine: Boolean = false,
+    keys: KeyboardOptions = KeyboardOptions.Default, onKeys: KeyboardActions = KeyboardActions.Default,
+) = BasicTextField(
+    text, change, modifier.fillMaxWidth().semantics { contentDescription = name }, singleLine = isOneLine, keyboardOptions = keys, keyboardActions = onKeys,
     textStyle = TextStyle(color = Design.Color.text.shown, fontSize = 16.sp, lineHeight = 22.sp), cursorBrush = SolidColor(Design.Color.accent.shown),
     decorationBox = { field ->
         CardRow {
@@ -154,7 +198,7 @@ fun MenuRow(title: String, chosen: String, isEnabled: Boolean = true, menu: @Com
         Box(contentAlignment = Alignment.CenterEnd) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(chosen, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Symbol(R.drawable.ic_choose, MaterialTheme.colorScheme.onSurfaceVariant, 15.dp)
+                Symbol(LineIcon.CHEVRONS_UP_DOWN, MaterialTheme.colorScheme.onSurfaceVariant, Design.Size.iconSmall.dp)
             }
             Dropdown(isOpen, { isOpen = false }) { menu { isOpen = false } }
         }
@@ -167,10 +211,10 @@ fun Dropdown(isOpen: Boolean, close: () -> Unit, items: @Composable ColumnScope.
 
 /** [icon] and what it does. */
 @Composable
-fun MenuItem(text: String, @DrawableRes icon: Int?, modifier: Modifier = Modifier, isEnabled: Boolean = true, isDestructive: Boolean = false, tap: () -> Unit) {
+fun MenuItem(text: String, icon: LineIcon?, modifier: Modifier = Modifier, isEnabled: Boolean = true, isDestructive: Boolean = false, tap: () -> Unit) {
     val color = if (isDestructive) MaterialTheme.colorScheme.error else Design.Color.text.shown
     val shown = if (isEnabled) color else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-    DropdownMenuItem({ Text(text, color = shown) }, tap, modifier, leadingIcon = icon?.let { { Symbol(it, shown, 20.dp) } }, enabled = isEnabled)
+    DropdownMenuItem({ Text(text, color = shown) }, tap, modifier, leadingIcon = icon?.let { { Symbol(it, shown) } }, enabled = isEnabled)
 }
 
 /** Asks before something is gone. */
@@ -190,12 +234,12 @@ fun Question(title: String, yes: String, act: () -> Unit, close: () -> Unit) = A
 
 /** A switch. */
 @Composable
-fun SwitchRow(title: String, isOn: Boolean, turn: (Boolean) -> Unit) = Row(
-    Modifier.toggleable(isOn, role = Role.Switch, onValueChange = turn).heightIn(min = 54.dp).padding(horizontal = side, vertical = 8.dp),
+fun SwitchRow(title: String, isOn: Boolean, isEnabled: Boolean = true, turn: (Boolean) -> Unit) = Row(
+    Modifier.toggleable(isOn, isEnabled, role = Role.Switch, onValueChange = turn).heightIn(min = 54.dp).padding(horizontal = side, vertical = 8.dp),
     Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
 ) {
-    Text(title, Modifier.weight(1f))
-    Switch(isOn, onCheckedChange = null, colors = SwitchDefaults.colors(
+    Text(title, Modifier.weight(1f), color = if (isEnabled) LocalContentColor.current else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f))
+    Switch(isOn, onCheckedChange = null, Modifier.alpha(if (isEnabled) 1f else 0.5f), colors = SwitchDefaults.colors(
         checkedTrackColor = Design.Color.switchOn.shown, checkedThumbColor = Color.White, checkedBorderColor = Color.Transparent,
         uncheckedTrackColor = Design.Color.secondaryText.shown.copy(alpha = 0.35f), uncheckedThumbColor = Color.White, uncheckedBorderColor = Color.Transparent,
     ))
@@ -210,5 +254,11 @@ fun ButtonRow(text: String, isEnabled: Boolean = true, isDestructive: Boolean = 
     }
 }
 
+/** TalkBack reads the words beside it, not the picture. */
 @Composable
-fun Symbol(@DrawableRes icon: Int, color: Color, size: Dp = 24.dp) = Icon(painterResource(icon), contentDescription = null, Modifier.size(size), tint = color)
+fun Symbol(icon: LineIcon, color: Color, size: Dp = Design.Size.icon.dp, isChosen: Boolean = false, turned: Float = 0f) {
+    val stroke = with(LocalDensity.current) { Design.Size.iconStroke.dp.toPx() }
+    val turn by animateFloatAsState(turned, label = "")
+    val drawing = remember(icon, isChosen, stroke) { LineDrawing(icon, stroke, isChosen) }
+    Canvas(Modifier.size(size).rotate(turn)) { drawing.draw(drawContext.canvas.nativeCanvas, this.size.width, color.toArgb()) }
+}

@@ -1,6 +1,5 @@
 package com.bivav.micdrop.app
 
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -87,18 +86,19 @@ import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.bivav.micdrop.R
+import com.bivav.micdrop.core.WritingLanguage
 import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.mochi.MochiFriend
 
 /** What setup asks for, in this order. */
-enum class Step(val title: String, @param:DrawableRes val icon: Int) {
-    KEYBOARD(Strings.Setup.keyboardTitle, R.drawable.ic_keyboard),
-    CHOOSE(Strings.Setup.chooseKeyboard, R.drawable.ic_globe),
-    MICROPHONE(Strings.Setup.microphone, R.drawable.ic_mic),
-    KEY(Strings.Setup.keyTitle, R.drawable.ic_key),
+enum class Step(val title: String, val icon: LineIcon) {
+    KEYBOARD(Strings.Setup.keyboardTitle, LineIcon.KEYBOARD),
+    CHOOSE(Strings.Setup.chooseKeyboard, LineIcon.GLOBE),
+    MICROPHONE(Strings.Setup.microphone, LineIcon.MIC),
+    KEY(Strings.Setup.keyTitle, LineIcon.KEY_ROUND),
 }
 
 /**
@@ -109,7 +109,8 @@ enum class Step(val title: String, @param:DrawableRes val icon: Int) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(
-    setup: AppModel.Setup, style: WritingStyle, choose: (WritingStyle) -> Unit, phone: PhoneSettings, below: Dp = 0.dp, enterKey: () -> Unit,
+    setup: AppModel.Setup, style: WritingStyle, choose: (WritingStyle) -> Unit, phone: PhoneSettings, writesIn: WritingLanguage? = null, below: Dp = 0.dp,
+    enterKey: () -> Unit,
 ) = CompositionLocalProvider(LocalTurning provides rememberTurning()) {
     val step = setup.next
     val focus = LocalFocusManager.current
@@ -150,7 +151,7 @@ fun HomeScreen(
             Spacer(Modifier.height(22.dp))
             Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
                 if (step == null) {
-                    Small(style.summary, 15)
+                    Small(if (style == WritingStyle.RAW && writesIn != null) Strings.Settings.rawSummaryIn(writesIn.title) else style.summary, 15)
                     StylePicker(style) {
                         focus.clearFocus() // the keyboard reads it when it opens
                         choose(it)
@@ -261,7 +262,7 @@ private fun Orbs(setup: AppModel.Setup, step: Step?, size: Dp, middle: Dp) = Box
             Alignment.Center,
         ) {
             val color = if (isNext) Design.Color.onAccent else if (isDone) Design.Color.stepDone else Design.Color.secondaryText
-            Symbol(if (isDone) R.drawable.ic_check else one.icon, animateColorAsState(color.shown, label = "").value, 24.dp)
+            Symbol(if (isDone) LineIcon.CHECK else one.icon, animateColorAsState(color.shown, label = "").value, Design.Size.iconKey.dp)
         }
     }
 }
@@ -357,6 +358,6 @@ private fun TryField(isWriting: Boolean, change: (Boolean) -> Unit) = Row(Modifi
             Modifier.padding(start = 8.dp).size(52.dp).glass().clip(CircleShape).clickable(role = Role.Button) { focus.clearFocus() }
                 .semantics { contentDescription = Strings.Home.hideKeyboard },
             Alignment.Center,
-        ) { Symbol(R.drawable.ic_keyboard_hide, Design.Color.text.shown, 22.dp) }
+        ) { Symbol(LineIcon.KEYBOARD_OFF, Design.Color.text.shown, Design.Size.iconKey.dp) }
     }
 }

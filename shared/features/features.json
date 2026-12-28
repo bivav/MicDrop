@@ -213,7 +213,25 @@
         ]
       },
       "android": {
-        "missing": "A test on the iPhone first."
+        "done": [
+          "SharedExamplesTest: language",
+          "WritingLanguageTest: theseCanBeChosen",
+          "WritingLanguageTest: itTakesThePlaceOfTheSpeakersOwnLanguage",
+          "WritingLanguageTest: rawIsInItToo",
+          "WritingLanguageTest: theExamplesAreInItsOwnLetters",
+          "WritingLanguageTest: romanizedNepaliIsNepaliAsPeopleTextIt",
+          "WritingLanguageTest: whatWasAskedForComesBeforeTheChoice",
+          "WritingLanguageTest: aTranslationIsTaken",
+          "AlwaysInTest: every style is in it, and so are the others",
+          "AlwaysInTest: Raw changes only the dictation",
+          "AlwaysInTest: every language can be exchanged in the box",
+          "AlwaysInTest: without a translation it types what was said, and says so",
+          "AlwaysInTest: typed text stays in its own language",
+          "AlwaysInTest: nothing is typed while it is said",
+          "AlwaysInTest: the menu says what is chosen, and a choice is kept",
+          "KeyboardTest: choosesTheLanguageBehindTheDots",
+          "picture: fix-offered"
+        ]
       },
       "mac": {
         "done": [
@@ -236,7 +254,16 @@
         ]
       },
       "android": {
-        "missing": "A test on the iPhone first."
+        "done": [
+          "SpokenNamesTest: everyDictationIsToldTheNames",
+          "SpokenNamesTest: nothingIsSentThatOpenAIRefuses",
+          "OpenAIClientTest: transcribeSendsTheNames",
+          "OpenAIClientTest: namesThatAreRefusedDontStopADictation",
+          "OpenAIClientTest: onlyWhatWasSaidIsRewrittenWithTheNames",
+          "DictationPipelineTest: theNamesGoWithEveryRequest",
+          "LiveLineTest: itIsToldTheNames",
+          "AlwaysInTest: the names go with what is said"
+        ]
       },
       "mac": {
         "done": [
@@ -1040,8 +1067,7 @@
           "picture: clipboard-off",
           "ClipboardTests: testTheAppTurnsItOnAndOff",
           "picture: copies-off"
-        ],
-        "different": "The switch is in the Clipboard tab instead of in Settings."
+        ]
       },
       "android": {
         "done": [
@@ -1051,7 +1077,7 @@
           "ClipsTest: turning it off keeps what is there",
           "AppTest: turnsTheClipboardOnAndClearsIt",
           "picture: clipboard-off",
-          "picture: settings"
+          "picture: copies-off"
         ]
       },
       "mac": {
@@ -1134,7 +1160,13 @@
         ]
       },
       "android": {
-        "missing": "A test on the iPhone first."
+        "done": [
+          "AppTest: changesWhatWasCopied",
+          "AppTest: turnsTheClipboardOnAndClearsIt",
+          "ClipboardStoreTest: whatWasSetAsideGoesWithTheClearingOrAfterThirtyDays",
+          "picture: copies",
+          "picture: copies-off"
+        ]
       },
       "mac": {
         "different": "The list is on the card."
@@ -1395,7 +1427,12 @@
         ]
       },
       "android": {
-        "missing": "A test on the iPhone first."
+        "done": [
+          "StoredFilesTest: theLanguageAndTheNamesAreKept",
+          "AppTest: choosesTheLanguageItAlwaysWritesIn",
+          "AlwaysInTest: it is what the app's Settings say",
+          "picture: settings"
+        ]
       },
       "mac": {
         "done": [
@@ -1416,7 +1453,13 @@
         ]
       },
       "android": {
-        "missing": "A test on the iPhone first."
+        "done": [
+          "SpokenNamesTest: whatIsTypedBecomesNames",
+          "SpokenNamesTest: whatHasNoRoomIsLeft",
+          "StoredFilesTest: theLanguageAndTheNamesAreKept",
+          "AppTest: keepsNames",
+          "picture: settings-names"
+        ]
       },
       "mac": {
         "done": [
@@ -1472,13 +1515,12 @@
         "done": [
           "ClipboardTests: testTurningItOffKeepsWhatIsThere",
           "ClipboardTests: testTheAppTurnsItOnAndOff"
-        ],
-        "different": "In the menu of the Clipboard tab."
+        ]
       },
       "android": {
         "done": [
           "AppTest: turnsTheClipboardOnAndClearsIt",
-          "picture: settings"
+          "picture: copies-off"
         ]
       },
       "mac": {
@@ -1680,7 +1722,11 @@
         ]
       },
       "android": {
-        "missing": "A test on the iPhone first."
+        "done": [
+          "LineIconTest: itIsAsWideAtEverySize",
+          "LineIconTest: nothingOfItIsCutOff",
+          "LineIconTest: itIsOneColour"
+        ]
       },
       "mac": {
         "done": [
@@ -1699,7 +1745,12 @@
         ]
       },
       "android": {
-        "missing": "A test on the iPhone first."
+        "done": [
+          "LineIconTest: onlyTheChosenOneIsFilled",
+          "picture: keys-shift",
+          "picture: emoji-panel",
+          "picture: clipboard"
+        ]
       },
       "mac": {
         "done": [

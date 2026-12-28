@@ -18,11 +18,11 @@ import androidx.core.view.isVisible
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.bivav.micdrop.R
 import com.bivav.micdrop.core.EmojiCategory
 import com.bivav.micdrop.core.EmojiSearch
 import com.bivav.micdrop.core.EmojiTone
 import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -113,7 +113,7 @@ private class EmojiAdapter(private val look: Look, private val cellWidth: () -> 
 @SuppressLint("ViewConstructor")
 class EmojiPanelView(private val look: Look, private val controller: KeyboardController, private val feedback: Feedback, isKnown: (String) -> Boolean) :
     ViewGroup(look.context) {
-    private class Section(val title: String, val icon: Int, val emoji: List<String>, val isRecent: Boolean = false) {
+    private class Section(val title: String, val icon: LineIcon, val emoji: List<String>, val isRecent: Boolean = false) {
         /** Its first place in the grid. */
         var start = 0
     }
@@ -123,7 +123,7 @@ class EmojiPanelView(private val look: Look, private val controller: KeyboardCon
     /** Fixed while open: recent ones would otherwise move about under the finger. */
     private val sections: List<Section> = buildList {
         val recents = controller.emojiHistory.recents.filter(isKnown)
-        if (recents.isNotEmpty()) add(Section(Strings.Emoji.recent, R.drawable.ic_recent, recents, isRecent = true))
+        if (recents.isNotEmpty()) add(Section(Strings.Emoji.recent, LineIcon.CLOCK, recents, isRecent = true))
         for (category in EmojiCategory.entries) add(Section(category.title, icon(category), category.emoji.filter(isKnown)))
     }
 
@@ -170,8 +170,8 @@ class EmojiPanelView(private val look: Look, private val controller: KeyboardCon
         typeface = Look.medium
         setTextColor(look.color(Design.Color.text))
     }
-    private val search = barButton(R.drawable.ic_search, Strings.Emoji.search) { controller.searchEmoji() }
-    private val clipboard = barButton(R.drawable.ic_clipboard, Strings.Clipboard.title) { controller.clips.show() }
+    private val search = barButton(LineIcon.SEARCH, Strings.Emoji.search) { controller.searchEmoji() }
+    private val clipboard = barButton(LineIcon.COPY, Strings.Clipboard.title) { controller.clips.show() }
     private val categories = sections.map { section ->
         barButton(section.icon, section.title) {
             dismissTones()
@@ -187,10 +187,8 @@ class EmojiPanelView(private val look: Look, private val controller: KeyboardCon
         },
         release = controller.typing::stopDeleting,
     ).apply {
-        setImageDrawable(look.icon(R.drawable.ic_delete, look.color(Design.Color.text)))
+        setImageDrawable(look.icon(LineIcon.DELETE, look.color(Design.Color.text), Design.Size.iconKey))
         contentDescription = Strings.Key.delete
-        val margin = look.round(12f)
-        setPadding(margin, margin, margin, margin)
     }
     private var selected: Section? = null
     private var tones: TonePicker? = null
@@ -215,25 +213,23 @@ class EmojiPanelView(private val look: Look, private val controller: KeyboardCon
     /** In the tone last picked. Recent ones exactly as they were typed. */
     private fun shown() = places.mapIndexed { i, emoji -> if (sectionAt(i).isRecent) emoji else controller.emojiHistory.preferred(emoji) }
 
-    private fun barButton(icon: Int, name: String, tap: () -> Unit) = PressButton(context, tap = {
+    private fun barButton(icon: LineIcon, name: String, tap: () -> Unit) = PressButton(context, tap = {
         feedback.key()
         tap()
     }).apply {
         setImageDrawable(look.icon(icon, look.color(Design.Color.text)))
         contentDescription = name
-        val margin = look.round((Design.Size.emojiBar - Design.Size.emojiBarSymbol - 5) / 2)
-        setPadding(0, margin, 0, margin)
     }
 
     private fun icon(category: EmojiCategory) = when (category) {
-        EmojiCategory.PEOPLE -> R.drawable.ic_emoji
-        EmojiCategory.NATURE -> R.drawable.ic_nature
-        EmojiCategory.FOOD -> R.drawable.ic_food
-        EmojiCategory.ACTIVITY -> R.drawable.ic_activity
-        EmojiCategory.TRAVEL -> R.drawable.ic_travel
-        EmojiCategory.OBJECTS -> R.drawable.ic_objects
-        EmojiCategory.SYMBOLS -> R.drawable.ic_symbols
-        EmojiCategory.FLAGS -> R.drawable.ic_flags
+        EmojiCategory.PEOPLE -> LineIcon.SMILE
+        EmojiCategory.NATURE -> LineIcon.PAW_PRINT
+        EmojiCategory.FOOD -> LineIcon.UTENSILS
+        EmojiCategory.ACTIVITY -> LineIcon.VOLLEYBALL
+        EmojiCategory.TRAVEL -> LineIcon.CAR
+        EmojiCategory.OBJECTS -> LineIcon.LIGHTBULB
+        EmojiCategory.SYMBOLS -> LineIcon.HEART
+        EmojiCategory.FLAGS -> LineIcon.FLAG
     }
 
     private fun sectionAt(place: Int) = sections.last { it.start <= maxOf(0, place) }
@@ -285,9 +281,8 @@ class EmojiPanelView(private val look: Look, private val controller: KeyboardCon
         for ((i, button) in categories.withIndex()) {
             val isSelected = sections[i] === section
             button.isSelected = isSelected
-            button.imageTintList = android.content.res.ColorStateList.valueOf(
-                if (isSelected) look.color(Design.Color.text) else look.color(Design.Color.secondaryText, 0.7f),
-            )
+            val color = if (isSelected) look.color(Design.Color.text) else look.color(Design.Color.secondaryText, 0.7f)
+            button.setImageDrawable(look.icon(sections[i].icon, color, isChosen = isSelected))
         }
     }
 
@@ -450,8 +445,7 @@ class EmojiSearchView(
         background = look.pill(look.color(Design.Color.key))
         compoundDrawablePadding = look.round(6f)
         setPadding(look.round(12f), 0, look.round(12f), 0)
-        val size = look.round(18f)
-        setCompoundDrawables(look.icon(R.drawable.ic_search, look.color(Design.Color.secondaryText)).apply { setBounds(0, 0, size, size) }, null, null, null)
+        setCompoundDrawables(look.icon(LineIcon.SEARCH, look.color(Design.Color.secondaryText), Design.Size.iconSmall), null, null, null)
         contentDescription = Strings.Emoji.search
         accessibilityLiveRegion = ACCESSIBILITY_LIVE_REGION_POLITE
     }
@@ -459,10 +453,8 @@ class EmojiSearchView(
         feedback.key()
         controller.closeEmojiSearch()
     }).apply {
-        setImageDrawable(look.icon(R.drawable.ic_close, look.color(Design.Color.secondaryText)))
+        setImageDrawable(look.icon(LineIcon.X, look.color(Design.Color.secondaryText)))
         contentDescription = Strings.Emoji.closeSearch
-        val margin = look.round(13f)
-        setPadding(margin, margin, margin, margin)
     }
     private val row = RecyclerView(context).apply {
         layoutManager = LinearLayoutManager(context, RecyclerView.HORIZONTAL, false)

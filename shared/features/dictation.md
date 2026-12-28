@@ -76,7 +76,7 @@ Nothing is translated unless only English was spoken. The exact rules are in `sh
 
 ## Always in one language
 
-A [choice in Settings](settings.md#always-write-in), and on the iPhone behind the three dots of the keyboard too: English, Hinglish,
+A [choice in Settings](settings.md#always-write-in), and behind the three dots of the keyboard too: English, Hinglish,
 Hindi, Nepali, Romanized Nepali, Punjabi, Kannada or Japanese. To begin with it is the language that is spoken. Otherwise what is said in any language is written in the chosen one. On the Mac it is a switch, for English.
 
 - It translates what is meant, in the same tone. Hinglish is Hindi in English letters, and Romanized Nepali is Nepali in them, as people text
@@ -85,7 +85,7 @@ Hindi, Nepali, Romanized Nepali, Punjabi, Kannada or Japanese. To begin with it 
 - In English no word of the other language is left, except names and words that English has no word for (chai, puja). In Hindi, Nepali,
   Punjabi and Kannada, the English words people use when they text (meeting, call) stay as they are, in English letters. The rules are in
   `shared/data/prompts/always.txt`, and those of each language in `always-….txt` beside it.
-- On the iPhone it is for everything that is dictated: Raw, Balanced and Polish, also in the row afterwards, and holding the mic. It
+- On a phone it is for everything that is dictated: Raw, Balanced and Polish, also in the row afterwards, and holding the mic. It
   comes before a custom prompt. Raw is then every word, only in the other language, so it asks OpenAI too. On the Mac holding the key
   still translates nothing.
 - Raw isn't typed while it is said then: a sentence can be translated only once it is there.

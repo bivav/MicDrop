@@ -11,7 +11,7 @@ final class PicturesTests: XCTestCase {
         struct Content: Decodable {
             struct Entry: Decodable { let text: String; let seconds: Double }
             let history: [Entry]
-            let clipboardFavourites: [String], clipboardRecent: [String]
+            let clipboardFavourites: [String], clipboardRecent: [String], settingsNames: [String]
         }
         let keyboard: [String], app: [String], ios: [String], content: Content
     }
@@ -89,7 +89,7 @@ final class PicturesTests: XCTestCase {
                 view = AnyView(SettingsView())
             case "settings-names":
                 model.maskedKey = Self.madeUpKey
-                try save(names: ["Lumbini", "Pashupatinath", "Bhaktapur"])
+                try save(names: scenes.content.settingsNames)
                 view = AnyView(SettingsView(showsNames: true))
             case "copies", "copies-asked", "copies-asked-empty", "copies-off":
                 model = AppModel(copies: try copies(name))

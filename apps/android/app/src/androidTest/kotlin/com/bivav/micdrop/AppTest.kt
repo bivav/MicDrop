@@ -5,10 +5,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -19,6 +20,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
@@ -34,6 +36,7 @@ import com.bivav.micdrop.app.PhoneSettings
 import com.bivav.micdrop.core.ApiKeyFormat
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.LearnedWordsStore
+import com.bivav.micdrop.core.WritingLanguage
 import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Strings
 import java.io.File
@@ -54,6 +57,7 @@ class AppTest {
         PretendOpenAI.reset()
         app.vault.delete()
         app.directory.listFiles()?.forEach { it.deleteRecursively() }
+        screen.runOnUiThread { app.getSystemService(android.content.ClipboardManager::class.java).clearPrimaryClip() }
     }
 
     @AfterTest fun close() {
@@ -118,8 +122,10 @@ class AppTest {
         screen.onNodeWithText(Strings.Settings.title).performClick()
         screen.onNodeWithText(Strings.Settings.longest).performClick()
         screen.onNodeWithText(Strings.Settings.halfMinute).performClick()
+        waitWhile { app.settings.load().maxRecordingSeconds != 30 }
+        scrollTo(Strings.Settings.swipeSwitch)
         screen.onNodeWithText(Strings.Settings.swipeSwitch).performClick()
-        waitWhile { app.settings.load().run { maxRecordingSeconds != 30 || swipeTyping } }
+        waitWhile { app.settings.load().swipeTyping }
         scrollTo(Strings.Settings.liveRawSwitch)
         screen.onNodeWithText(Strings.Settings.liveRawSwitch).performClick()
         waitWhile { !app.settings.load().typesRawLive }
@@ -142,23 +148,109 @@ class AppTest {
         assertEquals("200", app.settings.load().customPrompt)
     }
 
+    private fun openMenu(item: String) {
+        screen.onNodeWithContentDescription(Strings.History.more).performClick()
+        waitForButton(item)
+        screen.onNode(hasText(item) and hasClickAction()).performClick()
+    }
+
     @Test fun turnsTheClipboardOnAndClearsIt() {
         open()
         copy("copied before")
-        screen.onNodeWithText(Strings.Settings.title).performClick()
-        scrollTo(Strings.Settings.clipboardSwitch)
+        screen.onNodeWithText(Strings.Clipboard.title).performClick()
+        waitFor(Strings.Clipboard.off)
         assertTrue(keptCopies.clips.isEmpty())
-        screen.onNodeWithText(Strings.Settings.clipboardSwitch).performClick()
-        waitWhile { keptCopies.recent.map { it.text } != listOf("copied before") }
+        screen.onNodeWithText(Strings.Clipboard.turnOn).performClick()
+        waitFor("copied before")
+        assertEquals(listOf("copied before"), keptCopies.recent.map { it.text })
         assertTrue(app.settings.load().keepsClipboard)
-        app.clipStore.change(1) { it.adding("a favourite", 1).run { withFavourite(clips.last().id, true, 1) } }
-        clear(Strings.Settings.clearClipboard, Strings.Clipboard.clearQuestion)
-        waitWhile { keptCopies.clips.map { it.text } != listOf("a favourite") }
-        scrollTo(Strings.Settings.clipboardSwitch)
-        // Off again: what is there stays, and nothing new comes.
-        screen.onNodeWithText(Strings.Settings.clipboardSwitch).performClick()
+        swipeOpen("copied before", Strings.Clipboard.favourite)
+        waitWhile { keptCopies.favourites.isEmpty() }
+        app.clipStore.change(1) { it.adding("another", System.currentTimeMillis()) }
+        activity!!.recreate()
+        waitFor("another")
+        openMenu(Strings.Settings.clearClipboard)
+        waitFor(Strings.Clipboard.clearQuestion)
+        screen.onNodeWithText(Strings.Settings.clear).performClick()
+        waitWhile { keptCopies.clips.map { it.text } != listOf("copied before") }
+        // Off again: what is there stays, and the page says that nothing new comes.
+        openMenu(Strings.Settings.clipboardSwitch)
+        waitFor(Strings.Clipboard.offNote)
         waitWhile { app.settings.load().keepsClipboard }
-        assertEquals(listOf("a favourite"), keptCopies.clips.map { it.text })
+        assertEquals(listOf("copied before"), keptCopies.clips.map { it.text })
+    }
+
+    private fun swipeOpen(text: String, act: String) {
+        screen.onNodeWithText(text).performTouchInput { swipeLeft() }
+        waitForNamed(act)
+        screen.onNodeWithContentDescription(act).performClick()
+    }
+
+    /** A tap copies one, and what MicDrop copies itself isn't kept again. */
+    @Test fun changesWhatWasCopied() {
+        app.settings.update { it.copy(keepsClipboard = true) }
+        val now = System.currentTimeMillis()
+        app.clipStore.change(now) { it.adding("the older", now - 2).adding("the newer", now - 1) }
+        open()
+        screen.onNodeWithText(Strings.Clipboard.title).performClick()
+        waitFor("the older")
+        screen.onNodeWithText("the older").performClick()
+        waitFor(Strings.History.copied)
+        var copied = ""
+        screen.runOnUiThread {
+            assertEquals(null, app.clipboard.text())
+            copied = app.getSystemService(android.content.ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
+        }
+        assertEquals("the older", copied)
+        assertEquals(listOf("the newer", "the older"), keptCopies.recent.map { it.text })
+        swipeOpen("the older", Strings.Clipboard.favourite)
+        waitWhile { keptCopies.favourites.map { it.text } != listOf("the older") }
+        swipeOpen("the older", Strings.Clipboard.unfavourite)
+        waitWhile { keptCopies.favourites.isNotEmpty() }
+        swipeOpen("the newer", Strings.Clipboard.delete)
+        waitWhile { keptCopies.clips.map { it.text } != listOf("the older") }
+    }
+
+    @Test fun choosesTheLanguageItAlwaysWritesIn() {
+        app.settings.update { it.copy(typesRawLive = true) }
+        open()
+        screen.onNodeWithText(Strings.Settings.title).performClick()
+        waitFor(Strings.Settings.spokenLanguage)
+        screen.onNodeWithText(Strings.Settings.writesIn).performClick()
+        waitForButton(WritingLanguage.ROMANIZED_NEPALI.title)
+        screen.onNodeWithText(WritingLanguage.ROMANIZED_NEPALI.title).performClick()
+        waitWhile { app.settings.load().writesIn != WritingLanguage.ROMANIZED_NEPALI }
+        scrollTo(Strings.Settings.liveRawSwitch)
+        screen.onNodeWithText(Strings.Settings.liveRawSwitch).assertIsNotEnabled()
+        // Raw is in it too, and the first page says so.
+        show({ done }, style = WritingStyle.RAW, writesIn = WritingLanguage.ROMANIZED_NEPALI)
+        waitFor(Strings.Settings.rawSummaryIn(WritingLanguage.ROMANIZED_NEPALI.title))
+    }
+
+    private fun scrollToNamed(name: String) = screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(name))
+
+    @Test fun keepsNames() {
+        open()
+        screen.onNodeWithText(Strings.Settings.title).performClick()
+        scrollTo(Strings.Settings.names)
+        screen.onNodeWithText(Strings.Settings.names).performClick()
+        waitForNamed(Strings.Settings.nameField)
+        val field = screen.onNodeWithContentDescription(Strings.Settings.nameField)
+        field.performTextInput("Bibek")
+        field.performImeAction()
+        waitWhile { app.settings.load().names != listOf("Bibek") }
+        field.assertIsFocused() // for the next one
+        field.performTextInput("Aarati\nKathmandu, bibek")
+        field.performImeAction()
+        waitWhile { app.settings.load().names != listOf("Aarati", "Kathmandu", "bibek") }
+        scrollTo("Kathmandu")
+        swipeOpen("Kathmandu", Strings.Settings.deleteName)
+        waitWhile { app.settings.load().names != listOf("Aarati", "bibek") }
+        // Whoever goes to another page without Done keeps the name too.
+        scrollToNamed(Strings.Settings.nameField)
+        field.performTextInput("Sunita")
+        screen.onNodeWithText(Strings.Home.title).performClick()
+        waitWhile { app.settings.load().names != listOf("Sunita", "Aarati", "bibek") }
     }
 
     /** At the end of Settings, after a question. */
@@ -293,9 +385,10 @@ class AppTest {
 
     private val done = AppModel.Setup(isTurnedOn = true, isChosen = true, hasMicrophone = true, key = "sk-…")
 
-    private fun show(setup: () -> AppModel.Setup, phone: PhoneSettings = PhoneSettings({}, {}, {}), enterKey: () -> Unit = {}) {
-        var style by mutableStateOf(WritingStyle.BALANCED)
-        activity!!.onActivity { it.setContent { MicDropTheme { HomeScreen(setup(), style, { chosen -> style = chosen }, phone, enterKey = enterKey) } } }
+    private fun show(setup: () -> AppModel.Setup, phone: PhoneSettings = PhoneSettings({}, {}, {}), style: WritingStyle = WritingStyle.BALANCED,
+        writesIn: WritingLanguage? = null, enterKey: () -> Unit = {}) {
+        var shown by mutableStateOf(style)
+        activity!!.onActivity { it.setContent { MicDropTheme { HomeScreen(setup(), shown, { chosen -> shown = chosen }, phone, writesIn, enterKey = enterKey) } } }
     }
 
     /** What each style makes of one sentence. Choosing it there is the setting itself. */

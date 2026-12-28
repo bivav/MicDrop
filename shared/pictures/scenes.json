@@ -6,8 +6,10 @@
     "emoji-panel", "emoji-search", "emoji-search-empty",
     "clipboard", "clipboard-dark", "clipboard-hold", "clipboard-edit", "clipboard-off", "clipboard-empty"
   ],
-  "app": ["setup", "setup-dark", "home", "home-dark", "history", "history-open", "history-empty", "history-off", "history-off-empty", "settings", "key-entry"],
-  "ios": ["home-large", "settings-names", "copies", "copies-asked", "copies-asked-empty", "copies-off"],
+  "app": ["setup", "setup-dark", "home", "home-dark", "history", "history-open", "history-empty", "history-off", "history-off-empty",
+          "copies", "copies-off", "settings", "settings-names", "key-entry"],
+  "ios": ["home-large", "copies-asked", "copies-asked-empty"],
+  "android": ["languages"],
   "content": {
     "suggestions": ["meeting", "meet", "meetings"],
     "error": "No connection — try again",
@@ -16,6 +18,7 @@
     "voiceSeconds": 7,
     "clipboardFavourites": ["12 Example Street, Kathmandu", "Thanks, I'll get back to you today."],
     "clipboardRecent": ["Meeting moved to 3 pm on Friday", "https://example.com/menu", "Timi k gardai?", "Order 48213"],
+    "settingsNames": ["Lumbini", "Pashupatinath", "Bhaktapur"],
     "clipboardEdit": "Meeting moved to 4 pm on Friday",
     "history": [
       {"text": "Running late, be there in 10 minutes 🙏", "seconds": 4},

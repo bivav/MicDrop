@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import com.bivav.micdrop.MicDropApplication
 import com.bivav.micdrop.core.ApiKeyFormat
 import com.bivav.micdrop.core.AppSettings
+import com.bivav.micdrop.core.Clip
+import com.bivav.micdrop.core.ClipList
 import com.bivav.micdrop.core.DictationPipeline
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.generated.Strings
@@ -65,6 +67,12 @@ class AppModel(private val app: MicDropApplication) {
     var history by mutableStateOf(emptyList<DictationRecord>())
         private set
 
+    /** What was copied, and whether there is anything to clear. */
+    var clips by mutableStateOf(ClipList())
+        private set
+    var canClearClips by mutableStateOf(false)
+        private set
+
     /** Dictations that are being tried again here. */
     var retrying by mutableStateOf(emptySet<String>())
         private set
@@ -91,6 +99,7 @@ class AppModel(private val app: MicDropApplication) {
             settings = withContext(oneByOne) { app.settings.load() }
             readHistory()
         }
+        readClips()
     }
 
     fun microphoneAnswered(activity: Activity) {
@@ -103,6 +112,7 @@ class AppModel(private val app: MicDropApplication) {
     /** The pill on the keyboard changes how it writes, also while the app is open. */
     fun readSettings() {
         app.scope.launch { settings = withContext(oneByOne) { app.settings.load() } }
+        readClips()
     }
 
     fun change(change: (AppSettings) -> AppSettings) {
@@ -113,13 +123,38 @@ class AppModel(private val app: MicDropApplication) {
     /** Turned on, it keeps what is on the clipboard now. */
     fun keepClipboard(isOn: Boolean) {
         change { it.copy(keepsClipboard = isOn) }
-        app.scope.launch(oneByOne) { copies.look() }
+        lookAtClipboard()
+    }
+
+    // The clipboard. The keyboard changes it too, also while the app is open.
+
+    private fun readClips(before: () -> Unit = {}) {
+        app.scope.launch {
+            withContext(oneByOne) {
+                before()
+                val now = System.currentTimeMillis()
+                app.clipStore.list(now) to app.clipStore.canClear(now)
+            }.let { (list, canClear) ->
+                clips = list
+                canClearClips = canClear
+            }
+        }
+    }
+
+    /** Its page is open: keeps what was copied last, if that wasn't seen yet. */
+    fun lookAtClipboard() = readClips { copies.look() }
+
+    fun setFavourite(clip: Clip, isFavourite: Boolean) = changeClips { list, now -> list.withFavourite(clip.id, isFavourite, now) }
+
+    fun delete(clip: Clip) = changeClips { list, _ -> list.without(clip.id) }
+
+    private fun changeClips(change: (ClipList, Long) -> ClipList) = readClips {
+        val now = System.currentTimeMillis()
+        ignoringFullStorage { app.clipStore.change(now) { change(it, now) } }
     }
 
     /** All but the favourites. */
-    fun clearClipboard() {
-        app.scope.launch(oneByOne) { ignoringFullStorage { app.clipStore.clear(System.currentTimeMillis()) } }
-    }
+    fun clearClipboard() = readClips { ignoringFullStorage { app.clipStore.clear(System.currentTimeMillis()) } }
 
     fun clearLearnedWords() {
         app.scope.launch(Dispatchers.IO) { ignoringFullStorage { app.learnedWords.clear() } }

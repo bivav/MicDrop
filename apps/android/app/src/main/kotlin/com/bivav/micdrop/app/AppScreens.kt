@@ -1,6 +1,5 @@
 package com.bivav.micdrop.app
 
-import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +24,7 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -44,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -54,14 +55,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
-import com.bivav.micdrop.R
 import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
 
-private enum class Tab(val title: String, @param:DrawableRes val icon: Int) {
-    HOME(Strings.Home.title, R.drawable.ic_home),
-    HISTORY(Strings.History.title, R.drawable.ic_recent),
-    SETTINGS(Strings.Settings.title, R.drawable.ic_settings),
+private enum class Tab(val title: String, val icon: LineIcon) {
+    HOME(Strings.Home.title, LineIcon.HOUSE),
+    CLIPBOARD(Strings.Clipboard.title, LineIcon.COPY),
+    HISTORY(Strings.History.title, LineIcon.CLOCK),
+    SETTINGS(Strings.Settings.title, LineIcon.SETTINGS),
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -76,6 +78,9 @@ fun AppScreens(model: AppModel, phone: PhoneSettings) {
     val version = LocalContext.current.run { remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() } }
     val isWriting = WindowInsets.isImeVisible
     LaunchedEffect(isWriting) { if (!isWriting) model.readSettings() }
+    // Android lets an app see what was copied only while its window has the focus.
+    val isInFront = LocalWindowInfo.current.isWindowFocused
+    LaunchedEffect(tab, isInFront) { if (tab == Tab.CLIPBOARD && isInFront) model.lookAtClipboard() }
     Scaffold(
         bottomBar = {
             // On Home the light goes on under it.
@@ -84,7 +89,7 @@ fun AppScreens(model: AppModel, phone: PhoneSettings) {
                     NavigationBarItem(
                         selected = tab == each,
                         onClick = { tab = each },
-                        icon = { Symbol(each.icon, androidx.compose.material3.LocalContentColor.current) },
+                        icon = { Symbol(each.icon, LocalContentColor.current, Design.Size.iconKey.dp, isChosen = tab == each) },
                         label = { Text(each.title) },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = Design.Color.text.shown, selectedTextColor = Design.Color.text.shown,
@@ -100,11 +105,13 @@ fun AppScreens(model: AppModel, phone: PhoneSettings) {
         Box(Modifier.padding(bar).consumeWindowInsets(bar).imePadding()) {
             when (tab) {
                 Tab.HOME -> HomeScreen(model.setup, model.settings.style, { style -> model.change { it.copy(style = style) } }, phone,
-                    below = inside.calculateBottomPadding(), enterKey)
+                    model.settings.writesIn, below = inside.calculateBottomPadding(), enterKey)
+                Tab.CLIPBOARD -> ClipboardScreen(model.clips, model.settings.keepsClipboard, model.canClearClips,
+                    ClipActs(model::keepClipboard, model::setFavourite, model::delete, model::clearClipboard))
                 Tab.HISTORY -> HistoryScreen(model.history, model.settings.keepsHistory, { isOn -> model.change { it.copy(keepsHistory = isOn) } },
                     HistoryActs(model.retrying, model::startRetrying, model::delete, model::clearHistory))
                 Tab.SETTINGS -> SettingsScreen(model.settings, model::change, model.setup, version,
-                    SettingsActs(enterKey, model::deleteKey, model::keepClipboard, model::clearHistory, model::clearClipboard, model::clearLearnedWords))
+                    SettingsActs(enterKey, model::deleteKey, model::clearHistory, model::clearLearnedWords))
             }
         }
     }

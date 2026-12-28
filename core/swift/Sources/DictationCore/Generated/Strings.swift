@@ -244,7 +244,7 @@ public enum Strings {
         public static let names = "Names"
         public static let nameField = "Add a name, spelled right"
         public static let deleteName = "Delete"
-        public static let speakingHint = "Typing Raw live needs Spoken Language, and costs about four times as much."
+        public static let speakingHint = "Typing Raw live needs Spoken Language, and costs about four times as much. Names go to OpenAI with what you say."
         public static let keepingHint = "History stays on this iPhone and in its backups, for up to 30 days."
         public static func rawSummaryIn(language: String) -> String { "Every word you said, in \(language)." }
         public static let ownWordsHint = "How Polish should write, in your words"

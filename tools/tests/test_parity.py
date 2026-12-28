@@ -1,6 +1,7 @@
 import importlib.util
 import json
 import pathlib
+import re
 import tempfile
 import unittest
 
@@ -46,11 +47,19 @@ class FeatureTests(unittest.TestCase):
         self.assertEqual(len(found), 1)
         self.assertIn("Page.swift:2", found[0])
 
+    def test_an_icon_of_another_set_on_android(self):
+        self.write("apps/android/app/src/main/kotlin/Page.kt", "Symbol(LineIcon.TRASH_2)\nlook.icon(R.drawable.ic_bin)\nIcon(Icons.Default.Delete, null)\n")
+        found = [problem for problem in self.problems().splitlines() if "another set" in problem]
+        self.assertEqual([re.search(r"Page.kt:\d", problem)[0] for problem in found], ["Page.kt:2", "Page.kt:3"])
+
     def test_an_icon_that_nothing_shows(self):
         self.write("shared/design/icons.json", json.dumps({"icons": {"trash-2": {}, "undo-2": {}, "x": {}}}))
         self.write("apps/ios/App/Page.swift", "Image(line: .trash2)\nImage(line: isOpen ? .x : .undo2)\n")
         self.assertEqual(parity.icon_problems(self.root), [])
         self.write("apps/ios/App/Page.swift", "Image(line: .trash2)\nImage(line: .undo2)\n")
+        self.write("apps/android/app/src/main/kotlin/Page.kt", "Symbol(LineIcon.X)\n")
+        self.assertEqual(parity.icon_problems(self.root), [])
+        self.write("apps/android/app/src/main/kotlin/Page.kt", "Symbol(LineIcon.UNDO_2)\n")
         self.assertIn("nothing shows “x”", "\n".join(parity.icon_problems(self.root)))
 
     def test_nothing_wrong(self):

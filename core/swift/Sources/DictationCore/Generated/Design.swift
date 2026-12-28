@@ -81,10 +81,9 @@ public enum Design {
         public static let keyGapVertical: CGFloat = 10
         public static let keyText: CGFloat = 23
         public static let keySpecialText: CGFloat = 15
-        public static let keySymbol: CGFloat = 18
-        /// The line of every icon on screen, at any size. iPhone and Mac.
+        /// The line of every icon on screen, at any size.
         public static let iconStroke: CGFloat = 1.4
-        /// The box of an icon, in a button or a row: its drawing is a little smaller. iPhone and Mac, like the next three.
+        /// The box of an icon, in a button or a row: its drawing is a little smaller.
         public static let icon: CGFloat = 20
         /// Beside small text.
         public static let iconSmall: CGFloat = 16
@@ -102,7 +101,6 @@ public enum Design {
         public static let stripButtonGap: CGFloat = 8
         /// The mic, and the height of everything beside it.
         public static let stripMic: CGFloat = 40
-        public static let stripMicSymbol: CGFloat = 17
         public static let stripText: CGFloat = 13
         public static let stripButtonText: CGFloat = 14
         public static let suggestionText: CGFloat = 17
@@ -124,7 +122,6 @@ public enum Design {
         public static let emojiTitle: CGFloat = 24
         public static let emojiTitleText: CGFloat = 13
         public static let emojiBar: CGFloat = 48
-        public static let emojiBarSymbol: CGFloat = 16
         public static let emojiInset: CGFloat = 6
         public static let clipText: CGFloat = 14
         public static let clipGap: CGFloat = 6

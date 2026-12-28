@@ -17,7 +17,7 @@ Text that was copied, to use again. Off until it is turned on.
 ## Turn it on
 
 - Clipboard is always there, behind the three dots of the strip. While it is off, the panel says what it does, with a button that turns it on. The
-  switch is in Settings too, and on the iPhone in the [Clipboard tab](#clipboard-tab) instead.
+  switch is in the [Clipboard tab](#clipboard-tab) too.
 - Turning it on keeps what is on the clipboard now. Turning it off stops keeping copies. What is there stays, and can be used
   and cleared.
 - Nothing is read while the switch is off.
@@ -55,14 +55,16 @@ Text that was copied, to use again. Off until it is turned on.
 
 ## Clipboard tab
 
-- On the iPhone only: a page of the app, next to Home, like the one of [History](history.md). The favourites first, then the recent ones,
+- A page of the app, next to Home, like the one of [History](history.md). The favourites first, then the recent ones,
   in two groups without titles, each text up to three lines, with when it was copied.
 - A tap copies one, and says so in its row. A swipe to the left has Favourite, Share and Delete, and holding one has these and Copy.
+- What is copied there isn't kept a second time on Android. On the iPhone it moves up, like any other copy.
 - While iOS asks about every copy, a group above them says how to stop it, with the button that opens the iPhone's settings, and the
   tab has a badge. While nothing is there, all of the page says it.
 - The menu has the switch and "Clear Clipboard", which asks first and leaves the favourites. A damaged file that was set aside goes too,
   also when nothing else is there. While it is off and texts are there, the
   switch is above them, too.
+- On Android the text about what is kept, and for how long, is at the end of the list. iOS has room for it in the menu.
 - Opening the page keeps what was copied last, as opening the keyboard does.
 
 ## Favourites, edit and delete
@@ -102,4 +104,4 @@ Text that was copied, to use again. Off until it is turned on.
   a dictation and the clipboard itself need their room. Not in password boxes. The bar of the emoji panel has a clipboard button too.
 - A tap on them opens a small container over the keys, which grows out of them. Undo and Redo leave it open. A touch anywhere else only
   closes it: no key is typed and no button pressed. On the iPhone each dot becomes one of the last three, with Fix above them.
-- On the iPhone the language that is [always written in](settings.md#always-write-in) is below them, under a line.
+- The language that is [always written in](settings.md#always-write-in) is below them, under a line.
