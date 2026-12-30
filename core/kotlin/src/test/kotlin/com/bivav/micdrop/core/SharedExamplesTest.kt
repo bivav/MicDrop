@@ -30,7 +30,7 @@ internal val wordList: SwipeWords by lazy { SwipeWords.read(ByteBuffer.wrap(File
 class SharedExamplesTest {
     @Test fun everyFileIsRun() {
         val files = File(shared, "examples").list()!!.filter { it.endsWith(".json") }.toSet()
-        assertEquals(setOf("typing", "language", "touch", "words", "swipe", "emoji", "openai", "clipboard").map { "$it.json" }.toSet(), files)
+        assertEquals(setOf("typing", "language", "touch", "words", "swipe", "emoji", "openai", "clipboard", "orders").map { "$it.json" }.toSet(), files)
     }
 
     @Test fun typing() = run("typing")
@@ -41,6 +41,7 @@ class SharedExamplesTest {
     @Test fun emoji() = run("emoji")
     @Test fun openai() = run("openai")
     @Test fun clipboard() = run("clipboard")
+    @Test fun orders() = run("orders")
 
     private fun run(file: String) {
         val cases = Json.parseToJsonElement(File(shared, "examples/$file.json").readText()).jsonObject["cases"]!!.jsonArray
@@ -49,7 +50,7 @@ class SharedExamplesTest {
             val call = it.jsonObject["call"]!!.jsonPrimitive.content
             val input = it.jsonObject["in"]!!.jsonObject
             val expected = it.jsonObject["out"]!!
-            val out = json(typing(call, Input(input)) ?: words(call, Input(input)) ?: others(call, Input(input)))
+            val out = json(typing(call, Input(input)) ?: words(call, Input(input)) ?: orders(call, Input(input)) ?: others(call, Input(input)))
             if (same(expected, out)) null else "$call ${input.toString().take(300)}\n  expected $expected\n  got      $out"
         }
         if (wrong.isNotEmpty()) fail("${wrong.size} of ${cases.size} differ:\n" + wrong.joinToString("\n"))
@@ -214,12 +215,12 @@ class SharedExamplesTest {
                 LiveSession.Event.Problem -> "problem"
                 LiveSession.Event.Other -> "other"
             }
-            "clips" -> clips(i.list("steps").map { Input(it.jsonObject) })
+            "clips", "clipNames" -> clips(call, i.list("steps").map { Input(it.jsonObject) })
             else -> fail("unknown call $call")
         }
     }
 
-    private fun clips(steps: List<Input>): Map<String, Any?> {
+    private fun clips(call: String, steps: List<Input>): Any {
         val start = 1_800_000_000_000
         var list = ClipList()
         var now = start
@@ -236,11 +237,24 @@ class SharedExamplesTest {
             step.optionalText("unfavourite")?.let { list = list.withFavourite(id(it), false, now) }
             step.optionalText("edit")?.let { list = list.editing(id(it), step.text("to")) }
             step.optionalText("delete")?.let { list = list.without(id(it)) }
+            step.optionalText("name")?.let { list = list.withName(id(it), step.text("as"), now) }
+            step.optionalText("save")?.let { list = list.saving(it, step.text("as"), now) }
             if (step.bool("clear")) list = list.cleared()
         }
+        if (call == "clipNames") return (list.favourites + list.recent).map { listOf(it.text, it.name, it.isFavourite) }
         fun short(clips: List<Clip>) = clips.map { if (it.text.length > 40) "${it.text.length} long" else it.text }
         val recent = short(list.recent)
         return mapOf("favourites" to short(list.favourites), "count" to recent.size, "recent" to recent.take(4), "last" to recent.lastOrNull())
+    }
+
+    private fun orders(call: String, i: Input): Any? = when (call) {
+        "order" -> Trigger.command(i.text("heard")) ?: None
+        "orderBeginning" -> Trigger.beginning(i.text("heard"), isWhole = i.bool("whole")).name.lowercase()
+        "knownOrder" -> SpokenOrder.known(i.text("heard"))?.name?.lowercase() ?: None
+        "orderResult" -> SpokenOrder.result(i.text("reply"))?.let { listOf(it.place.word, it.text) } ?: None
+        "orderQuestion" -> SpokenOrder.user(i.text("heard"), i.text("text"))
+        "orderPrompt" -> short(SpokenOrder.system(WritingLanguage.entries.find { it.name.replace("_", "").equals(i.optionalText("language"), ignoreCase = true) }, i.texts("names")))
+        else -> null
     }
 
     private fun refusal(error: DictationError) = when (error) {

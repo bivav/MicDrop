@@ -5,6 +5,9 @@ import java.io.IOException
 public sealed interface PipelineOutcome {
     public data class Insert(val text: String) : PipelineOutcome
 
+    /** "Mic drop, …" was said: these words. It isn't written, and carried out by whoever has the box it is about. */
+    public data class Order(val said: String) : PipelineOutcome
+
     /** Nothing was said, or someone else is working on it. */
     public data object Nothing : PipelineOutcome
     public data class Failed(val error: DictationError) : PipelineOutcome
@@ -20,9 +23,10 @@ public class DictationPipeline(
     /**
      * Can be called again after a failure. Does nothing for a finished record, or one someone else is working on. When
      * only the cleanup failed, only the cleanup is done again. [heard]: what was heard while it was said, so the recording
-     * isn't sent as well.
+     * isn't sent as well. [takesOrders]: there is a box that an order can be about. Without one, or when it is processed
+     * again, it is written like everything else that was said.
      */
-    public suspend fun process(id: String, heard: String? = null): PipelineOutcome {
+    public suspend fun process(id: String, heard: String? = null, takesOrders: Boolean = false): PipelineOutcome {
         val audio = history.audioFile(id)
         val wait = OpenAIClient.transcriptionTimeout(audio.length())
         val leased = try {
@@ -43,6 +47,11 @@ public class DictationPipeline(
         if (raw.isEmpty()) {
             finish(record.copy(status = DictationRecord.Status.EMPTY, raw = null))
             return PipelineOutcome.Nothing
+        }
+        if (takesOrders && Trigger.command(raw) != null) {
+            // Only its words, for as long as it isn't carried out.
+            save(record.copy(status = DictationRecord.Status.RAW_ONLY, raw = raw, processingUntil = null))
+            return PipelineOutcome.Order(raw)
         }
         // "… in Nepali" at the end picks the script. The command itself is never typed.
         val command = LanguageCommand.parse(raw)

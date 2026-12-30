@@ -210,6 +210,40 @@ class DictationPipelineTest {
         assertEquals(listOf(FakeOpenAI.TRANSCRIBE), openAI.seen.map { it.path })
     }
 
+    private val order = "Mic drop, make this formal"
+
+    /** What is in the box isn't known here, so whoever has it carries the order out. Until then only its words are kept. */
+    @Test fun anOrderIsNotWritten() = runBlocking {
+        said(order)
+        val id = begin()
+        assertEquals(PipelineOutcome.Order(order), pipeline().process(id, takesOrders = true))
+        assertEquals(listOf(FakeOpenAI.TRANSCRIBE), openAI.seen.map { it.path })
+        assertEquals(listOf<Any?>(Status.RAW_ONLY, order, null, null), stored(id).run { listOf(status, raw, cleaned, processingUntil) })
+        assertTrue(store.recoverable(now).isEmpty())
+        // The same for Raw, and for what was heard while it was said
+        assertEquals(PipelineOutcome.Order(order), pipeline().process(begin(rawMode = true), heard = order, takesOrders = true))
+        assertEquals(1, openAI.seen.size)
+    }
+
+    /** "Mic drop is a nice keyboard": it is written after all, without being sent as sound once more. */
+    @Test fun whatIsNoOrderAfterAllIsWritten() = runBlocking {
+        said("Mic drop is a nice keyboard")
+        openAI.chat = FakeOpenAI.answer("Mic Drop is a nice keyboard.")
+        val id = begin()
+        assertIs<PipelineOutcome.Order>(pipeline().process(id, takesOrders = true))
+        assertEquals(PipelineOutcome.Insert("Mic Drop is a nice keyboard."), pipeline().process(id))
+        assertEquals(listOf(FakeOpenAI.TRANSCRIBE, FakeOpenAI.CHAT), openAI.seen.map { it.path })
+        assertEquals(Status.DONE, stored(id).status)
+    }
+
+    /** In History there is no text it could be about. */
+    @Test fun withoutABoxAnOrderIsOnlyWords() {
+        said(order)
+        assertEquals(PipelineOutcome.Insert("Hey, yeah."), process(begin()))
+        said("Mike, drop the kids at school")
+        assertEquals(PipelineOutcome.Insert("Hey, yeah."), runBlocking { pipeline().process(begin(), takesOrders = true) })
+    }
+
     @Test fun aRewriteIsAskedForWithItsOwnPrompt() = runBlocking {
         openAI.chat = FakeOpenAI.answer("Meeting at 5.")
         assertEquals("Meeting at 5.", openAI.client().rewrite("the meeting is at 5", Rewrite.POLISH, isSpoken = true))

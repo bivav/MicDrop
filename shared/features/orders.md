@@ -31,8 +31,8 @@
 - The text only goes to OpenAI after "mic drop" was heard, and only for that order. That of a box for an address, a code, a name to log in
   or a number is never read.
 - When it was changed meanwhile, or the user went to another box, it is left alone. Only a whole answer takes its place.
-- The text is read by moving the cursor through it. When nothing takes its place, the cursor goes back to where it was: a sentence that
-  is no order is typed there, and undo finds what was written there.
+- On the iPhone the text is read by moving the cursor through it. When nothing takes its place, the cursor goes back to where it was: a sentence that
+  is no order is typed there, and undo finds what was written there. On Android it never moves.
 - The new text teaches the learned words nothing. What was typed by hand before it is learned.
 
 ## Undo by voice

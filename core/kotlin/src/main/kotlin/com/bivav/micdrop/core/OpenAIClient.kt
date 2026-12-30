@@ -119,6 +119,18 @@ public class OpenAIClient(
     ): String =
         chat(SpokenNames.told(rewrite.prompt(isSpoken, script), if (isSpoken) names else emptyList()), ProofreadPrompt.userMessage(text), text.characterCount)
 
+    /**
+     * Carries out an order (see [SpokenOrder]). [heard]: the whole sentence, with "mic drop", so that an ordinary one can be told
+     * from an order. [text]: everything in the box.
+     * @throws DictationError
+     */
+    public suspend fun carryOut(heard: String, text: String, writesIn: WritingLanguage? = null, names: List<String> = emptyList()): SpokenOrder.Result {
+        // Something new can be much longer than the order.
+        val length = maxOf(SHORTEST_ORDER, heard.characterCount + text.characterCount)
+        val reply = chat(SpokenOrder.system(writesIn, names), SpokenOrder.user(heard, text), length, form = SpokenOrder.Form())
+        return SpokenOrder.result(reply) ?: throw DictationError.EmptyResponse
+    }
+
     /** For words that come while they are being said. */
     public fun liveLine(names: List<String> = emptyList()): LiveLine =
         OpenAILiveLine(http, LiveSession.address(baseUrl), names = names, readKey = readKey)
@@ -150,8 +162,10 @@ public class OpenAIClient(
      * [length]: characters in the message itself. The reply is about as long, so its limit and the wait grow with it. The
      * limit is twice that: a letter of Punjabi or Kannada can take more than one token, and a translation can be longer.
      */
-    private suspend fun chat(system: String, user: String, length: Int, timeout: Long = chatTimeout(length)): String {
-        val body = chatBody(cleanupModel, system, user, 2 * length).toRequestBody("application/json".toMediaType())
+    private suspend fun chat(
+        system: String, user: String, length: Int, timeout: Long = chatTimeout(length), form: SpokenOrder.Form? = null,
+    ): String {
+        val body = chatBody(cleanupModel, system, user, 2 * length, form).toRequestBody("application/json".toMediaType())
         return reply(send(request("chat/completions").post(body), timeout)) ?: throw DictationError.EmptyResponse
     }
 
@@ -189,6 +203,9 @@ public class OpenAIClient(
     internal companion object {
         private const val KEY_CHECK_TIMEOUT = 10L
 
+        /** In characters. */
+        private const val SHORTEST_ORDER = 1500
+
         /** How long uploading may take on top of waiting for the answer, in seconds. */
         const val LEASE_MARGIN = 30L
 
@@ -214,8 +231,8 @@ public class OpenAIClient(
             }
         }
 
-        fun chatBody(model: String, system: String, user: String, length: Int): String = json.encodeToString(
-            ChatRequest(model, listOf(Message("system", system), Message("user", user)), maxCompletionTokens = maxOf(400, length)),
+        fun chatBody(model: String, system: String, user: String, length: Int, form: SpokenOrder.Form? = null): String = json.encodeToString(
+            ChatRequest(model, listOf(Message("system", system), Message("user", user)), maxCompletionTokens = maxOf(400, length), responseFormat = form),
         )
 
         /** Null when there is none, or when it was cut off: a whole text is never replaced with part of one. */
@@ -227,6 +244,7 @@ public class OpenAIClient(
         private val json = Json {
             ignoreUnknownKeys = true
             encodeDefaults = true
+            explicitNulls = false
         }
 
         private inline fun <reified T> decode(body: String): T? = try {
@@ -250,6 +268,7 @@ public class OpenAIClient(
         val verbosity: String = "low",
         val store: Boolean = false,
         @SerialName("max_completion_tokens") val maxCompletionTokens: Int,
+        @SerialName("response_format") val responseFormat: SpokenOrder.Form? = null,
     )
 
     @Serializable

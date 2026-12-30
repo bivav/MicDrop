@@ -98,6 +98,14 @@ class ClipboardStoreTest {
         assertTrue(store.list(now).clips.isEmpty())
     }
 
+    /** Files from before there were names. */
+    @Test fun olderFilesAreRead() {
+        file.writeText("""{"list":{"clips":[{"id":"1","text":"one","copiedAt":$now,"favouriteSince":$now}]},"seen":"1"}""")
+        assertEquals(listOf("one" to null), store.list(now).favourites.map { it.text to it.name })
+        store.change(now) { it.withName("1", "Number", now) }
+        assertEquals(listOf("Number"), store.list(now).favourites.map { it.name })
+    }
+
     /** é can be written in two ways, which look the same. */
     @Test fun whatWasCopiedStaysAsItWasWritten() {
         store.take("caf\u00e9", "1", now)

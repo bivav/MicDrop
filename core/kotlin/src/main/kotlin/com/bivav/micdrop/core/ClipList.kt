@@ -12,6 +12,8 @@ public data class Clip(
     val copiedAt: Long,
     /** Null when it isn't a favourite. */
     val favouriteSince: Long? = null,
+    /** What the user calls it, such as "Home address". Only a favourite has one. */
+    val name: String? = null,
 ) {
     public val isFavourite: Boolean get() = favouriteSince != null
 }
@@ -25,19 +27,22 @@ public data class ClipList(val clips: List<Clip> = emptyList()) {
     /** The last one copied first, without the favourites. */
     public val recent: List<Clip> get() = clips.filter { !it.isFavourite }.sortedByDescending { it.copiedAt }
 
-    public fun adding(text: String, now: Long): ClipList {
-        if (!isWorthKeeping(text)) return this
-        val added = if (clips.any { it.text == text }) clips.map { if (it.text == text) it.copy(copiedAt = now) else it }
-        else clips + Clip(UUID.randomUUID().toString(), text, copiedAt = now)
-        return ClipList(added).pruned(now)
-    }
+    public fun adding(text: String, now: Long): ClipList = if (isWorthKeeping(text)) ClipList(clips.with(text, now)).pruned(now) else this
 
-    /** The same when the new text isn't worth keeping. Another one with that text goes, and passes on that it was a favourite. */
+    /** The list may be too long after it. */
+    private fun List<Clip>.with(text: String, now: Long) =
+        if (any { it.text == text }) map { if (it.text == text) it.copy(copiedAt = now) else it }
+        else this + Clip(UUID.randomUUID().toString(), text, copiedAt = now)
+
+    /**
+     * The same when the new text isn't worth keeping. Another one with that text goes, and passes on that it was a favourite, and
+     * its name.
+     */
     public fun editing(id: String, text: String): ClipList {
         val old = clips.find { it.id == id }
         if (old == null || !isWorthKeeping(text)) return this
         val other = clips.find { it.id != id && it.text == text }
-        val new = old.copy(text = text, favouriteSince = old.favouriteSince ?: other?.favouriteSince)
+        val new = old.copy(text = text, favouriteSince = old.favouriteSince ?: other?.favouriteSince, name = old.name ?: other?.name)
         return ClipList(clips.filter { it != other }.map { if (it.id == id) new else it })
     }
 
@@ -47,10 +52,35 @@ public data class ClipList(val clips: List<Clip> = emptyList()) {
             when {
                 it.id != id || it.isFavourite == isFavourite -> it
                 isFavourite -> it.copy(favouriteSince = now)
-                else -> it.copy(favouriteSince = null, copiedAt = now)
+                else -> it.copy(favouriteSince = null, copiedAt = now, name = null)
             }
         },
     ).pruned(now)
+
+    /** One with a name is a favourite, so it stays. A name that another text had is taken from that one. An empty one takes it away. */
+    public fun withName(id: String, name: String, now: Long): ClipList {
+        val new = clean(name).ifEmpty { null }
+        if (clips.none { it.id == id }) return this
+        return ClipList(
+            clips.map {
+                when {
+                    it.id == id -> it.copy(name = new, favouriteSince = it.favouriteSince ?: now.takeIf { new != null })
+                    new != null && it.name != null && isSameName(it.name, new) -> it.copy(name = null)
+                    else -> it
+                }
+            },
+        )
+    }
+
+    /**
+     * With a text that was written in the app, not copied: a favourite, with or without a name. It is one before the list is cut, or
+     * the oldest copy would make room for it.
+     */
+    public fun saving(text: String, name: String, now: Long): ClipList {
+        if (!isWorthKeeping(text)) return this
+        val saved = ClipList(clips.with(text, now).map { if (it.text == text && !it.isFavourite) it.copy(favouriteSince = now) else it }).pruned(now)
+        return if (clean(name).isEmpty()) saved else saved.withName(saved.clips.first { it.text == text }.id, name, now)
+    }
 
     public fun without(id: String): ClipList = ClipList(clips.filter { it.id != id })
 
@@ -68,7 +98,16 @@ public data class ClipList(val clips: List<Clip> = emptyList()) {
 
         /** In UTF-16 units, which every app counts alike. */
         private const val LONGEST = 10_000
+        private const val LONGEST_NAME = 40
 
         public fun isWorthKeeping(text: String): Boolean = text.isNotBlank() && text.length <= LONGEST
+
+        private fun clean(name: String) = name.tokens().joinToString(" ").takeCharacters(LONGEST_NAME).trimmed()
+
+        /** "Home address" and "home-address" are the same name. "Work 🏠" and "Work 💼" are two, and so are "C++" and "C#". */
+        private fun isSameName(a: String, b: String): Boolean {
+            fun core(name: String) = name.lowercase().filter { !it.isSpace() && it !in "-‐‑" }.ifEmpty { name }
+            return core(a) == core(b)
+        }
     }
 }

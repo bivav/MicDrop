@@ -8,7 +8,7 @@ import Testing
 struct SharedExamplesTests {
     private static let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
         .appending(path: "../../../../shared/examples").standardizedFileURL
-    static let files = ["typing", "language", "touch", "words", "swipe", "emoji", "openai", "clipboard"]
+    static let files = ["typing", "language", "touch", "words", "swipe", "emoji", "openai", "clipboard", "orders"]
 
     @Test func everyFileIsRun() throws {
         let found = try FileManager.default.contentsOfDirectory(atPath: Self.folder.path).filter { $0.hasSuffix(".json") }
@@ -51,7 +51,7 @@ struct SharedExamplesTests {
     }
 
     private static func run(_ call: String, _ i: Input) throws -> Any? {
-        try typing(call, i) ?? language(call, i) ?? touch(call, i) ?? words(call, i) ?? emoji(call, i) ?? openAI(call, i) ?? clipboard(call, i)
+        try typing(call, i) ?? language(call, i) ?? touch(call, i) ?? words(call, i) ?? emoji(call, i) ?? openAI(call, i) ?? clipboard(call, i) ?? orders(call, i)
     }
 
     private static func orNull(_ value: Any?) -> Any { value ?? NSNull() }
@@ -138,7 +138,7 @@ struct SharedExamplesTests {
     // MARK: - Clipboard
 
     private static func clipboard(_ call: String, _ i: Input) -> Any? {
-        guard call == "clips" else { return nil }
+        guard call == "clips" || call == "clipNames" else { return nil }
         var list = ClipList(), now = Date(timeIntervalSince1970: 1_800_000_000)
         func id(_ text: String) -> UUID { list.clips.first { $0.text == text }?.id ?? UUID() }
         for step in i.inputs("steps") {
@@ -150,11 +150,31 @@ struct SharedExamplesTests {
             if let text = step.optionalText("unfavourite") { list.setFavourite(id(text), false, now: now) }
             if let text = step.optionalText("edit") { list.edit(id(text), to: step.text("to")) }
             if let text = step.optionalText("delete") { list.delete(id(text)) }
+            if let text = step.optionalText("name") { list.setName(id(text), step.text("as"), now: now) }
+            if let text = step.optionalText("save") { list.save(text, name: step.text("as"), now: now) }
             if step.bool("clear") { list.clear() }
         }
+        if call == "clipNames" { return (list.favourites + list.recent).map { [$0.text, orNull($0.name), $0.isFavourite] as [Any] } }
         func short(_ clips: [Clip]) -> [String] { clips.map { $0.text.count > 40 ? "\($0.text.count) long" : $0.text } }
         let recent = short(list.recent)
         return ["favourites": short(list.favourites), "count": recent.count, "recent": Array(recent.prefix(4)), "last": orNull(recent.last)]
+    }
+
+    // MARK: - Orders
+
+    private static func orders(_ call: String, _ i: Input) -> Any? {
+        switch call {
+        case "order": return orNull(Trigger.command(in: i.text("heard")))
+        case "orderBeginning": return "\(Trigger.beginning(of: i.text("heard"), whole: i.bool("whole")))"
+        case "knownOrder": return orNull(SpokenOrder.known(in: i.text("heard")).map { "\($0)" })
+        case "orderResult": return orNull(SpokenOrder.result(in: i.text("reply")).map { [$0.place.rawValue, $0.text] })
+        case "orderQuestion": return SpokenOrder.user(i.text("heard"), on: i.text("text"))
+        case "orderPrompt":
+            let language = WritingLanguage.allCases.first { "\($0)" == i.optionalText("language") }
+            let prompt = SpokenOrder.system(writesIn: language, names: i.texts("names"))
+            return ["length": prompt.unicodeScalars.count, "end": String(prompt.suffix(160))] as [String: Any]
+        default: return nil
+        }
     }
 
     // MARK: - Language and prompts

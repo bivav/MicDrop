@@ -57,8 +57,8 @@ Text that was copied, to use again. Off until it is turned on.
 
 - A page of the app, next to Home, like the one of [History](history.md). The favourites first, then the recent ones,
   in two groups without titles, each text up to three lines, with when it was copied.
-- A tap copies one, and says so in its row. A swipe to the left has Favourite, Share and Delete, and holding one has these and Copy,
-  and on the iPhone [Name…](#names).
+- A tap copies one, and says so in its row. A swipe to the left has Favourite, Share and Delete, and holding one has these, Copy
+  and [Name…](#names).
 - What is copied there isn't kept a second time on Android. On the iPhone it moves up, like any other copy.
 - While iOS asks about every copy, a group above them says how to stop it, with the button that opens the iPhone's settings, and the
   tab has a badge. While nothing is there, all of the page says it.
@@ -79,10 +79,10 @@ Text that was copied, to use again. Off until it is turned on.
 
 ## Names
 
-- On the iPhone a text can have a name, such as "Home address". It is given in the [Clipboard tab](#clipboard-tab): hold a text and pick
+- A text can have a name, such as "Home address". It is given in the [Clipboard tab](#clipboard-tab): hold a text and pick
   Name…. The plus writes a new text there, with or without a name, also while copies aren't kept.
-- Both ask in iOS's own alert. The field for a new text has one line, so iOS makes a space of a line break that is pasted there. One that
-  was copied keeps its lines.
+- On the iPhone both ask in iOS's own alert, whose field has one line: iOS makes a space of a line break that is pasted there. On
+  Android the field for a new text grows with it, and keeps its lines. One that was copied keeps them on both.
 - A text with a name is a favourite, and so is one that was written there: they stay until they are deleted. One that no longer is a
   favourite loses its name. Writing one never makes the oldest copy go.
 - A name is on one text. Given to another, it goes there. Capitals, spaces and hyphens make no other name; everything else does, so
