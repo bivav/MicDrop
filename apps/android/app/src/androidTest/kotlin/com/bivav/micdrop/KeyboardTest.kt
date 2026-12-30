@@ -69,6 +69,27 @@ class KeyboardTest {
         phone.eventually({ "typed “${phone.text(Box.MESSAGE)}”" }) { phone.text(Box.MESSAGE).startsWith("so um hello there") && phone.text(Box.MESSAGE).endsWith("a") }
     }
 
+    /** Whether it is an order is a rule in Android's own words for patterns, not the computer's that runs the other tests. */
+    @Test fun changesTheTextWhenAsked() {
+        phone.open(Box.MESSAGE)
+        phone.type("kal milte hain")
+        fun say(words: String, answer: String) {
+            PretendOpenAI.transcript = words
+            PretendOpenAI.answer = answer
+            phone.tap(Strings.Voice.dictate)
+            SystemClock.sleep(1500)
+            phone.tap(Strings.Voice.finish)
+        }
+        say("Um, Mic drop, translate what's written here into English.", """{\"place\":\"replace\",\"text\":\"See you tomorrow.\"}""")
+        phone.assertText("See you tomorrow.")
+        phone.find(Strings.Voice.dictate)
+        say("माइक ड्रॉप, undo", "never asked")
+        phone.assertText("Kal milte hain")
+        phone.find(Strings.Voice.dictate)
+        say("Mike, drop the kids at school", " Mike, drop the kids.")
+        phone.assertText("Kal milte hain Mike, drop the kids.")
+    }
+
     /** The second tap comes late, as when the phone is busy. */
     @Test fun aDoubleTapOnTheMicKeepsListening() {
         phone.open(Box.MESSAGE)
@@ -380,6 +401,15 @@ class KeyboardTest {
         phone.assertText("one two")
         phone.tap(Strings.Clipboard.close)
         phone.find("space")
+    }
+
+    /** The name says which one it is. Only the text is typed. */
+    @Test fun typesATextWithAName() {
+        app.clipStore.change(1) { it.saving("12 Lake Road\nPokhara", "Home address", System.currentTimeMillis()) }
+        phone.open(Box.MESSAGE)
+        phone.openClipboard()
+        phone.tap("Home address, 12 Lake Road\nPokhara")
+        phone.assertText("12 Lake Road\nPokhara")
     }
 
     /** All the keys stay, and the keyboard is one row taller. */

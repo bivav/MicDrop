@@ -15,9 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -47,7 +45,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -107,7 +104,7 @@ fun AppScreens(model: AppModel, phone: PhoneSettings) {
                 Tab.HOME -> HomeScreen(model.setup, model.settings.style, { style -> model.change { it.copy(style = style) } }, phone,
                     model.settings.writesIn, below = inside.calculateBottomPadding(), enterKey)
                 Tab.CLIPBOARD -> ClipboardScreen(model.clips, model.settings.keepsClipboard, model.canClearClips,
-                    ClipActs(model::keepClipboard, model::setFavourite, model::delete, model::clearClipboard))
+                    ClipActs(model::keepClipboard, model::setFavourite, model::setName, model::saveClip, model::delete, model::clearClipboard))
                 Tab.HISTORY -> HistoryScreen(model.history, model.settings.keepsHistory, { isOn -> model.change { it.copy(keepsHistory = isOn) } },
                     HistoryActs(model.retrying, model::startRetrying, model::delete, model::clearHistory))
                 Tab.SETTINGS -> SettingsScreen(model.settings, model::change, model.setup, version,
@@ -132,34 +129,11 @@ fun KeyForm(save: (String) -> Unit, close: () -> Unit) {
         input.clearText()
         close()
     }
-    Column(
-        Modifier.widthIn(max = 320.dp).clip(RoundedCornerShape(30.dp)).background(Design.Color.card.shown).padding(20.dp), Arrangement.spacedBy(12.dp),
-    ) {
-        Text(Strings.KeyEntry.title, Modifier.semantics { heading() }, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-        Text(Strings.KeyEntry.about, fontSize = 15.sp, lineHeight = 20.sp)
+    Form(Strings.KeyEntry.title, Strings.KeyEntry.about, input.text.isNotBlank(), { save(input.text.toString()) }, ::end) {
         BasicSecureTextField(
             input, Modifier.fillMaxWidth().semantics { contentDescription = Strings.KeyEntry.field },
             textStyle = TextStyle(color = Design.Color.text.shown, fontSize = 16.sp), cursorBrush = SolidColor(Design.Color.accent.shown),
-            decorator = { field ->
-                Box(Modifier.fillMaxWidth().clip(CircleShape).background(Design.Color.background.shown).heightIn(min = 48.dp).padding(horizontal = 16.dp), Alignment.CenterStart) {
-                    if (input.text.isEmpty()) Text(Strings.KeyEntry.example, color = Design.Color.secondaryText.shown)
-                    field()
-                }
-            },
+            decorator = { field -> FormBox(input, Strings.KeyEntry.example, field) },
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FormButton(Strings.KeyEntry.cancel, Modifier.weight(1f), tap = ::end)
-            FormButton(Strings.KeyEntry.save, Modifier.weight(1f), input.text.isNotBlank()) {
-                save(input.text.toString())
-                end()
-            }
-        }
     }
 }
-
-@Composable
-private fun FormButton(name: String, modifier: Modifier, isEnabled: Boolean = true, tap: () -> Unit) = Box(
-    modifier.clip(CircleShape).background(Design.Color.background.shown).clickable(isEnabled, role = Role.Button, onClick = tap)
-        .alpha(if (isEnabled) 1f else Design.Opacity.disabledMic).heightIn(min = 48.dp).padding(horizontal = 12.dp),
-    Alignment.Center,
-) { Text(name, fontWeight = FontWeight.Medium) }

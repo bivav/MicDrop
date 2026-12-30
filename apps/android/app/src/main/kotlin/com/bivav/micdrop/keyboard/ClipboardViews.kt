@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.text.LineBreaker
 import android.text.SpannableStringBuilder
 import android.text.Spanned
+import android.text.TextPaint
 import android.text.TextUtils
 import android.text.style.AbsoluteSizeSpan
 import android.text.style.ForegroundColorSpan
@@ -71,7 +72,18 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
         hold()
     }
 
+    /** The start of the text, below its name. */
+    private var below: String? = null
+    private val small = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = look.color(Design.Color.secondaryText)
+        textSize = look.px(Design.Size.clipCardSmall)
+        typeface = Typeface.SANS_SERIF
+    }
+    private val smallLine = (small.fontMetrics.descent - small.fontMetrics.ascent).roundToInt()
+
     fun show(clip: Clip) {
+        below = null
+        clip.name?.let { return show(it, clip) }
         val kind = ClipKind.of(clip.text)
         text = if (kind is ClipKind.Link) link(kind) else if (kind == ClipKind.Text) clip.text else clip.text.trim()
         contentDescription = clip.text
@@ -97,10 +109,26 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
         }
         setCompoundDrawables(sign, null, null, null)
         compoundDrawablePadding = if (sign == null) 0 else look.round(Design.Size.clipCardSign - Design.Size.iconSmall)
+        end(clip)
+    }
+
+    private fun show(name: String, clip: Clip) {
+        text = name
+        contentDescription = "$name, ${clip.text}"
+        setTextDp(Design.Size.clipCardText)
+        typeface = Look.semibold
+        maxLines = 1
+        ellipsize = TextUtils.TruncateAt.END
+        setCompoundDrawables(null, null, null, null)
+        below = clip.text.trimStart().take(MOST_BELOW).split('\n', '\r').filter { it.isNotEmpty() }.joinToString(" ")
+        end(clip)
+    }
+
+    private fun end(clip: Clip) {
         isFavourite = clip.isFavourite
         ViewCompat.setStateDescription(this, if (isFavourite) Strings.Clipboard.favourite else null)
         // The star stands in the corner, beside the text.
-        setPadding(side, above, side + if (clip.isFavourite) look.round(Design.Size.clipCardStar) else 0, above)
+        setPadding(side, above, side + if (clip.isFavourite) look.round(Design.Size.clipCardStar) else 0, above + if (below == null) 0 else look.round(1f) + smallLine)
         invalidate()
     }
 
@@ -141,8 +169,16 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        below?.let { text ->
+            val shown = TextUtils.ellipsize(text, small, (width - paddingLeft - paddingRight).toFloat(), TextUtils.TruncateAt.END)
+            canvas.drawText(shown, 0, shown.length, paddingLeft.toFloat(), height - above - small.fontMetrics.descent, small)
+        }
         if (!isFavourite) return
         canvas.withTranslation(width - side - star.bounds.width().toFloat(), above.toFloat()) { star.draw(this) }
+    }
+
+    private companion object {
+        const val MOST_BELOW = 200
     }
 }
 

@@ -163,7 +163,7 @@ class PicturesTest {
         val phone = PhoneSettings({}, {}, {})
         val history = HistoryActs(emptySet(), {}, {}, {})
         val settings = SettingsActs({}, {}, {}, {})
-        val copies = ClipActs({}, { _, _ -> }, {}, {})
+        val copies = ClipActs({}, { _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {})
         val none = AppModel.Setup(isTurnedOn = true, isChosen = true)
         val all = AppModel.Setup(isTurnedOn = true, isChosen = true, hasMicrophone = true, key = "sk-…")
         for (name in scenes.getJSONArray("app").strings()) {
@@ -177,6 +177,7 @@ class PicturesTest {
                     "settings" -> SettingsScreen(AppSettings(), {}, all, "1.0", settings)
                     "settings-names" -> SettingsScreen(AppSettings(names = content.getJSONArray("settingsNames").strings()), {}, all, "1.0", settings, showsNames = true)
                     "copies", "copies-off" -> ClipboardScreen(if (name == "copies") dated else ClipList(), isKept = name == "copies", canClear = true, copies)
+                    "copies-named" -> ClipboardScreen(ClipList(dated.clips.map { if (it.text == favourites.first()) it.copy(name = "Home address") else it }), isKept = true, canClear = true, copies)
                     "key-entry" -> Box(contentAlignment = Alignment.Center) {
                         SettingsScreen(AppSettings(), {}, none, "1.0", settings)
                         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))

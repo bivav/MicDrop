@@ -61,13 +61,13 @@ import kotlinx.coroutines.launch
 class Act(val name: String, val icon: LineIcon, val isDestructive: Boolean = false, val act: () -> Unit)
 
 /**
- * A row with [acts] behind it on the right, as round pictures. Holding it shows them with words. Only one row is swiped at a time.
+ * A row with [acts] behind it on the right, as round pictures. Holding it shows [heldActs] with words. Only one row is swiped at a time.
  * [tapName] is what a tap does. Without one, it opens and closes the row.
  */
 @Composable
 fun Swiped(
     id: String, swiped: MutableState<String?>, acts: List<Act>, tap: (() -> Unit)?, isOpen: Boolean = false, tapName: String? = null,
-    content: @Composable ColumnScope.() -> Unit,
+    heldActs: List<Act> = acts, content: @Composable ColumnScope.() -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val moved = remember { Animatable(0f) }
@@ -113,7 +113,7 @@ fun Swiped(
             content,
         )
         Dropdown(isHeld, { isHeld = false }) {
-            for (each in acts) MenuItem(each.name, each.icon, isDestructive = each.isDestructive) {
+            for (each in heldActs) MenuItem(each.name, each.icon, isDestructive = each.isDestructive) {
                 isHeld = false
                 each.act()
             }

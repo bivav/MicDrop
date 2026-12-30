@@ -485,7 +485,19 @@
         ]
       },
       "android": {
-        "missing": "A test on the iPhone first."
+        "done": [
+          "DictationPipelineTest: anOrderIsNotWritten",
+          "DictationPipelineTest: whatIsNoOrderAfterAllIsWritten",
+          "DictationPipelineTest: withoutABoxAnOrderIsOnlyWords",
+          "SaidOrderTest: Raw that is typed as it is said types nothing of an order",
+          "LiveRawTest: a sentence to Mike comes a little later",
+          "SaidOrderTest: a sentence that only begins so is typed at the cursor",
+          "SaidOrderTest: what it can't do changes nothing, and its words are kept",
+          "SaidOrderTest: a sentence to Mike is typed",
+          "SaidOrderTest: the cross stops it",
+          "SaidOrderTest: with History off only what failed is kept",
+          "KeyboardTest: changesTheTextWhenAsked"
+        ]
       },
       "mac": {
         "done": [
@@ -510,7 +522,18 @@
         ]
       },
       "android": {
-        "missing": "A test on the iPhone first."
+        "done": [
+          "OrderRequestTest: theWholeSentenceAndTheTextAreSent",
+          "OrderRequestTest: anAnswerThatIsNoneIsRefused",
+          "OrderRequestTest: somethingNewHasRoom",
+          "SaidOrderTest: it translates what is written, wherever the cursor is",
+          "SaidOrderTest: it writes in an empty box",
+          "SaidOrderTest: a box that holds no writing is not sent",
+          "SaidOrderTest: text that changed meanwhile is left alone",
+          "SaidOrderTest: another box, or a closed keyboard, is left alone",
+          "SaidOrderTest: new text is in the language that is always written in",
+          "SaidOrderTest: only what was typed by hand is learned"
+        ]
       },
       "mac": {
         "different": "The selected text too, and it can copy the result: see Orders of the Mac."
@@ -530,7 +553,10 @@
         ]
       },
       "android": {
-        "missing": "A test on the iPhone first."
+        "done": [
+          "SaidOrderTest: undo and redo are done without asking anybody",
+          "SaidOrderTest: undo takes back a dictation in the middle of a text, and what was typed"
+        ]
       },
       "mac": {
         "different": "⌘Z brings the old text back."
@@ -1292,7 +1318,13 @@
         "byHand": "Hold a text in the Clipboard tab and pick Name…, then write one with the plus: iOS's own alerts, which no picture shows."
       },
       "android": {
-        "missing": "A test on the iPhone first."
+        "done": [
+          "ClipboardStoreTest: olderFilesAreRead",
+          "AppTest: givesATextAName",
+          "AppTest: writesATextToKeep",
+          "KeyboardTest: typesATextWithAName",
+          "picture: copies-named"
+        ]
       },
       "mac": {
         "missing": "A test on the iPhone first."

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createEmptyComposeRule
@@ -209,6 +210,71 @@ class AppTest {
         waitWhile { keptCopies.favourites.isNotEmpty() }
         swipeOpen("the newer", Strings.Clipboard.delete)
         waitWhile { keptCopies.clips.map { it.text } != listOf("the older") }
+    }
+
+    private fun hold(text: String, act: String) {
+        screen.onNodeWithText(text).performTouchInput { longClick() }
+        waitForButton(act)
+        screen.onNode(hasText(act) and hasClickAction()).performClick()
+    }
+
+    private fun write(field: String, text: String) {
+        waitForNamed(field)
+        screen.onNodeWithContentDescription(field).run {
+            performTextClearance()
+            performTextInput(text)
+        }
+    }
+
+    private val named get() = keptCopies.favourites.map { it.name to it.text }
+
+    /** It is a favourite then, and an empty name takes it away again. */
+    @Test fun givesATextAName() {
+        app.settings.update { it.copy(keepsClipboard = true) }
+        app.clipStore.change(1) { it.adding("12 Lake Road", System.currentTimeMillis()) }
+        open()
+        screen.onNodeWithText(Strings.Clipboard.title).performClick()
+        waitFor("12 Lake Road")
+        hold("12 Lake Road", Strings.Clipboard.name)
+        waitFor(Strings.Clipboard.nameTitle)
+        write(Strings.Clipboard.nameField, "Home")
+        screen.onNodeWithText(Strings.Clipboard.cancel).performClick()
+        assertEquals(emptyList(), named)
+        hold("12 Lake Road", Strings.Clipboard.name)
+        write(Strings.Clipboard.nameField, "Home address")
+        screen.onNodeWithText(Strings.Clipboard.save).performClick()
+        waitWhile { named != listOf("Home address" to "12 Lake Road") }
+        waitFor("Home address")
+        hold("Home address", Strings.Clipboard.name)
+        waitForNamed(Strings.Clipboard.nameField)
+        screen.onNode(hasText("Home address") and hasSetTextAction()).assertExists() // the one it has, to change
+        write(Strings.Clipboard.nameField, " ")
+        screen.onNodeWithText(Strings.Clipboard.save).performClick()
+        waitWhile { named != listOf(null to "12 Lake Road") }
+        // Holding one copies it, too.
+        hold("12 Lake Road", Strings.History.copy)
+        waitFor(Strings.History.copied)
+    }
+
+    /** Also while copies aren't kept, and nothing is there yet. */
+    @Test fun writesATextToKeep() {
+        open()
+        screen.onNodeWithText(Strings.Clipboard.title).performClick()
+        waitForNamed(Strings.Clipboard.add)
+        screen.onNodeWithContentDescription(Strings.Clipboard.add).performClick()
+        waitFor(Strings.Clipboard.addHint)
+        write(Strings.Clipboard.textField, "  ")
+        screen.onNodeWithText(Strings.Clipboard.save).assertIsNotEnabled()
+        write(Strings.Clipboard.textField, "Best,\nBibek")
+        write(Strings.Clipboard.nameOptional, "Sign-off")
+        screen.onNodeWithText(Strings.Clipboard.save).performClick()
+        waitWhile { named != listOf("Sign-off" to "Best,\nBibek") }
+        waitFor("Sign-off")
+        assertFalse(app.settings.load().keepsClipboard)
+        screen.onNodeWithContentDescription(Strings.Clipboard.add).performClick()
+        write(Strings.Clipboard.textField, "On my way")
+        screen.onNodeWithText(Strings.Clipboard.save).performClick()
+        waitWhile { named != listOf(null to "On my way", "Sign-off" to "Best,\nBibek") }
     }
 
     @Test fun choosesTheLanguageItAlwaysWritesIn() {

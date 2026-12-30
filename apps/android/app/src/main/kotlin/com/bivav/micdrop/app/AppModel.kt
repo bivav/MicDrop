@@ -146,6 +146,12 @@ class AppModel(private val app: MicDropApplication) {
 
     fun setFavourite(clip: Clip, isFavourite: Boolean) = changeClips { list, now -> list.withFavourite(clip.id, isFavourite, now) }
 
+    /** An empty one takes its name away. */
+    fun setName(clip: Clip, name: String) = changeClips { list, now -> list.withName(clip.id, name, now) }
+
+    /** One that was written here. */
+    fun saveClip(text: String, name: String) = changeClips { list, now -> list.saving(text, name, now) }
+
     fun delete(clip: Clip) = changeClips { list, _ -> list.without(clip.id) }
 
     private fun changeClips(change: (ClipList, Long) -> ClipList) = readClips {
