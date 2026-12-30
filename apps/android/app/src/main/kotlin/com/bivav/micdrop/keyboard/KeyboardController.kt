@@ -57,13 +57,13 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         box, state, typing, words, phone.client, scope, phone.uptime, show = { text, time -> dictation.show(text, time) }, setStyle = ::setStyle,
         names = { settings.load().names },
     )
+    private val undoing = Undoing(box, state, typing, styles)
     val dictation: Dictation = Dictation(
-        box, state, typing, styles, phone.recorder, phone.liveLine, history, settings,
+        box, state, typing, styles, Orders(box, typing, undoing, phone.client), phone.recorder, phone.liveLine, history, settings,
         pipeline = { DictationPipeline(phone.client, history, it) },
         scope = scope, files = files, uptime = phone.uptime, now = phone.now,
     )
     private val fixing = Fixing(box, state, typing, phone.client, scope, dictation::show)
-    private val undoing = Undoing(box, state, typing, styles)
     private val clipStore = ClipboardStore(phone.directory)
     val clips = Clips(
         state, typing, Copies(phone.clipboard, settings, clipStore, phone.now), settings, clipStore, scope, files, phone.now, go = ::go,

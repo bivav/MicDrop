@@ -35,6 +35,7 @@ class Dictation(
     private val state: KeyboardState,
     private val typing: Typing,
     private val styles: Styles,
+    private val orders: Orders,
     private val recorder: Recorder,
     private val liveLine: (names: List<String>) -> LiveLine,
     private val history: HistoryStore,
@@ -253,7 +254,8 @@ class Dictation(
         // Read once: the style that writes it is the one the row will show.
         val settings = settings.load()
         val heard = take.live?.finish()
-        val outcome = withContext(files) {
+        val writer = pipeline(settings)
+        var outcome = withContext(files) {
             try {
                 // Raw may have been chosen while it was said.
                 val isRaw = record.rawMode || settings.style == WritingStyle.RAW
@@ -261,7 +263,13 @@ class Dictation(
             } catch (_: IOException) {
                 // The storage is full. The message can still be typed.
             }
-            pipeline(settings).process(record.id, heard)
+            // Words that are in the box already can't be an order.
+            writer.process(record.id, heard, takesOrders = take.live?.typed.isNullOrEmpty())
+        }
+        if (outcome is PipelineOutcome.Order) {
+            val end = orders.carryOut(outcome.said, settings, isStill = { isOpen && take.visit == visit && take.isInItsBox })
+            if (end != Orders.End.NoOrder) return ended(take, end, record.id, settings)
+            outcome = withContext(files) { writer.process(record.id) }
         }
         val written = withContext(files) { history.all().find { it.id == record.id } } ?: record
         this.take = null
@@ -283,6 +291,39 @@ class Dictation(
                 if (written.status == DictationRecord.Status.EMPTY) forget(record.id, settings)
             }
             is PipelineOutcome.Failed -> say(outcome.error.message, LONG)
+            is PipelineOutcome.Order -> Unit // only once
+        }
+    }
+
+    /** An order was carried out, or not. Then its words stay in History, where they can be written as a dictation. */
+    private suspend fun ended(take: Take, end: Orders.End, id: String, settings: AppSettings) {
+        this.take = null
+        val message = when (end) {
+            is Orders.End.Refused -> end.why
+            Orders.End.Left -> Strings.Message.savedToHistory
+            else -> null
+        }
+        when {
+            message == null -> rest()
+            !isOpen || take.visit != visit -> sayOnceOpen(message, LONG)
+            else -> show(message, LONG)
+        }
+        typing.updateCapitals()
+        when (end) {
+            is Orders.End.Written -> withContext(files) { if (settings.keepsHistory) keep(end.text, id) else delete(id) }
+            Orders.End.Done -> withContext(files) { delete(id) }
+            else -> Unit
+        }
+    }
+
+    /** What an order wrote, below the order itself. */
+    private fun keep(text: String, id: String) {
+        val record = history.all().find { it.id == id } ?: return
+        try {
+            history.update(record.copy(cleaned = text, status = DictationRecord.Status.DONE))
+            history.deleteAudio(id)
+        } catch (_: IOException) {
+            // The storage is full. The order is in History without it.
         }
     }
 

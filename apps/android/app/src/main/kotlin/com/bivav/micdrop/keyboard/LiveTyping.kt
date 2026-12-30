@@ -3,6 +3,7 @@ package com.bivav.micdrop.keyboard
 import com.bivav.micdrop.core.EditHistory
 import com.bivav.micdrop.core.EnglishLetters
 import com.bivav.micdrop.core.LiveLine
+import com.bivav.micdrop.core.Trigger
 import com.bivav.micdrop.core.TypingRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -45,6 +46,8 @@ class LiveTyping(
 
     private fun hear(all: String) {
         if (isOver || !mayType() || box.hasSelection) return
+        // Nothing of "mic drop, …" is typed, so the first words wait until they can't be that.
+        if (typed.isEmpty() && Trigger.beginning(all, isWhole = false) != Trigger.Beginning.WORDS) return
         val next = next(ready(all)) ?: return
         val more = if (typed.isEmpty()) TypingRules.textToInsert(next, box.before) else next
         typed += more

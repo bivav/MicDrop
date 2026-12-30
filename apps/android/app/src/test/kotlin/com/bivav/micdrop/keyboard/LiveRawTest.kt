@@ -35,7 +35,8 @@ class LiveRawTest {
 
     @Test fun `words go in while they are said`() = live("Hi Ram.") { box ->
         listen()
-        assertEquals(listOf("Hi Ram. um", "Hi Ram. um so", "Hi Ram. um so let's"), say(box, "um ", "so ", "let's"))
+        // "Um" could still be the start of "um, mic drop"
+        assertEquals(listOf("Hi Ram.", "Hi Ram. um so", "Hi Ram. um so let's"), say(box, "um ", "so ", "let's"))
         finish("um so let's")
         assertEquals("Hi Ram. um so let's", box.text)
         assertEquals(emptyList(), asked) // the recording isn't sent as well
@@ -97,28 +98,45 @@ class LiveRawTest {
         assertText("Hi Ram. um so let's meet", box)
     }
 
+    /** What could still become "mic drop" waits, and nothing of it is lost. */
+    @Test fun `a sentence to Mike comes a little later`() = live { box ->
+        listen()
+        assertEquals(listOf("", "", "", "Mike, drop the"), say(box, "Mike", ", ", "drop", " the "))
+        finish("Mike, drop the kids at school")
+        assertText("Mike, drop the kids at school", box)
+        assertEquals(emptyList(), asked)
+    }
+
+    /** All of it was said before it was clear. */
+    @Test fun `a word that waited to the end is typed`() = live { box ->
+        listen()
+        assertEquals(listOf(""), say(box, "Make"))
+        finish("Make")
+        assertText("Make", box)
+    }
+
     @Test fun `never into another box, nor over what is selected`() = live { box ->
         listen()
-        say(box, "um ")
-        box.select(0, 2)
+        say(box, "Well ")
+        box.select(0, 4)
         pass(50)
         say(box, "so ")
-        assertEquals("um", box.text)
-        box.select(2)
+        assertEquals("Well", box.text)
+        box.select(4)
         pass(50)
-        assertEquals("um so let's", say(box, "let's ").last())
+        assertEquals("Well so let's", say(box, "let's ").last())
         val other = PretendBox()
         go(other)
         say(other, "meet ")
         assertEquals("", other.text)
-        finish("um so let's meet")
+        finish("Well so let's meet")
         assertText("", other)
-        assertEquals("um so let's meet", history.all().single().cleaned)
+        assertEquals("Well so let's meet", history.all().single().cleaned)
     }
 
     @Test fun `what was typed between is left alone`() = live { box ->
         listen()
-        say(box, "um ", "so")
+        say(box, "um ", "so ")
         box.insert("x")
         pass(50)
         finish("um so let's meet")

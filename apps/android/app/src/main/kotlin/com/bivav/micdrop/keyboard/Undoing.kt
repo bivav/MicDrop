@@ -32,12 +32,17 @@ class Undoing(private val box: TextBox, private val state: KeyboardState, privat
     /** Back to how it was before the last step, or forward again. */
     fun walk(isBack: Boolean) {
         if (status.menu == null && !state.offersMenu || status.isWriting) return
-        box.walk(isBack)?.let { step ->
-            val old = if (isBack) step.inserted else step.removed
-            val new = if (isBack) step.removed else step.inserted
-            typing.walked(old, new, isTyped = step.kind == EditHistory.Kind.Typing)
-            styles.walked(step.kind, isBack)
-        }
+        step(isBack)
         textChanged()
+    }
+
+    /** The same without the menu: "Mic drop, undo". False when there is nothing to undo, or to do again. */
+    fun step(isBack: Boolean): Boolean {
+        val step = box.walk(isBack) ?: return false
+        val old = if (isBack) step.inserted else step.removed
+        val new = if (isBack) step.removed else step.inserted
+        typing.walked(old, new, isTyped = step.kind == EditHistory.Kind.Typing)
+        styles.walked(step.kind, isBack)
+        return true
     }
 }
