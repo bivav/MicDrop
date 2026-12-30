@@ -82,7 +82,7 @@ private fun Adding(save: (String, String) -> Unit, close: () -> Unit) = BasicAle
     val text = rememberTextFieldState()
     val name = rememberTextFieldState()
     Form(Strings.Clipboard.add, Strings.Clipboard.addHint, ClipList.isWorthKeeping(text.text.toString()), { save(text.text.toString(), name.text.toString()) }, close) {
-        FormField(text, Strings.Clipboard.textField, focused(), lines = 5)
+        FormField(text, Strings.Clipboard.textField, Modifier.focusRequester(focused()), lines = 5)
         FormField(name, Strings.Clipboard.nameOptional)
     }
 }
@@ -92,16 +92,16 @@ private fun Adding(save: (String, String) -> Unit, close: () -> Unit) = BasicAle
 private fun Naming(clip: Clip, save: (String) -> Unit, close: () -> Unit) = BasicAlertDialog(close) {
     val name = rememberTextFieldState(clip.name.orEmpty())
     Form(Strings.Clipboard.nameTitle, clip.text.trim().take(100), canSave = true, { save(name.text.toString()) }, close) {
-        FormField(name, Strings.Clipboard.nameField, focused())
+        FormField(name, Strings.Clipboard.nameField, Modifier.focusRequester(focused()))
     }
 }
 
 /** The keyboard is there at once. */
 @Composable
-private fun focused(): Modifier {
+private fun focused(): FocusRequester {
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocus() }
-    return Modifier.focusRequester(focus)
+    return focus
 }
 
 /** One text, with the start of it when it is long. */
