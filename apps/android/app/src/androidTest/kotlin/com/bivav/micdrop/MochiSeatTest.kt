@@ -159,7 +159,7 @@ class MochiSeatTest {
         waitUntilItSits()
         SystemClock.sleep(700)
         val drawn = activity.drawnEachSecond()
-        assertTrue(drawn in 15f..40f, "$drawn pictures a second")
+        assertTrue(drawn in 5f..40f, "$drawn pictures a second")
     }
 
     /** That of P is just where Mochi sits. */

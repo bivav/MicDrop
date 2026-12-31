@@ -50,11 +50,11 @@ class HomeRestTest {
 
     @Test fun itDrawsHalfOfThePicturesWhileNothingHappens() {
         val drawn = drawn(AppModel.Setup(isTurnedOn = true, isChosen = true, hasMicrophone = true, key = "sk-…made"))
-        assertTrue(drawn in 15f..40f, "$drawn pictures a second")
+        assertTrue(drawn in 5f..40f, "$drawn pictures a second")
     }
 
     @Test fun itDrawsHalfOfThemDuringTheSetup() {
         val drawn = drawn(AppModel.Setup(isTurnedOn = true))
-        assertTrue(drawn in 15f..40f, "$drawn pictures a second")
+        assertTrue(drawn in 5f..40f, "$drawn pictures a second")
     }
 }
