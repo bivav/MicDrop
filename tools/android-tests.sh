@@ -15,7 +15,7 @@ apks=$root/apps/android/app/build/outputs/apk
 # Says how each test went as soon as it is over: an emulator can stop, or be so slow that nobody waits for the end.
 raw=$root/.build/logs/android-tests.txt; mkdir -p "${raw:h}"
 { "${adb[@]}" shell am instrument -w -r -e notClass com.bivav.micdrop.PicturesTest $id.test/com.bivav.micdrop.PretendRunner ||
-    echo "The emulator or phone went away in the middle of the tests." } | tr -d '\r' | tee "$raw" | {
+    echo "The emulator or phone went away in the middle of the tests." } | tee "$raw" | {
     began=$SECONDS isOver=0
     while IFS= read -r line; do
         case $line in

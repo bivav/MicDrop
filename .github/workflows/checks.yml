@@ -62,16 +62,9 @@ jobs:
           if-no-files-found: error
 
   android-phone:
-    name: Keyboard on Android 15 (${{ matrix.setup.name }})
+    name: Keyboard on Android 15
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        setup:
-          - { name: full screen, target: default, width: 1080, height: 2280, density: 440 }
-          - { name: small screen, target: default, width: 540, height: 1140, density: 220 }
-          - { name: small screen for tests, target: aosp_atd, width: 540, height: 1140, density: 220 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -88,23 +81,26 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - run: cd apps/android && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
+      # GitHub's machines draw the screen without a graphics card. With a whole Android and a full-size screen the
+      # tests weren't done after 25 minutes, or the emulator stopped. This Android is made for tests, and the screen has the same
+      # shape with a quarter of the dots.
       - timeout-minutes: 25
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
-          target: ${{ matrix.setup.target }}
+          target: aosp_atd
           arch: x86_64
           profile: pixel_4
           cores: 4
           ram-size: 4096M
-          pre-emulator-launch-script: printf 'hw.lcd.width=${{ matrix.setup.width }}\nhw.lcd.height=${{ matrix.setup.height }}\nhw.lcd.density=${{ matrix.setup.density }}\n' >> ~/.android/avd/test.avd/config.ini
+          pre-emulator-launch-script: printf 'hw.lcd.width=540\nhw.lcd.height=1140\nhw.lcd.density=220\n' >> ~/.android/avd/test.avd/config.ini
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
           disable-animations: false
-          script: adb shell wm size && tools/android-tests.sh && tools/pictures/check.sh android
+          script: tools/android-tests.sh && tools/pictures/check.sh android
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: android-15-pictures-${{ strategy.job-index }}
+          name: android-15-pictures
           path: |
             .build/pictures
             .build/logs
