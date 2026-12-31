@@ -63,9 +63,9 @@ spend limit on the key.
 
 | | iPhone | Android |
 |---|---|---|
-| Phone | iOS 26 or later | Android 10 or later |
+| Phone | iOS 26 or later | Android 15 or later |
 | How you get it | Build it on a Mac | Build it on a Mac or Linux. A download comes with the first release |
-| State | In daily use | New: tested on emulators, not yet on a real phone |
+| State | In daily use | New: tested on emulators and a real phone |
 
 ## Install on Android
 

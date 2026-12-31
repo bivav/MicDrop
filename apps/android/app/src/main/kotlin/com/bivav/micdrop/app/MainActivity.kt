@@ -3,10 +3,8 @@ package com.bivav.micdrop.app
 import android.Manifest
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -22,8 +20,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         // What was said doesn't show among the recent apps.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
-        else window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+        setRecentsScreenshotEnabled(false)
         val phone = PhoneSettings(
             turnOnKeyboard = { open(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) },
             chooseKeyboard = { getSystemService(InputMethodManager::class.java).showInputMethodPicker() },

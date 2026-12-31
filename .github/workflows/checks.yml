@@ -62,7 +62,7 @@ jobs:
           if-no-files-found: error
 
   android-phone:
-    name: Keyboard on Android 10
+    name: Keyboard on Android 15
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -83,7 +83,7 @@ jobs:
       - run: cd apps/android && ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
-          api-level: 29
+          api-level: 35
           target: default
           arch: x86_64
           profile: pixel_4
@@ -93,7 +93,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: android-10-pictures
+          name: android-15-pictures
           path: |
             .build/pictures
             .build/logs

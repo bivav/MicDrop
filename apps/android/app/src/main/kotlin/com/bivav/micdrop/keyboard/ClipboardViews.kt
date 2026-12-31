@@ -18,7 +18,6 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.view.accessibility.AccessibilityEvent
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -557,11 +556,7 @@ private class DraftView(look: Look, private val moveCursor: (Int) -> Unit) : Tex
     }
 
     fun show(draft: Draft) {
-        if (text.toString() != draft.text) {
-            text = draft.text
-            // Android 10 can lose this when the keys change with it, and TalkBack would read the old text.
-            sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED)
-        }
+        if (text.toString() != draft.text) text = draft.text
         cursor = draft.cursor
         invalidate()
     }

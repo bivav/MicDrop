@@ -9,7 +9,6 @@ import android.media.AudioRecordingConfiguration
 import android.media.MediaCodecList
 import android.media.MediaFormat
 import android.media.MediaRecorder
-import android.os.Build
 import com.bivav.micdrop.core.LiveSession
 import com.bivav.micdrop.core.WavFile
 import java.io.File
@@ -23,7 +22,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
 /**
- * Records speech as Opus in an Ogg file. Some phones with Android 10 can't make Opus: there it is WAV, which needs nothing
+ * Records speech as Opus in an Ogg file. Where a phone can't make Opus, it is WAV, which needs nothing
  * but is eight times as big, and so it is when the sound is needed while it is said. Both are complete at any moment: a crash
  * loses at most the last second.
  */
@@ -49,7 +48,7 @@ class MicRecorder(private val context: Context, private val files: CoroutineDisp
     }
 
     private fun startOpus(file: File, onStopped: () -> Unit): Recording {
-        val recorder = newRecorder()
+        val recorder = MediaRecorder(context)
         try {
             recorder.setAudioSource(MediaRecorder.AudioSource.VOICE_RECOGNITION)
             recorder.setOutputFormat(MediaRecorder.OutputFormat.OGG)
@@ -71,9 +70,6 @@ class MicRecorder(private val context: Context, private val files: CoroutineDisp
         }
         return Running(recorder)
     }
-
-    private fun newRecorder() =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) MediaRecorder(context) else @Suppress("DEPRECATION") MediaRecorder()
 
     private inner class Running(private val recorder: MediaRecorder) : Recording {
         private var isOver = false

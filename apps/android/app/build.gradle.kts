@@ -15,7 +15,7 @@ android {
 
     defaultConfig {
         applicationId = "com.bivav.micdrop" // never change it: phones would see another app
-        minSdk = 29
+        minSdk = 35 // Android 15
         targetSdk = 36
         versionCode = versionParts[0] * 10_000 + versionParts[1] * 100 + versionParts[2]
         versionName = version

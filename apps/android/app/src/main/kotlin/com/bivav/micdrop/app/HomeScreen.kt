@@ -119,7 +119,7 @@ fun HomeScreen(
     val isTrying = isWriting && step == null
     // Android closes the keyboard with its back gesture, and leaves the field as it is.
     val isKeyboardOpen = WindowInsets.isImeVisible
-    // While the page opens, Android 10 takes the bar at the bottom for a keyboard that closes. Only one that opened for the field counts.
+    // Only a keyboard that opened for the field counts.
     var isOpenForField by remember { mutableStateOf(false) }
     LaunchedEffect(isKeyboardOpen) {
         if (!isKeyboardOpen && isOpenForField) focus.clearFocus()

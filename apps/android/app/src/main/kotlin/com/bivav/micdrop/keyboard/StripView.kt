@@ -22,7 +22,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
-import android.view.accessibility.AccessibilityEvent
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
@@ -305,8 +304,6 @@ class SuggestionBar(private val look: Look, private val pick: (String) -> Unit) 
         shown = best
         for ((place, view) in words.withIndex()) view.text = best.getOrNull(RANKS[place]).orEmpty()
         share()
-        // Android 10 puts the three changes together and leaves out that the words changed. TalkBack then read old ones.
-        notifySubtreeAccessibilityStateChanged(this, this, AccessibilityEvent.CONTENT_CHANGE_TYPE_SUBTREE)
         invalidate()
     }
 

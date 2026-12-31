@@ -513,7 +513,7 @@ class EmojiSearchView(
         val typed = controller.state.emojiQuery.value
         query.text = if (typed.isEmpty()) "|${Strings.Emoji.search}" else "$typed|"
         query.setTextColor(look.color(if (typed.isEmpty()) Design.Color.secondaryText else Design.Color.text))
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) query.stateDescription = typed
+        query.stateDescription = typed
         val history = controller.emojiHistory
         show(
             when {

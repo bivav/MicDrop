@@ -1,6 +1,5 @@
 package com.bivav.micdrop.app
 
-import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.VectorConverter
@@ -124,7 +123,7 @@ private fun FloatingWord(
     val glass = Design.Color.stageGlass.shown
     val edge = Design.Color.stageGlassEdge.shown
     val small = 15.5f / 28 * if (depth < 0) 0.84f else 1f
-    val isFar = floats && depth < 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val isFar = floats && depth < 0
     Text(
         text,
         modifier.clearAndSetSemantics {}

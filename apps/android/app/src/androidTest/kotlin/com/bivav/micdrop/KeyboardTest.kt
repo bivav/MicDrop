@@ -4,7 +4,6 @@ import android.animation.ValueAnimator
 import android.app.UiAutomation
 import android.media.MediaExtractor
 import android.media.MediaFormat
-import android.os.Build
 import android.os.SystemClock
 import com.bivav.micdrop.TryActivity.Box
 import com.bivav.micdrop.core.DictationRecord
@@ -341,8 +340,7 @@ class KeyboardTest {
         assertKept("Hello")
         SystemClock.sleep(2000)
         assertEquals(emptyList(), phone.messages.filter { "clipboard" in it })
-        // Android 12 and later would have said so: it does when another app pastes.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        // Android would have said so: it does when another app pastes.
         phone.copyAndWait("more")
         phone.pasteInOtherApp()
         phone.eventually({ "Android only said ${phone.messages}" }) { phone.messages.any { "clipboard" in it } }

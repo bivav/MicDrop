@@ -20,7 +20,7 @@ Mac app goes its own way where a Mac is different.
 
 It checks that the apps are the same, runs every test, and builds them. `--ios`, `--android` or `--mac` does one. With an
 Android emulator running it also tries the real keyboard there. GitHub checks only Android, and the keyboard only on Android
-10, so run this on a Mac with an Android 16 emulator before pushing. No test needs an OpenAI key or costs money.
+15, so run this on a Mac with an Android 16 emulator before pushing. No test needs an OpenAI key or costs money.
 
 If a screen changed on purpose, look at the new pictures with `tools/pictures/side-by-side.py`, then approve them with
 `tools/pictures/check.sh ios --approve` and `android --approve`.
