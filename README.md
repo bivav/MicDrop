@@ -295,15 +295,15 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 <!-- features -->
 | Feature | iPhone | Android | Mac |
 |---|---|---|---|
-| [Dictation](shared/features/dictation.md) | ✓<sup>1</sup> | ✓ | ✓<sup>2</sup> <sup>3</sup> <sup>4</sup> <sup>5</sup> <sup>6</sup> <sup>7</sup> <sup>8</sup> |
-| [Other styles](shared/features/restyle.md) | ✓ | ✓ | Different<sup>9</sup> |
-| [Orders](shared/features/orders.md) | ✓ | ✓ | ✓<sup>10</sup> <sup>11</sup> |
-| [Fix](shared/features/fix.md) | ✓ | ✓ | ✓<sup>12</sup> <sup>13</sup> <sup>14</sup> |
-| [Typing](shared/features/typing.md) | ✓<sup>15</sup> | ✓ | Different<sup>16</sup> |
-| [Swipe typing](shared/features/swipe.md) | ✓ | ✓ | Different<sup>16</sup> |
-| [Suggestions](shared/features/suggestions.md) | ✓ | ✓<sup>17</sup> | Different<sup>16</sup> |
-| [Learned words](shared/features/learned-words.md) | ✓ | ✓ | Different<sup>16</sup> |
-| [Emoji](shared/features/emoji.md) | ✓ | ✓ | Different<sup>16</sup> |
+| [Dictation](shared/features/dictation.md) | ✓ | ✓ | ✓<sup>1</sup> <sup>2</sup> <sup>3</sup> <sup>4</sup> <sup>5</sup> <sup>6</sup> <sup>7</sup> |
+| [Other styles](shared/features/restyle.md) | ✓ | ✓ | Different<sup>8</sup> |
+| [Orders](shared/features/orders.md) | ✓ | ✓ | ✓<sup>9</sup> <sup>10</sup> |
+| [Fix](shared/features/fix.md) | ✓ | ✓ | ✓<sup>11</sup> <sup>12</sup> <sup>13</sup> |
+| [Typing](shared/features/typing.md) | ✓<sup>14</sup> | ✓ | Different<sup>15</sup> |
+| [Swipe typing](shared/features/swipe.md) | ✓ | ✓ | Different<sup>15</sup> |
+| [Suggestions](shared/features/suggestions.md) | ✓ | Partly<sup>16</sup> <sup>17</sup> | Different<sup>15</sup> |
+| [Learned words](shared/features/learned-words.md) | ✓ | ✓ | Different<sup>15</sup> |
+| [Emoji](shared/features/emoji.md) | ✓ | ✓ | Different<sup>15</sup> |
 | [History](shared/features/history.md) | ✓<sup>18</sup> | ✓ | ✓<sup>19</sup> <sup>20</sup> <sup>21</sup> |
 | [Clipboard](shared/features/clipboard.md) | ✓<sup>22</sup> <sup>23</sup> <sup>24</sup> | ✓<sup>25</sup> | Partly<sup>26</sup> <sup>27</sup> <sup>28</sup> <sup>29</sup> <sup>30</sup> <sup>31</sup> <sup>32</sup> <sup>33</sup> |
 | [Setup](shared/features/setup.md) | ✓ | ✓<sup>34</sup> | ✓<sup>35</sup> <sup>36</sup> |
@@ -312,23 +312,23 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 | [Only on a Mac](shared/features/mac.md) | Different<sup>46</sup> | Different<sup>47</sup> | ✓ |
 | [Icons](shared/features/icons.md) | ✓ | ✓ | ✓ |
 
-1. **iPhone, Dictation: start and finish.** Mochi sits in the mic button while it listens, and drops onto the keys from there. On Android the mic stays, and Mochi drops out of it.
-2. **Mac, Dictation: start and finish.** A key starts and ends it, and the pointer shows that it listens. There is no voice screen, and a second tap always ends it.
-3. **Mac, Dictation: raw.** Holding the key types the words while they are said.
-4. **Mac, Dictation: levels.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
-5. **Mac, Dictation: language.** Always English letters: “in Nepali” at the end is typed as words. A switch translates everything into English.
-6. **Mac, Dictation: always in one language.** A switch, for English only: everything after a tap. “in Nepali” at the end is typed as words.
-7. **Mac, Dictation: never in the wrong place.** The words are copied too, not only kept in History. When an app doesn't say which box has the cursor, only the app is checked.
-8. **Mac, Dictation: interruptions.** What was interrupted waits on the card for a click.
-9. **Mac, Other styles.** Say it instead: “Mic drop, make this shorter.”
-10. **Mac, Orders: change the text.** The selected text too, and it can copy the result: see Orders of the Mac.
-11. **Mac, Orders: undo by voice.** ⌘Z brings the old text back.
-12. **Mac, Fix: button.** Say “Mic drop, fix it”. ⌘Z brings the old text back.
-13. **Mac, Fix: fix and undo.** Say “Mic drop, fix it”. ⌘Z brings the old text back.
-14. **Mac, Fix: polish.** Say it instead: “Mic drop, make this sound better.”
-15. **iPhone, Typing: boxes for passwords.** iPhone shows its own keyboard for passwords.
-16. **Mac, Typing, Swipe typing, Suggestions, Learned words, Emoji.** It isn't a keyboard.
-17. **Android, Suggestions: where they come from.** Android has no spell checker like the iPhone's: the 50,000 words for swiping finish and correct words instead.
+1. **Mac, Dictation: start and finish.** A key starts and ends it, and the pointer shows that it listens. There is no voice screen, and a second tap always ends it.
+2. **Mac, Dictation: raw.** Holding the key types the words while they are said.
+3. **Mac, Dictation: levels.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
+4. **Mac, Dictation: language.** Always English letters: “in Nepali” at the end is typed as words. A switch translates everything into English.
+5. **Mac, Dictation: always in one language.** A switch, for English only: everything after a tap. “in Nepali” at the end is typed as words.
+6. **Mac, Dictation: never in the wrong place.** The words are copied too, not only kept in History. When an app doesn't say which box has the cursor, only the app is checked.
+7. **Mac, Dictation: interruptions.** What was interrupted waits on the card for a click.
+8. **Mac, Other styles.** Say it instead: “Mic drop, make this shorter.”
+9. **Mac, Orders: change the text.** The selected text too, and it can copy the result: see Orders of the Mac.
+10. **Mac, Orders: undo by voice.** ⌘Z brings the old text back.
+11. **Mac, Fix: button.** Say “Mic drop, fix it”. ⌘Z brings the old text back.
+12. **Mac, Fix: fix and undo.** Say “Mic drop, fix it”. ⌘Z brings the old text back.
+13. **Mac, Fix: polish.** Say it instead: “Mic drop, make this sound better.”
+14. **iPhone, Typing: boxes for passwords.** iPhone shows its own keyboard for passwords.
+15. **Mac, Typing, Swipe typing, Suggestions, Learned words, Emoji.** It isn't a keyboard.
+16. **Android, Suggestions: where they come from.** Android has no spell checker like the iPhone's: the 50,000 words for swiping finish and correct words instead.
+17. **Android, Suggestions: names of contacts.** Not yet: Android asks for a permission to read contacts, which needs the owner's yes.
 18. **iPhone, History: backups.** History and learned words are part of the iPhone's own backups.
 19. **Mac, History: list.** It can be searched and turned off, and doesn't show how long each one was.
 20. **Mac, History: turned off.** The switch is with the list on the card.

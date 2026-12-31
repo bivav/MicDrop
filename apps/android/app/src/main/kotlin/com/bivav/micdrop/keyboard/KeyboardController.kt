@@ -36,6 +36,8 @@ class Phone(
     val clipboard: PhoneClipboard,
     /** For Raw, when it is typed while it is said. */
     val liveLine: (names: List<String>) -> LiveLine = client::liveLine,
+    /** The phone's personal dictionary. Can take a moment, so it is read in the background. */
+    val shortcuts: () -> List<Shortcut> = { emptyList() },
     /** Milliseconds since 1970. */
     val now: () -> Long = System::currentTimeMillis,
 )
@@ -49,7 +51,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     private val feedback = phone.feedback
     private val settings = SettingsStore(phone.directory)
     private val emojiStore = EmojiHistoryStore(phone.directory)
-    private val words = WordSuggester(phone.words, LearnedWordsStore(phone.directory), background)
+    private val words = WordSuggester(phone.words, LearnedWordsStore(phone.directory), background, phone.shortcuts)
     private val history = HistoryStore(File(phone.directory, HISTORY_FOLDER))
     private val box = TextBox(scope)
     val typing = Typing(box, state, words, scope, background, feedback, phone.uptime)

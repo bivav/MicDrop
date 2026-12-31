@@ -30,8 +30,7 @@
           "ThudTests: testItSoundsOnceForEachDrop",
           "picture: voice-listening",
           "picture: voice-starting"
-        ],
-        "different": "Mochi sits in the mic button while it listens, and drops onto the keys from there. On Android the mic stays, and Mochi drops out of it."
+        ]
       },
       "android": {
         "done": [
@@ -48,7 +47,16 @@
           "MovesTest: theDropLandsOnTheKeysAndLiesStill",
           "MovesTest: theWaveGoesUpQuicklyDownGentlyAndNeverJumps",
           "MovesTest: theThudHasASecondKnock",
-          "KeyboardTest: typesWhileItListensAndAfterwards"
+          "KeyboardTest: typesWhileItListensAndAfterwards",
+          "MovesTest: itComesIntoTheMicFromAbove",
+          "MovesTest: theDropBeginsAsItSat",
+          "MochiSeatTest: itSitsInTheMicWhileItListens",
+          "MochiSeatTest: itSitsInAKeyboardThatOpensWhileItListens",
+          "MochiSeatTest: theBubbleOfAKeyRisesOverIt",
+          "MochiSeatTest: itSleepsUntilTheMicrophoneListens",
+          "MochiSeatTest: itDropsOntoTheKeysAndTheMicComesBack",
+          "MochiSeatTest: cancelTakesItAway",
+          "MochiSeatTest: itKeepsStillWithAnimationsOff"
         ]
       },
       "mac": {
@@ -890,6 +898,45 @@
           "WordCompleterTest: finishesWords",
           "WordCompleterTest: fixesTypos"
         ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
+      }
+    },
+    "suggestions.shortcuts": {
+      "page": "suggestions.md",
+      "title": "Text shortcuts",
+      "ios": {
+        "done": [
+          "ShortcutTests: testAShortcutOffersWhatItStandsForFirst",
+          "ShortcutTests: testAShortcutHasToBeTypedWhole"
+        ]
+      },
+      "android": {
+        "done": [
+          "TypingTest: a text shortcut offers what it stands for first, and is never typed by itself",
+          "TypingTest: a text shortcut has to be typed whole",
+          "TypingTest: a word of the personal dictionary is finished with its capitals",
+          "TypingTest: a word of the personal dictionary can be swiped",
+          "TypingTest: a shortcut that was deleted is gone the next time the keyboard opens",
+          "KeyboardTest: picksATextShortcutOfThePhone"
+        ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
+      }
+    },
+    "suggestions.contacts": {
+      "page": "suggestions.md",
+      "title": "Names of contacts",
+      "ios": {
+        "done": [
+          "ShortcutTests: testANameIsFinishedWithItsCapitals",
+          "ShortcutTests: testANameCanBeSwiped"
+        ]
+      },
+      "android": {
+        "missing": "Android asks for a permission to read contacts, which needs the owner's yes."
       },
       "mac": {
         "different": "It isn't a keyboard."

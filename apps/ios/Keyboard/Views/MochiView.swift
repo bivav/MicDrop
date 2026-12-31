@@ -18,7 +18,7 @@ struct MochiDrop {
     var again: Double { hits.count > 1 ? hits[1].time - hits[0].time : 0 }
 
     /// `leans`: at first, and when it is there.
-    init(from: CGPoint, floor: CGPoint, hop: Double = 150, leans: (first: Double, last: Double) = (MochiSeat.lean, lying)) { // not in shared/design: how it falls, only on the iPhone
+    init(from: CGPoint, floor: CGPoint, hop: Double = 150, leans: (first: Double, last: Double) = (MochiSeat.lean, lying)) { // not in shared/design: how it falls, as in Android's Moves.kt
         (self.from, self.floor, self.hop, first, last) = (from, floor, hop, leans.first, leans.last)
         let deep = max(0, Double(floor.y - from.y))
         var speed = (hop * hop + 2 * Self.pull * deep).squareRoot(), times: [Double] = [(hop + speed) / Self.pull]
@@ -49,7 +49,7 @@ struct MochiDrop {
 /// Where Mochi sits while it listens: in the place of the mic, as high as its button.
 enum MochiSeat {
     /// Half of its width, and how it leans there.
-    static let size: CGFloat = 10.5, lean = -0.25 // not in shared/design: only the iPhone has it
+    static let size = Design.Size.mochiSeat, lean = -0.25 // not in shared/design: how it moves, as in Android's Moves.kt
 
     /// The middle of its head: its handle goes down to the right, as far as the button is round there.
     static func place(in width: CGFloat) -> CGPoint {
@@ -64,7 +64,7 @@ enum MochiSeat {
 final class MochiStage: UIView {
     /// Half of its width on the keys, when it has grown, and room for its handle and its light.
     private static let size = Design.Size.mochiDrop * 1.12, room: CGFloat = 112 // not in shared/design: room around it, only the iPhone needs it
-    private static let staysLying = 0.35, fades = 0.28, wakes = 0.25, leaves = 0.16 // not in shared/design: only the iPhone has it
+    private static let staysLying = 0.35, fades = 0.28, wakes = 0.25, leaves = 0.16 // not in shared/design: how it moves, as in Android's MochiStage.kt
 
     private enum State { case away, starting, listening, dropped }
     /// It comes and then sits there, drops onto the keys, or gets small until it is gone.
@@ -152,7 +152,7 @@ final class MochiStage: UIView {
         guard let mochi, way != .comes else { return }
         let sits = MochiSeat.place(in: bounds.width)
         // All of it is above the keyboard at first, where iOS shows nothing
-        begin(.comes, MochiDrop(from: CGPoint(x: sits.x, y: -3 * MochiSeat.size), floor: sits, hop: 0, leans: (0.2, MochiSeat.lean))) // not in shared/design: how it falls, only on the iPhone
+        begin(.comes, MochiDrop(from: CGPoint(x: sits.x, y: -3 * MochiSeat.size), floor: sits, hop: 0, leans: (0.2, MochiSeat.lean))) // not in shared/design: how it falls, as in Android's Moves.kt
         (cameAt, awake) = (beganAt, 0)
         seat.layer.addSublayer(mochi)
         model.showsMochi = true

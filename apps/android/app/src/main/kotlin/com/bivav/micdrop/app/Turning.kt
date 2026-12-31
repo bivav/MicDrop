@@ -77,10 +77,10 @@ val LocalTurning = compositionLocalOf<Turning?> { null }
 
 /** Follows the phone while the page can be seen. Nothing of it is kept. */
 @Composable
-fun rememberTurning(): Turning {
+fun rememberTurning(clock: PageClock): Turning {
     val turning = remember { Turning() }
     val view = LocalView.current
-    LifecycleResumeEffect(turning) {
+    LifecycleResumeEffect(turning, clock) {
         val sensors = view.context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
         val gyroscope = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
         val follows = object : SensorEventListener {
@@ -96,11 +96,11 @@ fun rememberTurning(): Turning {
                     Surface.ROTATION_270 -> turning.step(aroundX, -aroundY, dt)
                     else -> turning.step(aroundY, aroundX, dt)
                 }
-                turning.show(dt)
             }
 
             override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) = Unit
         }
+        clock.onMove = turning::show // the sensor says more often how it is turned
         if (gyroscope != null && !MochiView.isStill) sensors.registerListener(follows, gyroscope, SensorManager.SENSOR_DELAY_GAME)
         onPauseOrDispose {
             sensors.unregisterListener(follows)

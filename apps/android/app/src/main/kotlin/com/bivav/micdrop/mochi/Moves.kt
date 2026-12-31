@@ -1,5 +1,6 @@
 package com.bivav.micdrop.mochi
 
+import com.bivav.micdrop.core.generated.Design
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.max
@@ -51,8 +52,26 @@ class Fall(floor: Double = DEEPEST) {
     }
 }
 
-/** On the keyboard: out of the mic, down onto the lowest row of keys, and bounces that lose their strength. In dp, y goes down. */
-class MochiDrop(private val fromX: Double, private val fromY: Double, private val floorX: Double, private val floorY: Double) {
+/** Where Mochi sits while it listens: in the place of the mic, as high as its button. In dp. */
+object MochiSeat {
+    const val LEAN = -0.25
+
+    /** The middle of its head: its handle goes down to the right, as far as the button is round there. */
+    fun x(buttonRight: Double) = buttonRight - Design.Size.stripMic / 2 - 1.2 * Design.Size.mochiSeat
+    fun y(buttonMiddle: Double) = buttonMiddle - 0.66 * Design.Size.mochiSeat
+
+    /** Into its button, without a hop. All of it is above the keyboard at first, where nothing of it is seen. */
+    fun fall(x: Double, y: Double) = MochiDrop(x, -3.0 * Design.Size.mochiSeat, x, y, hop = 0.0, firstLean = 0.2, lastLean = LEAN)
+}
+
+/**
+ * On the keyboard: out of the mic, down onto the lowest row of keys, and bounces that lose their strength. It also comes into the
+ * mic that way. In dp, y goes down.
+ */
+class MochiDrop(
+    private val fromX: Double, private val fromY: Double, private val floorX: Double, private val floorY: Double,
+    private val hop: Double = 150.0, private val firstLean: Double = MochiSeat.LEAN, private val lastLean: Double = Fall.LYING,
+) {
     class Hit(val time: Double, val x: Double, val y: Double, val power: Double)
 
     val hits: List<Hit>
@@ -61,8 +80,8 @@ class MochiDrop(private val fromX: Double, private val fromY: Double, private va
     val end: Double
 
     init {
-        var speed = sqrt(HOP * HOP + 2 * PULL * max(0.0, floorY - fromY))
-        val times = mutableListOf((HOP + speed) / PULL)
+        var speed = sqrt(hop * hop + 2 * PULL * max(0.0, floorY - fromY))
+        val times = mutableListOf((hop + speed) / PULL)
         while (speed * SPRINGY > 60) {
             speed *= SPRINGY
             times += times.last() + 2 * speed / PULL
@@ -81,20 +100,18 @@ class MochiDrop(private val fromX: Double, private val fromY: Double, private va
         val first = hits[0].time
         if (t < first) {
             val part = t / first
-            return Moment(across(t), fromY - HOP * t + PULL / 2 * t * t, UPRIGHT + (Fall.LYING - UPRIGHT) * part * part, squash)
+            return Moment(across(t), fromY - hop * t + PULL / 2 * t * t, firstLean + (lastLean - firstLean) * part * part, squash)
         }
         val i = hits.indexOfLast { it.time <= t }
-        if (i + 1 >= hits.size) return Moment(floorX, floorY, Fall.LYING, squash)
+        if (i + 1 >= hits.size) return Moment(floorX, floorY, lastLean, squash)
         val since = t - hits[i].time
         val long = hits[i + 1].time - hits[i].time
-        return Moment(across(t), floorY - PULL / 2 * since * (long - since), Fall.LYING - 0.9 * long * sin(PI * since / long), squash)
+        return Moment(across(t), floorY - PULL / 2 * since * (long - since), lastLean - 0.9 * long * sin(PI * since / long), squash)
     }
 
     private companion object {
         const val PULL = 2500.0
-        const val HOP = 150.0
         const val SPRINGY = 0.4
-        const val UPRIGHT = 0.42
     }
 }
 

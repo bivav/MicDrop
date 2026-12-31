@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -18,7 +17,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -171,8 +169,7 @@ fun Modifier.glass(shape: androidx.compose.ui.graphics.Shape = CircleShape): Mod
 /** Slowly up and down, as if there were air under it. */
 @Composable
 fun Modifier.floating(far: Dp, seconds: Double, from: Double): Modifier {
-    if (far == 0.dp || MochiView.isStill) return this
-    var time by remember { mutableDoubleStateOf(0.0) }
-    LaunchedEffect(Unit) { while (true) withInfiniteAnimationFrameNanos { time = it / 1e9 } }
-    return graphicsLayer { translationY = far.toPx() * sin(time / seconds * 2 * PI + from).toFloat() }
+    val clock = LocalPageClock.current
+    if (far == 0.dp || clock == null || MochiView.isStill) return this
+    return graphicsLayer { translationY = far.toPx() * sin(clock.time / seconds * 2 * PI + from).toFloat() }
 }

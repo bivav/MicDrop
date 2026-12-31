@@ -89,6 +89,11 @@ class KeyboardView(
         stage.isShown = isShown
     }
 
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        stage.follow() // it may listen already: the phone was turned
+    }
+
     override fun onDetachedFromWindow() {
         stage.close()
         super.onDetachedFromWindow()

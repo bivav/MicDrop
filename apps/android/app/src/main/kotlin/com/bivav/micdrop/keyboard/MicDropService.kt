@@ -12,6 +12,7 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.core.view.WindowCompat
 import com.bivav.micdrop.MicDropApplication
+import com.bivav.micdrop.PersonalDictionary
 import com.bivav.micdrop.core.generated.Design
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -32,6 +33,7 @@ class MicDropService : InputMethodService(), Feedback {
                 hasMicrophone = { checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
                 uptime = SystemClock::uptimeMillis,
                 clipboard = app.clipboard,
+                shortcuts = PersonalDictionary(this)::shortcuts,
             ),
             scope = app.scope, files = Dispatchers.IO, background = Dispatchers.Default,
         )

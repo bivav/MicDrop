@@ -20,6 +20,9 @@ open class MochiView(context: Context) : TextureView(context), TextureView.Surfa
     @Volatile var isDrawn = false
         private set
 
+    /** A new picture is there, and gets to the screen with whatever is drawn next. What moves beside Mochi moves now: at its own time it would make the phone draw everything twice. */
+    var onPicture: (() -> Unit)? = null
+
     init {
         isOpaque = false
         importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
@@ -35,7 +38,10 @@ open class MochiView(context: Context) : TextureView(context), TextureView.Surfa
         val painter = painter ?: return false
         val now = levels.copyOf()
         for (i in now.indices) now[i] = voice(i.toDouble() / (now.size - 1) * WaveMotion.MEMORY).toFloat().coerceIn(0f, 1f)
-        return painter.paint(look, x * shrink, y * shrink, size * shrink, (width * shrink).toInt(), (height * shrink).toInt(), now) { isDrawn = true }
+        return painter.paint(look, x * shrink, y * shrink, size * shrink, (width * shrink).toInt(), (height * shrink).toInt(), now) {
+            isDrawn = true
+            onPicture?.let { post(it) }
+        }
     }
 
     private fun fit(surface: SurfaceTexture, width: Int, height: Int) {
@@ -67,6 +73,9 @@ open class MochiView(context: Context) : TextureView(context), TextureView.Surfa
     companion object {
         /** Pixels for each dp. */
         private const val SHARP = 2f
+
+        /** Seconds from one picture to the next while it only breathes and looks around: that needs fewer than falling. */
+        const val CALM = 0.028
 
         /** The user has turned animations off. */
         val isStill: Boolean get() = !ValueAnimator.areAnimatorsEnabled()

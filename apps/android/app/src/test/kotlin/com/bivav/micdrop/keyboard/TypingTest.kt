@@ -2,6 +2,7 @@ package com.bivav.micdrop.keyboard
 
 import com.bivav.micdrop.core.Point
 import com.bivav.micdrop.core.ShiftState
+import com.bivav.micdrop.core.SuggestionRanker
 import com.bivav.micdrop.core.SwipeLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -141,6 +142,53 @@ class TypingTest {
         typing.pickSuggestion("tomorrow")
         typing.type(",")
         assertText("I tomorrow tomorrow,", box)
+    }
+
+    /** The phone's personal dictionary is read when the keyboard opens. */
+    private fun Bench.shortcuts(vararg all: Shortcut) {
+        shortcuts = all.toList()
+        controller.opened()
+        pass(1)
+    }
+
+    @Test fun `a text shortcut offers what it stands for first, and is never typed by itself`() = bench("I'm ") { box ->
+        shortcuts(Shortcut("omw", "On my way!"))
+        type("omw")
+        assertEquals("On my way!", suggestions.first())
+        assertTrue(suggestions.size <= SuggestionRanker.LIMIT)
+        assertText("I'm omw", box)
+        typing.pickSuggestion("On my way!")
+        assertText("I'm On my way! ", box)
+    }
+
+    @Test fun `a text shortcut has to be typed whole`() = bench("I'm ") { _ ->
+        shortcuts(Shortcut("omw", "On my way!"))
+        type("om")
+        assertTrue("On my way!" !in suggestions)
+        type("wx")
+        assertTrue("On my way!" !in suggestions)
+    }
+
+    @Test fun `a word of the personal dictionary is finished with its capitals`() = bench("ask ") { _ ->
+        type("kesa")
+        assertTrue("Kesang" !in suggestions)
+        typing.space()
+        shortcuts(Shortcut("Kesang", "Kesang"))
+        type("kesa")
+        assertTrue("Kesang" in suggestions, "$suggestions")
+    }
+
+    @Test fun `a word of the personal dictionary can be swiped`() = bench("ask ") { box ->
+        shortcuts(Shortcut("Kesang", "Kesang"))
+        swipe("kesang")
+        assertText("ask Kesang ", box)
+    }
+
+    @Test fun `a shortcut that was deleted is gone the next time the keyboard opens`() = bench("I'm ") { _ ->
+        shortcuts(Shortcut("omw", "On my way!"))
+        shortcuts()
+        type("omw")
+        assertTrue("On my way!" !in suggestions)
     }
 
     @Test fun `no suggestions once the cursor moves away or text is selected`() = bench { box ->

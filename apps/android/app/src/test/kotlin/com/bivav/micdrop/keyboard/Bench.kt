@@ -179,6 +179,9 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
     var key: String? = "sk-test"
     var hasMicrophone = true
 
+    /** The phone's personal dictionary. */
+    var shortcuts = emptyList<Shortcut>()
+
     /** What OpenAI hears and answers. */
     var transcript = "so um hello there"
     var answer: (String) -> String = { "Hello there." }
@@ -229,7 +232,7 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
             folder, recorder, feedback,
             OpenAIClient(OkHttpClient.Builder().dispatcher(Dispatcher(AtOnce)).addInterceptor(openAI).build()) { key },
             list, hasKey = { key != null }, hasMicrophone = { hasMicrophone }, uptime,
-            clipboard, liveLine = { names -> line.also { lineNames = names } }, now = { began + scope.testScheduler.currentTime },
+            clipboard, liveLine = { names -> line.also { lineNames = names } }, shortcuts = { shortcuts }, now = { began + scope.testScheduler.currentTime },
         ),
         scope.backgroundScope, dispatcher, dispatcher,
     )

@@ -5,6 +5,7 @@ import android.app.UiAutomation
 import android.media.MediaExtractor
 import android.media.MediaFormat
 import android.os.SystemClock
+import android.provider.UserDictionary
 import com.bivav.micdrop.TryActivity.Box
 import com.bivav.micdrop.core.DictationRecord
 import com.bivav.micdrop.core.LearnedWordsStore
@@ -43,6 +44,19 @@ class KeyboardTest {
         phone.type("tomorr")
         phone.tap("Tomorrow")
         phone.assertText("Tomorrow ")
+    }
+
+    /** Android only gives its personal dictionary to keyboards. */
+    @Test fun picksATextShortcutOfThePhone() {
+        UserDictionary.Words.addWord(app, "On my way to the test", 250, "omwt", null)
+        try {
+            phone.open(Box.MESSAGE)
+            phone.type("omwt")
+            phone.tap("On my way to the test")
+            phone.assertText("On my way to the test ")
+        } finally {
+            app.contentResolver.delete(UserDictionary.Words.CONTENT_URI, "${UserDictionary.Words.SHORTCUT} = ?", arrayOf("omwt"))
+        }
     }
 
     @Test fun swipesWords() {

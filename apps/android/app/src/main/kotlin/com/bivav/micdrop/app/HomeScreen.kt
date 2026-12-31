@@ -50,7 +50,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -92,6 +91,7 @@ import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.mochi.MochiFriend
+import com.bivav.micdrop.mochi.MochiView
 
 /** What setup asks for, in this order. */
 enum class Step(val title: String, val icon: LineIcon) {
@@ -111,7 +111,7 @@ enum class Step(val title: String, val icon: LineIcon) {
 fun HomeScreen(
     setup: AppModel.Setup, style: WritingStyle, choose: (WritingStyle) -> Unit, phone: PhoneSettings, writesIn: WritingLanguage? = null, below: Dp = 0.dp,
     enterKey: () -> Unit,
-) = CompositionLocalProvider(LocalTurning provides rememberTurning()) {
+) = Moving {
     val step = setup.next
     val focus = LocalFocusManager.current
     var isWriting by remember { mutableStateOf(false) }
@@ -184,6 +184,7 @@ private val WritingStyle.seconds: Double
 @Composable
 private fun Mochi(size: Dp, scale: Float, middle: Dp, words: WritingStyle?) = BoxWithConstraints(Modifier.fillMaxWidth()) {
     val turning = LocalTurning.current
+    val clock = LocalPageClock.current
     val density = LocalDensity.current
     var friend by remember { mutableStateOf<MochiFriend?>(null) }
     var said by remember { mutableStateOf(words) }
@@ -197,6 +198,7 @@ private fun Mochi(size: Dp, scale: Float, middle: Dp, words: WritingStyle?) = Bo
         { context ->
             MochiFriend(context).also {
                 it.turned = { (turning?.x ?: 0f) to (turning?.y ?: 0f) }
+                it.onPicture = { clock?.mochiIsDrawn(MochiView.now()) }
                 friend = it
             }
         },

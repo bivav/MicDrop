@@ -115,6 +115,8 @@ public enum Design {
         public static let micWaveStart: CGFloat = 10
         /// Half of Mochi's width when it drops on the keys.
         public static let mochiDrop: CGFloat = 12.5
+        /// The same while it sits in the mic button and listens.
+        public static let mochiSeat: CGFloat = 10.5
         public static let emojiText: CGFloat = 31
         public static let emojiRows: CGFloat = 4
         /// The part of a column at the edge shows that it scrolls.

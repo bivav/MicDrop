@@ -1,5 +1,6 @@
 package com.bivav.micdrop.mochi
 
+import com.bivav.micdrop.core.generated.Design
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,6 +40,28 @@ class MovesTest {
         assertEquals(236.0, end.x, 1e-6)
         assertEquals(250.0, end.y, 1e-6)
         assertEquals(drop.hits[1].time - drop.hits[0].time, drop.again)
+    }
+
+    /** Nothing of it is there at first, and it sits before anybody has said a word. */
+    @Test fun itComesIntoTheMicFromAbove() {
+        val size = Design.Size.mochiSeat.toDouble()
+        val x = MochiSeat.x(buttonRight = 387.0)
+        val y = MochiSeat.y(buttonMiddle = 22.5)
+        assertTrue(x + size < 387 && x - size > 387 - Design.Size.micListening, "it isn't in the button")
+        val path = MochiSeat.fall(x, y)
+        assertTrue(path.at(0.0).y + 2.7 * size < 0, "it is seen at once")
+        assertTrue(path.end < 0.5)
+        assertTrue((0..60).all { path.at(it / 60.0).y <= y + 0.01 }, "it goes through its seat")
+        val end = path.at(path.end + 1)
+        assertEquals(x, end.x, 1e-6)
+        assertEquals(y, end.y, 1e-6)
+        assertEquals(MochiSeat.LEAN, end.lean, 1e-6)
+    }
+
+    @Test fun theDropBeginsAsItSat() {
+        val drop = MochiDrop(fromX = 354.0, fromY = 16.0, floorX = 236.0, floorY = 250.0)
+        assertEquals(MochiSeat.LEAN, drop.at(0.0).lean, 1e-6)
+        assertEquals(Fall.LYING, drop.at(drop.end + 1).lean, 1e-6)
     }
 
     @Test fun theWaveGoesUpQuicklyDownGentlyAndNeverJumps() {

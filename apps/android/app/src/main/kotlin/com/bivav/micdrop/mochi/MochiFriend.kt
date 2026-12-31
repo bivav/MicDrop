@@ -89,9 +89,8 @@ class MochiFriend(context: Context) : MochiView(context), Choreographer.FrameCal
     override fun doFrame(nanos: Long) {
         if (!isMoving) return
         Choreographer.getInstance().postFrameCallback(this)
-        // Breathing needs fewer pictures than falling.
         val now = now()
-        if (droppedAt == null && now - last < 0.028) return
+        if (droppedAt == null && now - last < CALM) return
         last = now
         draw(now)
     }

@@ -22,8 +22,9 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 /**
- * Last above the keys. While it listens it is wide, with the wave beside a pink mic, and a tap finishes. Then Mochi drops from
- * here ([MochiStage]), three dots move while it writes, and the mic comes back.
+ * Last above the keys. While it listens it is wide, with the wave beside Mochi, who sits in the mic's place ([MochiStage]), and a tap
+ * finishes. Then Mochi drops from here, three dots move while it writes, and the mic comes back. Where Mochi can't be drawn, the mic
+ * stays and is pink.
  */
 @SuppressLint("ViewConstructor")
 class MicButton(private val look: Look, private val controller: KeyboardController, feedback: Feedback, motion: WaveMotion) : View(look.context) {
@@ -98,7 +99,7 @@ class MicButton(private val look: Look, private val controller: KeyboardControll
         invalidate()
     }
 
-    /** It fell out, or it is back. */
+    /** Mochi has its place, or it is back. */
     fun showsSign(shows: Boolean) = if (shows) sign.to(1f, 320, springs = true) else sign.to(0f, 80)
 
     /** The wave moved on. */

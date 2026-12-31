@@ -116,6 +116,8 @@ public object Design {
         public const val micWaveStart: Float = 10f
         /** Half of Mochi's width when it drops on the keys. */
         public const val mochiDrop: Float = 12.5f
+        /** The same while it sits in the mic button and listens. */
+        public const val mochiSeat: Float = 10.5f
         public const val emojiText: Float = 31f
         public const val emojiRows: Float = 4f
         /** The part of a column at the edge shows that it scrolls. */

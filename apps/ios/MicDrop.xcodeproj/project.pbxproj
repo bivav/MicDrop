@@ -77,6 +77,7 @@
 		95275ADE27987A06232154BB /* MochiSeatTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D6C699E05C884A4E4F90743 /* MochiSeatTests.swift */; };
 		9C622DA31D0C45810076993F /* FixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D7881A2CED3D2358DEF5BA81 /* FixTests.swift */; };
 		9E77D3D3CC55F4DE69D5BD3B /* KeyboardGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4EDC04EE54FFBACC046D006E /* KeyboardGridView.swift */; };
+		A1271EC33463162FC7ABB475 /* ShortcutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64369CDF63855742EC283FCC /* ShortcutTests.swift */; };
 		A16CA6FD20DFE9E2D46C07B2 /* StyleRowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 285043618557CF371411349E /* StyleRowTests.swift */; };
 		A1A45E3A230776FA86849EC3 /* RecorderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57DDD854313019D7A66A5787 /* RecorderTests.swift */; };
 		A253355257617A37429964C8 /* ClipEditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3513647FA2BECD7FF7A4831A /* ClipEditorView.swift */; };
@@ -173,6 +174,7 @@
 		56AEC6C45167610E201D27F4 /* MochiView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MochiView.swift; sourceTree = "<group>"; };
 		57DDD854313019D7A66A5787 /* RecorderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecorderTests.swift; sourceTree = "<group>"; };
 		59028F9ADB628C76A022C474 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		64369CDF63855742EC283FCC /* ShortcutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutTests.swift; sourceTree = "<group>"; };
 		692D20AC6EC35AB5D1CE34E9 /* EmojiRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiRenderer.swift; sourceTree = "<group>"; };
 		6C11E3A6DCB353A4F125C064 /* Tilt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tilt.swift; sourceTree = "<group>"; };
 		700DD5897B60352EFDBF4B08 /* SuggestionBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuggestionBar.swift; sourceTree = "<group>"; };
@@ -294,6 +296,7 @@
 				E9744741FAE96CF9C010B48F /* PretendBox.swift */,
 				57DDD854313019D7A66A5787 /* RecorderTests.swift */,
 				44CCE6158C463AF4774D0D36 /* SaidOrderTests.swift */,
+				64369CDF63855742EC283FCC /* ShortcutTests.swift */,
 				285043618557CF371411349E /* StyleRowTests.swift */,
 				FF0F076D1ABFF265DD3D7F6C /* ThudTests.swift */,
 				137B13E4937E7D632E1EB177 /* TypingTests.swift */,
@@ -682,6 +685,7 @@
 				05D38325B4CA28D8201C6EFB /* PretendBox.swift in Sources */,
 				A1A45E3A230776FA86849EC3 /* RecorderTests.swift in Sources */,
 				1A96FB93558A9F230F914A5E /* SaidOrderTests.swift in Sources */,
+				A1271EC33463162FC7ABB475 /* ShortcutTests.swift in Sources */,
 				F50915E9CEED5CA6CEA44922 /* SilkWave.swift in Sources */,
 				A16CA6FD20DFE9E2D46C07B2 /* StyleRowTests.swift in Sources */,
 				00B53566375E5E057700676C /* StyleSwitch.swift in Sources */,
