@@ -319,6 +319,14 @@ class Phone : ExternalResource() {
         tap(find(name, name, canBeTapped = true), hold)
     }
 
+    /** Speaks for so many milliseconds. A busy computer can take seconds to start the microphone, and nothing is heard before. */
+    fun dictate(milliseconds: Long) {
+        tap(Strings.Voice.dictate)
+        find(Strings.Voice.finish)
+        SystemClock.sleep(milliseconds)
+        tap(Strings.Voice.finish)
+    }
+
     private val isMenuStill: Boolean
         get() {
             var isStill = true

@@ -55,9 +55,7 @@ class KeyboardTest {
 
     @Test fun dictatesWithTheMicrophone() {
         phone.open(Box.MESSAGE)
-        phone.tap(Strings.Voice.dictate)
-        SystemClock.sleep(3500)
-        phone.tap(Strings.Voice.finish)
+        phone.dictate(3500)
         phone.assertText("Hello there.")
         assertEquals(listOf(if (MicRecorder.makesOpus) "OggS" else "RIFF"), PretendOpenAI.recordings.toList())
         phone.eventually({ "history: ${phone.history}" }) { phone.history.singleOrNull()?.status == DictationRecord.Status.DONE }
@@ -75,9 +73,7 @@ class KeyboardTest {
         fun say(words: String, answer: String) {
             PretendOpenAI.transcript = words
             PretendOpenAI.answer = answer
-            phone.tap(Strings.Voice.dictate)
-            SystemClock.sleep(1500)
-            phone.tap(Strings.Voice.finish)
+            phone.dictate(1500)
         }
         say("Um, Mic drop, translate what's written here into English.", """{\"place\":\"replace\",\"text\":\"See you tomorrow.\"}""")
         phone.assertText("See you tomorrow.")
@@ -141,9 +137,7 @@ class KeyboardTest {
     /** Android decides for each app whether it may hear anything. */
     @Test fun dictatesIntoAnotherApp() {
         phone.openOtherApp()
-        phone.tap(Strings.Voice.dictate)
-        SystemClock.sleep(3500)
-        phone.tap(Strings.Voice.finish)
+        phone.dictate(3500)
         phone.eventually({ "the other app has “${phone.otherAppText()}”" }) { phone.otherAppText() == "Hello there." }
         assertEquals(listOf(if (MicRecorder.makesOpus) "OggS" else "RIFF"), PretendOpenAI.recordings.toList())
     }
@@ -152,6 +146,7 @@ class KeyboardTest {
         phone.open(Box.MESSAGE)
         val letter = phone.find("H")
         phone.tap(Strings.Voice.dictate)
+        phone.find(Strings.Voice.finish)
         SystemClock.sleep(1500)
         val close = phone.find(Strings.Voice.cancel)
         phone.tap(letter)
@@ -163,9 +158,7 @@ class KeyboardTest {
     @Test fun keepsADictationWhenTheBoxChanges() {
         phone.open(Box.MESSAGE)
         PretendOpenAI.takes = 1500
-        phone.tap(Strings.Voice.dictate)
-        SystemClock.sleep(3500)
-        phone.tap(Strings.Voice.finish)
+        phone.dictate(3500)
         SystemClock.sleep(300)
         phone.open(Box.SEARCH)
         phone.assertStays("", Box.SEARCH, 4000)
@@ -191,9 +184,7 @@ class KeyboardTest {
     /** Does [something] while the dictation is written. */
     private fun dictateAnd(something: () -> Unit) {
         PretendOpenAI.takes = 1500
-        phone.tap(Strings.Voice.dictate)
-        SystemClock.sleep(3500)
-        phone.tap(Strings.Voice.finish)
+        phone.dictate(3500)
         SystemClock.sleep(500)
         something()
     }
