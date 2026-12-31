@@ -27,6 +27,11 @@ restore() {
 trap restore EXIT
 for scale in $scales; do "${adb[@]}" shell settings put global $scale 0; done
 
+# The Android made for tests draws nothing until it is told to.
+if [[ $("${adb[@]}" shell getprop debug.hwui.drawing_enabled | tr -d '\r') == (0|false) ]]; then
+    "${adb[@]}" shell setprop debug.hwui.drawing_enabled 1
+fi
+
 "${adb[@]}" shell run-as $id rm -rf files/pictures
 result=$("${adb[@]}" shell am instrument -w -e class com.bivav.micdrop.PicturesTest $id.test/com.bivav.micdrop.PretendRunner)
 if [[ $result != *"OK ("* ]]; then print -r -- "$result" | head -40; exit 1; fi
