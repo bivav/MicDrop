@@ -96,9 +96,9 @@ import com.bivav.micdrop.mochi.MochiView
 /** What setup asks for, in this order. */
 enum class Step(val title: String, val icon: LineIcon) {
     KEYBOARD(Strings.Setup.keyboardTitle, LineIcon.KEYBOARD),
-    CHOOSE(Strings.Setup.chooseKeyboard, LineIcon.GLOBE),
     MICROPHONE(Strings.Setup.microphone, LineIcon.MIC),
     KEY(Strings.Setup.keyTitle, LineIcon.KEY_ROUND),
+    CHOOSE(Strings.Setup.chooseKeyboard, LineIcon.GLOBE),
 }
 
 /**

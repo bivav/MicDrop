@@ -15,6 +15,7 @@ import com.bivav.micdrop.core.Clip
 import com.bivav.micdrop.core.ClipList
 import com.bivav.micdrop.core.DictationPipeline
 import com.bivav.micdrop.core.DictationRecord
+import com.bivav.micdrop.core.HistoryStore
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.keyboard.Copies
 import java.io.File
@@ -77,6 +78,44 @@ class AppModel(private val app: MicDropApplication) {
     var retrying by mutableStateOf(emptySet<String>())
         private set
     private var askedForMicrophone = false
+
+    /** The names of contacts, as suggestions. */
+    class Contacts(
+        val isOn: Boolean = false,
+        /** Android no longer asks: it has to be allowed in its settings. */
+        val isBlocked: Boolean = false,
+        /** Nobody asked the user yet. */
+        val canBeOffered: Boolean = false,
+    )
+
+    var contacts by mutableStateOf(Contacts())
+        private set
+    private var contactsAreBlocked = false
+
+    fun refreshContacts() {
+        val names = app.contactNames
+        contacts = Contacts(names.isOn, contactsAreBlocked && !names.isAllowed, canBeOffered = !names.isAllowed && !names.wasOffered)
+    }
+
+    /** The question is on the screen: once is enough, whatever the answer is. */
+    fun contactsWereOffered() {
+        app.contactNames.wasOffered = true
+        refreshContacts()
+    }
+
+    /** The switch. Answers whether Android has to be asked first. */
+    fun suggestContacts(isOn: Boolean): Boolean {
+        app.contactNames.turn(isOn)
+        app.contactNames.wasOffered = true
+        refreshContacts()
+        return isOn && !app.contactNames.isAllowed
+    }
+
+    /** Android asks twice at most. After that it answers no by itself, and doesn't want to be told why any more. */
+    fun contactsAnswered(activity: Activity) {
+        contactsAreBlocked = !app.contactNames.isAllowed && !activity.shouldShowRequestPermissionRationale(Manifest.permission.READ_CONTACTS)
+        refreshContacts()
+    }
     private val copies by lazy { Copies(app.clipboard, app.settings, app.clipStore) }
 
     /** Saves in the order of the changes, so that an older one never wins. */
@@ -94,6 +133,7 @@ class AppModel(private val app: MicDropApplication) {
             isMicrophoneBlocked = !hasMicrophone && askedForMicrophone &&
                 !activity.shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO),
         )
+        refreshContacts()
         app.scope.launch {
             readKey()
             settings = withContext(oneByOne) { app.settings.load() }
@@ -264,6 +304,11 @@ class AppModel(private val app: MicDropApplication) {
             withContext(Dispatchers.IO) { ignoringFullStorage(change) }
             readHistory()
         }
+    }
+
+    /** Now, and whenever something is said, until it is cancelled. The app doesn't lose the focus for that, so nothing else tells. */
+    suspend fun followHistory() {
+        HistoryStore.changes.collect { readHistory() }
     }
 
     private suspend fun readHistory() {

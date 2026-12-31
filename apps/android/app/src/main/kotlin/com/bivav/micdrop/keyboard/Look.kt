@@ -21,6 +21,7 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.toColorInt
 import androidx.core.view.ViewCompat
 import com.bivav.micdrop.LineDrawable
 import com.bivav.micdrop.core.ThemeColor
@@ -77,6 +78,9 @@ class Look(val context: Context) {
 
         fun faded(color: Int, opacity: Float) =
             if (opacity == 1f) color else ColorUtils.setAlphaComponent(color, (Color.alpha(color) * opacity).roundToInt())
+
+        /** What can't be undone, as in the iPhone's own menus. */
+        fun red(isDark: Boolean) = (if (isDark) "#FF4245" else "#FF383C").toColorInt() // not in shared/design: the iPhone's own red
 
         /** False when the user turned animations off. */
         val moves: Boolean get() = ValueAnimator.areAnimatorsEnabled()

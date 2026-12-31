@@ -936,7 +936,11 @@
         ]
       },
       "android": {
-        "missing": "Android asks for a permission to read contacts, which needs the owner's yes."
+        "done": [
+          "KeyboardTest: finishesTheNameOfAContact",
+          "ContactNamesOnPhoneTest: readsThemAndNoticesANewOne",
+          "AppTest: saysWhyBeforeAndroidAsksForContacts"
+        ]
       },
       "mac": {
         "different": "It isn't a keyboard."
@@ -1071,6 +1075,7 @@
         "done": [
           "HistoryStoreTest: onlyTheNewest200AreKept",
           "AppTest: showsAndDeletesHistory",
+          "AppTest: showsWhatWasJustSaidWhenHistoryOpens",
           "picture: history",
           "picture: history-empty",
           "AppTest: findsWhatWasSaid"
@@ -1157,10 +1162,14 @@
       "page": "history.md",
       "title": "Backups",
       "ios": {
-        "different": "History and learned words are part of the iPhone's own backups."
+        "byHand": "History and learned words are part of the iPhone's own backups. The key and what was copied aren't."
       },
       "android": {
-        "byHand": "`backup_rules.xml` leaves everything out of backups and moves to a new phone."
+        "done": [
+          "KeptTest: backups hold that folder, and nothing else",
+          "KeptTest: what an older version kept moves along, and the key and the clipboard stay"
+        ],
+        "byHand": "Back up with `bmgr backupnow`, clear the app and restore it: History is back, and the key isn't."
       },
       "mac": {
         "done": [
@@ -1271,8 +1280,7 @@
           "picture: clipboard",
           "picture: clipboard-dark",
           "picture: clipboard-empty"
-        ],
-        "different": "The question of the bin is iOS's own menu, and the cards fly into the bin."
+        ]
       },
       "android": {
         "done": [
@@ -1283,8 +1291,11 @@
           "picture: clipboard",
           "picture: clipboard-dark",
           "picture: clipboard-empty",
-          "ClipKindTest: what a text is"
-        ]
+          "ClipKindTest: what a text is",
+          "KeyboardTest: theBinClearsAfterAsking",
+          "ClipColumnsTest: a card stays in its column when another one goes"
+        ],
+        "byHand": "Record the screen: the first cards come one after the other, and cleared ones fly into the bin."
       },
       "mac": {
         "byHand": "Press ⌃⌘V in any app and click a text. `apps/mac/selftest.sh clipboard` does it too.",
@@ -1326,8 +1337,7 @@
           "ClipboardTests: testFavouritesDeleteAndClear",
           "picture: clipboard-hold"
         ],
-        "byHand": "Hold a card: iOS's own menu grows out of it, which no picture shows. Try all three.",
-        "different": "iOS's own menu instead of a bubble."
+        "byHand": "Hold a card: iOS's own menu grows out of it, which no picture shows. Try all three."
       },
       "android": {
         "done": [
@@ -1335,7 +1345,8 @@
           "ClipsTest: one that was edited stays in its place",
           "KeyboardTest: typesAndChangesWhatWasCopied",
           "picture: clipboard-hold"
-        ]
+        ],
+        "byHand": "Record the screen: the menu grows out of the card and goes back before the card moves."
       },
       "mac": {
         "done": [
@@ -1389,8 +1400,7 @@
           "ClipboardTests: testOnlySpaceIsNotSaved",
           "ClipboardTests: testTheFieldShowsWholeLines",
           "picture: clipboard-edit"
-        ],
-        "different": "The card becomes the field, and the field the card."
+        ]
       },
       "android": {
         "done": [
@@ -1401,7 +1411,8 @@
           "KeyboardTest: growsWhileEditing",
           "KeyboardTest: worksOnItsSide",
           "picture: clipboard-edit"
-        ]
+        ],
+        "byHand": "Record the screen: the card becomes the field, and the field the card."
       },
       "mac": {
         "different": "It has no keys of its own. The text is edited on the card."
@@ -1472,7 +1483,6 @@
         ]
       },
       "android": {
-        "different": "Android asks to turn the keyboard on and to choose it, and has no Full Access.",
         "done": [
           "picture: setup",
           "AppTest: asksForOneThingAfterTheOther",
@@ -1910,6 +1920,19 @@
         "done": [
           "IconTests: theyTakeTheColourOfTheirPlace"
         ]
+      }
+    },
+    "icons.app": {
+      "page": "icons.md",
+      "title": "App icon",
+      "ios": {
+        "byHand": "The icon on the Home Screen, light, dark and tinted."
+      },
+      "android": {
+        "byHand": "`tools/tests/test_generate.py` draws it. Look at the icon among the apps, also as a themed one."
+      },
+      "mac": {
+        "byHand": "The icon in Finder and in Login Items."
       }
     },
     "icons.chosen": {

@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
+import androidx.core.view.doOnPreDraw
 import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.mochi.MochiView
 import com.bivav.micdrop.mochi.WaveMotion
@@ -36,6 +37,9 @@ class KeyboardView(
     private var panel: View? = null
     private var editor: ClipEditorView? = null
     private var menu: MenuView? = null
+
+    /** The field a text was edited in, which becomes its card again when the panel is back. */
+    private var landing: Pair<String, Seen>? = null
     private var screen = Screen.KEYS
 
     /** Android's own bar below the keyboard. */
@@ -123,10 +127,32 @@ class KeyboardView(
             editor?.refresh()
             return
         }
+        val moves = isAttachedToWindow && Look.moves
+        landing = editor?.takeIf { moves }?.let { old -> old.seen()?.let { old.id to it } }
+        val card = controller.state.draft.value?.takeIf { moves }?.let { (panel as? ClipboardPanelView)?.seen(it.id) }
         editor?.let(::removeView)
         editor = if (isEditing) ClipEditorView(look, controller, feedback).also { addView(it, indexOfChild(grid)) } else null
+        editor?.let { editor ->
+            if (card != null) fly(card, { editor.seen() }, before = { editor.hasField(false) }) { editor.hasField(true) }
+        }
         strip.visibility = if (isEditing) INVISIBLE else VISIBLE
         requestLayout()
+    }
+
+    /** [from] becomes what [to] is, once that has its place. The keyboard may be higher or lower then. */
+    private fun fly(from: Seen, to: () -> Seen?, before: () -> Unit, after: () -> Unit) {
+        val flight = Flight(look, from)
+        val height = height
+        addView(flight)
+        before()
+        fun end() {
+            after()
+            post { removeView(flight) }
+        }
+        flight.doOnPreDraw {
+            val place = to()
+            if (place == null) end() else flight.goes(place, rise = this.height - height, ::end)
+        }
     }
 
     private fun show(now: Screen, moves: Boolean) {
@@ -139,10 +165,15 @@ class KeyboardView(
             panel = when (now) {
                 Screen.EMOJI -> EmojiPanelView(look, controller, feedback, isKnownEmoji)
                 Screen.EMOJI_SEARCH -> EmojiSearchView(look, controller, feedback, isKnownEmoji)
-                Screen.CLIPBOARD -> ClipboardPanelView(look, controller, feedback)
+                Screen.CLIPBOARD -> ClipboardPanelView(look, controller, feedback, strip.bin)
                 Screen.KEYS, Screen.CLIPBOARD_EDIT -> null
             }?.also { addView(it, indexOfChild(grid)) } // below the keys, so that their bubbles rise over the results
             if (moves) panel?.apply { alpha = 0f }?.animate()?.alpha(1f)?.setDuration(150)
+            val field = landing
+            (panel as? ClipboardPanelView)?.let { panel ->
+                if (field != null) fly(field.second, { panel.seen(field.first) }, before = { panel.waitFor(field.first) }) { panel.show() }
+            }
+            landing = null
         }
         grid.isShown(now != Screen.EMOJI && now != Screen.CLIPBOARD)
         strip.visibility = if (now == Screen.EMOJI_SEARCH || editor != null) INVISIBLE else VISIBLE
@@ -169,7 +200,7 @@ class KeyboardView(
         val tall = tallStrip
         panel?.let { if (it != tall) measure(it, keys) }
         tall?.let { measure(it, strip + row) }
-        for (view in children) if (view is MenuView || view is MochiView) measure(view, strip + keys + if (tall == null) 0 else row)
+        for (view in children) if (view.isOverAll) measure(view, strip + keys + if (tall == null) 0 else row)
         setMeasuredDimension(width, height + bottomInset + if (tall == null) 0 else row)
     }
 
@@ -181,6 +212,8 @@ class KeyboardView(
         place(grid, top)
         panel?.let { place(it, if (it == tall) 0 else top) }
         editor?.let { place(it, 0) }
-        for (view in children) if (view is MenuView || view is MochiView) place(view, 0)
+        for (view in children) if (view.isOverAll) place(view, 0)
     }
+
+    private val View.isOverAll get() = this is MenuView || this is MochiView || this is Flight
 }

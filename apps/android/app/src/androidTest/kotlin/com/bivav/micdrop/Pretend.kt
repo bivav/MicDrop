@@ -29,9 +29,29 @@ class PretendRunner : AndroidJUnitRunner() {
 class PretendApplication : MicDropApplication() {
     /** Not the folder and key of someone who also uses this build. */
     override val directory: File get() = File(noBackupFilesDir, "test").apply { mkdirs() }
+    override val kept: File get() = directory
     override val vault by lazy { KeyVault(directory, "test-key") }
+    override val contactNames by lazy { PretendContacts(this) }
     override val client by lazy { OpenAIClient(OkHttpClient.Builder().addInterceptor(PretendOpenAI).build()) { vault.read() } }
 }
+
+/** The contacts of nobody. Android can't take a permission back while the tests run, so whether it is allowed is pretended. */
+class PretendContacts(app: Application) : ContactNames(app, app.getSharedPreferences("test-contacts", Context.MODE_PRIVATE)) {
+    override var isAllowed = false
+    var names = emptyList<String>()
+
+    override fun read() = names
+
+    fun reset() {
+        isAllowed = false
+        names = emptyList()
+        turn(false) // forgets them
+        turn(true)
+        wasOffered = true
+    }
+}
+
+val contacts get() = app.contactNames as PretendContacts
 
 /** Answers every request on the phone. None leaves it. */
 object PretendOpenAI : Interceptor {

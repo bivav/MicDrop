@@ -95,5 +95,24 @@ class ProjectTests(unittest.TestCase):
         self.assertEqual(generate.out_of_date(), [])
 
 
+class AppIconTests(unittest.TestCase):
+    def test_androids_icon_is_drawn_from_the_iphones(self):
+        files = {path.name: text for path, text in generate.app_icon_files().items()}
+        self.assertEqual(set(files), {"icon_background.xml", "icon_foreground.xml", "icon_monochrome.xml"})
+        for shape in (generate.ICON / "Assets").glob("*.svg"):
+            path = generate.ET.parse(shape).getroot()[0].get("d")
+            self.assertIn(path, files["icon_foreground.xml"], shape.name)
+            self.assertIn(path, files["icon_monochrome.xml"], shape.name)
+        self.assertIn("#FFFFB184", files["icon_foreground.xml"])  # the orange of the head
+        self.assertIn("#FF2A151D", files["icon_background.xml"])
+
+    def test_the_bounds_of_a_curve_leave_out_what_only_bends_it(self):
+        self.assertEqual(generate.path_bounds("M0 0Q50 100 100 0Z"), (0, 0, 100, 50))
+
+    def test_a_path_it_cannot_read_is_said(self):
+        with self.assertRaises(generate.Problem):
+            generate.path_bounds("M0 0A5 5 0 0 1 10 10")
+
+
 if __name__ == "__main__":
     unittest.main()

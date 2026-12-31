@@ -42,7 +42,10 @@ import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
 
 /** What the settings page does besides changing a setting. */
-class SettingsActs(val enterKey: () -> Unit, val deleteKey: () -> Unit, val clearHistory: () -> Unit, val clearLearned: () -> Unit)
+class SettingsActs(
+    val enterKey: () -> Unit, val deleteKey: () -> Unit, val clearHistory: () -> Unit, val clearLearned: () -> Unit,
+    val suggestContacts: (Boolean) -> Unit = {},
+)
 
 private enum class Kept(val title: String, val question: String) {
     HISTORY(Strings.Settings.clearHistory, Strings.History.clearQuestion),
@@ -53,7 +56,7 @@ private enum class Kept(val title: String, val question: String) {
 @Composable
 fun SettingsScreen(
     settings: AppSettings, change: ((AppSettings) -> AppSettings) -> Unit, setup: AppModel.Setup, version: String, acts: SettingsActs,
-    showsNames: Boolean = false,
+    contacts: AppModel.Contacts = AppModel.Contacts(), showsNames: Boolean = false,
 ) {
     var clearing by rememberSaveable { mutableStateOf<Kept?>(null) }
     CardScreen(Strings.Settings.title) {
@@ -92,6 +95,11 @@ fun SettingsScreen(
         item {
             Card(note = Strings.Settings.swipeHint) {
                 SwitchRow(Strings.Settings.swipeSwitch, settings.swipeTyping) { isOn -> change { it.copy(swipeTyping = isOn) } }
+            }
+        }
+        item {
+            Card(note = if (contacts.isBlocked) Strings.Settings.contactsBlockedHint else Strings.Settings.contactsHint) {
+                SwitchRow(Strings.Settings.contactsSwitch, contacts.isOn, turn = acts.suggestContacts)
             }
         }
         item {

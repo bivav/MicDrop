@@ -55,6 +55,7 @@ import androidx.compose.ui.window.SecureFlagPolicy
 import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
+import kotlinx.coroutines.delay
 
 private enum class Tab(val title: String, val icon: LineIcon) {
     HOME(Strings.Home.title, LineIcon.HOUSE),
@@ -65,7 +66,7 @@ private enum class Tab(val title: String, val icon: LineIcon) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AppScreens(model: AppModel, phone: PhoneSettings) {
+fun AppScreens(model: AppModel, phone: PhoneSettings, setup: AppModel.Setup = model.setup) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     var entersKey by rememberSaveable { mutableStateOf(false) }
     val enterKey = {
@@ -78,6 +79,16 @@ fun AppScreens(model: AppModel, phone: PhoneSettings) {
     // Android lets an app see what was copied only while its window has the focus.
     val isInFront = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(tab, isInFront) { if (tab == Tab.CLIPBOARD && isInFront) model.lookAtClipboard() }
+    LaunchedEffect(tab) { if (tab == Tab.HISTORY) model.followHistory() }
+    val suggestContacts = { isOn: Boolean -> if (model.suggestContacts(isOn)) phone.allowContacts() }
+    var offersContacts by rememberSaveable { mutableStateOf(false) }
+    val mayOffer = tab == Tab.HOME && isInFront && !isWriting && setup.next == null && model.contacts.canBeOffered
+    LaunchedEffect(mayOffer) {
+        if (!mayOffer) return@LaunchedEffect
+        delay(1500) // the steps fly into Mochi first
+        offersContacts = true
+        model.contactsWereOffered()
+    }
     Scaffold(
         bottomBar = {
             // On Home the light goes on under it.
@@ -101,16 +112,20 @@ fun AppScreens(model: AppModel, phone: PhoneSettings) {
         val bar = PaddingValues(bottom = inside.calculateBottomPadding())
         Box(Modifier.padding(bar).consumeWindowInsets(bar).imePadding()) {
             when (tab) {
-                Tab.HOME -> HomeScreen(model.setup, model.settings.style, { style -> model.change { it.copy(style = style) } }, phone,
+                Tab.HOME -> HomeScreen(setup, model.settings.style, { style -> model.change { it.copy(style = style) } }, phone,
                     model.settings.writesIn, below = inside.calculateBottomPadding(), enterKey)
                 Tab.CLIPBOARD -> ClipboardScreen(model.clips, model.settings.keepsClipboard, model.canClearClips,
                     ClipActs(model::keepClipboard, model::setFavourite, model::setName, model::saveClip, model::delete, model::clearClipboard))
                 Tab.HISTORY -> HistoryScreen(model.history, model.settings.keepsHistory, { isOn -> model.change { it.copy(keepsHistory = isOn) } },
                     HistoryActs(model.retrying, model::startRetrying, model::delete, model::clearHistory))
-                Tab.SETTINGS -> SettingsScreen(model.settings, model::change, model.setup, version,
-                    SettingsActs(enterKey, model::deleteKey, model::clearHistory, model::clearLearnedWords))
+                Tab.SETTINGS -> SettingsScreen(model.settings, model::change, setup, version,
+                    SettingsActs(enterKey, model::deleteKey, model::clearHistory, model::clearLearnedWords, suggestContacts), model.contacts)
             }
         }
+    }
+    if (offersContacts) {
+        Offer(Strings.Settings.contactsQuestion, Strings.Settings.contactsQuestionText, Strings.Settings.contactsYes, Strings.Settings.contactsNo,
+            { suggestContacts(true) }) { offersContacts = false }
     }
     if (entersKey) KeyDialog(model::saveKey) { entersKey = false }
 }

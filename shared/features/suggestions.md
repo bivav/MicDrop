@@ -21,8 +21,12 @@ Learned words first, then finished words and corrected typos.
 
 ## Names of contacts
 
-- The first letters of a contact's name offer the rest, with its capitals, and it can be swiped. iOS gives the names to every keyboard.
+- The first letters of a contact's name offer the rest, with its capitals, and it can be swiped. First and last names count on their
+  own, and so does each word of a longer one.
 - They stay on the phone, as the shortcuts do.
+- iOS gives the names to every keyboard. Android asks for a permission, so MicDrop says first what it is for: once, a moment after
+  everything is set up, and next to the switch in Settings. Android only asks after a yes to that. Whoever says no isn't asked again and
+  misses nothing else. When Android no longer asks, the switch opens its settings. Turned off, no contact is read.
 
 ## Private boxes
 

@@ -232,6 +232,22 @@ fun Question(title: String, yes: String, act: () -> Unit, close: () -> Unit) = A
     containerColor = Design.Color.card.shown,
 )
 
+/** Offers something, and says what it is before the user decides. */
+@Composable
+fun Offer(title: String, text: String, yes: String, no: String, act: () -> Unit, close: () -> Unit) = AlertDialog(
+    onDismissRequest = close,
+    title = { Text(title, fontSize = 19.sp, fontWeight = FontWeight.SemiBold) },
+    text = { Text(text, color = Design.Color.secondaryText.shown, fontSize = 15.sp, lineHeight = 21.sp) },
+    confirmButton = {
+        TextButton({
+            close()
+            act()
+        }) { Text(yes, color = Design.Color.text.shown, fontWeight = FontWeight.SemiBold) }
+    },
+    dismissButton = { TextButton(close) { Text(no, color = Design.Color.secondaryText.shown) } },
+    containerColor = Design.Color.card.shown,
+)
+
 /** A switch. */
 @Composable
 fun SwitchRow(title: String, isOn: Boolean, isEnabled: Boolean = true, turn: (Boolean) -> Unit) = Row(

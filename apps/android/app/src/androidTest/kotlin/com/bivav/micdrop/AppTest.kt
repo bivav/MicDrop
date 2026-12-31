@@ -30,6 +30,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ActivityScenario
 import com.bivav.micdrop.app.AppModel
+import com.bivav.micdrop.app.AppScreens
 import com.bivav.micdrop.app.HomeScreen
 import com.bivav.micdrop.app.MainActivity
 import com.bivav.micdrop.app.MicDropTheme
@@ -56,6 +57,7 @@ class AppTest {
 
     @BeforeTest fun clean() {
         PretendOpenAI.reset()
+        contacts.reset()
         app.vault.delete()
         app.directory.listFiles()?.forEach { it.deleteRecursively() }
         screen.runOnUiThread { app.getSystemService(android.content.ClipboardManager::class.java).clearPrimaryClip() }
@@ -138,6 +140,35 @@ class AppTest {
         waitWhile { app.settings.load().customPrompt != "Write like a pirate" }
         screen.onNodeWithContentDescription(Strings.Settings.ownWords).performTextClearance()
         waitWhile { app.settings.load().hasCustomPrompt }
+    }
+
+    /** Nobody is asked by Android before MicDrop said why. */
+    @Test fun saysWhyBeforeAndroidAsksForContacts() {
+        contacts.wasOffered = false
+        val model = AppModel(app)
+        screen.runOnUiThread { model.refreshContacts() }
+        var asked = 0
+        open()
+        activity!!.onActivity { it.setContent { MicDropTheme { AppScreens(model, PhoneSettings({}, {}, {}, { asked++ }), setup = done) } } }
+        waitFor(Strings.Settings.contactsQuestionText)
+        assertEquals(0, asked)
+        assertTrue(contacts.wasOffered)
+        screen.onNodeWithText(Strings.Settings.contactsNo).performClick()
+        waitWhile { screen.onAllNodesWithText(Strings.Settings.contactsQuestionText).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(0, asked)
+        assertFalse(model.contacts.canBeOffered) // once is enough
+        screen.onNodeWithText(Strings.Settings.title).performClick()
+        scrollTo(Strings.Settings.contactsSwitch)
+        screen.onNodeWithText(Strings.Settings.contactsSwitch).performClick()
+        waitWhile { asked == 0 }
+        assertFalse(model.contacts.isOn) // Android hasn't said yes
+        contacts.isAllowed = true
+        screen.runOnUiThread { model.refreshContacts() }
+        waitWhile { !model.contacts.isOn }
+        screen.onNodeWithText(Strings.Settings.contactsSwitch).performClick()
+        waitWhile { model.contacts.isOn }
+        assertEquals(1, asked)
+        assertTrue(contacts.shortcuts().isEmpty())
     }
 
     /** Letters typed fast, or a slider that follows the finger. */
@@ -353,6 +384,18 @@ class AppTest {
         return record
     }
 
+    /** The keyboard adds to it without the app losing the focus. */
+    @Test fun showsWhatWasJustSaidWhenHistoryOpens() {
+        open()
+        waitFor(Strings.History.title)
+        Thread.sleep(1000) // what is read at the start is read
+        remember("Said on Home", DictationRecord.Status.DONE)
+        screen.onNodeWithText(Strings.History.title).performClick()
+        waitFor("Said on Home")
+        remember("Said while it is open", DictationRecord.Status.DONE)
+        waitFor("Said while it is open")
+    }
+
     /** It opens where it is, with what was heard below it. */
     @Test fun showsAndDeletesHistory() {
         val first = remember("First message", DictationRecord.Status.DONE)
@@ -487,15 +530,15 @@ class AppTest {
         }
         next(Strings.Setup.keyboardTitle, Strings.Setup.keyboardText, Strings.Setup.openSettings, "keyboard")
         setup = AppModel.Setup(isTurnedOn = true)
-        next(Strings.Setup.chooseKeyboard, Strings.Setup.chooseKeyboardHint, Strings.Setup.chooseKeyboard, "choose")
-        setup = AppModel.Setup(isTurnedOn = true, isChosen = true)
         next(Strings.Setup.microphone, Strings.Setup.microphoneText, Strings.Setup.microphone, "microphone")
-        setup = AppModel.Setup(isTurnedOn = true, isChosen = true, isMicrophoneBlocked = true)
+        setup = AppModel.Setup(isTurnedOn = true, isMicrophoneBlocked = true)
         next(Strings.Setup.microphone, Strings.Setup.microphoneOffText, Strings.Setup.openSettings, "microphone")
-        setup = AppModel.Setup(isTurnedOn = true, isChosen = true, hasMicrophone = true)
+        setup = AppModel.Setup(isTurnedOn = true, hasMicrophone = true)
         next(Strings.Setup.keyTitle, Strings.Setup.keyText, Strings.Setup.addKey, "key")
-        setup = AppModel.Setup(isTurnedOn = true, isChosen = true, hasMicrophone = true, key = "sk-…", keyProblem = Strings.KeyEntry.noCredit)
+        setup = AppModel.Setup(isTurnedOn = true, hasMicrophone = true, key = "sk-…", keyProblem = Strings.KeyEntry.noCredit)
         next(Strings.Setup.keyTitle, Strings.KeyEntry.noCredit, Strings.Setup.addKey, "key")
+        setup = AppModel.Setup(isTurnedOn = true, hasMicrophone = true, key = "sk-…")
+        next(Strings.Setup.chooseKeyboard, Strings.Setup.chooseKeyboardHint, Strings.Setup.chooseKeyboard, "choose")
         setup = done
         waitForNamed(Strings.Home.tryField)
     }

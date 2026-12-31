@@ -3,6 +3,7 @@ package com.bivav.micdrop.keyboard
 import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.Paint
+import android.graphics.PointF
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -19,15 +20,16 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Space
 import android.widget.TextView
 import androidx.core.graphics.withTranslation
 import androidx.core.view.ViewCompat
+import androidx.core.view.doOnPreDraw
+import androidx.core.view.drawToBitmap
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import androidx.recyclerview.widget.StaggeredGridLayoutManager
 import com.bivav.micdrop.core.Clip
 import com.bivav.micdrop.core.ThemeColor
 import com.bivav.micdrop.core.generated.Design
@@ -49,6 +51,9 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
     private val above = look.round(Design.Size.clipCardAbove)
     private val star = look.icon(LineIcon.STAR, look.color(Design.Color.text), Design.Size.iconSmall, isChosen = true)
     private var isFavourite = false
+
+    /** How big the star is. It grows when it comes while the card is on the screen. */
+    private var starSize = 1f
     private val glass = Glass(look, look.color(Design.Color.key), height = 0f, Design.Size.clipCorner, hasShadow = false)
 
     init {
@@ -80,7 +85,12 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
     }
     private val smallLine = (small.fontMetrics.descent - small.fontMetrics.ascent).roundToInt()
 
+    /** Whose card it is. */
+    var shownId: String? = null
+        private set
+
     fun show(clip: Clip) {
+        shownId = clip.id
         below = null
         clip.name?.let { return show(it, clip) }
         val kind = ClipKind.of(clip.text)
@@ -122,6 +132,16 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
         below = clip.text.trimStart().take(MOST_BELOW).split('\n', '\r').filter { it.isNotEmpty() }.joinToString(" ")
         end(clip)
     }
+
+    fun starComes() = android.animation.ValueAnimator.ofFloat(0f, 1f).apply {
+        val spring = Spring(0.4, 0.3)
+        duration = spring.milliseconds
+        interpolator = spring
+        addUpdateListener {
+            starSize = it.animatedValue as Float
+            invalidate()
+        }
+    }.start()
 
     private fun end(clip: Clip) {
         isFavourite = clip.isFavourite
@@ -173,7 +193,10 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
             canvas.drawText(shown, 0, shown.length, paddingLeft.toFloat(), height - above - small.fontMetrics.descent, small)
         }
         if (!isFavourite) return
-        canvas.withTranslation(width - side - star.bounds.width().toFloat(), above.toFloat()) { star.draw(this) }
+        canvas.withTranslation(width - side - star.bounds.width().toFloat(), above.toFloat()) {
+            scale(starSize, starSize, star.bounds.exactCenterX(), star.bounds.exactCenterY())
+            star.draw(this)
+        }
     }
 
     private companion object {
@@ -189,10 +212,13 @@ private class ClipCell(private val look: Look, private val feedback: Feedback, t
  *  [Meeting moved…  ] [🔗 example.com  ]
  *                     [   /menu        ]
  * ```
- * Until copies are kept, it says what that does, with a button that turns it on. Exists only while open.
+ * Until copies are kept, it says what that does, with a button that turns it on. Exists only while open. It moves as the iPhone's
+ * `ClipPanelView` does. [bin] is in the strip above.
  */
 @SuppressLint("ViewConstructor")
-class ClipboardPanelView(private val look: Look, private val controller: KeyboardController, private val feedback: Feedback) : FrameLayout(look.context) {
+class ClipboardPanelView(
+    private val look: Look, private val controller: KeyboardController, private val feedback: Feedback, private val bin: View,
+) : FrameLayout(look.context) {
     private sealed interface Row {
         data class Item(val clip: Clip) : Row
 
@@ -204,20 +230,32 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
     private val clips get() = controller.clips
     private var rows: List<Row> = emptyList()
     private val adapter = Adapter()
+    private val gap = look.round(Design.Size.clipCardGap)
+
+    /** Never shown: it tells how high a card is. */
+    private val measuring = ClipCell(look, feedback, tap = {}, hold = {}).apply { layoutParams = LayoutParams(MATCH, WRAP) }
+    private val layout = ClipLayoutManager(ClipColumns(look.round(Design.Size.stripPadding), gap, look.round(UNEVEN))) { rows.map(::entry) }
     private val list = RecyclerView(context).apply {
-        layoutManager = StaggeredGridLayoutManager(COLUMNS, StaggeredGridLayoutManager.VERTICAL)
-        if (!Look.moves) itemAnimator = null
-        val inset = look.round(Design.Size.clipCardGap) / 2
-        val side = look.round(Design.Size.stripPadding) - inset
-        setPadding(side, 0, side, inset)
-        clipToPadding = false
+        layoutManager = layout
+        itemAnimator = null // `refresh` moves the cards
+        isVerticalFadingEdgeEnabled = true
+        setFadingEdgeLength(look.round(12f))
+        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_YES
     }
 
     /** The menu of an item, or the question. Covers the panel, so that a tap anywhere else closes it. */
-    private var cover: View? = null
+    private var cover: Cover? = null
+    private var hasShownCards = false
+
+    /** Its field is on the way back to it, so its card isn't there yet. */
+    private var hidden: String? = null
+
+    /** The cards are on their way into the bin. */
+    private var isClearing = false
 
     init {
         setBackgroundColor(look.color(Design.Color.panel))
+        clipChildren = false // what flies into the bin
         list.adapter = adapter
         addView(list, LayoutParams(MATCH, MATCH))
         refresh()
@@ -235,8 +273,14 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
         }
         if (now == rows) return
         val before = rows
+        val moves = hasShownCards && isAttachedToWindow && Look.moves
+        val stood = if (moves) cells().associate { (id, cell) -> id to PointF(cell.x, cell.y) } else emptyMap()
+        if (moves) {
+            val left = now.mapNotNullTo(HashSet()) { (it as? Row.Item)?.clip?.id }
+            for ((id, cell) in cells()) if (id !in left) sayGoodbye(cell)
+        }
+        isClearing = false
         rows = now
-        // A card glides to its new place.
         DiffUtil.calculateDiff(object : DiffUtil.Callback() {
             override fun getOldListSize() = before.size
             override fun getNewListSize() = now.size
@@ -246,7 +290,80 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
             }
             override fun areContentsTheSame(old: Int, new: Int) = before[old] == now[new]
         }).dispatchUpdatesTo(adapter)
-        if (before.isNotEmpty() && now.firstOrNull() != before.firstOrNull()) list.scrollToPosition(0)
+        if (moves) list.doOnPreDraw { glide(before, stood) } else if (!hasShownCards && now.any { it is Row.Item }) list.doOnPreDraw { arrive() }
+    }
+
+    private fun clips(rows: List<Row>) = rows.mapNotNull { (it as? Row.Item)?.clip }.associateBy { it.id }
+
+    /** Every card goes to its new place from where it [stood], and the one that was changed goes over the others. */
+    private fun glide(before: List<Row>, stood: Map<String, PointF>) {
+        val (old, new) = clips(before) to clips(rows)
+        if (Row.Empty in rows && Row.Empty !in before) list.getChildAt(0)?.apply {
+            alpha = 0f
+            scaleX = 0.9f
+            scaleY = 0.9f
+            animate().alpha(1f).scaleX(1f).scaleY(1f).with(Spring(0.45, 0.2)).setStartDelay(200)
+        }
+        for ((id, cell) in cells()) {
+            val from = stood[id]
+            if (from != null) {
+                val changed = old[id]?.isFavourite != new[id]?.isFavourite
+                if (changed && new[id]?.isFavourite == true) cell.starComes()
+                if (from.x == cell.left.toFloat() && from.y == cell.top.toFloat()) continue
+                cell.translationZ = if (changed) 1f else 0f
+                cell.translationX = from.x - cell.left
+                cell.translationY = from.y - cell.top
+                cell.animate().translationX(0f).translationY(0f).with(GLIDE).withEndAction { cell.translationZ = 0f }
+            } else if (id !in old) {
+                cell.alpha = 0f
+                cell.scaleX = 0.7f
+                cell.scaleY = 0.7f
+                cell.animate().alpha(1f).scaleX(1f).scaleY(1f).with(GLIDE)
+            }
+        }
+    }
+
+    /** The first cards come after the panel, one a little behind the other. */
+    private fun arrive() {
+        if (hasShownCards) return
+        hasShownCards = true
+        if (!Look.moves || !isAttachedToWindow) return
+        for ((_, cell) in cells()) {
+            val row = cell.top / look.px(50f) // those beside each other come together
+            cell.translationX = look.px(40 + 30 * row)
+            cell.animate().translationX(0f).with(ARRIVE).setStartDelay((35 * row).toLong())
+        }
+    }
+
+    /** It shrinks away where it was, or flies into the bin. */
+    private fun sayGoodbye(cell: ClipCell) {
+        if (cell.width == 0 || cell.height == 0) return
+        val place = Rect(0, 0, cell.width, cell.height).also { offsetDescendantRectToMyCoords(cell, it) }
+        val card = ImageView(context).apply {
+            setImageBitmap(cell.drawToBitmap())
+            importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+            x = place.left.toFloat()
+            y = place.top.toFloat()
+        }
+        addView(card, LayoutParams(place.width(), place.height()))
+        val going = card.animate().alpha(0f).scaleX(0.15f).scaleY(0.15f).withEndAction { removeView(card) }
+        if (isClearing) {
+            val to = binPlace()
+            going.x(to.exactCenterX() - place.width() / 2f).y(to.exactCenterY() - place.height() / 2f).with(FLY)
+        } else {
+            going.with(SHRINK)
+        }
+    }
+
+    /** Above this panel. */
+    private fun binPlace() = Rect(0, 0, bin.width, bin.height).also {
+        (parent as ViewGroup).offsetDescendantRectToMyCoords(bin, it)
+        it.offset(-left, -top)
+    }
+
+    private fun cells(): List<Pair<String, ClipCell>> = (0 until list.childCount).mapNotNull { i ->
+        val cell = list.getChildAt(i) as? ClipCell ?: return@mapNotNull null
+        (cell.shownId ?: return@mapNotNull null) to cell
     }
 
     private class Holder<V : View>(val shown: V) : RecyclerView.ViewHolder(shown)
@@ -261,31 +378,72 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder<*> {
-            val gap = look.round(Design.Size.clipCardGap) / 2
-            fun params(height: Int, isWide: Boolean = true) = StaggeredGridLayoutManager.LayoutParams(MATCH, height).apply {
-                setMargins(gap, gap, gap, gap)
-                isFullSpan = isWide
-            }
             return when (viewType) {
                 ITEM -> {
                     lateinit var holder: Holder<ClipCell>
                     fun clip() = (rows.getOrNull(holder.bindingAdapterPosition) as? Row.Item)?.clip
                     val cell = ClipCell(look, feedback, tap = { clip()?.let(clips::type) }, hold = { clip()?.let { offer(it, holder.shown) } })
-                    holder = Holder(cell.apply { layoutParams = params(WRAP, isWide = false) })
+                    holder = Holder(cell)
                     holder
                 }
-                OFFER -> Holder(offerToKeep().apply { layoutParams = params(WRAP) })
-                else -> Holder(nothing(Strings.Clipboard.emptyTitle, Strings.Clipboard.empty).apply { layoutParams = params(MATCH) })
+                OFFER -> Holder(offerToKeep())
+                else -> Holder(nothing(Strings.Clipboard.emptyTitle, Strings.Clipboard.empty))
             }
         }
 
         override fun onBindViewHolder(holder: Holder<*>, position: Int) {
-            when (val row = rows[position]) {
-                is Row.Item -> (holder.shown as ClipCell).show(row.clip)
-                is Row.Offer -> holder.shown.layoutParams.height = if (row.isAlone) MATCH else WRAP
-                Row.Empty -> Unit
-            }
+            val clip = (rows[position] as? Row.Item)?.clip ?: return
+            (holder.shown as ClipCell).show(clip)
+            holder.shown.alpha = if (clip.id == hidden) 0f else 1f
         }
+
+        /** The next card in it is still. */
+        override fun onViewRecycled(holder: Holder<*>) = with(holder.shown) {
+            animate().cancel()
+            animate().startDelay = 0
+            translationX = 0f
+            translationY = 0f
+            translationZ = 0f
+            scaleX = 1f
+            scaleY = 1f
+        }
+    }
+
+    private fun entry(row: Row): ClipColumns.Entry {
+        fun high(view: View, width: Int): Int {
+            view.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            return view.measuredHeight
+        }
+        return when (row) {
+            is Row.Item -> ClipColumns.Entry(row.clip.id) { width -> heights.getOrPut(row.clip to width) { high(measuring.apply { show(row.clip) }, width) } }
+            is Row.Offer -> ClipColumns.Entry(null) { width -> if (row.isAlone) list.height - gap else high(offerToKeep().apply { layoutParams = LayoutParams(MATCH, WRAP) }, width) }
+            Row.Empty -> ClipColumns.Entry(null) { list.height - gap }
+        }
+    }
+
+    private val heights = HashMap<Pair<Clip, Int>, Int>()
+
+    // The card that becomes the field, and the field that becomes its card
+
+    /** What the card of [id] looks like, and where it is in the keyboard. */
+    fun seen(id: String): Seen? {
+        val cell = cells().firstOrNull { it.first == id }?.second ?: return null
+        if (cell.width == 0 || cell.height == 0) return null
+        val place = Rect(0, 0, cell.width, cell.height).also { (parent as ViewGroup).offsetDescendantRectToMyCoords(cell, it) }
+        return Seen(cell.drawToBitmap(), place)
+    }
+
+    /** The card of [id] is in view, but it isn't there until [show]. */
+    fun waitFor(id: String) {
+        val at = rows.indexOfFirst { (it as? Row.Item)?.clip?.id == id }
+        if (at < 0) return
+        hidden = id
+        layout.wanted = at
+    }
+
+    fun show() {
+        hidden = null
+        for ((_, cell) in cells()) cell.alpha = 1f
     }
 
     private fun note(words: String) = TextView(context).apply {
@@ -333,65 +491,67 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
 
     private fun offer(clip: Clip, cell: View) {
         val beside = Rect(0, 0, cell.width, cell.height).also { offsetDescendantRectToMyCoords(cell, it) }
+        val red = Look.red(look.isDark)
         val menu = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             choice(if (clip.isFavourite) LineIcon.STAR_OFF else LineIcon.STAR,
                 if (clip.isFavourite) Strings.Clipboard.unfavourite else Strings.Clipboard.favourite) { clips.setFavourite(clip, !clip.isFavourite) }
             choice(LineIcon.PENCIL, Strings.Clipboard.edit) { clips.edit(clip) }
-            choice(LineIcon.TRASH_2, Strings.Clipboard.delete) { clips.delete(clip) }
+            choice(LineIcon.TRASH_2, Strings.Clipboard.delete, red) { clips.delete(clip) }
         }
         cover(menu, beside)
     }
 
-    private fun LinearLayout.choice(icon: LineIcon, name: String, act: () -> Unit) {
+    private fun LinearLayout.choice(icon: LineIcon, name: String, color: Int = look.color(Design.Color.text), act: () -> Unit) {
         val button = TextButton(context) {
             feedback.key()
-            uncover()
-            act()
+            uncover(act) // the card changes once the menu is back in it
         }.apply {
             text = name
             setTextDp(Design.Size.suggestionText - 2)
-            setTextColor(look.color(Design.Color.text))
+            setTextColor(color)
             gravity = Gravity.CENTER_VERTICAL or Gravity.START
-            setCompoundDrawables(look.icon(icon, look.color(Design.Color.text)), null, null, null)
+            setCompoundDrawables(look.icon(icon, color), null, null, null)
             compoundDrawablePadding = look.round(12f)
             setPadding(look.round(14f), 0, look.round(18f), 0)
         }
         addView(button, LinearLayout.LayoutParams(MATCH, look.round(Design.Size.touchTarget)))
     }
 
-    /** The bin asks first. */
+    /** The bin asks first, in a menu that grows out of it. While a menu is open, it only closes that, as a tap anywhere else does. */
     fun ask() {
-        val question = LinearLayout(context).apply {
+        if (cover != null) return uncover {}
+        val menu = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
-            val margin = look.round(16f)
-            setPadding(margin, margin, margin, look.round(12f))
             addView(note(Strings.Clipboard.clearQuestion).apply {
-                setTextDp(Design.Size.suggestionText - 1)
-                typeface = Look.medium
-                setTextColor(look.color(Design.Color.text))
+                setTextDp(Design.Size.clipCardSmall)
+                gravity = Gravity.START
+                setPadding(look.round(14f), look.round(12f), look.round(18f), look.round(4f))
             }, LinearLayout.LayoutParams(MATCH, WRAP))
-            val buttons = LinearLayout(context).apply {
-                addView(pill(Strings.Clipboard.cancel, isMain = false, ::uncover), LinearLayout.LayoutParams(0, MATCH, 1f))
-                addView(Space(context), LinearLayout.LayoutParams(look.round(8f), 1))
-                addView(pill(Strings.Clipboard.clear, isMain = true) {
-                    uncover()
-                    clips.clear()
-                }, LinearLayout.LayoutParams(0, MATCH, 1f))
+            choice(LineIcon.TRASH_2, Strings.Clipboard.clear, Look.red(look.isDark)) {
+                isClearing = true
+                clips.clear()
             }
-            addView(buttons, LinearLayout.LayoutParams(look.round(230f), look.round(Design.Size.touchTarget)).apply { topMargin = look.round(14f) })
         }
-        cover(question, beside = null)
+        cover(menu, binPlace())
     }
 
-    private fun cover(bubble: View, beside: Rect?) {
-        uncover()
-        cover = Cover(look, bubble, beside, ::uncover).also { addView(it, LayoutParams(MATCH, MATCH)) }
-    }
-
-    private fun uncover() {
+    /** [out]: what the menu is about, and grows out of. */
+    private fun cover(menu: View, out: Rect) {
         cover?.let(::removeView)
+        cover = Cover(look, menu, out) { uncover {} }.also {
+            addView(it, LayoutParams(MATCH, MATCH))
+            it.grow()
+        }
+    }
+
+    private fun uncover(then: () -> Unit) {
+        val open = cover ?: return
         cover = null
+        open.shrink {
+            removeView(open)
+            then()
+        }
     }
 
     /** For pictures. */
@@ -401,7 +561,12 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
     }
 
     private companion object {
-        const val COLUMNS = 2
+        /** From here on the shorter column takes a card that was in the other one. */
+        const val UNEVEN = 110f
+        val GLIDE = Spring(0.45, 0.14)
+        val ARRIVE = Spring(0.55, 0.18)
+        val SHRINK = Spring(0.32, 0.0)
+        val FLY = Spring(0.45, 0.0)
         const val ITEM = 1
         const val OFFER = 2
         const val EMPTY = 3
@@ -409,41 +574,54 @@ class ClipboardPanelView(private val look: Look, private val controller: Keyboar
 }
 
 /**
- * A bubble over the panel, next to what it is about ([beside]): below, above or at its side.
- * Without that, in the middle. A tap outside it closes it.
+ * A menu over the panel, which grows out of what it is about ([beside]) and goes back into it: below, above or at its side.
+ * A tap outside it closes it.
  */
 @SuppressLint("ViewConstructor")
-private class Cover(private val look: Look, private val bubble: View, private val beside: Rect?, close: () -> Unit) : FrameLayout(look.context) {
+class Cover(private val look: Look, private val bubble: View, private val beside: Rect, close: () -> Unit) : FrameLayout(look.context) {
+    private var isClosing = false
+
     init {
         setOnClickListener { close() }
-        importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+        contentDescription = Strings.Clipboard.cancel
         bubble.background = Glass(look, height = 0f)
         clipChildren = false
         bubble.isClickable = true // a tap between its buttons doesn't close it
         addView(bubble, LayoutParams(WRAP, WRAP))
     }
 
+    fun grow() {
+        if (!Look.moves) return
+        bubble.alpha = 0f
+        bubble.scaleX = 0.3f
+        bubble.scaleY = 0.3f
+        bubble.animate().alpha(1f).scaleX(1f).scaleY(1f).with(Spring(0.32, 0.2))
+    }
+
+    fun shrink(done: () -> Unit) {
+        isClosing = true
+        if (!Look.moves || !isAttachedToWindow) return done()
+        bubble.animate().alpha(0f).scaleX(0.3f).scaleY(0.3f).setDuration(150).setInterpolator(android.view.animation.DecelerateInterpolator()).withEndAction(done)
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent) = !isClosing && super.dispatchTouchEvent(event)
+
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         val margin = look.round(4f)
         val w = bubble.measuredWidth
         val h = bubble.measuredHeight
         fun within(at: Int, size: Int, room: Int) = at.coerceIn(margin, maxOf(margin, room - size - margin))
-        val x: Int
-        val y: Int
-        if (beside == null) {
-            x = (width - w) / 2
-            y = (height - h) / 2
-        } else {
-            val below = beside.bottom + margin
-            val above = beside.top - margin - h
-            val fits = below + h <= height - margin || above >= margin
-            x = within(when {
-                fits -> beside.centerX() - w / 2
-                beside.centerX() < width / 2 -> beside.right + margin
-                else -> beside.left - margin - w
-            }, w, width)
-            y = within(if (!fits) beside.centerY() - h / 2 else if (above >= margin && below + h > height - margin) above else below, h, height)
-        }
+        val below = beside.bottom + margin
+        val above = beside.top - margin - h
+        val fits = below + h <= height - margin || above >= margin
+        val x = within(when {
+            fits -> beside.centerX() - w / 2
+            beside.centerX() < width / 2 -> beside.right + margin
+            else -> beside.left - margin - w
+        }, w, width)
+        val y = within(if (!fits) beside.centerY() - h / 2 else if (above >= margin && below + h > height - margin) above else below, h, height)
+        bubble.pivotX = beside.exactCenterX() - x
+        bubble.pivotY = beside.exactCenterY() - y
         bubble.layout(x, y, x + w, y + h)
     }
 }
@@ -468,6 +646,21 @@ class ClipEditorView(private val look: Look, private val controller: KeyboardCon
     }
     private val cancel = button(LineIcon.X, Strings.Clipboard.cancel, Design.Color.key, Design.Color.text) { controller.clips.stopEditing() }
     private val save = button(LineIcon.CHECK, Strings.Clipboard.save, Design.Color.accent, Design.Color.onAccent) { controller.clips.save() }
+
+    /** Of the text that is edited. */
+    val id = controller.state.draft.value?.id.orEmpty()
+
+    /** What the field looks like, and where it is in the keyboard. */
+    fun seen(): Seen? {
+        if (scroll.width == 0 || scroll.height == 0) return null
+        val place = Rect(0, 0, scroll.width, scroll.height).also { (parent as ViewGroup).offsetDescendantRectToMyCoords(scroll, it) }
+        return Seen(scroll.drawToBitmap(), place)
+    }
+
+    /** Whether the field is there, or still on its way from the card. */
+    fun hasField(isThere: Boolean) {
+        scroll.alpha = if (isThere) 1f else 0f
+    }
 
     init {
         orientation = VERTICAL

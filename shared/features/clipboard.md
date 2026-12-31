@@ -48,8 +48,8 @@ Text that was copied, to use again. Off until it is turned on.
 - A tap types the text where the cursor is, exactly as it is, and goes back to the letters. Typing it teaches the learned words
   nothing, and isn't cleaned up or sent anywhere. What was typed before it is learned, as before a dictation.
 - The bin clears the recent ones after asking, over the panel. Favourites stay. It is dimmed when there is nothing recent.
-- On the iPhone a card stays in its column while the panel is open.
-- On the iPhone the question of the bin is iOS's own menu, which grows out of it. The cards then fly into the bin.
+- A card stays in its column while the panel is open. The first cards come one a little behind the other.
+- The question of the bin is a menu that grows out of it. The cards then fly into the bin.
 - While nothing is there, it says why, with the button that turns it on where that is all it takes.
 - Going to a password box closes the panel, and an edit without saving it.
 
@@ -70,8 +70,8 @@ Text that was copied, to use again. Off until it is turned on.
 
 ## Favourites, edit and delete
 
-- Holding an item for `clipHold` offers Favourite, Edit and Delete, in a bubble next to it. A tap elsewhere closes it.
-- On the iPhone that is iOS's own menu. It grows out of the card and goes back into it. Only then does the card get its star and
+- Holding an item for `clipHold` offers Favourite, Edit and Delete, the last in red. A tap elsewhere closes it.
+- That is a menu, on the iPhone iOS's own. It grows out of the card and goes back into it. Only then does the card get its star and
   glide to its place, over the others, or shrink away.
 - A favourite moves to the top. One that no longer is goes to the top of the recent ones, so it isn't gone at once for its age.
 - An item that was edited keeps its place. When it becomes the same as another one, they become one, and it is a favourite if
@@ -101,8 +101,8 @@ Text that was copied, to use again. Off until it is turned on.
 - The emoji key opens the emoji panel under the field, without search and clipboard button. Its emoji go into the text.
 - ✓ saves, ✕ leaves it as it was, and both go back to the panel. ✓ is dimmed while there is only space in it. Closing the
   keyboard leaves it as it was.
-- On the iPhone the card becomes the field, and the field its card again: both ways it is one movement, together with the bar.
-  With Reduce Motion everything is just there.
+- The card becomes the field, and the field its card again: both ways it is one movement, together with the bar.
+  With Reduce Motion, or animations off on Android, everything is just there.
 
 ## Private
 
@@ -118,5 +118,5 @@ Text that was copied, to use again. Off until it is turned on.
 - Behind the three dots are Fix, Clipboard, Undo and Redo. They stay while suggestions or the row of styles are there; only a message,
   a dictation and the clipboard itself need their room. Not in password boxes. The bar of the emoji panel has a clipboard button too.
 - A tap on them opens a small container over the keys, which grows out of them. Undo and Redo leave it open. A touch anywhere else only
-  closes it: no key is typed and no button pressed. On the iPhone each dot becomes one of the last three, with Fix above them.
+  closes it: no key is typed and no button pressed. Each dot becomes one of the last three, with Fix above them.
 - The language that is [always written in](settings.md#always-write-in) is below them, under a line.

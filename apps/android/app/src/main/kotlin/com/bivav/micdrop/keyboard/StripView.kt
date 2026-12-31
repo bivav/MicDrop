@@ -1,5 +1,6 @@
 package com.bivav.micdrop.keyboard
 
+import android.animation.TimeInterpolator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.graphics.Canvas
@@ -29,6 +30,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.core.animation.doOnEnd
 import androidx.core.graphics.withTranslation
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
@@ -74,7 +76,9 @@ class StripView(
         ellipsize = TextUtils.TruncateAt.END
         gravity = Gravity.CENTER_VERTICAL or Gravity.START
     }
-    private val bin = circle(LineIcon.TRASH_2, Strings.Clipboard.clear, feedback, askToClear)
+
+    /** The menu of the clipboard grows out of it, and the cards fly into it. */
+    val bin = circle(LineIcon.TRASH_2, Strings.Clipboard.clear, feedback, askToClear)
     private val star = circle(LineIcon.SPARKLES, Strings.Strip.rewrite, feedback = null, controller::openStyles).apply {
         setSpokenHint(Strings.Strip.rewriteHint)
     }
@@ -597,13 +601,75 @@ class MenuView(private val look: Look, private val controller: KeyboardControlle
         container.scaleX = 0.3f
         container.scaleY = 0.3f
         container.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(240).setInterpolator(OvershootInterpolator(1.1f))
+        become(1f, Spring(0.42, 0.3).milliseconds, Spring(0.42, 0.3))
     }
 
     /** Touches already go to the keys below it. */
     fun shrink(done: () -> Unit) {
         isClosing = true
+        if (!showsLanguages) become(0f, 130, DecelerateInterpolator())
         container.animate().alpha(0f).scaleX(0.4f).scaleY(0.4f).setDuration(130).setInterpolator(DecelerateInterpolator()).withEndAction(done)
     }
 
     override fun dispatchTouchEvent(event: MotionEvent) = !isClosing && super.dispatchTouchEvent(event)
+
+    // Each dot becomes an icon
+
+    private val signs = listOf(LineIcon.COPY, LineIcon.UNDO_2, LineIcon.REDO_2).map { look.icon(it, look.color(Design.Color.text)) }
+    private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.color(Design.Color.text) }
+
+    /** 0: dots, 1: icons. */
+    private var become = 0f
+    private var becoming: ValueAnimator? = null
+    private val seat = Rect()
+
+    private fun become(goal: Float, milliseconds: Long, how: TimeInterpolator) {
+        becoming?.cancel()
+        // Those of the rows wait until these are there.
+        for (option in options.drop(1)) option.button.compoundDrawables[0]?.alpha = 0
+        becoming = ValueAnimator.ofFloat(become, goal).apply {
+            duration = milliseconds
+            interpolator = how
+            addUpdateListener {
+                become = it.animatedValue as Float
+                invalidate()
+            }
+            doOnEnd {
+                if (becoming !== it) return@doOnEnd
+                becoming = null
+                for (option in options.drop(1)) option.button.compoundDrawables[0]?.alpha = 255
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        if (becoming == null) return
+        val seen = become.coerceIn(0f, 1f)
+        val size = look.px(Design.Size.icon)
+        for ((i, sign) in signs.withIndex()) {
+            val row = options[i + 1].button
+            seat.set(0, 0, row.width, row.height)
+            offsetDescendantRectToMyCoords(row, seat)
+            val fromX = place.exactCenterX() + (i - 1) * size * 7 / 24 // as in Lucide's `ellipsis`
+            val fromY = place.exactCenterY()
+            val x = fromX + (seat.left + row.paddingLeft + size / 2 - fromX) * become
+            val y = fromY + (seat.exactCenterY() - fromY) * become
+            dot.alpha = (255 * (1 - seen)).toInt()
+            canvas.drawCircle(x, y, (size * 2 / 24 + look.px(Design.Size.iconStroke)) / 2 * (1 + 1.4f * seen), dot)
+            sign.alpha = (255 * seen * row.alpha).toInt()
+            canvas.withTranslation(x - size / 2, y - size / 2) {
+                val scale = 0.2f + 0.8f * become
+                scale(scale, scale, size / 2, size / 2)
+                sign.draw(this)
+            }
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        becoming?.cancel()
+    }
 }

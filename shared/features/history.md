@@ -3,8 +3,8 @@
 ## List
 
 Every dictation with its text, date and length. The newest is first. It keeps `HistoryStore`'s last 200, for 30 days. One
-can be deleted, and all of them after asking. Each day is a group of its own. A field on the page searches in the text and in what was heard, and says when nothing
-was found.
+can be deleted, and all of them after asking. What was just said is there when the page
+opens. Each day is a group of its own. A field on the page searches in the text and in what was heard, and says when nothing was found.
 
 ## One dictation
 
@@ -25,4 +25,6 @@ app opens, it finishes what was interrupted.
 
 ## Backups
 
-What was said and learned should stay on the phone it was said on.
+On a phone, History, the learned words and the settings are part of its own backups, so a new phone has them. Never the OpenAI key, and
+never what was copied. Android only puts them in a backup that is encrypted with the phone's own lock, and copies them straight to a new
+phone. On a Mac they are left out.

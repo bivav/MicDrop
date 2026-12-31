@@ -3,10 +3,11 @@
 ## Checklist
 
 What is needed before the mic works, each ticked when it is done. A tap opens the place where it is done. It is checked
-again whenever the app comes to the front. The steps differ, because the phones ask for different things.
+again whenever the app comes to the front. The order is the same: the keyboard, the microphone, the key, and going to MicDrop in the end.
 
 The first page is Mochi on a stage. The four steps float around it, ticked when done, and only the next one is
-explained, with one button for it. On Android one step is to choose MicDrop as the keyboard, where the iPhone asks for Full Access. The key is the next step until OpenAI took it, with what is wrong with it. When there is no
+explained, with one button for it. On an iPhone the first step
+asks for Full Access as well, and the last one is done with the globe key. Android has no Full Access, and the last step opens its list of keyboards. The key is the next step until OpenAI took it, with what is wrong with it. When there is no
 connection to ask, setup goes on.
 
 ## The stage

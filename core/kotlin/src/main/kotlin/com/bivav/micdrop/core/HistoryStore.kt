@@ -3,6 +3,10 @@ package com.bivav.micdrop.core
 import java.io.File
 import java.io.IOException
 import java.util.UUID
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.builtins.ListSerializer
@@ -127,7 +131,10 @@ public class HistoryStore(private val directory: File) {
 
     /** Deletes every record, every recording, and any damaged list that was set aside. */
     public fun clear() {
-        synchronized(lock) { directory.deleteRecursively() }
+        synchronized(lock) {
+            directory.deleteRecursively()
+            changed.update { it + 1 }
+        }
     }
 
     /**
@@ -145,9 +152,10 @@ public class HistoryStore(private val directory: File) {
         }
     }
 
-    private fun save(changed: List<DictationRecord>) {
+    private fun save(all: List<DictationRecord>) {
         directory.mkdirs()
-        JsonFile.writeWhole(list, JsonFile.json.encodeToString(records, changed))
+        JsonFile.writeWhole(list, JsonFile.json.encodeToString(records, all))
+        changed.update { it + 1 }
     }
 
     public companion object {
@@ -155,6 +163,10 @@ public class HistoryStore(private val directory: File) {
         private const val MAX_AGE = 30L * 86_400_000
         private const val STALE_AFTER = 10_000L
         private val lock = Any()
+        private val changed = MutableStateFlow(0)
+
+        /** Another number after every change, whichever store made it: the keyboard has its own. */
+        public val changes: StateFlow<Int> = changed.asStateFlow()
         private val records = ListSerializer(DictationRecord.serializer())
     }
 }

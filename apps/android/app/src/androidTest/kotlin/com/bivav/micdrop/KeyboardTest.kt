@@ -59,6 +59,20 @@ class KeyboardTest {
         }
     }
 
+    @Test fun finishesTheNameOfAContact() {
+        contacts.names = listOf("Pasang Kesangmo")
+        phone.open(Box.MESSAGE)
+        phone.type("kesa")
+        assertFalse(phone.shows("Kesangmo"), "a name without a yes")
+        contacts.isAllowed = true
+        phone.hideKeyboard()
+        phone.open(Box.MESSAGE)
+        phone.tap("space")
+        phone.type("kesa")
+        phone.tap("Kesangmo")
+        phone.eventually({ "it is “${phone.text(Box.MESSAGE)}”" }) { phone.text(Box.MESSAGE).endsWith(" Kesangmo ") }
+    }
+
     @Test fun swipesWords() {
         phone.open(Box.MESSAGE)
         phone.swipe("hello")
@@ -396,7 +410,8 @@ class KeyboardTest {
         phone.waitForItsPlace()
         phone.tap(Strings.Clipboard.clear)
         phone.find(Strings.Clipboard.clearQuestion)
-        phone.tap(Strings.Clipboard.cancel)
+        phone.tap(Strings.Clipboard.clear) // the bin again: nothing is cleared
+        phone.eventually({ "the question stays" }) { !phone.shows(Strings.Clipboard.clearQuestion) }
         assertKept("Yone twox")
         phone.tap("Yone twox", hold = Design.Time.clipHold + 300)
         phone.tap(Strings.Clipboard.delete)
@@ -405,6 +420,22 @@ class KeyboardTest {
         phone.assertText("one two")
         phone.tap(Strings.Clipboard.close)
         phone.find("space")
+    }
+
+    @Test fun theBinClearsAfterAsking() {
+        keepCopies()
+        phone.open(Box.MESSAGE)
+        phone.copyAndWait("one two")
+        phone.copyAndWait("three")
+        phone.openClipboard()
+        phone.tap("three", hold = Design.Time.clipHold + 300)
+        phone.tap(Strings.Clipboard.favourite)
+        phone.eventually({ "no star" }) { phone.stateOf("three") == Strings.Clipboard.favourite }
+        phone.tap(Strings.Clipboard.clear)
+        phone.tapInMenu(Strings.Clipboard.clear)
+        assertKept()
+        phone.eventually({ "it is still there" }) { !phone.shows("one two") }
+        assertEquals(listOf("three"), keptCopies.favourites.map { it.text })
     }
 
     /** The name says which one it is. Only the text is typed. */

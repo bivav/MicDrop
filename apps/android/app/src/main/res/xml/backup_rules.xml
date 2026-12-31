@@ -1,17 +1,11 @@
-<!-- Nothing leaves the phone, not even in a backup: neither the OpenAI key nor what was said. -->
+<!-- History, the learned words and the settings, as on an iPhone (Kept.kt). Never the OpenAI key or what was copied. -->
 <data-extraction-rules>
-    <cloud-backup>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
+    <!-- Only where the backup is encrypted with the phone's own lock, so that Google can't read it. -->
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="file" path="kept" />
     </cloud-backup>
+    <!-- From one phone to the next. -->
     <device-transfer>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
+        <include domain="file" path="kept" />
     </device-transfer>
 </data-extraction-rules>

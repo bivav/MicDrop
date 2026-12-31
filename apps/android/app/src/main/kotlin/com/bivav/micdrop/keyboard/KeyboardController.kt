@@ -23,7 +23,7 @@ import kotlinx.coroutines.launch
 
 /** What the keyboard needs from the phone. */
 class Phone(
-    /** Where the app keeps its files. */
+    /** Where the app keeps what is never backed up. */
     val directory: File,
     val recorder: Recorder,
     val feedback: Feedback,
@@ -40,6 +40,8 @@ class Phone(
     val shortcuts: () -> List<Shortcut> = { emptyList() },
     /** Milliseconds since 1970. */
     val now: () -> Long = System::currentTimeMillis,
+    /** Where it keeps the rest. */
+    val kept: File = directory,
 )
 
 /**
@@ -49,10 +51,10 @@ class Phone(
 class KeyboardController(private val phone: Phone, private val scope: CoroutineScope, files: CoroutineDispatcher, background: CoroutineDispatcher) {
     val state = KeyboardState()
     private val feedback = phone.feedback
-    private val settings = SettingsStore(phone.directory)
-    private val emojiStore = EmojiHistoryStore(phone.directory)
-    private val words = WordSuggester(phone.words, LearnedWordsStore(phone.directory), background, phone.shortcuts)
-    private val history = HistoryStore(File(phone.directory, HISTORY_FOLDER))
+    private val settings = SettingsStore(phone.kept)
+    private val emojiStore = EmojiHistoryStore(phone.kept)
+    private val words = WordSuggester(phone.words, LearnedWordsStore(phone.kept), background, phone.shortcuts)
+    private val history = HistoryStore(File(phone.kept, HISTORY_FOLDER))
     private val box = TextBox(scope)
     val typing = Typing(box, state, words, scope, background, feedback, phone.uptime)
     val styles: Styles = Styles(

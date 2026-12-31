@@ -35,11 +35,16 @@ open class MicDropApplication : Application() {
     open val vault by lazy { KeyVault(directory) }
     open val client by lazy { OpenAIClient(OkHttpClient()) { vault.read() } }
 
-    /** Never backed up: what was said and learned stays on this phone. */
+    /** Never backed up: the key and what was copied. */
     open val directory: File get() = noBackupFilesDir
-    val history by lazy { HistoryStore(File(directory, KeyboardController.HISTORY_FOLDER)) }
-    val settings by lazy { SettingsStore(directory) }
-    val learnedWords by lazy { LearnedWordsStore(directory) }
+
+    /** Part of the phone's backups: what was said, learned and set. */
+    open val kept: File by lazy { Kept.folder(old = directory, new = File(filesDir, Kept.FOLDER)) }
+    val history by lazy { HistoryStore(File(kept, KeyboardController.HISTORY_FOLDER)) }
+    val settings by lazy { SettingsStore(kept) }
+    val learnedWords by lazy { LearnedWordsStore(kept) }
+
+    open val contactNames by lazy { ContactNames(this, getSharedPreferences("contacts", MODE_PRIVATE)) }
 
     val clipStore by lazy { ClipboardStore(directory) }
     val clipboard: PhoneClipboard by lazy { AndroidClipboard(this) }

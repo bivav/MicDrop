@@ -12,7 +12,7 @@ import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 
-/** The user's own, from the phone's personal dictionary. A word without a shortcut has itself as [input]. */
+/** The user's own, from the phone's personal dictionary and the names of contacts. A word without a shortcut has itself as [input]. */
 class Shortcut(input: String, val text: String) {
     val input = input.lowercase()
     val isWord = text.lowercase() == this.input

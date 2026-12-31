@@ -54,9 +54,9 @@ class StageTest {
 
     @Test fun oneThingAtATime() {
         assertEquals(Step.KEYBOARD, AppModel.Setup().next)
-        assertEquals(Step.CHOOSE, AppModel.Setup(isTurnedOn = true).next)
         assertEquals(Step.MICROPHONE, AppModel.Setup(isTurnedOn = true, isChosen = true, key = "sk-…made").next)
         assertEquals(Step.KEY, AppModel.Setup(isTurnedOn = true, isChosen = true, hasMicrophone = true).next)
+        assertEquals(Step.CHOOSE, AppModel.Setup(isTurnedOn = true, hasMicrophone = true, key = "sk-…made").next)
         assertNull(ready.next)
     }
 

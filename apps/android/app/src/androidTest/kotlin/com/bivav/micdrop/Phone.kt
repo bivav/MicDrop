@@ -29,6 +29,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.bivav.micdrop.TryActivity.Box
 import com.bivav.micdrop.core.HistoryStore
 import com.bivav.micdrop.core.generated.Strings
+import com.bivav.micdrop.keyboard.Cover
 import com.bivav.micdrop.keyboard.KeyboardView
 import com.bivav.micdrop.keyboard.MenuView
 import com.bivav.micdrop.mochi.MochiView
@@ -51,6 +52,7 @@ class Phone : ExternalResource() {
 
     override fun before() {
         PretendOpenAI.reset()
+        contacts.reset()
         app.directory.listFiles()?.forEach { it.deleteRecursively() }
         app.vault.save(PretendOpenAI.KEY)
         val name = app.packageName
@@ -319,6 +321,13 @@ class Phone : ExternalResource() {
         tap(find(name, name, canBeTapped = true), hold)
     }
 
+    /** In the menu of the clipboard. The bin it grew out of has the same name. */
+    fun tapInMenu(name: String) {
+        eventually({ "no menu" }) { isMenuStill && nodes().count { it.isVisibleToUser && (it.contentDescription ?: it.text)?.toString() == name } == 2 }
+        val place = Rect().also(nodes().last { (it.contentDescription ?: it.text)?.toString() == name }::getBoundsInScreen)
+        tap(PointF(place.exactCenterX(), place.exactCenterY()))
+    }
+
     /** Speaks for so many milliseconds. A busy computer can take seconds to start the microphone, and nothing is heard before. */
     fun dictate(milliseconds: Long) {
         tap(Strings.Voice.dictate)
@@ -331,6 +340,7 @@ class Phone : ExternalResource() {
         get() {
             var isStill = true
             inKeyboard(MenuView::class.java) { isStill = it.getChildAt(0).scaleX == 1f }
+            inKeyboard(Cover::class.java) { isStill = isStill && it.getChildAt(0).scaleX == 1f }
             return isStill
         }
 
