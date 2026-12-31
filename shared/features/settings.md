@@ -6,14 +6,14 @@ after asking, with the version below.
 
 What is copied has its own [tab](clipboard.md#clipboard-tab), and is cleared there.
 
-On the iPhone, what belongs together is one group, with one text below it at most: the key; how a dictation is written (its
-language, Raw while you speak, the longest recording, the custom prompt, the names); what the keyboard does and keeps (swiping,
-History); and what can be cleared. On Android nearly every row has a card of its own, with its text below, in about the same order.
+What belongs together is one group, with one text below it at most: the key; how a dictation is written (its language, Raw while you
+speak, the longest recording, the custom prompt, the names); what the keyboard does and keeps (swiping, on Android the names of
+contacts, History); and what can be cleared.
 
 ## Cleanup
 
 The three styles are on the first page of the app and on the keyboard, not here. The user's own instructions say how Polish writes. Empty,
-Polish writes as it always does. Below the longest recording it says that holding the mic types the words as they were heard.
+Polish writes as it always does.
 
 ## Longest recording
 

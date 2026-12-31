@@ -158,6 +158,7 @@ class AppTest {
         assertEquals(0, asked)
         assertFalse(model.contacts.canBeOffered) // once is enough
         screen.onNodeWithText(Strings.Settings.title).performClick()
+        scrollTo(Strings.Settings.keepingHint)
         scrollTo(Strings.Settings.contactsSwitch)
         screen.onNodeWithText(Strings.Settings.contactsSwitch).performClick()
         waitWhile { asked == 0 }
@@ -201,7 +202,10 @@ class AppTest {
         app.clipStore.change(1) { it.adding("another", System.currentTimeMillis()) }
         activity!!.recreate()
         waitFor("another")
-        openMenu(Strings.Settings.clearClipboard)
+        screen.onNodeWithText(Strings.Clipboard.keepingHint).assertDoesNotExist()
+        screen.onNodeWithContentDescription(Strings.History.more).performClick()
+        waitFor(Strings.Clipboard.keepingHint)
+        screen.onNode(hasText(Strings.Settings.clearClipboard) and hasClickAction()).performClick()
         waitFor(Strings.Clipboard.clearQuestion)
         screen.onNodeWithText(Strings.Settings.clear).performClick()
         waitWhile { keptCopies.clips.map { it.text } != listOf("copied before") }
@@ -234,7 +238,15 @@ class AppTest {
             copied = app.getSystemService(android.content.ClipboardManager::class.java).primaryClip!!.getItemAt(0).text.toString()
         }
         assertEquals("the older", copied)
-        assertEquals(listOf("the newer", "the older"), keptCopies.recent.map { it.text })
+        // It moves up, but not under the finger
+        waitWhile { keptCopies.recent.map { it.text } != listOf("the older", "the newer") }
+        fun top(text: String) = screen.onNodeWithText(text).fetchSemanticsNode().boundsInRoot.top
+        assertTrue(top("the newer") < top("the older"))
+        screen.onNodeWithText(Strings.History.title).performClick()
+        waitFor(Strings.History.empty)
+        screen.onNodeWithText(Strings.Clipboard.title).performClick()
+        waitFor("the older")
+        waitWhile { top("the newer") < top("the older") }
         swipeOpen("the older", Strings.Clipboard.favourite)
         waitWhile { keptCopies.favourites.map { it.text } != listOf("the older") }
         swipeOpen("the older", Strings.Clipboard.unfavourite)

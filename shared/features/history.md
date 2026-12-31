@@ -4,7 +4,7 @@
 
 Every dictation with its text, date and length. The newest is first. It keeps `HistoryStore`'s last 200, for 30 days. One
 can be deleted, and all of them after asking. What was just said is there when the page
-opens. Each day is a group of its own. A field on the page searches in the text and in what was heard, and says when nothing was found.
+opens, and what is said, tried again or finished while it is open comes by itself. Each day is a group of its own. A field on the page searches in the text and in what was heard, and says when nothing was found.
 
 ## One dictation
 

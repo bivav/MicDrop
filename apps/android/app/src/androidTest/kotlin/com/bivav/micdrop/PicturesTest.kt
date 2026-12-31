@@ -26,6 +26,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import com.bivav.micdrop.app.AppModel
+import com.bivav.micdrop.app.AddForm
 import com.bivav.micdrop.app.ClipActs
 import com.bivav.micdrop.app.ClipboardScreen
 import com.bivav.micdrop.app.HistoryActs
@@ -163,7 +164,7 @@ class PicturesTest {
         val phone = PhoneSettings({}, {}, {})
         val history = HistoryActs(emptySet(), {}, {}, {})
         val settings = SettingsActs({}, {}, {}, {})
-        val copies = ClipActs({}, { _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {})
+        val copies = ClipActs({}, {}, { _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {})
         val none = AppModel.Setup(isTurnedOn = true, isChosen = true)
         val all = AppModel.Setup(isTurnedOn = true, isChosen = true, hasMicrophone = true, key = "sk-…")
         for (name in scenes.getJSONArray("app").strings()) {
@@ -178,6 +179,11 @@ class PicturesTest {
                     "settings-names" -> SettingsScreen(AppSettings(names = content.getJSONArray("settingsNames").strings()), {}, all, "1.0", settings, showsNames = true)
                     "copies", "copies-off" -> ClipboardScreen(if (name == "copies") dated else ClipList(), isKept = name == "copies", canClear = true, copies)
                     "copies-named" -> ClipboardScreen(ClipList(dated.clips.map { if (it.text == favourites.first()) it.copy(name = "Home address") else it }), isKept = true, canClear = true, copies)
+                    "copies-add" -> Box(contentAlignment = Alignment.Center) {
+                        ClipboardScreen(ClipList(), isKept = true, canClear = true, copies)
+                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
+                        AddForm({ _, _ -> }, {}, opensKeyboard = false)
+                    }
                     "key-entry" -> Box(contentAlignment = Alignment.Center) {
                         SettingsScreen(AppSettings(), {}, none, "1.0", settings)
                         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))

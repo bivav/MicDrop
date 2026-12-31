@@ -59,13 +59,13 @@ Text that was copied, to use again. Off until it is turned on.
   in two groups without titles, each text up to three lines, with when it was copied.
 - A tap copies one, and says so in its row. A swipe to the left has Favourite, Share and Delete, and holding one has these, Copy
   and [Name…](#names).
-- What is copied there isn't kept a second time on Android. On the iPhone it moves up, like any other copy.
+- What is copied there moves up, like any other copy: not under the finger, but the next time the page opens.
 - While iOS asks about every copy, a group above them says how to stop it, with the button that opens the iPhone's settings, and the
   tab has a badge. While nothing is there, all of the page says it.
 - The menu has the switch and "Clear Clipboard", which asks first and leaves the favourites. A damaged file that was set aside goes too,
   also when nothing else is there. While it is off and texts are there, the
   switch is above them, too.
-- On Android the text about what is kept, and for how long, is at the end of the list. iOS has room for it in the menu.
+- Above the switch, the menu says where copies are kept, and for how long.
 - Opening the page keeps what was copied last, as opening the keyboard does.
 
 ## Favourites, edit and delete
@@ -81,8 +81,7 @@ Text that was copied, to use again. Off until it is turned on.
 
 - A text can have a name, such as "Home address". It is given in the [Clipboard tab](#clipboard-tab): hold a text and pick
   Name…. The plus writes a new text there, with or without a name, also while copies aren't kept.
-- On the iPhone both ask in iOS's own alert, whose field has one line: iOS makes a space of a line break that is pasted there. On
-  Android the field for a new text grows with it, and keeps its lines. One that was copied keeps them on both.
+- The field for a new text grows with it, and keeps its lines, also those of a text that is pasted there.
 - A text with a name is a favourite, and so is one that was written there: they stay until they are deleted. One that no longer is a
   favourite loses its name. Writing one never makes the oldest copy go.
 - A name is on one text. Given to another, it goes there. Capitals, spaces and hyphens make no other name; everything else does, so
@@ -114,7 +113,7 @@ Text that was copied, to use again. Off until it is turned on.
 ## Button in the strip
 
 - The style pill on the left. On the right the star, three dots and the mic: circles of `stripMic`, `stripButtonGap` apart, the mic
-  last. There is no hint text between them. Settings says what holding the mic does.
+  last. There is no hint text between them.
 - Behind the three dots are Fix, Clipboard, Undo and Redo. They stay while suggestions or the row of styles are there; only a message,
   a dictation and the clipboard itself need their room. Not in password boxes. The bar of the emoji panel has a clipboard button too.
 - A tap on them opens a small container over the keys, which grows out of them. Undo and Redo leave it open. A touch anywhere else only

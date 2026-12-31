@@ -79,6 +79,7 @@ struct HistoryView: View {
         .onAppear(perform: reload)
         .onChange(of: scenePhase) { _, phase in if phase == .active { reload() } }
         .onChange(of: model.historyRevision) { model.reloadHistory() }
+        .task { await follow() }
         .onChange(of: isKept) { AppSettings.save(keepsHistory: isKept) }
     }
 
@@ -103,6 +104,12 @@ struct HistoryView: View {
     private func reload() {
         isKept = AppSettings.current.keepsHistory
         model.reloadHistory()
+    }
+
+    /// What the keyboard saves while the page is open comes by itself.
+    private func follow() async {
+        guard let changes = HistoryStore.shared()?.changes() else { return }
+        for await _ in changes { withAnimation(.app) { model.reloadHistory() } }
     }
 
     private struct Searchable: ViewModifier {

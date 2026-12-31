@@ -10,9 +10,8 @@ struct ClipboardView: View {
     @State private var asksToClear = false
     @State private var isAdding = false
     @State private var naming: Clip?
-    /// What is written in the alerts.
+    /// What is written in the alert.
     @State private var name = ""
-    @State private var text = ""
     /// The tab bar keeps the page while another one is shown.
     @State private var isShown = false
 
@@ -55,17 +54,10 @@ struct ClipboardView: View {
 
     // MARK: - A text with a name
 
-    /// In place, in the system's own alert, as the key.
+    /// A name is asked for in the system's own alert, as the key. A new text needs more room.
     private var add: some View {
-        Button(Strings.Clipboard.add, line: .plus) { (name, text, isAdding) = ("", "", true) }
-            .alert(Strings.Clipboard.add, isPresented: $isAdding) {
-                TextField(Strings.Clipboard.textField, text: $text)
-                TextField(Strings.Clipboard.nameOptional, text: $name)
-                Button(role: .cancel) {}
-                Button(Strings.Clipboard.save) { withAnimation { copies.save(text, name: name) } }.disabled(!ClipList.isWorthKeeping(text))
-            } message: {
-                Text(Strings.Clipboard.addHint)
-            }
+        Button(Strings.Clipboard.add, line: .plus) { isAdding = true }
+            .sheet(isPresented: $isAdding) { NewText { text, name in withAnimation { copies.save(text, name: name) } }.privacyBlur() }
             .alert(Strings.Clipboard.nameTitle, isPresented: Binding { naming != nil } set: { if !$0 { naming = nil } }, presenting: naming) { clip in
                 TextField(Strings.Clipboard.nameField, text: $name)
                 Button(role: .cancel) {}
@@ -141,6 +133,63 @@ struct ClipboardView: View {
         .confirmationDialog(Strings.Clipboard.clearQuestion, isPresented: $asksToClear, titleVisibility: .visible) {
             Button(Strings.Settings.clear, role: .destructive) { withAnimation { copies.clear() } }
         }
+    }
+}
+
+/// Writes a text to keep, with or without a name. An alert would do, but its fields have one line, and iOS makes a space of every
+/// line break that is pasted there.
+struct NewText: View {
+    /// False for pictures.
+    var opensKeyboard = true
+    let save: (_ text: String, _ name: String) -> Void
+    @State private var text = ""
+    @State private var name = ""
+    @FocusState private var isWriting: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    editor
+                    TextField(Strings.Clipboard.nameOptional, text: $name)
+                } footer: {
+                    Text(Strings.Clipboard.addHint)
+                }
+            }
+            .navigationTitle(Strings.Clipboard.add)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(role: .confirm) {
+                        save(text, name)
+                        dismiss()
+                    } label: { Label(Strings.Clipboard.save, line: .check) }
+                        .disabled(!ClipList.isWorthKeeping(text))
+                }
+            }
+        }
+        .presentationDetents([.medium])
+        .onAppear { isWriting = opensKeyboard }
+    }
+
+    /// Not a `TextField`: Return closes the keyboard there, after each line. It has no hint of its own, and a margin that isn't wanted.
+    private var editor: some View {
+        TextEditor(text: $text)
+            .focused($isWriting)
+            .fixedSize(horizontal: false, vertical: true) // grows with the text
+            .overlay(alignment: .topLeading) {
+                if text.isEmpty {
+                    Text(Strings.Clipboard.textField)
+                        .foregroundStyle(Color(.placeholderText))
+                        .padding(EdgeInsets(top: 8, leading: 5, bottom: 0, trailing: 0)) // not in shared/design: where iOS begins the text
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .accessibilityLabel(Strings.Clipboard.textField)
+            .padding(EdgeInsets(top: -8, leading: -5, bottom: -8, trailing: -5)) // not in shared/design: the margin of iOS
     }
 }
 

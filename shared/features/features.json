@@ -401,7 +401,11 @@
           "StylesTest: it goes by time only while nothing was written for it",
           "StylesTest: the star opens the row and changes nothing",
           "picture: voice-done",
-          "picture: restyle"
+          "picture: restyle",
+          "StyleDropTest: theStarBecomesTheRowAndBack",
+          "StyleDropTest: thePillBecomesTheRow",
+          "StyleDropTest: whatIsChosenFlowsToTheNext",
+          "StyleDropTest: isThereAtOnceWithoutAnimations"
         ]
       },
       "mac": {
@@ -1068,7 +1072,9 @@
           "HistoryStoreTests: prunesTo200",
           "HistoryStoreTests: prunesOlderThan30Days",
           "picture: history",
-          "picture: history-empty"
+          "picture: history-empty",
+          "HistoryStoreTests: tellsAboutWhatAnotherOneSaves",
+          "OpenPagesTests: testHistoryShowsWhatTheKeyboardSavesMeanwhile"
         ]
       },
       "android": {
@@ -1371,9 +1377,11 @@
           "ClipNameTests: olderFilesAreRead",
           "ClipboardTests: testTheAppGivesATextAName",
           "ClipboardTests: testANameIsAboveItsText",
-          "picture: copies-named"
+          "picture: copies-named",
+          "OpenPagesTests: testANewTextKeepsItsLines",
+          "picture: copies-add"
         ],
-        "byHand": "Hold a text in the Clipboard tab and pick Name…, then write one with the plus: iOS's own alerts, which no picture shows."
+        "byHand": "Hold a text in the Clipboard tab and pick Name…: iOS's own alert, which no picture shows. Then write one with the plus: Return begins a new line, and the keyboard stays open."
       },
       "android": {
         "done": [
@@ -1381,7 +1389,8 @@
           "AppTest: givesATextAName",
           "AppTest: writesATextToKeep",
           "KeyboardTest: typesATextWithAName",
-          "picture: copies-named"
+          "picture: copies-named",
+          "picture: copies-add"
         ]
       },
       "mac": {

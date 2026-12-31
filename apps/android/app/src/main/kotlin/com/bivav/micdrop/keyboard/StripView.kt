@@ -4,14 +4,12 @@ import android.animation.TimeInterpolator
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.ColorFilter
-import android.graphics.LinearGradient
 import android.graphics.Outline
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
-import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -23,6 +21,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
+import android.view.animation.AnimationUtils
 import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import android.view.animation.OvershootInterpolator
@@ -54,7 +53,8 @@ class StripView(
     private val look: Look, private val controller: KeyboardController, feedback: Feedback, motion: WaveMotion, askToClear: () -> Unit,
 ) : LinearLayout(look.context) {
     private val suggestions = SuggestionBar(look, controller.typing::pickSuggestion)
-    private val styles = StyleRowView(look, controller, feedback)
+    private val drop = StyleDrop(look, ::invalidate)
+    private val styles = StyleRowView(look, controller, feedback, drop)
     private val cancel = circle(LineIcon.X, Strings.Voice.cancel, feedback, controller.dictation::cancel)
     private val back = circle(LineIcon.CHEVRON_LEFT, Strings.Clipboard.close, feedback, controller.clips::hide, Design.Size.iconKey)
     private val title = look.stripTitle(Strings.Clipboard.title)
@@ -69,6 +69,11 @@ class StripView(
         setPadding(look.round(10f), 0, look.round(13f), 0)
         setSpokenHint(Strings.Level.switchHint)
     }
+    /** Whether the row is there, or on its way. */
+    private var isOpen = false
+
+    /** Where the row goes back to. */
+    private var goal = StyleDrop.Closed.PILL
     private val message = TextView(context).apply {
         setTextDp(Design.Size.stripText)
         setTextColor(look.color(Design.Color.secondaryText))
@@ -125,9 +130,12 @@ class StripView(
         val mic = status.mic
         val isIdle = mic == Mic.Idle && !status.isBusy
         val row = status.row.takeIf { isIdle && !hasPanel }
+        val was = if (pill.isVisible) StyleDrop.Closed.PILL else if (star.isVisible) StyleDrop.Closed.STAR else null
+        val hadRow = isOpen
+        isOpen = row != null
         suggestions.isShown(suggests)
-        styles.comes(row != null)
-        styles.show(row)
+        styles.isShown(row != null)
+        if (row != null) styles.show(row, status.shownStyle, moves = hadRow && moves)
         cancel.comes(status.isBusy)
         back.comes(hasPanel && !status.isBusy)
         pill.comes(status.isBusy || isIdle && !suggests && !hasPanel && row == null)
@@ -151,50 +159,76 @@ class StripView(
         val hasRoom = !hasPanel && !status.isBusy
         star.comes(hasRoom && row == null && (mic !is Mic.NeedsSetup || suggests))
         star.isOn(isIdle && status.canRewrite && !status.isFixing || suggests && status.canRewrite)
-        dots.comes(hasRoom && !status.isPassword && (controller.state.offersMenu || mic is Mic.Message) && (row == null || fits(styles)))
+        dots.comes(hasRoom && !status.isPassword && (controller.state.offersMenu || mic is Mic.Message) && (row == null || fits()))
         dots.show(isOn = controller.state.offersMenu && !status.isWriting, isFixing = status.isFixing)
         this.mic.refresh()
+        if (row != null && !hadRow) opens(was) else if (row == null) closes(hadRow)
+    }
+
+    private val moves get() = isAttachedToWindow && Look.moves
+
+    /** Out of what was there. */
+    private fun opens(from: StyleDrop.Closed?) {
+        drop.opens(from, moves)
+        for (view in listOf(pill, star)) view.stays()
+    }
+
+    /** Back into the pill, or else into the star: that shows once the drop is there. */
+    private fun closes(hadRow: Boolean) {
+        val isPill = pill.isVisible
+        if (hadRow && (isPill || star.isVisible)) {
+            val home = if (isPill) pill else star
+            home.stays(isSeen = !moves)
+            if (moves && !isPill) home.animate().alpha(1f).setStartDelay(StyleDrop.STAR_AFTER).setDuration(StyleDrop.STAR_FOR).setInterpolator(DecelerateInterpolator())
+            if (moves && suggestions.isVisible) {
+                suggestions.alpha = 0f
+                suggestions.animate().alpha(1f).setStartDelay(70).setDuration(160)
+            }
+            goal = if (isPill) StyleDrop.Closed.PILL else StyleDrop.Closed.STAR
+            drop.closes(goal, moves) { if (home.isVisible) home.stays() }
+        } else if (hadRow) drop.closes(null, moves = false) {}
+        // What it was going back to has left meanwhile
+        else if (drop.isThere && !(if (goal == StyleDrop.Closed.PILL) isPill else star.isVisible)) drop.stops()
+    }
+
+    /** Where it is, as large as it is. */
+    private fun View.stays(isSeen: Boolean = true) {
+        animate().cancel()
+        scaleX = 1f
+        scaleY = 1f
+        alpha = if (isSeen) 1f else 0f
+    }
+
+    /** The row is over everything else, on its way from the star and back. */
+    override fun dispatchDraw(canvas: Canvas) {
+        super.dispatchDraw(canvas)
+        if (!drop.isThere) return
+        val left = paddingStart.toFloat()
+        val places = StyleDrop.Places(pill.width.toFloat(), pill.compoundPaddingLeft.toFloat(), star.left - left)
+        canvas.withTranslation(left, (height - look.round(Design.Size.stripMic)) / 2f) { drop.draw(this, AnimationUtils.currentAnimationTimeMillis(), places) }
     }
 
     /** On a small phone there is no room for the dots beside the row. */
-    private fun fits(row: StyleRowView): Boolean {
+    private fun fits(): Boolean {
         val width = if (width > 0) width else resources.displayMetrics.widthPixels
         val buttons = 2 * (Design.Size.stripMic + Design.Size.stripButtonGap)
-        return row.neededWidth() <= width - paddingStart - paddingEnd - look.round(buttons)
+        return drop.width <= width - paddingStart - paddingEnd - look.round(buttons)
     }
 
     fun showSuggestions(words: List<String>) = suggestions.show(words)
 }
 
-/** The line around a star with four points, on the pill: the one in Lucide's `sparkles`. */
+/** The star on the pill. */
 private class SparkDrawable(look: Look) : Drawable() {
     private val size = look.round(Design.Size.iconSmall)
-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = look.px(Design.Size.iconStroke)
-        strokeJoin = Paint.Join.ROUND
-        color = look.color(Design.Color.text)
-    }
-    private val star = Path().apply {
-        val long = look.px(6f)
-        val middle = long / 4
-        val bend = middle + 0.35f * (long - middle)
-        moveTo(0f, -long)
-        // From one point in to the middle and out to the next
-        for ((cos, sin) in listOf(1f to 0f, 0f to 1f, -1f to 0f, 0f to -1f)) {
-            fun x(x: Float, y: Float) = cos * x - sin * y
-            fun y(x: Float, y: Float) = sin * x + cos * y
-            quadTo(x(0.6f * middle, -bend), y(0.6f * middle, -bend), x(middle, -middle), y(middle, -middle))
-            quadTo(x(bend, -0.6f * middle), y(bend, -0.6f * middle), x(long, 0f), y(long, 0f))
-        }
-        close()
-    }
+    private val color = look.color(Design.Color.text)
+    private val spark = Spark(look)
 
     init {
         setBounds(0, 0, size, size)
     }
 
-    override fun draw(canvas: Canvas) = canvas.withTranslation(bounds.exactCenterX(), bounds.exactCenterY()) { drawPath(star, paint) }
+    override fun draw(canvas: Canvas) = spark.draw(canvas, bounds.exactCenterX(), bounds.exactCenterY(), cross = 0f, size = 1f, color)
     override fun getIntrinsicWidth() = size
     override fun getIntrinsicHeight() = size
     override fun setAlpha(alpha: Int) = Unit
@@ -372,88 +406,50 @@ class SuggestionBar(private val look: Look, private val pick: (String) -> Unit) 
 }
 
 /**
- * ✕ · Raw · Balanced · Polish: writes the last dictation, or what was typed, in another way. What is chosen is filled, and
- * Polish shows how many steps it went: Polish².
+ * ✕ · Raw · Balanced · Polish: writes the last dictation, or what was typed, in another way. These are only the places for the finger,
+ * and what TalkBack reads: [StyleDrop] draws them.
  */
 @SuppressLint("ViewConstructor")
-class StyleRowView(private val look: Look, controller: KeyboardController, feedback: Feedback) : LinearLayout(look.context) {
-    private inner class Chip(val style: WritingStyle, val label: TextButton) {
-        var ink = 0
-        val light: RunningLight = RunningLight { shine() }
-
-        private fun shine() {
-            val faded = { x: Float -> Look.faded(ink, light.at(x)) }
-            label.paint.shader = if (!light.isOn) null else
-                LinearGradient(0f, 0f, label.width.toFloat(), 0f, IntArray(11) { faded(it / 10f) }, null, Shader.TileMode.CLAMP)
-            label.invalidate()
-        }
-    }
-
-    private val close = PressButton(context, press = feedback::button, tap = { controller.styles.close() }).apply {
-        setImageDrawable(look.icon(LineIcon.X, look.color(Design.Color.secondaryText)))
-        contentDescription = Strings.Strip.closeStyles
-        background = Glass(look)
-        isGlass = true
-    }
-    private val chips = WritingStyle.entries.map { style ->
-        Chip(style, TextButton(context) {
+class StyleRowView(private val look: Look, controller: KeyboardController, feedback: Feedback, private val drop: StyleDrop) : LinearLayout(look.context) {
+    private val chips = WritingStyle.entries.associateWith { style ->
+        place {
             feedback.button()
             controller.styles.tap(style)
-        }.apply {
-            setTextDp(Design.Size.stripButtonText)
-            typeface = Look.semibold
-            isGlass = true
-            setPadding(look.round(11f), 0, look.round(11f), 0)
-            minWidth = look.round(Design.Size.touchTarget)
-        })
+        }
     }
 
     init {
         gravity = Gravity.CENTER_VERTICAL
-        clipChildren = false
+        val close = place {
+            feedback.button()
+            controller.styles.close()
+        }
+        close.contentDescription = Strings.Strip.closeStyles
         addView(close, LayoutParams(look.round(Design.Size.stripMic), look.round(Design.Size.touchTarget)))
-        for (chip in chips) {
-            addView(chip.label, LayoutParams(WRAP, look.round(Design.Size.touchTarget)).apply { marginStart = look.round(Design.Size.chipGap) })
+        for (chip in chips.values) {
+            addView(chip, LayoutParams(0, look.round(Design.Size.touchTarget)).apply { marginStart = look.round(Design.Size.chipGap) })
         }
     }
 
-    fun show(row: StyleRow?) {
-        for (chip in chips) {
-            val isChosen = row?.way == chip.style
-            val isWorking = row?.isWorking == true
-            val label = chip.label
-            chip.ink = look.color(if (isChosen) Design.Color.onAccent else Design.Color.text)
-            chip.light.isOn = isChosen && isWorking
-            if (row == null) continue
-            val number = row.versions[chip.style]?.size ?: 0
-            val name = chip.style.title + if (number > 1) raised(number) else ""
-            label.text = name
-            label.contentDescription = if (number > 1) Strings.Strip.version(chip.style.title, "$number") else chip.style.title
-            label.isSelected = isChosen
-            label.isEnabled = !isWorking
-            label.setTextColor(Look.faded(chip.ink, if (isWorking && !isChosen) 0.4f else 1f))
-            label.background = Glass(look, look.color(if (isChosen) Design.Color.accent else Design.Color.barGlass))
-            label.setSpokenHint(when (chip.style) {
+    private fun place(tap: () -> Unit) = TextButton(context, tap).apply { setTextColor(Color.TRANSPARENT) }
+
+    fun show(row: StyleRow, shown: WritingStyle, moves: Boolean) {
+        drop.show(row, shown, moves)
+        for ((style, chip) in chips) {
+            val isChosen = row.way == style
+            val number = row.versions[style]?.size ?: 0
+            val name = style.title + if (number > 1) raised(number) else ""
+            chip.text = name
+            chip.contentDescription = if (number > 1) Strings.Strip.version(style.title, "$number") else style.title
+            chip.isSelected = isChosen
+            chip.isEnabled = !row.isWorking
+            chip.layoutParams = chip.layoutParams.apply { width = drop.widthOf(style) }
+            chip.setSpokenHint(when (style) {
                 WritingStyle.RAW -> if (isChosen) "" else if (row.isTyped) Strings.Strip.typedRawHint else Strings.Strip.rawHint
                 WritingStyle.BALANCED -> Strings.Strip.balancedHint
                 WritingStyle.POLISH -> Strings.Strip.polishHint
             })
         }
-    }
-
-    private fun raised(number: Int) = "$number".map { "⁰¹²³⁴⁵⁶⁷⁸⁹"[it - '0'] }.joinToString("")
-
-    fun neededWidth(): Int {
-        val free = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
-        return look.round(Design.Size.stripMic) + chips.sumOf { chip ->
-            chip.label.measure(free, free)
-            chip.label.measuredWidth + look.round(Design.Size.chipGap)
-        }
-    }
-
-    override fun onDetachedFromWindow() {
-        super.onDetachedFromWindow()
-        for (chip in chips) chip.light.isOn = false
     }
 }
 

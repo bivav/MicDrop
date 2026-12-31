@@ -156,6 +156,21 @@ public final class HistoryStore: @unchecked Sendable {
         }
     }
 
+    /// Something for every time the list is saved, also by another process: the keyboard does while the app shows it. It ends with the
+    /// task that waits for it.
+    public func changes() -> AsyncStream<Void> {
+        AsyncStream(bufferingPolicy: .bufferingNewest(1)) { changes in
+            // The list is a new file each time, so it is the folder that changes. The recordings have their own.
+            let folder = open(directory.path, O_EVTONLY)
+            guard folder >= 0 else { return changes.finish() }
+            let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: folder, eventMask: .write, queue: .global(qos: .userInitiated))
+            source.setEventHandler { changes.yield() }
+            source.setCancelHandler { close(folder) }
+            changes.onTermination = { _ in source.cancel() }
+            source.activate()
+        }
+    }
+
     // MARK: - Private
 
     private func locked<T>(_ body: () throws -> T) rethrows -> T {

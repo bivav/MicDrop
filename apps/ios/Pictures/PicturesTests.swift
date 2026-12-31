@@ -94,6 +94,7 @@ final class PicturesTests: XCTestCase {
             case "copies", "copies-asked", "copies-asked-empty", "copies-off", "copies-named":
                 model = AppModel(copies: try copies(name))
                 view = AnyView(ClipboardView())
+            case "copies-add": view = AnyView(NewText(opensKeyboard: false) { _, _ in })
             case "key-entry": view = AnyView(SettingsView(asksForKey: true))
             default: return XCTFail("no such scene: \(name)")
             }

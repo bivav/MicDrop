@@ -129,12 +129,15 @@ fun LazyItemScope.EmptyPage(icon: LineIcon, title: String, text: String, button:
         if (button != null) Button(tap) { Text(button) }
     }
 
-/** The three dots of a page: whether what it shows is kept, and clearing it. */
+/** The three dots of a page: whether what it shows is kept, with a [note] on that, and clearing it. */
 @Composable
-fun KeptMenu(title: String, icon: LineIcon, isKept: Boolean, keep: (Boolean) -> Unit, clearTitle: String, canClear: Boolean, clear: () -> Unit) = Box {
+fun KeptMenu(
+    title: String, icon: LineIcon, isKept: Boolean, keep: (Boolean) -> Unit, clearTitle: String, canClear: Boolean, note: String? = null, clear: () -> Unit,
+) = Box {
     var isOpen by remember { mutableStateOf(false) }
     IconButton({ isOpen = true }, Modifier.semantics { contentDescription = Strings.History.more }) { Symbol(LineIcon.ELLIPSIS, Design.Color.text.shown) }
     Dropdown(isOpen, { isOpen = false }) {
+        if (note != null) Note(note, Modifier.widthIn(max = 280.dp).padding(horizontal = 12.dp, vertical = 8.dp))
         MenuItem(title, if (isKept) LineIcon.CHECK else icon, Modifier.semantics { toggleableState = ToggleableState(isKept) }) {
             isOpen = false
             keep(!isKept)
@@ -168,18 +171,20 @@ fun CardRow(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -
     content = content,
 )
 
-/** A field to write in, with [hint] while it is empty. */
+/** A field to write in, with [hint] while it is empty. With a [title] above, what is written is smaller. */
 @Composable
 fun Field(
     text: String, change: (String) -> Unit, hint: String, name: String, modifier: Modifier = Modifier, isOneLine: Boolean = false,
-    keys: KeyboardOptions = KeyboardOptions.Default, onKeys: KeyboardActions = KeyboardActions.Default,
+    keys: KeyboardOptions = KeyboardOptions.Default, onKeys: KeyboardActions = KeyboardActions.Default, title: String? = null,
 ) = BasicTextField(
     text, change, modifier.fillMaxWidth().semantics { contentDescription = name }, singleLine = isOneLine, keyboardOptions = keys, keyboardActions = onKeys,
-    textStyle = TextStyle(color = Design.Color.text.shown, fontSize = 16.sp, lineHeight = 22.sp), cursorBrush = SolidColor(Design.Color.accent.shown),
+    textStyle = if (title == null) TextStyle(color = Design.Color.text.shown, fontSize = 16.sp, lineHeight = 22.sp) else TextStyle(color = Design.Color.secondaryText.shown, fontSize = 15.sp, lineHeight = 20.sp),
+    cursorBrush = SolidColor(Design.Color.accent.shown),
     decorationBox = { field ->
         CardRow {
+            if (title != null) Text(title, Modifier.clearAndSetSemantics {})
             Box {
-                if (text.isEmpty()) Text(hint, Modifier.clearAndSetSemantics {}, color = Design.Color.secondaryText.shown)
+                if (text.isEmpty()) Text(hint, Modifier.clearAndSetSemantics {}, color = Design.Color.secondaryText.shown, fontSize = if (title == null) 16.sp else 15.sp)
                 field()
             }
         }

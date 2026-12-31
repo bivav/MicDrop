@@ -115,7 +115,7 @@ fun AppScreens(model: AppModel, phone: PhoneSettings, setup: AppModel.Setup = mo
                 Tab.HOME -> HomeScreen(setup, model.settings.style, { style -> model.change { it.copy(style = style) } }, phone,
                     model.settings.writesIn, below = inside.calculateBottomPadding(), enterKey)
                 Tab.CLIPBOARD -> ClipboardScreen(model.clips, model.settings.keepsClipboard, model.canClearClips,
-                    ClipActs(model::keepClipboard, model::setFavourite, model::setName, model::saveClip, model::delete, model::clearClipboard))
+                    ClipActs(model::keepClipboard, model::copied, model::setFavourite, model::setName, model::saveClip, model::delete, model::clearClipboard))
                 Tab.HISTORY -> HistoryScreen(model.history, model.settings.keepsHistory, { isOn -> model.change { it.copy(keepsHistory = isOn) } },
                     HistoryActs(model.retrying, model::startRetrying, model::delete, model::clearHistory))
                 Tab.SETTINGS -> SettingsScreen(model.settings, model::change, setup, version,

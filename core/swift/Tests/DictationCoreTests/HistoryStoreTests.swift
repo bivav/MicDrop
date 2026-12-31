@@ -52,6 +52,18 @@ struct HistoryStoreTests {
         #expect(try s.begin(mimeType: "audio/mp4", rawMode: false).status == .recording)
     }
 
+    /// The keyboard is another process: it has a store of its own for the same folder.
+    @Test(.timeLimit(.minutes(1))) func tellsAboutWhatAnotherOneSaves() async throws {
+        let dir = tempDir(), app = store(dir), keyboard = store(dir)
+        var changes = app.changes().makeAsyncIterator()
+        var r = try keyboard.begin(mimeType: "audio/mp4", rawMode: false)
+        #expect(await changes.next() != nil)
+        r.status = .done
+        r.cleaned = "On my way"
+        try keyboard.update(r)
+        while app.all().first?.cleaned != "On my way" { #expect(await changes.next() != nil) }
+    }
+
     @Test func appendAudioConcatenates() throws {
         let s = store()
         let r = try s.begin(mimeType: "audio/mp4", rawMode: false)

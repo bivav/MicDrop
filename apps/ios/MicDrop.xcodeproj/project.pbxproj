@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 54;
+	objectVersion = 77;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -62,6 +62,7 @@
 		6BB92F3675719EC3BF3235AE /* Mochi.swift in Sources */ = {isa = PBXBuildFile; fileRef = E9D8546A937BE01848EFB81F /* Mochi.swift */; };
 		6E5F5AB35C1948F1130A93C6 /* MicDropKeyboard.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1C938F9C1533281DA367AABF /* MicDropKeyboard.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		70BBB7A958EC2B80BFC9BAAD /* BarMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE12F0AA99B50426409ABC16 /* BarMenu.swift */; };
+		70FA4DC1114330F04693CE3A /* OpenPagesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 111ADFF2F96AF17A4F201EF9 /* OpenPagesTests.swift */; };
 		72349C652AD91DC2F132F0E6 /* OverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F7BBFA7D747145F7B136723 /* OverlayView.swift */; };
 		73DF035E4C5482AD2E219146 /* WaveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E225AA4DC649A007CFF63FBF /* WaveTests.swift */; };
 		772F2A22321078492A12DDEB /* KeyCapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B72BD4D411F61D05D77E6370 /* KeyCapView.swift */; };
@@ -148,6 +149,7 @@
 /* Begin PBXFileReference section */
 		05CD8E46E38DF550C201B04B /* WebAudioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebAudioRecorder.swift; sourceTree = "<group>"; };
 		0D11A25F69F475E029ED5129 /* PicturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PicturesTests.swift; sourceTree = "<group>"; };
+		111ADFF2F96AF17A4F201EF9 /* OpenPagesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OpenPagesTests.swift; sourceTree = "<group>"; };
 		12922C783BD91380579B1285 /* ClipPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClipPanelView.swift; sourceTree = "<group>"; };
 		12AEE0861BD5EE78E49DE63F /* EmojiPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiPanelView.swift; sourceTree = "<group>"; };
 		134D98BF561F5D1D6185BBC7 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
@@ -206,7 +208,7 @@
 		D3E3AC4D0815C3D0C1806D91 /* EmojiSearchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiSearchView.swift; sourceTree = "<group>"; };
 		D7881A2CED3D2358DEF5BA81 /* FixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FixTests.swift; sourceTree = "<group>"; };
 		DB78EF3A92181ABA2491B246 /* WordSuggester.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WordSuggester.swift; sourceTree = "<group>"; };
-		DBB470B1861526452D76E442 /* AppIcon.icon */ = {isa = PBXFileReference; path = AppIcon.icon; sourceTree = "<group>"; };
+		DBB470B1861526452D76E442 /* AppIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = wrapper.icon; path = AppIcon.icon; sourceTree = "<group>"; };
 		DC57C3C0E68FAA6EDD4779A3 /* KeyboardViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardViewController.swift; sourceTree = "<group>"; };
 		E1EA29C5D4607CA8A80F980B /* MicStripView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicStripView.swift; sourceTree = "<group>"; };
 		E225AA4DC649A007CFF63FBF /* WaveTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WaveTests.swift; sourceTree = "<group>"; };
@@ -292,6 +294,7 @@
 				4608523C55EDDB9F2F7038D8 /* LiveRawTests.swift */,
 				931D709BCE5C2694AA8885A6 /* MochiDropTests.swift */,
 				2D6C699E05C884A4E4F90743 /* MochiSeatTests.swift */,
+				111ADFF2F96AF17A4F201EF9 /* OpenPagesTests.swift */,
 				0D11A25F69F475E029ED5129 /* PicturesTests.swift */,
 				E9744741FAE96CF9C010B48F /* PretendBox.swift */,
 				57DDD854313019D7A66A5787 /* RecorderTests.swift */,
@@ -520,7 +523,7 @@
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
-				LastUpgradeCheck = 1430;
+				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					15E77AEA50B597AF585754BF = {
 						ProvisioningStyle = Automatic;
@@ -534,7 +537,6 @@
 				};
 			};
 			buildConfigurationList = 59D7C134E8D99E244EE0024F /* Build configuration list for PBXProject "MicDrop" */;
-			compatibilityVersion = "Xcode 14.0";
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -546,7 +548,8 @@
 			packageReferences = (
 				5E28BC1B54A9D3D105D6C5AF /* XCLocalSwiftPackageReference "../../core/swift" */,
 			);
-			preferredProjectObjectVersion = 54;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 9F8AB692543B31EF2E07E9B9 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -680,6 +683,7 @@
 				6102B7B98ACAC357798AC4E5 /* MochiDropTests.swift in Sources */,
 				95275ADE27987A06232154BB /* MochiSeatTests.swift in Sources */,
 				2C87750D829B3C30E448715D /* MochiView.swift in Sources */,
+				70FA4DC1114330F04693CE3A /* OpenPagesTests.swift in Sources */,
 				72349C652AD91DC2F132F0E6 /* OverlayView.swift in Sources */,
 				6B030B5CE3D758542D067495 /* PicturesTests.swift in Sources */,
 				05D38325B4CA28D8201C6EFB /* PretendBox.swift in Sources */,

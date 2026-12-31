@@ -1,6 +1,5 @@
 package com.bivav.micdrop.app
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,9 +29,9 @@ import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
 
-/** What can be done with what was copied. [save] is for one that is written here, with or without a name. [clear] leaves the favourites. */
+/** What can be done with what was copied. [copied] is told about one that was copied again. [save] is for one that is written here, with or without a name. [clear] leaves the favourites. */
 class ClipActs(
-    val keep: (Boolean) -> Unit, val setFavourite: (Clip, Boolean) -> Unit, val setName: (Clip, String) -> Unit, val save: (text: String, name: String) -> Unit,
+    val keep: (Boolean) -> Unit, val copied: (Clip) -> Unit, val setFavourite: (Clip, Boolean) -> Unit, val setName: (Clip, String) -> Unit, val save: (text: String, name: String) -> Unit,
     val delete: (Clip) -> Unit, val clear: () -> Unit,
 )
 
@@ -45,7 +44,7 @@ fun ClipboardScreen(copies: ClipList, isKept: Boolean, canClear: Boolean, acts: 
     val swiped = remember { mutableStateOf<String?>(null) }
     val menu = @Composable {
         IconButton({ isAdding = true }, Modifier.semantics { contentDescription = Strings.Clipboard.add }) { Symbol(LineIcon.PLUS, Design.Color.text.shown) }
-        KeptMenu(Strings.Settings.clipboardSwitch, LineIcon.COPY, isKept, acts.keep, Strings.Settings.clearClipboard, canClear) { asksToClear = true }
+        KeptMenu(Strings.Settings.clipboardSwitch, LineIcon.COPY, isKept, acts.keep, Strings.Settings.clearClipboard, canClear, Strings.Clipboard.keepingHint) { asksToClear = true }
     }
     CardScreen(Strings.Clipboard.title, menu) {
         if (copies.clips.isEmpty()) {
@@ -68,7 +67,6 @@ fun ClipboardScreen(copies: ClipList, isKept: Boolean, canClear: Boolean, acts: 
                 }
             }
         }
-        item { Note(Strings.Settings.clipboardHint(ClipList.MAX_RECENT), Modifier.padding(horizontal = 16.dp)) }
     }
     if (asksToClear) Question(Strings.Clipboard.clearQuestion, Strings.Settings.clear, acts.clear) { asksToClear = false }
     if (isAdding) Adding(acts.save) { isAdding = false }
@@ -78,11 +76,15 @@ fun ClipboardScreen(copies: ClipList, isKept: Boolean, canClear: Boolean, acts: 
 /** A new text, with or without a name. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Adding(save: (String, String) -> Unit, close: () -> Unit) = BasicAlertDialog(close) {
+private fun Adding(save: (String, String) -> Unit, close: () -> Unit) = BasicAlertDialog(close) { AddForm(save, close) }
+
+/** [opensKeyboard]: false for pictures. */
+@Composable
+fun AddForm(save: (String, String) -> Unit, close: () -> Unit, opensKeyboard: Boolean = true) {
     val text = rememberTextFieldState()
     val name = rememberTextFieldState()
     Form(Strings.Clipboard.add, Strings.Clipboard.addHint, ClipList.isWorthKeeping(text.text.toString()), { save(text.text.toString(), name.text.toString()) }, close) {
-        FormField(text, Strings.Clipboard.textField, Modifier.focusRequester(focused()), lines = 5)
+        FormField(text, Strings.Clipboard.textField, if (opensKeyboard) Modifier.focusRequester(focused()) else Modifier, lines = 5)
         FormField(name, Strings.Clipboard.nameOptional)
     }
 }
@@ -109,7 +111,10 @@ private fun focused(): FocusRequester {
 private fun Copy(clip: Clip, swiped: MutableState<String?>, acts: ClipActs, name: () -> Unit) {
     val context = LocalContext.current
     val copying = rememberCopying()
-    val copy = Act(Strings.History.copy, LineIcon.COPY) { copying.copy(clip.text) }
+    val copy = Act(Strings.History.copy, LineIcon.COPY) {
+        copying.copy(clip.text)
+        acts.copied(clip)
+    }
     val share = Act(Strings.History.share, LineIcon.SHARE) { share(context, clip.text) }
     val favourite = if (clip.isFavourite) Act(Strings.Clipboard.unfavourite, LineIcon.STAR_OFF) { acts.setFavourite(clip, false) }
         else Act(Strings.Clipboard.favourite, LineIcon.STAR) { acts.setFavourite(clip, true) }

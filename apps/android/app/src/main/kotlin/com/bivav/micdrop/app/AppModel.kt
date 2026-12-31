@@ -189,6 +189,15 @@ class AppModel(private val app: MicDropApplication) {
     /** An empty one takes its name away. */
     fun setName(clip: Clip, name: String) = changeClips { list, now -> list.withName(clip.id, name, now) }
 
+    /** Copied once more: it is on top the next time the page opens. [clips] stay as they are, or it would leave the finger. */
+    fun copied(clip: Clip) {
+        if (!settings.keepsClipboard) return
+        app.scope.launch(oneByOne) {
+            val now = System.currentTimeMillis()
+            ignoringFullStorage { app.clipStore.change(now) { it.adding(clip.text, now) } }
+        }
+    }
+
     /** One that was written here. */
     fun saveClip(text: String, name: String) = changeClips { list, now -> list.saving(text, name, now) }
 

@@ -62,7 +62,7 @@ fun SettingsScreen(
     CardScreen(Strings.Settings.title) {
         item { Key(setup, acts) }
         item {
-            Card(note = Strings.Settings.rawHint) {
+            Card(note = Strings.Settings.speakingHint) {
                 MenuRow(Strings.Settings.writesIn, settings.writesIn?.title ?: Strings.Settings.spokenLanguage) { close ->
                     for (language in listOf(null) + WritingLanguage.entries) {
                         val isChosen = language == settings.writesIn
@@ -74,6 +74,8 @@ fun SettingsScreen(
                     }
                 }
                 Line()
+                SwitchRow(Strings.Settings.liveRawSwitch, settings.typesRawLive, isEnabled = settings.writesIn == null) { isOn -> change { it.copy(typesRawLive = isOn) } }
+                Line()
                 MenuRow(Strings.Settings.longest, nameOf(settings.maxRecordingSeconds)) { close ->
                     for (length in AppSettings.recordingLengths) {
                         val isChosen = length == settings.maxRecordingSeconds
@@ -83,27 +85,18 @@ fun SettingsScreen(
                         }
                     }
                 }
+                Line()
+                OwnWords(settings, change)
+                Line()
+                Names(settings.names, showsNames) { names -> change { it.copy(names = names(it.names)) } }
             }
         }
         item {
-            Card(note = Strings.Settings.liveRawHint) {
-                SwitchRow(Strings.Settings.liveRawSwitch, settings.typesRawLive, isEnabled = settings.writesIn == null) { isOn -> change { it.copy(typesRawLive = isOn) } }
-            }
-        }
-        item { Card(note = Strings.Settings.ownWordsHint) { OwnWords(settings, change) } }
-        item { Card(note = Strings.Settings.namesHint) { Names(settings.names, showsNames) { names -> change { it.copy(names = names(it.names)) } } } }
-        item {
-            Card(note = Strings.Settings.swipeHint) {
+            Card(note = if (contacts.isBlocked) Strings.Settings.contactsBlockedHint else Strings.Settings.keepingHint) {
                 SwitchRow(Strings.Settings.swipeSwitch, settings.swipeTyping) { isOn -> change { it.copy(swipeTyping = isOn) } }
-            }
-        }
-        item {
-            Card(note = if (contacts.isBlocked) Strings.Settings.contactsBlockedHint else Strings.Settings.contactsHint) {
+                Line()
                 SwitchRow(Strings.Settings.contactsSwitch, contacts.isOn, turn = acts.suggestContacts)
-            }
-        }
-        item {
-            Card(note = Strings.Settings.historyHint) {
+                Line()
                 SwitchRow(Strings.History.keep, settings.keepsHistory) { isOn -> change { it.copy(keepsHistory = isOn) } }
             }
         }
@@ -158,7 +151,7 @@ private fun Key(setup: AppModel.Setup, acts: SettingsActs) {
     if (asksToDelete) Question(Strings.KeyEntry.deleteQuestion, Strings.KeyEntry.delete, acts.deleteKey) { asksToDelete = false }
 }
 
-/** The user's own words for how Polish writes. */
+/** The user's own words for how Polish writes, below what they are for: that stays clear once something is written. */
 @Composable
 private fun OwnWords(settings: AppSettings, change: ((AppSettings) -> AppSettings) -> Unit) {
     // Its own copy: what is typed must not wait for the file.
@@ -166,7 +159,7 @@ private fun OwnWords(settings: AppSettings, change: ((AppSettings) -> AppSetting
     Field(words, { new ->
         words = new
         change { it.copy(customPrompt = new) }
-    }, hint = Strings.Settings.ownWords, name = Strings.Settings.ownWords)
+    }, hint = Strings.Settings.ownWordsHint, name = Strings.Settings.ownWords, title = Strings.Settings.ownWords)
 }
 
 /** The names it should spell right, in rows that open below this one. The newest is on top, right below the field. */

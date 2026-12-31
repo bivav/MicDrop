@@ -38,8 +38,9 @@ The same three styles everywhere: Raw, Balanced and Polish. One tap on an option
 - An answer that lost a number, a link or a @name, or that can't be the same message, is refused, and nothing changes. The words
   as they were said may lose one: "at 10:30, no wait, 11:15" is "at 11:15". From then on it is written, and has to stay.
 - While OpenAI is working on it, light runs along the words of that option and the others are dimmed.
-- On the iPhone the row comes out of the star, or of the pill after a dictation, as one drop of glass that parts into the four
-  buttons, and the star turns into the cross. What is chosen flows from one to the other. On Android they are there at once.
+- The row comes out of the star, or of the pill when that is there, as one drop of glass that parts into the four buttons, and the
+  star turns into the cross. ✕ takes it back the same way. What is chosen flows from one to the other. With Reduce Motion, or
+  animations off on Android, everything is just there.
 - A tap within `doubleTapMic` after that, or after a tap on the same option, does nothing: a double tap is one step.
 - **✕** closes the row at once and leaves the text as it is. While something is being written, it stops it.
 - **Undo** and **Redo** take the row along: its number and what is chosen fit the text again. See
