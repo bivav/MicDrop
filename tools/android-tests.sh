@@ -38,13 +38,19 @@ run() {
 seen=com.bivav.micdrop.HomeRestTest,com.bivav.micdrop.MochiSeatTest
 passed=1
 run notClass com.bivav.micdrop.PicturesTest,$seen || passed=0
-if [[ $("${adb[@]}" shell getprop debug.hwui.drawing_enabled | tr -d '\r') == (0|false) ]]; then
-    "${adb[@]}" shell setprop debug.hwui.drawing_enabled 1
+if [[ ${GITHUB_ACTIONS:-} == true ]]; then
+    # Its emulator has no graphics card, and stopped in the middle of Mochi's moves. The pictures still show it there.
+    echo "Not run on GitHub, only by ./build.sh: ${seen//com.bivav.micdrop./}"
+else
+    if [[ $("${adb[@]}" shell getprop debug.hwui.drawing_enabled | tr -d '\r') == (0|false) ]]; then
+        "${adb[@]}" shell setprop debug.hwui.drawing_enabled 1
+    fi
+    run class $seen || passed=0
 fi
-run class $seen || passed=0
 (( passed )) && exit
 # These tests type and say only made-up things, so the log holds nothing private of theirs.
 log=$root/.build/logs/android-system-log.txt; mkdir -p "${log:h}"
+"${adb[@]}" get-state > /dev/null 2>&1 || { echo "It is gone, and with it what Android wrote."; exit 1; } # else adb waits for it
 "${adb[@]}" logcat -d > "$log"
 echo "What Android wrote meanwhile: $log"
 exit 1
