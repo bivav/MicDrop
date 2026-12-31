@@ -62,9 +62,17 @@ jobs:
           if-no-files-found: error
 
   android-phone:
-    name: Keyboard on Android 15
+    name: Keyboard on Android 15 (${{ matrix.setup.name }}, ${{ matrix.run }})
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        run: [1, 2]
+        setup:
+          - { name: more memory, gpu: swiftshader_indirect, build: '' }
+          - { name: swiftshader, gpu: swiftshader, build: '' }
+          - { name: emulator 35.5, gpu: swiftshader_indirect, build: '13402964' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,13 +95,16 @@ jobs:
           target: default
           arch: x86_64
           profile: pixel_4
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-audio -no-boot-anim
+          cores: 4
+          ram-size: 4096M
+          emulator-build: ${{ matrix.setup.build }}
+          emulator-options: -no-window -gpu ${{ matrix.setup.gpu }} -no-snapshot -no-audio -no-boot-anim
           disable-animations: false
           script: tools/android-tests.sh && tools/pictures/check.sh android
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: android-15-pictures
+          name: android-15-pictures-${{ strategy.job-index }}
           path: |
             .build/pictures
             .build/logs
