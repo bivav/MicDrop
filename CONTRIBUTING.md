@@ -1,7 +1,7 @@
 # Contributing
 
-Thank you for helping. MicDrop has an app for each phone, and they stay the same: a change to a feature is made in both. The
-Mac app goes its own way where a Mac is different.
+Thank you for helping. MicDrop has an app for each phone, and they stay the same: a change to a feature is made in both, in one
+pull request. The Mac app is optional, and goes its own way where a Mac is different.
 [AGENTS.md](AGENTS.md) has the short rules, for people and for coding agents.
 
 ## Set up
@@ -27,8 +27,10 @@ If a screen changed on purpose, look at the new pictures with `tools/pictures/si
 
 ## If you can only do one phone
 
-That's fine. Say so in `shared/features/features.json` with `missing` and an issue for the other one. The checks accept
-that, and the table in the README shows it.
+A feature is merged once it is on the iPhone and on Android. Open a draft pull request with the phone you can do, and say that
+you need help with the other one. It is added to the same pull request. The checks fail until then, and that's expected.
+
+The Mac app is optional: say `missing` and why in `shared/features/features.json`.
 
 ## Pull requests
 

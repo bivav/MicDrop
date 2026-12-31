@@ -6,6 +6,15 @@ they share is decided once, in `shared/`, and every app follows it.
 The Mac app (`apps/mac`) isn't a keyboard, so it has a look and features of its own: `shared/features/mac.md`, with its
 colours and texts in `shared/design/mac.json`. Where a phone's feature has no place on a Mac, `features.json` says why.
 
+## Must
+
+- **Every feature is on the iPhone and on Android, built in the same change.** Never finish one phone and leave the other for
+  later. This goes for a new feature and for a change to one that is there. Only a fix for a fault the other phone doesn't
+  have is made on one.
+- `tools/parity/check.py` fails when `features.json` says `missing` for a phone. Don't get around it: `different` is only for
+  what a phone can't do or already does itself, and needs the owner's yes.
+- The Mac is optional. Without it, say `missing` and why.
+
 ## Changing a feature
 
 1. Read the feature's page in `shared/features/`. Change the page first.
@@ -13,10 +22,10 @@ colours and texts in `shared/design/mac.json`. Where a phone's feature has no pl
    - colours, sizes, timings, key layouts and every text: `shared/design/`
    - prompts, words and emoji: `shared/data/`
    - what the logic should answer: `shared/examples/`
-3. Change **every** app. If one has to wait, say so in `shared/features/features.json` as `missing`, with an issue. If one
-   has to differ, use `different`, with the reason.
+3. Change **both phones**, and the Mac if it makes sense there. Name each one's tests or pictures in
+   `shared/features/features.json`.
 4. Run `./build.sh`, then `tools/pictures/side-by-side.py`, and compare the two phones.
-5. It is finished when the checks pass for every app.
+5. It is finished when it works on both phones and the checks pass for every app.
 
 ## Where things are
 

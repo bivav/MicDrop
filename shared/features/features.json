@@ -1,5 +1,5 @@
 {
-  "about": "Every feature and where each app stands: done (with the tests or pictures that prove it), byHand (done, but only a person can check it, and how), missing (why, or its issue), different (why). Checked by tools/parity/check.py. Titles are headings in the feature's page.",
+  "about": "Every feature and where each app stands: done (with the tests or pictures that prove it), byHand (done, but only a person can check it, and how), missing (why; only the Mac may wait, never a phone), different (why). Checked by tools/parity/check.py. Titles are headings in the feature's page.",
   "apps": {
     "ios": "iPhone",
     "android": "Android",

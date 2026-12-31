@@ -6,6 +6,7 @@ Usage: check.py            fails when something is wrong, and says what to do
 
 It checks that
 - every feature in shared/features has an entry for every app, whose tests and pictures exist,
+- no feature is missing on a phone (the Mac may wait),
 - colours, texts and icons come from shared/design, and no icon is there that nothing shows,
 - the generated code and the table in README.md are up to date.
 """
@@ -17,6 +18,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 KINDS = {"done": "✓", "byHand": "✓", "missing": "Not yet", "different": "Different"}
+PHONES = {"ios", "android"}  # A feature comes to both in the same change. Any other app may wait.
 
 # Where each app's tests are, and where its own code is. A new app needs a line in both.
 TESTS = {
@@ -84,11 +86,14 @@ def feature_problems(root):
         for app, title in apps.items():
             state = entry.get(app)
             if state is None:
-                problems.append(f"{name} says nothing about {title}. Build it there too, or add {{\"{app}\": {{\"missing\": \"<issue>\"}}}}.")
+                wait = "" if app in PHONES else f", or add {{\"{app}\": {{\"missing\": \"<why>\"}}}}"
+                problems.append(f"{name} says nothing about {title}. Build it there too{wait}.")
                 continue
             if not state or not set(state) <= set(KINDS):
                 problems.append(f"{name} for {title} must be one of: {', '.join(KINDS)}.")
                 continue
+            if app in PHONES and "missing" in state:
+                problems.append(f"{name} is missing on {title}. Build it there in the same change: every feature is on both phones.")
             for kind in set(state) - {"done"}:
                 if not state[kind].strip():
                     problems.append(f"{name} for {title}: say why, or how it is checked.")

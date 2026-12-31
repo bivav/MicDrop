@@ -25,6 +25,7 @@ class FeatureTests(unittest.TestCase):
         self.write("README.md", "Hello\n<!-- features -->\n<!-- /features -->\n")
         self.entry = {"page": "fix.md", "title": "Button", "ios": {"done": ["FixTests: fixes", "picture: keys"]},
                       "android": {"done": ["FixTest: it fixes, really"]}}
+        self.apps = {"ios": "iPhone", "android": "Android"}
         self.save()
         parity.write_table(self.root)
 
@@ -35,7 +36,7 @@ class FeatureTests(unittest.TestCase):
 
     def save(self):
         self.write("shared/features/features.json", json.dumps(
-            {"about": "", "apps": {"ios": "iPhone", "android": "Android"}, "features": {"fix.button": self.entry}}))
+            {"about": "", "apps": self.apps, "features": {"fix.button": self.entry}}))
 
     def problems(self):
         self.save()
@@ -67,7 +68,26 @@ class FeatureTests(unittest.TestCase):
 
     def test_an_app_without_an_entry(self):
         del self.entry["android"]
-        self.assertIn("fix.button says nothing about Android", self.problems())
+        found = self.problems()
+        self.assertIn("fix.button says nothing about Android. Build it there too.", found)
+        self.assertNotIn("missing", found)
+
+    def test_nothing_is_missing_on_a_phone(self):
+        done = {"ios": self.entry["ios"], "android": self.entry["android"]}
+        for app, title in (("ios", "iPhone"), ("android", "Android")):
+            for state in ({"missing": "The other phone first."}, {**done[app], "missing": "Half of it."}):
+                self.entry.update(done)
+                self.entry[app] = state
+                self.assertIn(f"fix.button is missing on {title}. Build it there in the same change", self.problems())
+
+    def test_the_mac_may_wait(self):
+        self.apps["mac"] = "Mac"
+        self.assertIn('fix.button says nothing about Mac. Build it there too, or add {"mac": {"missing": "<why>"}}.', self.problems())
+        self.entry["mac"] = {"missing": "The phones first."}
+        self.save()
+        parity.write_table(self.root)
+        self.assertEqual(self.problems(), "")
+        self.assertIn("Not yet: The phones first.", (self.root / "README.md").read_text())
 
     def test_a_test_that_does_not_exist(self):
         self.entry["ios"] = {"done": ["FixTests: fixesMore"]}
@@ -118,7 +138,7 @@ class FeatureTests(unittest.TestCase):
         self.assertIn("“New thing” in fix.md has no entry", self.problems())
 
     def test_an_old_table_in_the_readme(self):
-        self.entry["android"] = {"missing": "issue 12"}
+        self.entry["android"] = {"different": "issue 12"}
         self.assertIn("README.md", self.problems())
         parity.write_table(self.root)
         self.assertEqual(self.problems(), "")
