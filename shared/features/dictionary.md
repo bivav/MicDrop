@@ -3,6 +3,8 @@
 Every word that is the user's own, on a page of its own. Settings has one row for it, that says how many words the user added. The row
 opens the page, and the way back is where the phone has it. The Mac has the first list only, on its [card](mac.md#card).
 
+On the phones every word of both lists has a small pencil at its end: a tap edits the word. Holding one offers Edit too.
+
 ## Your words
 
 Names and words spelled the way the user wants them. They go to OpenAI with what is said, see
@@ -29,7 +31,13 @@ The words the keyboard [learned](learned-words.md) and suggests, the most used f
 - Only words that were used twice, and that English doesn't have: deleting an everyday word would change nothing, as the keyboard knows
   it anyway.
 - One that is in your words isn't here a second time.
-- A swipe to the left or holding a word offers two things. **Delete** forgets it and what was written around it, and it isn't learned again.
+- A tap on a word corrects it. It stays a learned one, on the phone, and keeps its place: how often it was used, and what was written
+  around it, now count for the new spelling. The old one is forgotten and isn't learned again. Only capitals can be changed too.
+- What was corrected stays as it was written there, however the word is typed later. An everyday word is the exception: it gets no
+  capitals.
+- It is one word, without spaces or numbers: anything else can't be saved. One that is there already is there once, and one that English
+  has leaves the list.
+- A swipe to the left or holding a word offers two more things. **Delete** forgets it and what was written around it, and it isn't learned again.
   **Add to your words** moves it up, and only then does it go to OpenAI. Adding a word to your words by hand lets a deleted one be learned
   again, too.
 - Everything can be [cleared](learned-words.md#clear) below them.

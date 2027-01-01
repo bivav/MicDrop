@@ -276,6 +276,7 @@ struct SharedExamplesTests {
         for message in i.values["learned"] as? [Any] ?? [] {
             let m = Input(message as? [String: Any] ?? ["text": message])
             if let word = m.optionalText("remove") { learned.remove(word); continue }
+            if let word = m.optionalText("correct") { learned.correct(word, to: m.text("to")); continue }
             if m.values["allow"] != nil { learned.allow(m.texts("allow")); continue }
             for _ in 0..<Int(m.optionalNumber("times") ?? 1) {
                 learned.learn(m.text("text"), isComplete: !m.bool("unfinished"), isDictated: m.bool("dictated"))

@@ -11,10 +11,12 @@ struct DictionaryView: View {
     @State private var isWriting = false
     /// What had no room in a full list. The field shows it again when a search took the field away.
     @State private var left = ""
-    @State private var changing: String?
+    @State private var changing: Changing?
     /// What is written in the alert.
     @State private var changed = ""
     @State private var asksToClear = false
+
+    private struct Changing { let word: String, isLearned: Bool }
 
     /// What English has. Mapped, not read.
     private static let english = Bundle.main.url(forResource: "swipe-words", withExtension: "bin").flatMap(SwipeWords.init(contentsOf:))
@@ -71,12 +73,16 @@ struct DictionaryView: View {
                 }
             }
         }
-        .alert(Strings.Dictionary.editTitle, isPresented: Binding { changing != nil } set: { if !$0 { changing = nil } }, presenting: changing) { word in
-            TextField(Strings.Dictionary.editField, text: $changed)
+        .alert(Strings.Dictionary.editTitle, isPresented: Binding { changing != nil } set: { if !$0 { changing = nil } }, presenting: changing) { it in
+            // A learned word keeps its capitals for good: none may come from the keyboard.
+            TextField(Strings.Dictionary.editField, text: $changed).textInputAutocapitalization(it.isLearned ? .never : .sentences)
             Button(role: .cancel) {}
-            Button(Strings.KeyEntry.save) { withAnimation(.app) { names = SpokenNames.changing(word, to: changed, in: names) } }
-        } message: { _ in
-            Text(Strings.Dictionary.editHint)
+            Button(Strings.KeyEntry.save) {
+                if it.isLearned { correct(it.word, to: changed) } else { withAnimation(.app) { names = SpokenNames.changing(it.word, to: changed, in: names) } }
+            }
+            .disabled(it.isLearned && LearnedWords.word(changed) == nil)
+        } message: { it in
+            Text(it.isLearned ? Strings.Dictionary.learnedEditHint : Strings.Dictionary.editHint)
         }
         .task(id: names) { await read() }
         // The keyboard learns while the page is open.
@@ -93,21 +99,32 @@ struct DictionaryView: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// A word with a pencil: a tap edits it.
+    private func row(_ word: String, edit: @escaping () -> Void) -> some View {
+        Button(action: edit) {
+            HStack {
+                Text(word).frame(maxWidth: .infinity, alignment: .leading)
+                ScaledIcon(.pencil).foregroundStyle(.secondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Strings.Dictionary.edit)
+    }
+
+    private func edit(_ word: String, isLearned: Bool) { (changed, changing) = (word, Changing(word: word, isLearned: isLearned)) }
+
     // MARK: - Your words
 
     private func own(_ word: String) -> some View {
-        Button { edit(word) } label: { Text(word).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle()) }
-            .buttonStyle(.plain)
-            .accessibilityHint(Strings.Dictionary.edit)
+        row(word) { edit(word, isLearned: false) }
             .swipeActions(edge: .trailing) { delete { names.removeAll { $0 == word } }.labelStyle(.iconOnly) }
             .contextMenu {
-                Button(Strings.Dictionary.edit, line: .pencil) { edit(word) }
+                Button(Strings.Dictionary.edit, line: .pencil) { edit(word, isLearned: false) }
                 Divider()
                 delete { names.removeAll { $0 == word } }
             }
     }
-
-    private func edit(_ word: String) { (changed, changing) = (word, word) }
 
     private func delete(_ act: @escaping @MainActor () -> Void) -> some View {
         DeleteButton(title: Strings.Dictionary.delete) { withAnimation(.app, act) }
@@ -126,7 +143,7 @@ struct DictionaryView: View {
     private func known(_ word: String) -> some View {
         let canAdd = names.count < SpokenNames.most
         let add = Button(Strings.Dictionary.add, line: .plus) { _ = add(word) }.disabled(!canAdd)
-        return Text(word)
+        return row(word) { edit(word, isLearned: true) }
             .swipeActions(edge: .trailing) {
                 Group {
                     delete { forget(word) }
@@ -135,6 +152,7 @@ struct DictionaryView: View {
                 .labelStyle(.iconOnly)
             }
             .contextMenu {
+                Button(Strings.Dictionary.edit, line: .pencil) { edit(word, isLearned: true) }
                 add
                 Divider()
                 delete { forget(word) }
@@ -144,6 +162,10 @@ struct DictionaryView: View {
     private func forget(_ word: String) {
         learned?.removeAll { $0 == word }
         Task { await Learned.shared.remove(word); await read() }
+    }
+
+    private func correct(_ word: String, to typed: String) {
+        Task { await Learned.shared.correct(word, to: typed); await read() }
     }
 
     private var clear: some View {
@@ -175,6 +197,7 @@ private actor Learned {
     }
 
     func remove(_ word: String) { _ = try? store?.change { $0.remove(word) } }
+    func correct(_ word: String, to typed: String) { _ = try? store?.change { $0.correct(word, to: typed) } }
     func clear() { try? store?.clear() }
 }
 

@@ -4,6 +4,7 @@ import Foundation
 public struct LearnedWords: Codable, Equatable, Sendable {
     public static let maxWords = 3000
     public static let maxPairs = 6000
+    private static let maxLength = 30
     /// Uses before a word iOS doesn't know is suggested, so a one-off typo never is.
     public static let minUsesWhenUnknown = 2
 
@@ -19,11 +20,24 @@ public struct LearnedWords: Codable, Equatable, Sendable {
         /// Nil for words learned before these were counted, when `text` was just the latest one.
         var plain: Int?
         var capitals: [String: Int]?
+        /// The user wrote `text` in the Dictionary: no other spelling takes its place.
+        var isCorrected: Bool?
 
         var typed: Int { uses - (heard ?? 0) }
         var capitalUses: Int { capitals?.values.reduce(0, +) ?? 0 }
 
+        /// Both as one.
+        func joined(_ other: Entry?) -> Entry {
+            guard let other else { return self }
+            var entry = self
+            entry.uses += other.uses
+            entry.heard = heard == nil && other.heard == nil ? nil : (heard ?? 0) + (other.heard ?? 0)
+            entry.last = max(last, other.last)
+            return entry
+        }
+
         func knowing(_ list: SwipeWords, key: String) -> Entry {
+            if isCorrected == true { return self }
             let isClear = (text == key ? plain ?? 0 : capitalUses) >= 2
             if isClear, !text.isShouted { return self }
             guard let usual = list.written(key), !isClear || !usual.isShouted else { return self }
@@ -55,7 +69,7 @@ public struct LearnedWords: Codable, Equatable, Sendable {
             if !isComplete, line.endIndex == message.endIndex, line.last?.isLetter == true { tokens.removeLast() }
             var previous: String?
             for token in tokens {
-                guard let word = Words.word(in: token), word.count <= 30 else { previous = nil; continue }
+                guard let word = Words.word(in: token), word.count <= Self.maxLength else { previous = nil; continue }
                 let text = Words.plain(word), key = text.lowercased()
                 // Dictation can also write Devanagari, which these keys can't.
                 if isDictated, !key.utf8.allSatisfy({ 97...122 ~= $0 || $0 == 0x27 }) { previous = nil; continue }
@@ -77,7 +91,7 @@ public struct LearnedWords: Codable, Equatable, Sendable {
     private func used(_ old: Entry?, text: String, _ isDictated: Bool) -> Entry {
         Entry(text: old?.text ?? text, uses: (old?.uses ?? 0) + 1,
               heard: isDictated ? (old?.heard ?? 0) + 1 : old?.heard, last: messages,
-              plain: old?.plain, capitals: old?.capitals)
+              plain: old?.plain, capitals: old?.capitals, isCorrected: old?.isCorrected)
     }
 
     /// Counts how the word was written: one "Birthday" must not outweigh many a "birthday".
@@ -85,6 +99,7 @@ public struct LearnedWords: Codable, Equatable, Sendable {
         let old = words[key]
         var entry = used(old, text: key, isDictated)
         defer { words[key] = entry }
+        if entry.isCorrected == true { return }
         if let old, old.plain == nil {
             entry.plain = old.text == key ? 1 : 0
             entry.capitals = old.text == key ? nil : [old.text: 1]
@@ -146,6 +161,42 @@ public struct LearnedWords: Codable, Equatable, Sendable {
         words[key] = nil
         pairs = pairs.filter { !$0.key.split(separator: " ").contains { $0 == key } }
         removed = (removed ?? []).union([key])
+    }
+
+    /// What is `typed` as a word that can be learned. Nil when it is anything else, or more than one.
+    public static func word(_ typed: String) -> String? {
+        let parts = typed.split(whereSeparator: \.isWhitespace)
+        guard parts.count == 1, let word = Words.word(in: parts[0]), word.count <= maxLength else { return nil }
+        return Words.plain(word)
+    }
+
+    /// Writes a word the way it is `typed`, for good. What is known about the old spelling goes to the new one, and the old one isn't
+    /// learned again. Everyday words get no capitals: "Will" must not change every "will".
+    public mutating func correct(_ word: String, to typed: String) {
+        let old = Words.plain(word).lowercased()
+        guard let text = Self.word(typed), let entry = words[old] else { return }
+        let new = text.lowercased()
+        if new != old {
+            words[old] = nil
+            pairs = pairs.reduce(into: [:]) { all, pair in
+                let key = pair.key.split(separator: " ").map { $0 == old ? new : String($0) }
+                var entry = pair.value
+                if let next = key.last { entry.text = next }
+                let joined = key.joined(separator: " ")
+                all[joined] = entry.joined(all[joined])
+            }
+            removed = (removed ?? []).union([old]).subtracting([new])
+        }
+        var corrected = entry.joined(new == old ? nil : words[new])
+        // The user wrote it, whoever was heard saying it before.
+        corrected.heard = nil
+        if CommonWords.rank[new] == nil {
+            (corrected.text, corrected.isCorrected) = (text, true)
+        } else {
+            corrected.isCorrected = nil
+            (corrected.text, corrected.plain, corrected.capitals) = (words[new]?.text ?? new, words[new]?.plain ?? corrected.uses, words[new]?.capitals)
+        }
+        words[new] = corrected
     }
 
     /// Lets the words of `names` be learned again: the user wrote them into their own.
@@ -224,14 +275,26 @@ public struct LearnedWordsStore: Sendable {
         try change { $0.learn(message, isComplete: isComplete, isDictated: isDictated) }
     }
 
-    /// Changes what is on disk now. Nothing is written when that is the same after it.
+    /// Changes what is on disk now. Nothing is written when that is the same after it. The keyboard and the app are two programs: when
+    /// the other one wrote meanwhile, `change` is made again, to what it wrote.
     public func change(_ change: (inout LearnedWords) -> Void) throws -> LearnedWords {
-        let old = try load()
-        var learned = old
-        change(&learned)
-        guard learned != old else { return old }
-        try JSONEncoder().encode(learned).write(to: url, options: writing)
-        return learned
+        for isLast in [false, false, false, true] {
+            let version = version, old = try load()
+            var learned = old
+            change(&learned)
+            guard learned != old else { return old }
+            let data = try JSONEncoder().encode(learned)
+            guard version == self.version || isLast else { continue }
+            try data.write(to: url, options: writing)
+            return learned
+        }
+        return try load()
+    }
+
+    /// Every write makes a new file.
+    private var version: [String]? {
+        guard let about = try? FileManager.default.attributesOfItem(atPath: url.path) else { return nil }
+        return [about[.systemFileNumber], about[.modificationDate]].map { String(describing: $0) }
     }
 
     public func clear() throws {

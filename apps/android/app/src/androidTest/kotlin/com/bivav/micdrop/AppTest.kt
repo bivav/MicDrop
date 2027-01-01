@@ -382,6 +382,33 @@ class AppTest {
         waitWhile { names() != listOf("Sunita", "Aarati", "Bibek Ji") }
     }
 
+    /** It stays a learned one, and doesn't go to the user's own. */
+    @Test fun correctsALearnedWord() {
+        val store = LearnedWordsStore(app.directory)
+        repeat(3) { store.learn("timi gardaii", isComplete = true) }
+        openDictionary()
+        scrollTo("gardaii")
+        screen.onNodeWithText("gardaii").performClick()
+        waitFor(Strings.Dictionary.learnedEditHint)
+        val field = screen.onNodeWithContentDescription(Strings.Dictionary.editField)
+        for (typed in listOf("", "gardai cha", "g4rdai")) {
+            field.performTextReplacement(typed)
+            screen.onNodeWithText(Strings.KeyEntry.save).assertIsNotEnabled()
+        }
+        field.performTextReplacement("gardai ")
+        screen.onNodeWithText(Strings.KeyEntry.save).performClick()
+        waitFor("gardai")
+        screen.onNodeWithText("gardaii").assertDoesNotExist()
+        assertEquals(emptyList<String>(), names())
+        // The old one isn't learned again. Holding one offers it too.
+        assertEquals(2, store.learn("gardaii", isComplete = true).count)
+        hold("gardai", Strings.Dictionary.edit)
+        waitFor(Strings.Dictionary.learnedEditHint)
+        field.performTextReplacement("Gardai")
+        screen.onNodeWithText(Strings.KeyEntry.save).performClick()
+        waitFor("Gardai")
+    }
+
     /** What was deleted isn't learned again, and what is added goes to the user's own. Search looks through both. */
     @Test fun managesLearnedWords() {
         val store = LearnedWordsStore(app.directory)

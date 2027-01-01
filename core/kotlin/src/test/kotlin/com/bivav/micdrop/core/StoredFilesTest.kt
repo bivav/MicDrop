@@ -85,6 +85,24 @@ class StoredFilesTest {
         assertEquals(1, store.learn("kasto ", isComplete = true).uses("kasto"))
     }
 
+    @Test fun whatIsCorrectedStaysCorrected() {
+        val store = LearnedWordsStore(folder)
+        repeat(2) { store.learn("ashaa", isComplete = true) }
+        store.change { it.correcting("ashaa", "AShA") }
+        repeat(5) { LearnedWordsStore(folder).learn("k asha ashaa", isComplete = true) }
+        assertEquals("AShA", store.load().text("asha"))
+        assertEquals(0, store.load().uses("ashaa"))
+        // An everyday word is written as it is mostly used, also after another correction.
+        store.change { it.correcting("asha", "will") }
+        repeat(20) { store.learn("k Will", isComplete = true) }
+        assertEquals("Will", store.load().text("will"))
+    }
+
+    @Test fun onlyAWordCanBeLearned() {
+        assertEquals("O'Neil", LearnedWords.word(" O’Neil "))
+        for (typed in listOf("", "  ", "kasto cha", "k4sto", "a@b", "a".repeat(31))) assertNull(LearnedWords.word(typed), typed)
+    }
+
     /** Written before words could be deleted. */
     @Test fun olderLearnedWordsAreRead() {
         File(folder, "learned-words.json").writeText("""{"words":{"cha":{"text":"cha","uses":3,"last":1}},"pairs":{},"messages":1}""")

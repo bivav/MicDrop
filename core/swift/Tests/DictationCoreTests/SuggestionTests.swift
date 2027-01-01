@@ -235,6 +235,45 @@ struct LearnedWordsTests {
         #expect(try store.learn("kasto", isComplete: true).uses(of: "kasto") == 1)
     }
 
+    @Test func whatIsCorrectedStaysCorrected() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("learned-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var store = LearnedWordsStore(directory: dir)
+        store.writing = .atomic
+        for _ in 0..<2 { _ = try store.learn("ashaa", isComplete: true) }
+        _ = try store.change { $0.correct("ashaa", to: "AShA") }
+        for _ in 0..<5 { _ = try store.learn("k asha ashaa", isComplete: true) }
+        #expect(try store.load().text(for: "asha") == "AShA")
+        #expect(try store.load().uses(of: "ashaa") == 0)
+        // An everyday word is written as it is mostly used, also after another correction.
+        _ = try store.change { $0.correct("asha", to: "will") }
+        for _ in 0..<20 { _ = try store.learn("k Will", isComplete: true) }
+        #expect(try store.load().text(for: "will") == "Will")
+    }
+
+    /// The keyboard and the app are two programs. Saving a correction closes the keyboard, which then learns what was typed.
+    @Test func bothChangesStayWhenTheKeyboardAndTheAppSaveAtOnce() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("learned-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var app = LearnedWordsStore(directory: dir), keyboard = app
+        (app.writing, keyboard.writing) = (.atomic, .atomic)
+        for _ in 0..<2 { _ = try app.learn("ashaa", isComplete: true) }
+        var isFirst = true
+        _ = try app.change {
+            $0.correct("ashaa", to: "Asha")
+            if isFirst { isFirst = false; _ = try? keyboard.learn("kasto", isComplete: true) }
+        }
+        #expect(try app.load().text(for: "asha") == "Asha")
+        #expect(try app.load().uses(of: "kasto") == 1)
+    }
+
+    @Test func onlyAWordCanBeLearned() {
+        #expect(LearnedWords.word(" O’Neil ") == "O'Neil")
+        for typed in ["", "  ", "kasto cha", "k4sto", "a@b", String(repeating: "a", count: 31)] { #expect(LearnedWords.word(typed) == nil) }
+    }
+
     /// Written before words could be deleted.
     @Test func olderFilesAreRead() throws {
         let old = #"{"words":{"cha":{"text":"cha","uses":3,"last":1}},"pairs":{},"messages":1}"#

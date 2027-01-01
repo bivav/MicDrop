@@ -130,7 +130,7 @@ fun AppScreens(model: AppModel, phone: PhoneSettings, setup: AppModel.Setup = mo
                 Tab.HISTORY -> HistoryScreen(model.history, model.settings.keepsHistory, { isOn -> model.change { it.copy(keepsHistory = isOn) } },
                     HistoryActs(model.retrying, model::startRetrying, model::delete, model::clearHistory))
                 Tab.SETTINGS -> Opened(showsDictionary, { showsDictionary = false }, page = {
-                    DictionaryScreen(model.settings.names, model.learned, DictionaryActs(model::changeNames, model::forgetLearned, model::clearLearned) { showsDictionary = false })
+                    DictionaryScreen(model.settings.names, model.learned, DictionaryActs(model::changeNames, model::correctLearned, model::forgetLearned, model::clearLearned) { showsDictionary = false })
                 }) {
                     SettingsScreen(model.settings, model::change, setup, version,
                         SettingsActs(enterKey, model::deleteKey, model::clearHistory, { showsDictionary = true }, suggestContacts), model.contacts)

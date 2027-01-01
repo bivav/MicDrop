@@ -172,8 +172,8 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
 - **Always write in** English, Hinglish, Hindi, Nepali, Romanized Nepali, Punjabi, Kannada or Japanese, whatever you speak: choose
   it in Settings or behind the three dots. To begin with, it writes the language you spoke.
 - **Dictionary:** in Settings, add the names and words it gets wrong, spelled right. They go to OpenAI with what you say, and the
-  keyboard suggests them. The words it learned from your writing are there too. They stay on your phone,
-  and you can delete one or add it to yours.
+  keyboard suggests them. The words it learned from your writing are there too. They stay on your phone:
+  tap one to correct it, or hold it to delete it or add it to yours.
 - **Hold the mic** to skip the cleanup altogether.
 - **Finish with "in Nepali" or "in Hindi"** to get the message in that script. Without it, both are written in English
   letters. If your sentence is about the language itself, pause before you say it.

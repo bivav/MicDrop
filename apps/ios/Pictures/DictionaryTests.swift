@@ -59,6 +59,26 @@ final class DictionaryTests: XCTestCase {
         XCTAssertEqual(try store.learn("pashupati", isComplete: true).count, 3)
     }
 
+    /// Only one word can be saved. What saving does is tested with the learned words themselves: a test can't press an alert's button.
+    func testATapCorrectsALearnedWord() async throws {
+        let window = try await show(Words(["Lumbini"]))
+        defer { window.isHidden = true }
+        XCTAssertTrue(try XCTUnwrap(Self.element("kasto", in: window)).accessibilityActivate())
+        try await Task.sleep(for: .seconds(1))
+        let alert = try XCTUnwrap(window.rootViewController?.presentedViewController as? UIAlertController)
+        XCTAssertEqual(alert.message, Strings.Dictionary.learnedEditHint)
+        let field = try XCTUnwrap(alert.textFields?.first), save = try XCTUnwrap(alert.actions.first { $0.title == Strings.KeyEntry.save })
+        XCTAssertEqual(field.text, "kasto")
+        XCTAssertEqual(field.autocapitalizationType, UITextAutocapitalizationType.none)
+        for (typed, canSave) in [("kasto cha", false), ("", false), ("k4sto", false), ("Kasto", true)] {
+            field.text = typed
+            field.sendActions(for: .editingChanged)
+            try await Task.sleep(for: .milliseconds(300))
+            XCTAssertEqual(save.isEnabled, canSave, typed)
+        }
+        alert.dismiss(animated: false)
+    }
+
     func testSearchLooksThroughBothLists() async throws {
         let window = try await show(Words(["Kastamandap", "Lumbini"]), searched: " KAST ")
         defer { window.isHidden = true }
@@ -81,6 +101,12 @@ final class DictionaryTests: XCTestCase {
     private static func field(in view: UIView) -> UITextField? {
         if let field = view as? UITextField, field.placeholder == Strings.Dictionary.field { return field }
         return view.subviews.lazy.compactMap { field(in: $0) }.first
+    }
+
+    private static func element(_ label: String, in thing: NSObject) -> NSObject? {
+        if thing.accessibilityLabel == label { return thing }
+        let inside = (thing.accessibilityElements ?? []).compactMap { $0 as? NSObject } + ((thing as? UIView)?.subviews ?? [])
+        return inside.lazy.compactMap { element(label, in: $0) }.first
     }
 
     /// As VoiceOver finds them.

@@ -66,10 +66,12 @@ private fun FormButton(name: String, modifier: Modifier, isEnabled: Boolean = tr
 
 /** One field. With more [lines] it grows with its text, and then scrolls. */
 @Composable
-fun FormField(input: TextFieldState, name: String, modifier: Modifier = Modifier, lines: Int = 1) = BasicTextField(
+fun FormField(
+    input: TextFieldState, name: String, modifier: Modifier = Modifier, lines: Int = 1, capitals: KeyboardCapitalization = KeyboardCapitalization.Sentences,
+) = BasicTextField(
     input, modifier.fillMaxWidth().semantics { contentDescription = name },
     textStyle = TextStyle(color = Design.Color.text.shown, fontSize = 16.sp, lineHeight = 22.sp), cursorBrush = SolidColor(Design.Color.accent.shown),
-    keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences),
+    keyboardOptions = KeyboardOptions(capitals),
     lineLimits = if (lines == 1) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(maxHeightInLines = lines),
     decorator = { field -> FormBox(input, name, field) },
 )

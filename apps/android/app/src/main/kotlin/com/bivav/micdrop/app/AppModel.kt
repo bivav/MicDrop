@@ -226,6 +226,8 @@ class AppModel(private val app: MicDropApplication) {
         changeLearned { app.learnedWords.change { it.removing(word) } }
     }
 
+    fun correctLearned(word: String, typed: String) = changeLearned { app.learnedWords.change { it.correcting(word, typed) } }
+
     fun clearLearned() = changeLearned { app.learnedWords.clear() }
 
     /** What is in the user's own words may be learned again. */

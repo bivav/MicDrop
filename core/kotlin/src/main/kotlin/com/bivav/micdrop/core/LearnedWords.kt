@@ -31,13 +31,20 @@ public class LearnedWords internal constructor(
         /** How often it was written without capitals, and with which ones. Not counted: a sentence's first capital. */
         val plain: Int = 0,
         val capitals: Map<String, Int> = emptyMap(),
+        /** The user wrote [text] in the Dictionary: no other spelling takes its place. */
+        val isCorrected: Boolean = false,
     ) {
         val typed: Int get() = uses - heard
         val capitalUses: Int get() = capitals.values.sum()
 
         fun used(dictated: Boolean, message: Int) = copy(uses = uses + 1, heard = heard + if (dictated) 1 else 0, last = message)
 
+        /** Both as one. */
+        fun joined(other: Entry?) =
+            if (other == null) this else copy(uses = uses + other.uses, heard = heard + other.heard, last = maxOf(last, other.last))
+
         fun knowing(list: SwipeWords, key: String): Entry {
+            if (isCorrected) return this
             val isClear = (if (text == key) plain else capitalUses) >= 2
             if (isClear && !isShouted(text)) return this
             val usual = list.written(key)
@@ -64,7 +71,7 @@ public class LearnedWords internal constructor(
             var previous: String? = null
             for (token in tokens) {
                 val word = Words.word(token)
-                if (word == null || word.characterCount > 30) {
+                if (word == null || word.characterCount > MAX_LENGTH) {
                     previous = null
                     continue
                 }
@@ -93,6 +100,7 @@ public class LearnedWords internal constructor(
     /** Counts how the word was written: one "Birthday" must not outweigh many a "birthday". */
     private fun noted(old: Entry?, text: String, key: String, startsSentence: Boolean, isDictated: Boolean, number: Int): Entry {
         val entry = (old ?: Entry(key, uses = 0, last = 0)).used(isDictated, number)
+        if (entry.isCorrected) return entry
         // Typed capitals win over dictated ones.
         if (isDictated && old != null && old.typed > 0) return entry
         // A sentence's first word is capitalized for the sentence, not for itself.
@@ -150,6 +158,31 @@ public class LearnedWords internal constructor(
         return LearnedWords(words - key, pairs.filterKeys { pair -> key !in pair.split(" ") }, messages, removed + key)
     }
 
+    /**
+     * With [word] written the way it is [typed], for good. What is known about the old spelling goes to the new one, and the old one
+     * isn't learned again. Everyday words get no capitals: "Will" must not change every "will".
+     */
+    public fun correcting(word: String, typed: String): LearnedWords {
+        val old = Words.plain(word).lowercase()
+        val text = word(typed) ?: return this
+        val entry = words[old] ?: return this
+        val new = text.lowercase()
+        val there = if (new == old) null else words[new]
+        // The user wrote it, whoever was heard saying it before.
+        val joined = entry.joined(there).copy(heard = 0)
+        val corrected = if (new !in CommonWords.rank) joined.copy(text = text, isCorrected = true)
+            else joined.copy(
+                text = there?.text ?: new, plain = there?.plain ?: joined.uses, capitals = there?.capitals ?: emptyMap(), isCorrected = false,
+            )
+        if (new == old) return LearnedWords(words + (new to corrected), pairs, messages, removed)
+        val pairs = HashMap<String, Entry>()
+        for ((pair, next) in this.pairs) {
+            val key = pair.split(" ").map { if (it == old) new else it }
+            pairs.merge(key.joinToString(" "), next.copy(text = key.last()), Entry::joined)
+        }
+        return LearnedWords(words - old + (new to corrected), pairs, messages, removed + old - new)
+    }
+
     /** The words of [names] can be learned again: the user wrote them into their own. */
     public fun allowing(names: List<String>): LearnedWords {
         val left = removed - names.flatMap { it.tokens() }.map { Words.plain(it).lowercase() }.toSet()
@@ -192,6 +225,12 @@ public class LearnedWords internal constructor(
 
         /** Uses before an unknown word is suggested, so a one-off typo never is. */
         internal const val MIN_USES_WHEN_UNKNOWN: Int = 2
+
+        private const val MAX_LENGTH = 30
+
+        /** What is [typed] as a word that can be learned. Null when it is anything else, or more than one. */
+        public fun word(typed: String): String? =
+            typed.tokens().singleOrNull()?.let(Words::word)?.takeIf { it.characterCount <= MAX_LENGTH }?.let(Words::plain)
 
         private val mostUsedFirst = compareByDescending<Entry> { it.uses }.thenByDescending { it.last }
 

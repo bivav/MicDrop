@@ -170,7 +170,7 @@ class PicturesTest {
         val phone = PhoneSettings({}, {}, {})
         val history = HistoryActs(emptySet(), {}, {}, {})
         val settings = SettingsActs({}, {}, {}, {})
-        val dictionary = DictionaryActs({}, {}, {}, {})
+        val dictionary = DictionaryActs({}, { _, _ -> }, {}, {}, {})
         val copies = ClipActs({}, {}, { _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {})
         val none = AppModel.Setup(isTurnedOn = true, isChosen = true)
         val all = AppModel.Setup(isTurnedOn = true, isChosen = true, hasMicrophone = true, key = "sk-…")

@@ -299,6 +299,7 @@ class SharedExamplesTest {
         val m = if (message is JsonObject) Input(message) else Input(JsonObject(mapOf("text" to message)))
         // What the Dictionary does
         m.optionalText("remove")?.let { return@fold learned.removing(it) }
+        m.optionalText("correct")?.let { return@fold learned.correcting(it, m.text("to")) }
         if ("allow" in m.values) return@fold learned.allowing(m.texts("allow"))
         (1..(m.optionalNumber("times")?.toInt() ?: 1)).fold(learned) { now, _ ->
             now.learning(m.text("text"), isComplete = !m.bool("unfinished"), isDictated = m.bool("dictated"))

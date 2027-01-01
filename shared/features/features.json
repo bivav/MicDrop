@@ -1112,8 +1112,10 @@
       "ios": {
         "done": [
           "SuggestionTests: whatIsDeletedStaysDeleted",
+          "SuggestionTests: whatIsCorrectedStaysCorrected",
           "SuggestionTests: olderFilesAreRead",
           "DictionaryTests: testItShowsBothLists",
+          "DictionaryTests: testATapCorrectsALearnedWord",
           "DictionaryTests: testWhatIsDeletedFromYourWordsIsALearnedOneAgain",
           "SharedExamplesTests: examples",
           "picture: dictionary",
@@ -1123,8 +1125,10 @@
       "android": {
         "done": [
           "StoredFilesTest: whatIsDeletedStaysDeleted",
+          "StoredFilesTest: whatIsCorrectedStaysCorrected",
           "TypingTest: a word deleted in the Dictionary is no longer suggested",
           "AppTest: managesLearnedWords",
+          "AppTest: correctsALearnedWord",
           "SharedExamplesTest: words",
           "picture: dictionary",
           "picture: dictionary-empty"
