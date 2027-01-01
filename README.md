@@ -147,7 +147,7 @@ Choose MicDrop in any app: hold 🌐 on an iPhone, or tap the keyboard symbol at
   </tr>
   <tr>
     <th>Android</th>
-    <td align="center"><img src="docs/images/android/listening.png" width="200" alt="The mic button listening: a moving wave, and a cross beside it, on Android"><br>1. Tap the mic and talk</td>
+    <td align="center"><img src="docs/images/android/listening.png" width="200" alt="The mic button listening: Mochi with a moving wave, and a cross beside it, on Android"><br>1. Tap the mic and talk</td>
     <td align="center"><img src="docs/images/android/writing.png" width="200" alt="Three dots in the mic button while it writes the message, on Android"><br>2. Tap the mic again<br>and it writes</td>
     <td align="center"><img src="docs/images/android/done.png" width="200" alt="The finished message in the chat, with buttons for other styles, on Android"><br>3. Send it, or tap<br>another style</td>
   </tr>
@@ -240,9 +240,9 @@ you turn it on.
   </tr>
   <tr>
     <td align="center"><img src="docs/images/iphone/history.png" width="180" alt="History: a list of earlier dictations, on iPhone"><br>History</td>
-    <td align="center"><img src="docs/images/iphone/settings.png" width="180" alt="Settings: OpenAI key, the language it writes in, recording length, names and swipe typing, on iPhone"><br>Settings</td>
+    <td align="center"><img src="docs/images/iphone/settings.png" width="180" alt="Settings: OpenAI key, the language it writes in, recording length, the Dictionary and swipe typing, on iPhone"><br>Settings</td>
     <td align="center"><img src="docs/images/android/history.png" width="180" alt="History: a list of earlier dictations, on Android"><br>History</td>
-    <td align="center"><img src="docs/images/android/settings.png" width="180" alt="Settings: OpenAI key, the language it writes in, recording length, names and swipe typing, on Android"><br>Settings</td>
+    <td align="center"><img src="docs/images/android/settings.png" width="180" alt="Settings: OpenAI key, the language it writes in, recording length, the Dictionary and swipe typing, on Android"><br>Settings</td>
   </tr>
 </table>
 
