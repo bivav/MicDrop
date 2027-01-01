@@ -54,12 +54,13 @@ final class LiveTyping {
         onTyped(more, id)
     }
 
-    /// In English letters. A Hindi or Nepali word is only ready when it is whole: how it is written depends on all of its letters.
+    /// As Raw is written, in English letters. A Hindi or Nepali word is only ready when it is whole: how it is written depends on all of its letters.
     private static func ready(_ all: String) -> String {
         let last = all.lastIndex(where: \.isWhitespace)
         let isWhole = !EnglishLetters.missing(in: String(all[(last ?? all.startIndex)...]))
         // A space goes in with the next word
-        return EnglishLetters.spellOut(isWhole ? all : String(all[..<(last ?? all.startIndex)])).trimmingCharacters(in: .whitespacesAndNewlines)
+        let said = EnglishLetters.spellOut(isWhole ? all : String(all[..<(last ?? all.startIndex)]))
+        return RawText.write(said.trimmingCharacters(in: .whitespacesAndNewlines), isGrowing: true)
     }
 
     /// What comes after `shown`, or nil when there is nothing more.

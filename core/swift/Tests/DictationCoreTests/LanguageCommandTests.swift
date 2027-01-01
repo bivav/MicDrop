@@ -119,7 +119,7 @@ extension StubbedNetwork {
 
     @Test func rawModeOnlyRemovesCommand() async throws {
         let (outcome, messages, _, _) = try await run("aaja mero meeting cha. In Nepali.", rawMode: true)
-        #expect(outcome == .insert("aaja mero meeting cha."))
+        #expect(outcome == .insert("aaja mero meeting cha"))
         #expect(messages == nil)
     }
 
@@ -130,9 +130,9 @@ extension StubbedNetwork {
 
     private static let raw = [
         ("मलाई भोलि phone गर है", "malai bholi phone gara hai"),
-        ("मैं नहीं आ पाऊँगा, sorry", "main nahi aa paunga, sorry"),
+        ("मैं नहीं आ पाऊँगा, sorry", "main nahi aa paunga sorry"),
         ("मलाई भोलि phone गर है in Nepali", "मलाई भोलि phone गर है"),
-        ("मैं नहीं आ पाऊँगा. In English.", "main nahi aa paunga."),
+        ("मैं नहीं आ पाऊँगा. In English.", "main nahi aa paunga"),
         ("um so let's meet at the café", "um so let's meet at the café"),
     ]
 
@@ -163,7 +163,7 @@ extension StubbedNetwork {
         #expect(store.all().first { $0.id == rec.id }?.raw == said)
 
         let raw = try await run(said, answer: written, rawMode: true, always: language)
-        #expect(raw.0 == .insert(written))
+        #expect(raw.0 == .insert(RawText.write(written)))
         #expect(raw.1?[0]["content"] == AppSettings(writesIn: language).effectivePrompt(script: nil, isRaw: true))
         let nepali = try await run(said + ", in Nepali", always: language)
         #expect(nepali.1?[0]["content"] == WritingStyle.balanced.prompt(script: .nepali))

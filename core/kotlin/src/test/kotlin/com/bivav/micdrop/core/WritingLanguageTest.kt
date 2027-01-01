@@ -18,6 +18,19 @@ class WritingLanguageTest {
         listOf("English", "Hinglish", "Hindi", "Nepali", "Romanized Nepali", "Punjabi", "Kannada", "Japanese"), WritingLanguage.entries.map { it.title },
     )
 
+    /** English, Nepali, or both in one sentence: each word as it was said. */
+    @Test fun whatIsSpokenStaysInItsLanguage() {
+        for (style in listOf(WritingStyle.BALANCED, WritingStyle.POLISH)) {
+            val rules = AppSettings(style).prompt(null)
+            for (rule in listOf("Every word stays in the language it was said in", "Nepali is never turned into Hindi", "\"bistarai-bistarai\"", "never \"chha\"", "\"Annie\"", "\"La la\"", "means yes", "Swear words", "ta, tero, chas", "timi, timro, chau", "tapai, hajur")) {
+                assertTrue(rule in rules, rule)
+            }
+        }
+        assertFalse("(um, uh, like," in AppSettings(WritingStyle.BALANCED).prompt(null))
+        // The choices to always write in have rules of their own
+        assertFalse(CleanupPrompt.scriptRules(OutputScript.Romanized) in AppSettings(writesIn = WritingLanguage.ROMANIZED_NEPALI).prompt(null))
+    }
+
     /** Not both: "never translate" beside "translate" would leave it to chance. */
     @Test fun itTakesThePlaceOfTheSpeakersOwnLanguage() {
         for (language in WritingLanguage.entries) {

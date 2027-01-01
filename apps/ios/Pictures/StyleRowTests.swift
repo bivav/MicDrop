@@ -233,7 +233,7 @@ final class StyleRowTests: XCTestCase {
     /// there already. After a Raw dictation it is what was typed.
     func testRawIsInTheLanguageToo() async {
         for language in [WritingLanguage.english, .kannada] {
-            let raw = TryOut.translated[language.title.uppercased()] ?? ""
+            let raw = RawText.write(TryOut.translated[language.title.uppercased()] ?? "")
             box.before = "yaar "
             box.insertText("Tell me which place you like.")
             model.offerRestyle(inserted: "Tell me which place you like.", raw: TryOut.spoken, script: .always(language), as: .balanced)
@@ -257,7 +257,7 @@ final class StyleRowTests: XCTestCase {
 
     /// The same words can be in the message twice. Only the ones that were dictated are written again.
     func testRawChangesOnlyTheDictation() async {
-        let raw = TryOut.translated["ENGLISH"] ?? "", typed = " Thik cha, " + TryOut.spoken
+        let raw = RawText.write(TryOut.translated["ENGLISH"] ?? ""), typed = " Thik cha, " + TryOut.spoken
         box.before = "yaar "
         box.after = typed
         box.insertText("Tell me which place you like.")

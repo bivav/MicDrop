@@ -84,7 +84,8 @@
           "LiveLineTests: theFinalWordsCount",
           "LiveLineTests: anEmptyEndIsNotBelieved",
           "LiveLineTests: aBrokenLineIsNoticed",
-          "DictationPipelineTests: whatWasHeardLiveIsNotSentAgain"
+          "DictationPipelineTests: whatWasHeardLiveIsNotSentAgain",
+          "LiveRawTests: testAGapGoesInWithTheWordsAfterIt"
         ]
       },
       "android": {
@@ -103,7 +104,8 @@
           "LiveLineTest: aBrokenLineIsNoticed",
           "DictationPipelineTest: whatWasHeardWhileItWasSaidIsNotAskedForAgain",
           "KeyboardTest: rawComesFromTheRecordingWhenTheLineBreaks",
-          "KeyboardTest: handsOutTheSoundWhileItRecords"
+          "KeyboardTest: handsOutTheSoundWhileItRecords",
+          "LiveRawTest: a gap goes in with the words after it"
         ]
       },
       "mac": {
@@ -118,13 +120,17 @@
       "ios": {
         "done": [
           "LanguageCommandTests: rawModeOnlyRemovesCommand",
-          "DictationPipelineTests: rawModeSkipsCleanup"
+          "DictationPipelineTests: rawModeSkipsCleanup",
+          "DictationPipelineTests: rawHasGapsInsteadOfCommasAndFullStops",
+          "SharedExamplesTests: examples"
         ]
       },
       "android": {
         "done": [
           "DictationTest: holding the mic types what was said",
-          "DictationPipelineTest: rawModeOnlyDropsTheCommand"
+          "DictationPipelineTest: rawModeOnlyDropsTheCommand",
+          "DictationPipelineTest: rawHasGapsInsteadOfCommasAndFullStops",
+          "SharedExamplesTest: language"
         ]
       },
       "mac": {
@@ -132,7 +138,7 @@
           "MicDropMacTests: holdListensUntilLetGo",
           "MicDropMacTests: wordsComeWhileTheyAreSaid"
         ],
-        "different": "Holding the key types the words while they are said."
+        "different": "Holding the key types the words while they are said, with their commas and full stops: a Mac writes more than chats."
       }
     },
     "dictation.levels": {
@@ -178,12 +184,20 @@
           "LanguageCommandTests: commandPicksScriptAndIsNotSent",
           "LanguageCommandTests: rawIsInEnglishLetters",
           "StyleRowTests: testTheLettersThatWereAskedForStay",
-          "SharedExamplesTests: examples"
+          "SharedExamplesTests: examples",
+          "CleanupLevelTests: whatIsSpokenStaysInItsLanguage",
+          "OpenAIClientTests: transcribeSendsTheLanguagesToExpect",
+          "OpenAIClientTests: languagesThatAreRefusedDontStopADictation",
+          "DictationPipelineTests: theLanguagesToExpectGoWithTheSpokenLanguage"
         ]
       },
       "android": {
         "done": [
-          "SharedExamplesTest: language"
+          "SharedExamplesTest: language",
+          "WritingLanguageTest: whatIsSpokenStaysInItsLanguage",
+          "OpenAIClientTest: transcribeSendsTheLanguagesToExpect",
+          "OpenAIClientTest: languagesThatAreRefusedDontStopADictation",
+          "DictationPipelineTest: theLanguagesToExpectGoWithTheSpokenLanguage"
         ]
       },
       "mac": {

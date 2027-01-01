@@ -47,7 +47,8 @@ public struct DictationPipeline: Sendable {
             raw = heard
         } else {
             do {
-                raw = try await client.transcribe(audioFile: audio, mimeType: record.mimeType, names: settings.names)
+                raw = try await client.transcribe(audioFile: audio, mimeType: record.mimeType, names: settings.names,
+                                                  languages: settings.languages)
             } catch {
                 record.status = .transcribeFailed
                 record.lastError = error.chipText
@@ -95,6 +96,7 @@ public struct DictationPipeline: Sendable {
             let cleaned = try await client.cleanup(transcript: command.text,
                                                    systemPrompt: settings.effectivePrompt(script: command.script, isRaw: record.rawMode))
             if !cleaned.isEmpty {
+                let cleaned = record.rawMode ? RawText.write(cleaned) : cleaned
                 record.cleaned = cleaned
                 record.status = .done
                 record.processingUntil = nil

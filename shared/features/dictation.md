@@ -36,6 +36,16 @@ Speak, and a clean message appears in the box you were typing in.
 
 Holding the mic for `holdForRaw` types what was said as it was heard, without the cleanup. The pill shows "Raw".
 
+It looks like a chat message, with ".." where there is a gap, and no commas or full stops:
+
+- A full stop between two sentences is "..". A comma is ".." only between two longer parts, of at least four words each. Any other
+  comma is left out: "Ah, bharkhar khako" is "Ah bharkhar khako".
+- The end has ".." when the message has one before it, and nothing otherwise. So a short message is only its words.
+- Question and exclamation marks stay. So do the signs inside numbers, links and short forms (10,000, 3.5, a.m., Dr.).
+- It is done by rules, the same everywhere, without asking OpenAI: also for a Raw that OpenAI translated, and for Raw in the row
+  afterwards. History keeps what was heard with all its signs, and Balanced and Polish have commas and full stops as always.
+- While it is typed live, the last sign waits until more is said.
+
 ## Raw is typed while it is said
 
 Word by word, when [it is turned on](settings.md#raw-while-you-speak-switch). It is off to begin with, because
@@ -74,6 +84,23 @@ asks for something else.
 "in Nepali" or "in Hindi" at the very end asks for that script, and is not typed. Otherwise both stay in English letters.
 Raw does this by rules, the same everywhere, and Balanced and Polish in the row afterwards keep to the script as well.
 Nothing is translated unless only English was spoken. The exact rules are in `shared/examples/language.json`.
+
+### Spoken language
+
+The [setting](settings.md#always-write-in) to begin with. People speak only English, only Nepali, or both in one sentence, and it is
+written just like that: "Sky ekdam halka blue thiyo, looking around like, aaja ke adventure hola?"
+
+- Every word stays in the language it was said in. No word is translated, also not to make the grammar of a mixed sentence right.
+- Nepali stays Nepali and never turns into Hindi, which has the same letters and many words that sound alike.
+- A word said twice on purpose stays twice, with a hyphen ("ali-ali"). "Like" is left out only where it means nothing.
+- How close two people are stays as it was said: "ta, tero, chas" for close friends, "timi, timro, chau" a little more respectful,
+  "tapai, hajur, hunuhuncha" for respect. None becomes another, the verb neither, and who mixes them keeps the mix.
+- The small words of Nepali talk stay, because they mean something: "ni", "ra", "na", "ta", "la", "hai", and "ah" for yes. So do
+  slang and swear words.
+- A Nepali word that was heard as an English or Hindi one ("Annie" for "ani") is put right where only the Nepali one makes sense.
+- The speech model is told which languages to expect: those in `shared/data/prompts/spoken-languages.txt`. When OpenAI refuses them,
+  the recording is sent again without them. With a language chosen to always write in, anything can be spoken, so none are sent.
+- `tools/prompt-eval/voice.py` tries this with recordings of a real voice.
 
 ## Always in one language
 
@@ -130,5 +157,5 @@ while recording, what was said until then is kept and finished later.
 
 - No connection, no credit and so on show a short message (`message` in `strings.json`). The recording is kept in History,
   to try again.
-- When only the cleanup fails, the words are typed as they were heard.
+- When only the cleanup fails, the words are typed as Raw types them.
 - Without a key, or without the microphone, the mic is dimmed and the strip says what to do.

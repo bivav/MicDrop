@@ -1500,7 +1500,7 @@ final class KeyboardModel {
             do throws(DictationError) {
                 let names = AppSettings.load(from: UserDefaults.appGroup ?? .standard).names
                 let answer = way == .raw
-                    ? try await Self.client.cleanup(transcript: original.core, systemPrompt: SpokenNames.told(CleanupPrompt.raw(script: state.script ?? .romanized), names))
+                    ? RawText.write(try await Self.client.cleanup(transcript: original.core, systemPrompt: SpokenNames.told(CleanupPrompt.raw(script: state.script ?? .romanized), names)))
                     : try await Self.client.rewrite(original.core, as: rewrite, isSpoken: isSpoken, script: state.script, names: names)
                 guard token == restyleToken, isActive(startSession) else { return }
                 var end: String?

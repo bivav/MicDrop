@@ -6,6 +6,7 @@ import com.bivav.micdrop.core.EditHistory
 import com.bivav.micdrop.core.MessageToFix
 import com.bivav.micdrop.core.OpenAIClient
 import com.bivav.micdrop.core.OutputScript
+import com.bivav.micdrop.core.RawText
 import com.bivav.micdrop.core.Rewrite
 import com.bivav.micdrop.core.SpokenNames
 import com.bivav.micdrop.core.TypedRun
@@ -193,7 +194,7 @@ class Styles(
             val rewrite = if (way == WritingStyle.BALANCED) Rewrite.BALANCED else Rewrite.POLISH
             val original = TypedRun(if (isRaw) was.raw else last)
             val answer = try {
-                if (isRaw) client.cleanup(original.core, SpokenNames.told(CleanupPrompt.raw(was.script ?: OutputScript.Romanized), names()))
+                if (isRaw) RawText.write(client.cleanup(original.core, SpokenNames.told(CleanupPrompt.raw(was.script ?: OutputScript.Romanized), names())))
                 else client.rewrite(original.core, rewrite, isSpoken, was.script, names())
             } catch (error: DictationError) {
                 return@launch stay(known, error.withoutHistory, Dictation.LONG)

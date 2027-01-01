@@ -4,6 +4,8 @@ apps/ios/Local.xcconfig
 xcuserdata/
 DerivedData/
 tools/prompt-eval/results-*.md
+tools/prompt-eval/voice/*
+!tools/prompt-eval/voice/*.txt
 .swiftpm/
 core/kotlin/build/
 apps/android/**/build/

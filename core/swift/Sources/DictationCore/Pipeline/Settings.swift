@@ -66,6 +66,9 @@ public struct AppSettings: Sendable, Equatable {
     /// another language than it was said in.
     public func typesLive(raw: Bool) -> Bool { raw && typesRawLive && writesIn == nil }
 
+    /// What the speech model should expect. None when everything is written in one language: then any other can be spoken.
+    var languages: [String] { writesIn == nil ? TranscriptionHint.languages : [] }
+
     /// True when a non-blank custom prompt is set (Polish then writes dictations with it).
     public var hasCustomPrompt: Bool {
         !customCleanupPrompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

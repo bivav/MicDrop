@@ -39,11 +39,11 @@ public enum LanguageCommand {
         public let text: String
         /// The script asked for, or nil when no command was spoken (use the default).
         public let script: OutputScript?
-        /// As it was said, for when no AI writes it: in English letters, unless others were asked for.
+        /// As it was said, for when no AI writes it: in English letters, unless others were asked for, and with the signs of `RawText`.
         public var asSaid: String {
             switch script {
-            case nil, .romanized, .always: EnglishLetters.spellOut(text)
-            case .nepali, .hindi: text
+            case nil, .romanized, .always: RawText.write(EnglishLetters.spellOut(text))
+            case .nepali, .hindi: RawText.write(text)
             }
         }
     }

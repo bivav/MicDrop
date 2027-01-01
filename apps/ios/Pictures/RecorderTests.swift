@@ -181,7 +181,8 @@ import XCTest
             model.tapMic()
             for _ in 0..<60 where model.restyle == nil { try await Task.sleep(for: .milliseconds(100)) }
             let name = "\(language.map(\.title) ?? "as it was said"), \(style)\(isHeld ? ", held" : "")"
-            XCTAssertEqual(box.before, language.flatMap { TryOut.translated[$0.title.uppercased()] } ?? TryOut.spoken, name)
+            let written = language.flatMap { TryOut.translated[$0.title.uppercased()] } ?? TryOut.spoken
+            XCTAssertEqual(box.before, style == .raw || isHeld ? RawText.write(written) : written, name)
             XCTAssertEqual(MadeUpAnswers.question.contains("Editing level: RAW"), language != nil && (style == .raw || isHeld), name)
             XCTAssertEqual(model.restyle?.way, isHeld ? .raw : style, name)
             model.closeStyles()

@@ -192,6 +192,7 @@ struct SharedExamplesTests {
         case "prompt":
             return short(AppSettings(style: style, customCleanupPrompt: i.text("custom")).effectivePrompt(script: script))
         case "nextStyle": return style.next(withRaw: !i.bool("isListening")).rawValue
+        case "rawText": return RawText.write(i.text("text"), isGrowing: i.bool("isGrowing"))
         case "englishLetters": return EnglishLetters.spellOut(i.text("text"))
         case "rewritePrompt": return short(rewrite.prompt(isSpoken: i.bool("isSpoken"), script: script))
         case "rewriteVerdict":

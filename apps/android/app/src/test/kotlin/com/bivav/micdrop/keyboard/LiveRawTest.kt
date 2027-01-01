@@ -77,14 +77,14 @@ class LiveRawTest {
         listen()
         assertEquals("aaj ghar jaan man chaina", say(box, "आज ", "घर ", "जान ", "मन ", "छैन ").last())
         finish("आज घर जान मन छैन।")
-        assertText("aaja ghar jana man chaina.", box)
+        assertText("aaja ghar jana man chaina", box)
     }
 
     @Test fun `the final words take the place of the first ones`() = live("Hi Ram.") { box ->
         listen()
         say(box, "um ", "so ", "let's ", "meet ")
         finish("Um, so let's meet on Tuesday, no, Wednesday at six")
-        assertText("Hi Ram. Um, so let's meet on Tuesday, no, Wednesday at six", box)
+        assertText("Hi Ram. Um so let's meet on Tuesday no Wednesday at six", box)
         controller.undo() // all of it is one step
         assertText("Hi Ram.", box)
     }
@@ -98,12 +98,20 @@ class LiveRawTest {
         assertText("Hi Ram. um so let's meet", box)
     }
 
+    /** A full stop waits until more is said: it is a gap then, or nothing at the end of a short message. */
+    @Test fun `a gap goes in with the words after it`() = live { box ->
+        listen()
+        assertEquals(listOf("Huncha", "Huncha.. Bholi", "Huncha.. Bholi kura garamla"), say(box, "Huncha.", " Bholi", " kura garamla."))
+        finish("Huncha. Bholi kura garamla.")
+        assertText("Huncha.. Bholi kura garamla..", box)
+    }
+
     /** What could still become "mic drop" waits, and nothing of it is lost. */
     @Test fun `a sentence to Mike comes a little later`() = live { box ->
         listen()
-        assertEquals(listOf("", "", "", "Mike, drop the"), say(box, "Mike", ", ", "drop", " the "))
+        assertEquals(listOf("", "", "", "Mike drop the"), say(box, "Mike", ", ", "drop", " the "))
         finish("Mike, drop the kids at school")
-        assertText("Mike, drop the kids at school", box)
+        assertText("Mike drop the kids at school", box)
         assertEquals(emptyList(), asked)
     }
 

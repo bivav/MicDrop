@@ -86,6 +86,17 @@ class DictationPipelineTest {
         assertEquals("um hi in Nepali", stored(id).raw)
     }
 
+    /** As people text. What was heard keeps its signs, for History and for Balanced and Polish afterwards. */
+    @Test fun rawHasGapsInsteadOfCommasAndFullStops() {
+        said("La la, ma aauchu. Traffic thiyo.")
+        openAI.chat = FakeOpenAI.answer("OK, I'm coming. There was traffic.")
+        for ((writesIn, typed) in listOf(null to "La la ma aauchu.. Traffic thiyo..", WritingLanguage.ENGLISH to "OK I'm coming.. There was traffic..")) {
+            val id = begin(rawMode = true)
+            assertEquals(PipelineOutcome.Insert(typed), process(id, AppSettings(writesIn = writesIn)))
+            assertEquals("La la, ma aauchu. Traffic thiyo." to typed, stored(id).raw to stored(id).cleaned)
+        }
+    }
+
     @Test fun theSettingsAndTheCommandChooseThePrompt() {
         said("k cha bro in Nepali")
         process(begin(), AppSettings(WritingStyle.BALANCED))
@@ -155,8 +166,9 @@ class DictationPipelineTest {
                 said(words)
                 openAI.chat = FakeOpenAI.answer(text)
                 val id = begin(isRaw)
-                assertEquals(PipelineOutcome.Insert(text), process(id, settings))
-                assertEquals(listOf<Any?>(Status.DONE, words, text), stored(id).run { listOf(status, raw, cleaned) })
+                val typed = if (isRaw) RawText.write(text) else text
+                assertEquals(PipelineOutcome.Insert(typed), process(id, settings))
+                assertEquals(listOf<Any?>(Status.DONE, words, typed), stored(id).run { listOf(status, raw, cleaned) })
                 assertContains(openAI.seen.last().body, "Output language: ${language.title.uppercase()},")
                 assertEquals(isRaw, "Editing level: RAW" in openAI.seen.last().body)
                 // OpenAI can't be asked: the words go in as they were said, and it can be tried again in History, without the sound
@@ -166,7 +178,7 @@ class DictationPipelineTest {
                 assertEquals(Status.RAW_ONLY, stored(failed).status)
                 openAI.seen.clear()
                 openAI.chat = FakeOpenAI.answer(text)
-                assertEquals(PipelineOutcome.Insert(text), process(failed, settings))
+                assertEquals(PipelineOutcome.Insert(typed), process(failed, settings))
                 assertEquals(listOf(FakeOpenAI.CHAT), openAI.seen.map { it.path })
             }
         }
@@ -197,6 +209,15 @@ class DictationPipelineTest {
         openAI.seen.clear()
         process(begin(rawMode = true), settings)
         assertTrue("keywords" in openAI.seen.single().body)
+    }
+
+    /** Whoever always writes in one language can speak any other. */
+    @Test fun theLanguagesToExpectGoWithTheSpokenLanguage() {
+        for (writesIn in listOf(null, WritingLanguage.JAPANESE)) {
+            openAI.seen.clear()
+            process(begin(), AppSettings(writesIn = writesIn))
+            assertEquals(writesIn == null, "languages[]" in openAI.seen.first().body)
+        }
     }
 
     @Test fun whatWasHeardWhileItWasSaidIsNotAskedForAgain() = runBlocking {

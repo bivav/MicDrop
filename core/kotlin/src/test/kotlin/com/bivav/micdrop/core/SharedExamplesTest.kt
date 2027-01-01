@@ -107,6 +107,7 @@ class SharedExamplesTest {
             .let { mapOf("text" to it.text, "script" to it.script?.let { said -> scripts.entries.first { it.value == said }.key }, "asSaid" to it.asSaid) }
         "prompt" -> short(AppSettings(i.style, i.text("custom")).prompt(i.script))
         "nextStyle" -> i.style.next(withRaw = !i.bool("isListening")).name.lowercase()
+        "rawText" -> RawText.write(i.text("text"), i.bool("isGrowing"))
         "englishLetters" -> EnglishLetters.spellOut(i.text("text"))
         "rewritePrompt" -> short(i.rewrite.prompt(i.bool("isSpoken"), i.script))
         "rewriteVerdict" -> when (i.rewrite.verdict(i.text("original"), i.text("answer"), i.bool("isSpoken"))) {

@@ -50,20 +50,23 @@ public struct OpenAIClient: Sendable {
     /// How long to wait for a message of `length` characters; the reply is about as long.
     static func chatTimeout(length: Int) -> TimeInterval { 8 + TimeInterval(length / 250) }
 
-    /// `names`: see `SpokenNames`. When OpenAI refuses the request, it is sent again without them: no dictation is lost to a name.
-    public func transcribe(audioFile: URL, mimeType: String, names: [String] = []) async throws(DictationError) -> String {
+    /// `names`: see `SpokenNames`. `languages`: what can be spoken, or none to leave it open. When OpenAI refuses the request, it is sent
+    /// again without the languages, and then without the names: no dictation is lost to a hint.
+    public func transcribe(audioFile: URL, mimeType: String, names: [String] = [], languages: [String] = []) async throws(DictationError) -> String {
         let audio: Data
         do { audio = try Data(contentsOf: audioFile) } catch { throw .network(error.localizedDescription) }
-        let names = SpokenNames.clean(names)
-        do {
-            return try await transcribe(audio, mimeType: mimeType, names: names)
-        } catch {
-            guard error == .server(400), !names.isEmpty else { throw error }
-            return try await transcribe(audio, mimeType: mimeType, names: [])
+        var names = SpokenNames.clean(names), languages = languages
+        while true {
+            do {
+                return try await transcribe(audio, mimeType: mimeType, names: names, languages: languages)
+            } catch {
+                guard error == .server(400), !names.isEmpty || !languages.isEmpty else { throw error }
+                if languages.isEmpty { names = [] } else { languages = [] }
+            }
         }
     }
 
-    private func transcribe(_ audio: Data, mimeType: String, names: [String]) async throws(DictationError) -> String {
+    private func transcribe(_ audio: Data, mimeType: String, names: [String], languages: [String]) async throws(DictationError) -> String {
         var request = try makeRequest(path: "audio/transcriptions", method: "POST",
                                       timeout: Self.transcriptionTimeout(audioBytes: audio.count))
         let boundary = "Boundary-\(UUID().uuidString)"
@@ -76,6 +79,7 @@ public struct OpenAIClient: Sendable {
         field("response_format", "json")
         field("prompt", TranscriptionHint.default)
         for name in names { field("keywords[]", name) }
+        for language in languages { field("languages[]", language) }
         body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.\(ext)\"\r\nContent-Type: \(mimeType)\r\n\r\n".utf8))
         body.append(audio)
         body.append(Data("\r\n--\(boundary)--\r\n".utf8))

@@ -35,7 +35,7 @@ public object LanguageCommand {
     public data class Parsed(val text: String, val script: OutputScript?) {
         /** The words as they were said, to type: in English letters, unless others were asked for. */
         val asSaid: String
-            get() = if (script == OutputScript.Nepali || script == OutputScript.Hindi) text else EnglishLetters.spellOut(text)
+            get() = RawText.write(if (script == OutputScript.Nepali || script == OutputScript.Hindi) text else EnglishLetters.spellOut(text))
     }
 
     private val ignoringCase = setOf(RegexOption.IGNORE_CASE)

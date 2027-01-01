@@ -89,6 +89,27 @@ extension StubbedNetwork {
         #expect(StubURLProtocol.requests.count == 1)
     }
 
+    /// Without them the speech model guesses, and takes Nepali for Hindi or English.
+    @Test func transcribeSendsTheLanguagesToExpect() async throws {
+        let file = try tempAudio()
+        StubURLProtocol.reset(ok(#"{"text":"hi"}"#))
+        _ = try await client().transcribe(audioFile: file, mimeType: "audio/mp4", languages: ["en", "ne"])
+        let body = String(decoding: try #require(StubURLProtocol.requests.first).body, as: UTF8.self)
+        #expect(body.contains("name=\"languages[]\"\r\n\r\nen\r\n") && body.contains("name=\"languages[]\"\r\n\r\nne\r\n"))
+    }
+
+    /// OpenAI refuses a whole request over a language it doesn't know. The names aren't to blame then, so they stay.
+    @Test func languagesThatAreRefusedDontStopADictation() async throws {
+        let file = try tempAudio()
+        StubURLProtocol.reset(.response(status: 400, body: Data("{}".utf8)))
+        await #expect(throws: DictationError.server(400)) {
+            try await client().transcribe(audioFile: file, mimeType: "audio/mp4", names: ["Lumbini"], languages: ["ne"])
+        }
+        let sent = StubURLProtocol.requests.map { String(decoding: $0.body, as: UTF8.self) }
+        #expect(sent.map { $0.contains("languages[]") } == [true, false, false])
+        #expect(sent.map { $0.contains("keywords[]") } == [true, true, false])
+    }
+
     @Test func cleanupSendsWrappedTranscriptAndStoreFalse() async throws {
         StubURLProtocol.reset(ok(#"{"choices":[{"message":{"content":"  What time is it?\n"}}]}"#))
         let out = try await client().cleanup(transcript: "what time is it", systemPrompt: CleanupPrompt.prompt(for: .balanced))

@@ -39,7 +39,7 @@ public class DictationPipeline(
         save(record)
 
         val raw = storedRaw ?: heard?.ifEmpty { null } ?: try {
-            client.transcribe(audio, record.mimeType, settings.names)
+            client.transcribe(audio, record.mimeType, settings.names, settings.languages)
         } catch (error: DictationError) {
             save(record.copy(status = DictationRecord.Status.TRANSCRIBE_FAILED, lastError = error.message, processingUntil = null))
             return PipelineOutcome.Failed(error)
@@ -64,7 +64,8 @@ public class DictationPipeline(
         record = record.copy(raw = raw, processingUntil = until(OpenAIClient.chatTimeout(command.text.characterCount)))
         save(record)
         val error = try {
-            val cleaned = client.cleanup(command.text, settings.prompt(command.script, record.rawMode))
+            val answer = client.cleanup(command.text, settings.prompt(command.script, record.rawMode))
+            val cleaned = if (record.rawMode) RawText.write(answer) else answer
             if (cleaned.isNotEmpty()) {
                 finish(record.copy(status = DictationRecord.Status.DONE, cleaned = cleaned))
                 return PipelineOutcome.Insert(cleaned)

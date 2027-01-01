@@ -17,7 +17,8 @@ import kotlin.test.assertTrue
 /** Everything in one language, whatever was spoken: the dictation, the row and the three dots. And the names. */
 class AlwaysInTest {
     private val said = "um malai bholi phone gara hai"
-    private val raw = "Um, call me tomorrow, okay?"
+    private val answeredRaw = "Um, call me tomorrow, okay?"
+    private val raw = "Um call me tomorrow okay?" // no commas, as in every Raw
     private val balanced = "Call me tomorrow, okay?"
     private val polished = "Give me a call tomorrow."
     private val Bench.row get() = shown.row
@@ -38,12 +39,12 @@ class AlwaysInTest {
     @Test fun `every style is in it, and so are the others`() {
         val texts = mapOf(RAW to raw, BALANCED to balanced, POLISH to polished)
         for (first in WritingStyle.entries) bench("Hi. ") { box ->
-            say(first, texts.getValue(first))
+            say(first, if (first == RAW) answeredRaw else texts.getValue(first))
             assertText("Hi. ${texts[first]}", box)
             assertEquals(first, row?.way)
             for (way in WritingStyle.entries - first) {
                 // Raw is only the dictation, the others the whole message
-                answers(if (way == RAW) raw else "Hi. ${texts[way]}")
+                answers(if (way == RAW) answeredRaw else "Hi. ${texts[way]}")
                 choose(way)
                 assertText("Hi. ${texts[way]}", box)
                 assertTrue("Output language: ENGLISH," in sent.last(), sent.last())
@@ -63,7 +64,7 @@ class AlwaysInTest {
         box.select(5)
         pass(50)
         say(BALANCED, balanced)
-        answers(raw)
+        answers(answeredRaw)
         choose(RAW)
         assertText("yaar $raw. Thik cha, $said", box)
         assertFalse("Thik cha" in sent.last(), "what was typed is not translated")
@@ -123,7 +124,7 @@ class AlwaysInTest {
     @Test fun `nothing is typed while it is said`() = bench { box ->
         settings { it.copy(style = RAW, typesRawLive = true, writesIn = WritingLanguage.ENGLISH) }
         transcript = said
-        answers(raw)
+        answers(answeredRaw)
         dictate()
         assertEquals(0, line.opened)
         assertText(raw, box)

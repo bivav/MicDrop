@@ -52,6 +52,17 @@ extension StubbedNetwork {
         if !rawMode { #expect(sent[1].contains("often says these names") && sent[1].contains(": Lumbini.")) }
     }
 
+    /// Whoever always writes in one language can speak any other.
+    @Test(arguments: [nil, WritingLanguage.japanese]) func theLanguagesToExpectGoWithTheSpokenLanguage(writesIn: WritingLanguage?) async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"ani sky"}"#), cleanupPath: chat("Ani sky.")])
+        let (_, store, rec) = try setup()
+        let pipeline = DictationPipeline(client: OpenAIClient(secrets: FakeSecrets(), session: StubURLProtocol.makeSession()), history: store,
+                                         settings: AppSettings(writesIn: writesIn))
+        #expect(await pipeline.process(rec.id) == .insert("Ani sky."))
+        let sent = String(decoding: try #require(StubURLProtocol.requests.first).body, as: UTF8.self)
+        for language in ["en", "ne"] { #expect(sent.contains("name=\"languages[]\"\r\n\r\n\(language)\r\n") == (writesIn == nil)) }
+    }
+
     /// The keyboard carries it out. Until that is done its words are in History, so nothing is lost when the keyboard goes away.
     @Test(arguments: [false, true]) func anOrderIsNotWritten(rawMode: Bool) async throws {
         StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"Mic drop, translate this in Nepali"}"#), cleanupPath: chat("WRONG")])
@@ -225,6 +236,18 @@ extension StubbedNetwork {
         #expect(StubURLProtocol.requests.count == 1)
         let r = try current(store, rec.id)
         #expect(r.status == .done && r.cleaned == r.raw)
+    }
+
+    /// As people text. What was heard keeps its signs, for History and for Balanced and Polish afterwards.
+    @Test(arguments: [nil, WritingLanguage.english]) func rawHasGapsInsteadOfCommasAndFullStops(writesIn: WritingLanguage?) async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"La la, ma aauchu. Traffic thiyo."}"#), cleanupPath: chat("OK, I'm coming. There was traffic.")])
+        let (_, store, rec) = try setup(rawMode: true)
+        let pipeline = DictationPipeline(client: OpenAIClient(secrets: FakeSecrets(), session: StubURLProtocol.makeSession()), history: store,
+                                         settings: AppSettings(writesIn: writesIn))
+        let typed = writesIn == nil ? "La la ma aauchu.. Traffic thiyo.." : "OK I'm coming.. There was traffic.."
+        #expect(await pipeline.process(rec.id) == .insert(typed))
+        let r = try current(store, rec.id)
+        #expect(r.raw == "La la, ma aauchu. Traffic thiyo." && r.cleaned == typed)
     }
 
     @Test func whatWasHeardLiveIsNotSentAgain() async throws {

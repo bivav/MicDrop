@@ -62,7 +62,7 @@ final class LiveRawTests: XCTestCase {
         let whole = LanguageCommand.parse("आज घर जान मन छैन।").asSaid
         let inserted = await model.settle(live, as: whole)
         XCTAssertEqual(inserted, whole)
-        XCTAssertEqual(box.before, "aaja ghar jana man chaina.")
+        XCTAssertEqual(box.before, "aaja ghar jana man chaina")
     }
 
     /// The final words can differ from the first ones, even early on.
@@ -71,9 +71,16 @@ final class LiveRawTests: XCTestCase {
         _ = say("um ", "so ", "let's ", "meet ")
         line.end = ("Um, so let's meet on Tuesday, no, Wednesday at six", true)
         let heard = await live.finish()
-        let inserted = await model.settle(live, as: heard ?? "")
-        XCTAssertEqual(inserted, " Um, so let's meet on Tuesday, no, Wednesday at six")
-        XCTAssertEqual(box.before, "Hi Ram. Um, so let's meet on Tuesday, no, Wednesday at six")
+        let inserted = await model.settle(live, as: LanguageCommand.parse(heard ?? "").asSaid)
+        XCTAssertEqual(inserted, " Um so let's meet on Tuesday no Wednesday at six")
+        XCTAssertEqual(box.before, "Hi Ram. Um so let's meet on Tuesday no Wednesday at six")
+    }
+
+    /// A full stop waits until more is said: it is a gap then, or nothing at the end of a short message.
+    func testAGapGoesInWithTheWordsAfterIt() async {
+        XCTAssertEqual(say("Huncha.", " Bholi", " kura garamla."), ["Huncha", "Huncha.. Bholi", "Huncha.. Bholi kura garamla"])
+        _ = await model.settle(live, as: LanguageCommand.parse("Huncha. Bholi kura garamla.").asSaid)
+        XCTAssertEqual(box.before, "Huncha.. Bholi kura garamla..")
     }
 
     /// Its first words wait until it is clear that they are none.

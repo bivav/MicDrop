@@ -3,6 +3,7 @@ package com.bivav.micdrop.keyboard
 import com.bivav.micdrop.core.EditHistory
 import com.bivav.micdrop.core.EnglishLetters
 import com.bivav.micdrop.core.LiveLine
+import com.bivav.micdrop.core.RawText
 import com.bivav.micdrop.core.Trigger
 import com.bivav.micdrop.core.TypingRules
 import kotlinx.coroutines.CoroutineScope
@@ -56,12 +57,12 @@ class LiveTyping(
         onTyped()
     }
 
-    /** In English letters. A Hindi or Nepali word is only ready when it is whole: how it is written depends on all of its letters. */
+    /** As Raw is written, in English letters. A Hindi or Nepali word is only ready when it is whole: how it is written depends on all of its letters. */
     private fun ready(all: String): String {
         val last = all.indexOfLast { it.isWhitespace() }
         val isWhole = !EnglishLetters.missing(all.substring(maxOf(last, 0)))
         // A space goes in with the next word.
-        return EnglishLetters.spellOut(if (isWhole) all else all.substring(0, maxOf(last, 0))).trim()
+        return RawText.write(EnglishLetters.spellOut(if (isWhole) all else all.substring(0, maxOf(last, 0))).trim(), isGrowing = true)
     }
 
     /** What comes after [shown], or null when there is nothing more. */

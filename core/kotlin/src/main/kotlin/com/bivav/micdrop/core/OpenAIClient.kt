@@ -65,26 +65,33 @@ public class OpenAIClient(
     private val http = http.newBuilder().followRedirects(false).followSslRedirects(false).cache(null).build()
 
     /**
-     * [names]: see [SpokenNames]. When OpenAI refuses the request, it is sent again without them: no dictation is lost to a name.
+     * [names]: see [SpokenNames]. [languages]: what can be spoken, or none to leave it open. When OpenAI refuses the request, it
+     * is sent again without the languages, and then without the names: no dictation is lost to a hint.
      * @throws DictationError
      */
-    public suspend fun transcribe(audio: File, mimeType: String, names: List<String> = emptyList()): String {
-        val known = SpokenNames.clean(names)
-        return try {
-            listen(audio, mimeType, known)
-        } catch (error: DictationError.Server) {
-            if (error.status != 400 || known.isEmpty()) throw error
-            listen(audio, mimeType, emptyList())
+    public suspend fun transcribe(
+        audio: File, mimeType: String, names: List<String> = emptyList(), languages: List<String> = emptyList(),
+    ): String {
+        var known = SpokenNames.clean(names)
+        var expected = languages
+        while (true) {
+            try {
+                return listen(audio, mimeType, known, expected)
+            } catch (error: DictationError.Server) {
+                if (error.status != 400 || known.isEmpty() && expected.isEmpty()) throw error
+                if (expected.isEmpty()) known = emptyList() else expected = emptyList()
+            }
         }
     }
 
-    private suspend fun listen(audio: File, mimeType: String, names: List<String>): String {
+    private suspend fun listen(audio: File, mimeType: String, names: List<String>, languages: List<String>): String {
         if (!audio.exists()) throw DictationError.EmptyResponse
         val body = MultipartBody.Builder().setType(MultipartBody.FORM)
             .addFormDataPart("model", transcriptionModel)
             .addFormDataPart("response_format", "json")
             .addFormDataPart("prompt", Prompts.transcription)
             .apply { for (name in names) addFormDataPart("keywords[]", name) }
+            .apply { for (language in languages) addFormDataPart("languages[]", language) }
             .addFormDataPart("file", "audio.${ending(mimeType)}", audio.asRequestBody(mimeType.toMediaType()))
             .build()
         val reply = send(request("audio/transcriptions").post(body), transcriptionTimeout(audio.length()))

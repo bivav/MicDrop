@@ -316,7 +316,7 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 | [Icons](shared/features/icons.md) | ✓ | ✓ | ✓ |
 
 1. **Mac, Dictation: start and finish.** A key starts and ends it, and the pointer shows that it listens. There is no voice screen, and a second tap always ends it.
-2. **Mac, Dictation: raw.** Holding the key types the words while they are said.
+2. **Mac, Dictation: raw.** Holding the key types the words while they are said, with their commas and full stops: a Mac writes more than chats.
 3. **Mac, Dictation: levels.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
 4. **Mac, Dictation: language.** Always English letters: “in Nepali” at the end is typed as words. A switch translates everything into English.
 5. **Mac, Dictation: always in one language.** A switch, for English only: everything after a tap. “in Nepali” at the end is typed as words.

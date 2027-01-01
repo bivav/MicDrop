@@ -60,6 +60,24 @@ class OpenAIClientTest {
         assertEquals(2, openAI.seen.size)
     }
 
+    private fun has(body: String, field: String, value: String) =
+        Regex("name=\"$field\\[]\"\r\n(?:[^\r\n]+\r\n)*\r\n$value\r\n").containsMatchIn(body)
+
+    /** Without them the speech model guesses, and takes Nepali for Hindi or English. */
+    @Test fun transcribeSendsTheLanguagesToExpect() = runBlocking {
+        client.transcribe(audio, "audio/ogg", languages = listOf("en", "ne"))
+        val body = openAI.seen.last().body
+        for (language in listOf("en", "ne")) assertTrue(has(body, "languages", language), language)
+    }
+
+    /** OpenAI refuses a whole request over a language it doesn't know. The names aren't to blame then, so they stay. */
+    @Test fun languagesThatAreRefusedDontStopADictation() = runBlocking {
+        openAI.transcript = FakeOpenAI.refusal(400)
+        assertFailsWith<DictationError.Server> { client.transcribe(audio, "audio/ogg", listOf("Lumbini"), listOf("ne")) }
+        assertEquals(listOf(true, false, false), openAI.seen.map { "languages[]" in it.body })
+        assertEquals(listOf(true, true, false), openAI.seen.map { "keywords[]" in it.body })
+    }
+
     /** What is typed by hand is spelled as the user wants it already. */
     @Test fun onlyWhatWasSaidIsRewrittenWithTheNames() = runBlocking {
         client.rewrite("lumbini is open", Rewrite.BALANCED, isSpoken = true, names = listOf("Lumbini"))

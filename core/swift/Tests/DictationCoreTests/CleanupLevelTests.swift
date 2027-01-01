@@ -65,6 +65,17 @@ struct CleanupLevelTests {
         #expect(WritingStyle.balanced.prompt().contains("Do NOT condense or summarize; keep every point they made."))
     }
 
+    /// English, Nepali, or both in one sentence: each word as it was said.
+    @Test(arguments: [WritingStyle.balanced, .polish]) func whatIsSpokenStaysInItsLanguage(style: WritingStyle) {
+        let rules = style.prompt()
+        for rule in ["Every word stays in the language it was said in", "Nepali is never turned into Hindi", "\"bistarai-bistarai\"", "never \"chha\"", "\"Annie\"", "\"La la\"", "means yes", "Swear words", "ta, tero, chas", "timi, timro, chau", "tapai, hajur"] {
+            #expect(rules.contains(rule), "\(rule)")
+        }
+        #expect(!WritingStyle.balanced.prompt().contains("(um, uh, like,"))
+        // The choices to always write in have rules of their own
+        #expect(!style.prompt(script: .always(.romanizedNepali)).contains(Prompts.scriptRomanized))
+    }
+
     /// Who wrote a prompt before the three styles still gets it: it is Polish's now.
     @Test func anOldCustomPromptIsStillUsed() throws {
         let (d, done) = try defaults(); defer { done() }

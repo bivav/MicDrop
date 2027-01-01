@@ -1,5 +1,6 @@
 package com.bivav.micdrop.core
 
+import com.bivav.micdrop.core.generated.Prompts
 import java.io.File
 import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
@@ -41,6 +42,9 @@ public data class AppSettings(
      * in another language than it was said in.
      */
     public fun typesLive(isRaw: Boolean): Boolean = isRaw && typesRawLive && writesIn == null
+
+    /** What the speech model should expect. None when everything is written in one language: then any other can be spoken. */
+    internal val languages: List<String> get() = if (writesIn == null) Prompts.spokenLanguages.split(", ") else emptyList()
 
     /** What a dictation is written in: what was [asked] at its end, or else the language they all are. */
     public fun script(asked: OutputScript?): OutputScript? = when {
