@@ -310,6 +310,7 @@ class Phone : ExternalResource() {
     /** On the screen, as tall as its glass. */
     fun frameOf(name: String): Rect {
         find(name)
+        eventually({ "the menu keeps growing" }) { isMenuStill } // and its rows with it
         return Rect().also(node(name)!!.apply { refresh() }::getBoundsInScreen)
     }
 
