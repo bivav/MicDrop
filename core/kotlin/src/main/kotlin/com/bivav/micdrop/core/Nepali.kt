@@ -19,7 +19,7 @@ internal object Nepali {
     private fun isCertain(word: String): Boolean {
         if (word in words) return true
         if (word in hindi || word in Hinglish.english || word.endsWith("डियो")) return false // रेडियो
-        return endings.any { word.endsWith(it) } || split(word)?.let { it.first in words } ?: false || // हामीले, तिमीमा
+        return endings.any { word.endsWith(it) } || split(word)?.let { it.first in words || it.first in Hinglish.english } ?: false || // हामीले, अफिसमा
             word.endsWith("ेर") && word.length > 3 // गरेर, but not the Hindi देर
     }
 
@@ -31,6 +31,16 @@ internal object Nepali {
         val nepali = said.count(::isCertain)
         val others = said.count { it in hindi }
         return if (nepali == others) ::isCertain else { _ -> nepali > others }
+    }
+
+    private val neverEnglish = list(DevanagariData.neverEnglish).toSet()
+
+    /** Whether the rules know this word, with or without an ending, or it has the ending of a Nepali verb. All others can be English. */
+    fun knows(word: String): Boolean {
+        fun isKnown(word: String) = word in words || word in hindi || word in neverEnglish || word in usual || Hinglish.knows(word)
+        if (isKnown(word)) return true
+        split(word)?.let { return isKnown(it.first) }
+        return !word.endsWith("डियो") && endings.any { word.endsWith(it) } // स्टुडियो
     }
 
     // How it is written
@@ -53,7 +63,7 @@ internal object Nepali {
 
     fun spell(word: String): String {
         (usual[word] ?: Hinglish.english[word])?.let { return it }
-        split(word)?.let { (before, letters) -> return spell(before) + letters }
+        split(word)?.let { (before, letters) -> return spell(before) + (if (before in Hinglish.english) " " else "") + letters }
         val letters = word.replace("ज्ञ", "ग्य")
         var result = ""
         var syllables = 0

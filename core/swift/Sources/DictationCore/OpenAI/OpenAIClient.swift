@@ -94,6 +94,16 @@ public struct OpenAIClient: Sendable {
                        length: transcript.count, timeout: timeout)
     }
 
+    /// What Raw types. Only how English words in Nepali letters are spelled is asked for, and by rules when there is no answer in time.
+    public func asSaid(_ said: LanguageCommand.Parsed, names: [String] = []) async -> String { await spelled(said, names: names) ?? said.asSaid }
+
+    /// The same, or nil without an answer, for who can ask again.
+    public func spelled(_ said: LanguageCommand.Parsed, names: [String] = []) async -> String? {
+        guard said.needsSpelling else { return said.asSaid }
+        do { return said.asSaid(spelled: try await cleanup(transcript: said.text, systemPrompt: SpokenNames.told(Prompts.letters, names))) }
+        catch { return error == .emptyResponse ? said.asSaid : nil } // no English word in it
+    }
+
     /// Proofreads a message: fixes spelling, grammar and punctuation only (see `ProofreadPrompt`).
     public func proofread(_ text: String, timeout: TimeInterval? = nil) async throws(DictationError) -> String {
         try await chat(system: ProofreadPrompt.system, user: ProofreadPrompt.userMessage(for: text),

@@ -3,6 +3,7 @@ package com.bivav.micdrop.keyboard
 import com.bivav.micdrop.core.CleanupPrompt
 import com.bivav.micdrop.core.DictationError
 import com.bivav.micdrop.core.EditHistory
+import com.bivav.micdrop.core.LanguageCommand
 import com.bivav.micdrop.core.MessageToFix
 import com.bivav.micdrop.core.OpenAIClient
 import com.bivav.micdrop.core.OutputScript
@@ -58,11 +59,11 @@ class Styles(
         set(value) { status = status.copy(row = value) }
 
     /** A dictation just went in as [inserted]. [raw]: the words as they were said. [script]: what it is written in, and the row's others. */
-    fun offer(inserted: String, raw: String, script: OutputScript?, way: WritingStyle) {
+    fun offer(inserted: String, raw: String, script: OutputScript?, way: WritingStyle, heard: LanguageCommand.Parsed? = null) {
         end()
         dictated = inserted.trim().takeIf { box.kind.learns }
         if (raw.isEmpty() || !box.before.endsWith(inserted)) return end()
-        row = StyleRow(raw, inserted.trim(), script, first = way, inserted, way, place = box.place)
+        row = StyleRow(raw, inserted.trim(), script, heard, first = way, inserted, way, place = box.place)
         endLater()
     }
 
@@ -126,8 +127,8 @@ class Styles(
             if (way == WritingStyle.POLISH && status.canRewrite) rewrite(row, way)
             return
         }
-        // Always in one language: Raw has to be written as well, unless the dictation was.
-        val writesRaw = way == WritingStyle.RAW && row.first != WritingStyle.RAW && row.script is OutputScript.Always
+        // Always in one language, or heard in other letters: Raw has to be written as well, unless the dictation was.
+        val writesRaw = way == WritingStyle.RAW && row.first != WritingStyle.RAW && (row.script is OutputScript.Always || row.heard != null)
         val message = row.message
         if (message != null) {
             val known = row.versions[way]?.last() ?: when (way) {
@@ -193,8 +194,11 @@ class Styles(
         writing = scope.launch {
             val rewrite = if (way == WritingStyle.BALANCED) Rewrite.BALANCED else Rewrite.POLISH
             val original = TypedRun(if (isRaw) was.raw else last)
+            var isFinal = true
             val answer = try {
-                if (isRaw) RawText.write(client.cleanup(original.core, SpokenNames.told(CleanupPrompt.raw(was.script ?: OutputScript.Romanized), names())))
+                if (isRaw && was.heard != null) client.spelled(was.heard, names())
+                    ?: was.heard.asSaid.also { isFinal = false } // by rules for now, and asked for again the next time
+                else if (isRaw) RawText.write(client.cleanup(original.core, SpokenNames.told(CleanupPrompt.raw(was.script ?: OutputScript.Romanized), names())))
                 else client.rewrite(original.core, rewrite, isSpoken, was.script, names())
             } catch (error: DictationError) {
                 return@launch stay(known, error.withoutHistory, Dictation.LONG)
@@ -212,11 +216,11 @@ class Styles(
                 // Nowhere, or in two places.
                 if (new == message.written(was.inserted) && words != was.inserted.trim()) return@launch stay(known, Strings.Message.cannotRewrite)
             }
-            val after = known.copy(way = way, message = message.with(new), versions = versions + (way to versions[way].orEmpty() + new))
+            val after = known.copy(way = way, message = message.with(new), versions = if (isFinal) versions + (way to versions[way].orEmpty() + new) else versions)
             if (!put(known, after, message.text, message.beforeCursor, new)) return@launch
             typing.setRun(if (message.isHandTyped) new else "")
             setStyle(way)
-            if (!isGood) show(Strings.Message.looksGood, Dictation.SHORT)
+            if (!isGood && !isRaw) show(Strings.Message.looksGood, Dictation.SHORT)
         }
     }
 

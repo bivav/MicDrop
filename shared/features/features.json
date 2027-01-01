@@ -122,7 +122,11 @@
           "LanguageCommandTests: rawModeOnlyRemovesCommand",
           "DictationPipelineTests: rawModeSkipsCleanup",
           "DictationPipelineTests: rawHasGapsInsteadOfCommasAndFullStops",
-          "SharedExamplesTests: examples"
+          "SharedExamplesTests: examples",
+          "LanguageCommandTests: rawIsSpelledByTheAIWhenItWasHeardInOtherLetters",
+          "StyleRowTests: testRawIsSpelledWhenItWasHeardInOtherLetters",
+          "LanguageCommandTests: whileRawIsSpelledTheDictationIsKept",
+          "StyleRowTests: testRawIsAskedForAgainWhenThereWasNoAnswer"
         ]
       },
       "android": {
@@ -130,7 +134,12 @@
           "DictationTest: holding the mic types what was said",
           "DictationPipelineTest: rawModeOnlyDropsTheCommand",
           "DictationPipelineTest: rawHasGapsInsteadOfCommasAndFullStops",
-          "SharedExamplesTest: language"
+          "SharedExamplesTest: language",
+          "DictationPipelineTest: rawIsSpelledByTheAIWhenItWasHeardInOtherLetters",
+          "StylesTest: Raw is spelled when it was heard in other letters",
+          "DictationPipelineTest: whileRawIsSpelledTheDictationIsKept",
+          "StylesTest: Raw is asked for again when there was no answer",
+          "StylesTest: while Raw is spelled nothing goes into another box, or in at all after ✕"
         ]
       },
       "mac": {
@@ -155,7 +164,8 @@
           "CleanupLevelTests: nothingAddsAnEmDash",
           "LanguageCommandTests: customPromptKeepsTheRules",
           "picture: home",
-          "TypingTests: testThePillGoesRoundAllThreeWhileAMessageShows"
+          "TypingTests: testThePillGoesRoundAllThreeWhileAMessageShows",
+          "RewriteTests: onlyBalancedAddsAnEmojiAndOnlyToWhatWasSaid"
         ]
       },
       "android": {
@@ -166,7 +176,8 @@
           "DictationPipelineTest: theSettingsAndTheCommandChooseThePrompt",
           "StoredFilesTest: whatWasChosenBeforeTheThreeIsTakenOver",
           "SharedExamplesTest: language",
-          "picture: home"
+          "picture: home",
+          "WritingLanguageTest: onlyBalancedAddsAnEmojiAndOnlyToWhatWasSaid"
         ]
       },
       "mac": {
@@ -468,7 +479,8 @@
           "RewriteTests: promptsKeepWhatWasSaid",
           "RewriteTests: whatWasTakenBackCanGo",
           "RewriteTests: nepaliAndHindiWordsAreNotTypos",
-          "picture: restyle"
+          "picture: restyle",
+          "RewriteTests: onlyBalancedAddsAnEmojiAndOnlyToWhatWasSaid"
         ]
       },
       "android": {
@@ -483,7 +495,8 @@
           "StylesTest: the cross closes the row and leaves the text, also while something is written",
           "StylesTest: what is chosen is how the next dictation is written",
           "UndoTest: undo takes the row along",
-          "picture: restyle"
+          "picture: restyle",
+          "WritingLanguageTest: onlyBalancedAddsAnEmojiAndOnlyToWhatWasSaid"
         ]
       },
       "mac": {

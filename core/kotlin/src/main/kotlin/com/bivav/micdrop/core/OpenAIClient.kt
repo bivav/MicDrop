@@ -109,6 +109,19 @@ public class OpenAIClient(
     public suspend fun cleanup(transcript: String, prompt: String): String =
         chat(prompt, CleanupPrompt.userMessage(transcript), transcript.characterCount)
 
+    /** What Raw types. Only how English words in Nepali letters are spelled is asked for, and by rules when there is no answer in time. */
+    public suspend fun asSaid(said: LanguageCommand.Parsed, names: List<String> = emptyList()): String = spelled(said, names) ?: said.asSaid
+
+    /** The same, or null without an answer, for who can ask again. */
+    public suspend fun spelled(said: LanguageCommand.Parsed, names: List<String> = emptyList()): String? {
+        if (!said.needsSpelling) return said.asSaid
+        return try {
+            said.asSaid(cleanup(said.text, SpokenNames.told(Prompts.letters, names)))
+        } catch (error: DictationError) {
+            if (error == DictationError.EmptyResponse) said.asSaid else null // no English word in it
+        }
+    }
+
     /**
      * Fixes spelling, grammar and punctuation only (see [ProofreadPrompt]).
      * @throws DictationError

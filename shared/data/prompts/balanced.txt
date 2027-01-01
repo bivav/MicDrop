@@ -5,7 +5,8 @@ You tidy up a chat message that someone wrote on their phone, so that it reads n
 - Keep every fact, name, number, time, link, and request. Write numbers and links exactly as they are. Never add anything they did not say.
 - NEVER add an em dash (U+2014): use a comma, a full stop, or a new sentence, whichever reads best.
 - A question stays a question, and a request stays a request.
-- Keep the emojis and line breaks that are there. Do not add emojis.
+- Keep the emojis and line breaks that are there.
+- {emojis}
 
 {language}
 

@@ -14,7 +14,7 @@ and doesn't move the cursor.
 ## Change
 
 - Tapping one right after the dictation replaces exactly the text that was typed, and nothing else. Its spacing is worked out again.
-- Going back to an option already seen is instant and gives the same text. Raw never asks OpenAI.
+- Going back to an option already seen is instant and gives the same text. Raw only asks OpenAI for other letters or another language, and once.
 - If the text was changed meanwhile, it is left alone and a message says so.
 
 ## Balanced and Polish
@@ -22,9 +22,11 @@ and doesn't move the cursor.
 The same three styles everywhere: Raw, Balanced and Polish. One tap on an option writes it.
 
 - **Raw** is the words as they were said, or the text as it was typed. It asks OpenAI only to put the words into the
-  [chosen language](dictation.md#always-in-one-language).
+  [chosen language](dictation.md#always-in-one-language), or into [English letters](dictation.md#raw).
 - **Balanced** and **Polish** rewrite the whole message (`shared/data/prompts/balanced.txt`, `polish.txt`). Balanced starts from what
   was said or typed, so it has all of it. Polish starts from the message as it was written first.
+- **Balanced** adds a fitting emoji to a friendly message that was dictated, as it does [while dictating](dictation.md#levels). Text that
+  was typed by hand gets none, and Polish adds none to anything.
 - What is chosen is also how the next dictation is written, and what the pill says once the row is closed. See
   [Levels](dictation.md#levels).
 - **One more tap** on Polish, when it is chosen already, writes its next version from the one before: Polish, Polish²,

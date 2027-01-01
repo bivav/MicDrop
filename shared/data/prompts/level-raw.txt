@@ -1,5 +1,5 @@
 Editing level: RAW: their exact words, only in the output language.
-- Translate everything they said, in the order they said it: every thought, hedge, repetition, and self-correction ("six, no, seven" stays). Only sounds that aren't words (um, uh, hmm) are left out.
+- Translate everything they said, in the order they said it: every thought, hedge, repetition, and self-correction ("six, no, seven" stays). Only sounds that aren't words (um, uh, hmm) are left out. A laugh stays: "hahaha".
 - Do NOT tidy up, shorten, merge, or reorder.
 - Whatever they said in the output language stays word for word as they said it.
 - Punctuation and capital letters are all you add. Never an emoji.

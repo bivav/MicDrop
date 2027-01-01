@@ -20,6 +20,22 @@ import Testing
         #expect(!p.lowercased().contains("shorten"))
     }
 
+    /// The same rule as while dictating. What was typed by hand gets none, and Polish and Raw add none to anything.
+    @Test func onlyBalancedAddsAnEmojiAndOnlyToWhatWasSaid() {
+        let rule = "end it with 1 fitting emoji"
+        for script in [nil, .romanized, .nepali, .always(.english)] as [OutputScript?] {
+            #expect(Rewrite.balanced.prompt(isSpoken: true, script: script).contains(rule))
+            #expect(!Rewrite.balanced.prompt(isSpoken: true, script: script).contains("Do not add emojis"))
+            #expect(WritingStyle.balanced.prompt(script: script ?? .romanized).contains(rule))
+            for prompt in [Rewrite.balanced.prompt(script: script), Rewrite.polish.prompt(isSpoken: true, script: script), Rewrite.polish.prompt(script: script)] {
+                #expect(prompt.contains("Do not add emojis") && !prompt.contains(rule) && !prompt.contains("{"))
+            }
+            #expect(!WritingStyle.polish.prompt(script: script ?? .romanized).contains(rule))
+        }
+        #expect(!CleanupPrompt.raw(script: .always(.english)).contains(rule))
+        #expect(Prompts.levelBalanced.contains(Prompts.emojis)) // one rule, so that the two don't drift apart
+    }
+
     /// Polish writes out "u" and corrects spelling. "k cha" is neither: it is how people write Nepali.
     @Test(arguments: Rewrite.allCases, [false, true])
     func nepaliAndHindiWordsAreNotTypos(rewrite: Rewrite, isSpoken: Bool) {

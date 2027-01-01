@@ -56,8 +56,14 @@ public class DictationPipeline(
         // "… in Nepali" at the end picks the script. The command itself is never typed.
         val command = LanguageCommand.parse(raw)
         if (record.rawMode && settings.script(command.script) !is OutputScript.Always) {
-            finish(record.copy(status = DictationRecord.Status.DONE, raw = raw, cleaned = command.asSaid))
-            return PipelineOutcome.Insert(command.asSaid)
+            record = record.copy(raw = raw)
+            if (command.needsSpelling) {
+                record = record.copy(processingUntil = until(OpenAIClient.chatTimeout(command.text.characterCount)))
+                save(record)
+            }
+            val said = client.asSaid(command, settings.names)
+            finish(record.copy(status = DictationRecord.Status.DONE, cleaned = said))
+            return PipelineOutcome.Insert(said)
         }
 
         // Writing it down can take most of the time allowed, so take more for the cleanup.

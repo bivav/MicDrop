@@ -22,6 +22,10 @@ internal class FakeOpenAI : AutoCloseable {
     var gate: CountDownLatch? = null
     val transcribing = CountDownLatch(1)
 
+    /** The same for a chat. */
+    var chatGate: CountDownLatch? = null
+    val chatting = CountDownLatch(1)
+
     private val server = MockWebServer().apply {
         dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
@@ -33,7 +37,11 @@ internal class FakeOpenAI : AutoCloseable {
                         gate?.await(10, TimeUnit.SECONDS)
                         transcript
                     }
-                    CHAT -> chat
+                    CHAT -> {
+                        chatting.countDown()
+                        chatGate?.await(10, TimeUnit.SECONDS)
+                        chat
+                    }
                     else -> models
                 }
             }

@@ -108,6 +108,7 @@ class SharedExamplesTest {
         "prompt" -> short(AppSettings(i.style, i.text("custom")).prompt(i.script))
         "nextStyle" -> i.style.next(withRaw = !i.bool("isListening")).name.lowercase()
         "rawText" -> RawText.write(i.text("text"), i.bool("isGrowing"))
+        "spelled" -> LanguageCommand.Parsed(i.text("text"), i.script).let { mapOf("needs" to it.needsSpelling, "written" to it.asSaid(i.text("answer"))) }
         "englishLetters" -> EnglishLetters.spellOut(i.text("text"))
         "rewritePrompt" -> short(i.rewrite.prompt(i.bool("isSpoken"), i.script))
         "rewriteVerdict" -> when (i.rewrite.verdict(i.text("original"), i.text("answer"), i.bool("isSpoken"))) {

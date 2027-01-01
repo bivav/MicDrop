@@ -36,6 +36,17 @@ public object LanguageCommand {
         /** The words as they were said, to type: in English letters, unless others were asked for. */
         val asSaid: String
             get() = RawText.write(if (script == OutputScript.Nepali || script == OutputScript.Hindi) text else EnglishLetters.spellOut(text))
+
+        /**
+         * It was heard in Nepali letters, with words that can be English ones. No rule knows how all of those are spelled: see
+         * [OpenAIClient.asSaid].
+         */
+        val needsSpelling: Boolean
+            get() = (script == null || script == OutputScript.Romanized) && HeardEnglish.isIn(text)
+
+        /** With the English words as [answer] spells them. Nothing else of it is taken: Raw is never anything else than what was said. */
+        internal fun asSaid(answer: String): String =
+            if (needsSpelling) copy(text = HeardEnglish.write(answer, text)).asSaid else asSaid
     }
 
     private val ignoringCase = setOf(RegexOption.IGNORE_CASE)

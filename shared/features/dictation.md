@@ -42,9 +42,25 @@ It looks like a chat message, with ".." where there is a gap, and no commas or f
   comma is left out: "Ah, bharkhar khako" is "Ah bharkhar khako".
 - The end has ".." when the message has one before it, and nothing otherwise. So a short message is only its words.
 - Question and exclamation marks stay. So do the signs inside numbers, links and short forms (10,000, 3.5, a.m., Dr.).
-- It is done by rules, the same everywhere, without asking OpenAI: also for a Raw that OpenAI translated, and for Raw in the row
+- When the speech model wrote Nepali letters, English words too ("किबोर्ड"), the rules put them in English letters. No rule knows how
+  every English word is spelled, so OpenAI is asked once which of the other words are English, and how those are spelled
+  (`shared/data/prompts/letters.txt`). It never writes the message: a word is only taken when it sounds like the one that was heard: it
+  begins with the same sound, and at most one consonant in three differs. Everyday Nepali and Hindi words (`neverEnglish` in
+  `shared/data/devanagari.json`) are never replaced, whatever they sound like: दुई is never "two". Every other word stays what it was, and
+  "mamu darshan" never becomes "Namaskar". Without an answer the rules spell everything. When the
+  rules know all the words, nothing is asked.
+- A Nepali ending on an English word stands apart: "keyboard lai".
+- The rest is done by rules, the same everywhere, without asking OpenAI: also for a Raw that OpenAI translated, and for Raw in the row
   afterwards. History keeps what was heard with all its signs, and Balanced and Polish have commas and full stops as always.
 - While it is typed live, the last sign waits until more is said.
+- Nepali is written as it is spoken, not as in books, which is how the speech model often hears it: "pariraheko" is "parirako", and
+  "sabai" is "sab". The words and endings are `spokenWords` and `spokenEndings` in `shared/data/devanagari.json`, to add more to.
+  Only whole words in English letters change, and nothing in links.
+- A laugh gets a 😂 right after it, in place of ".." or a comma: "Hahaha, kata ho?" is "Hahaha 😂 kata ho?" It is "haha", "hehe" or "hihi",
+  however long, or "ha" or "heh" at least twice in a row, but not when it is asked ("Ha? Ha?") and not "haa haa", which is yes. "[laughter]", as a speech model can write
+  it, becomes "haha". Laughing on gets one, and a laugh that has an emoji already gets
+  none. What counts is `laughs`, `laughsApart` and `laughNotes` in `shared/data/devanagari.json`. Nothing else gets an emoji in Raw. While it is typed
+  live, the 😂 waits until more is said, or for the end.
 
 ## Raw is typed while it is said
 
@@ -73,6 +89,10 @@ Balanced is on to begin with, and keeps everything that was said. Polish writes 
 the place of Polish. Who had Raw on keeps it, and who had Light or Shorten on has Balanced. The three are also on the app's first page,
 with an example of what each one makes of the same words.
 
+Balanced ends a message that is clearly casual and friendly with a fitting emoji, two at most: 😂 for something funny, 🙏 for thanks. A
+serious, sad, angry, neutral or work message gets none. The rule is `shared/data/prompts/emojis.txt`, and holds as well when Balanced
+is chosen in the row after a dictation. Polish adds none, and Raw only [for a laugh](#raw). Both keep those that are there.
+
 No level writes an em dash (—): a comma, a full stop or a new sentence does it. Balanced and Polish in the row add none either.
 
 Some rules hold with a custom prompt too: no em dash is written, a question or an instruction that was said is never answered or
@@ -82,7 +102,7 @@ asks for something else.
 ## Language
 
 "in Nepali" or "in Hindi" at the very end asks for that script, and is not typed. Otherwise both stay in English letters.
-Raw does this by rules, the same everywhere, and Balanced and Polish in the row afterwards keep to the script as well.
+Raw does this [without changing a word](#raw), and Balanced and Polish in the row afterwards keep to the script as well.
 Nothing is translated unless only English was spoken. The exact rules are in `shared/examples/language.json`.
 
 ### Spoken language
@@ -97,6 +117,7 @@ written just like that: "Sky ekdam halka blue thiyo, looking around like, aaja k
   "tapai, hajur, hunuhuncha" for respect. None becomes another, the verb neither, and who mixes them keeps the mix.
 - The small words of Nepali talk stay, because they mean something: "ni", "ra", "na", "ta", "la", "hai", and "ah" for yes. So do
   slang and swear words.
+- Nepali is written as it is spoken, with its short forms: "garirako", not "gariraheko". No level makes it bookish.
 - A Nepali word that was heard as an English or Hindi one ("Annie" for "ani") is put right where only the Nepali one makes sense.
 - The speech model is told which languages to expect: those in `shared/data/prompts/spoken-languages.txt`. When OpenAI refuses them,
   the recording is sent again without them. With a language chosen to always write in, anything can be spoken, so none are sent.

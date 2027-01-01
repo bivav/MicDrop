@@ -333,6 +333,40 @@ final class StyleRowTests: XCTestCase {
         XCTAssertTrue(model.canProofread)
     }
 
+    /// Heard in Nepali letters, English words too: Raw is spelled once, and is there at once from then on.
+    func testRawIsSpelledWhenItWasHeardInOtherLetters() async {
+        let heard = LanguageCommand.parse("यो किबोर्ड रिडिजाइन गर्दै छु।"), raw = "yo keyboard redesign gardai chu"
+        defer { MadeUpAnswers.answer = nil }
+        MadeUpAnswers.answer = "रिडिजाइन = redesign"
+        box.before = "Hi. Redesigning this keyboard."
+        model.offerRestyle(inserted: "Redesigning this keyboard.", raw: heard.asSaid, heard: heard, as: .balanced)
+        let asked = MadeUpAnswers.asked
+        await choose(.raw)
+        XCTAssertEqual(box.before, "Hi. " + raw)
+        XCTAssertTrue(MadeUpAnswers.question.contains("You find the English words"))
+        await choose(.balanced)
+        XCTAssertEqual(box.before, "Hi. Redesigning this keyboard.")
+        await choose(.raw)
+        XCTAssertEqual(box.before, "Hi. " + raw)
+        XCTAssertEqual(MadeUpAnswers.asked, asked + 1)
+    }
+
+    /// Without the internet the rules spell it, and the next time it is asked for again.
+    func testRawIsAskedForAgainWhenThereWasNoAnswer() async {
+        let heard = LanguageCommand.parse("यो किबोर्ड रिडिजाइन गर्दै छु।")
+        defer { (MadeUpAnswers.answer, MadeUpAnswers.isOffline) = (nil, false) }
+        MadeUpAnswers.answer = "रिडिजाइन = redesign"
+        box.before = "Redesigning this keyboard."
+        model.offerRestyle(inserted: "Redesigning this keyboard.", raw: heard.asSaid, heard: heard, as: .balanced)
+        MadeUpAnswers.isOffline = true
+        await choose(.raw)
+        XCTAssertEqual(box.before, "yo keyboard ridijaina gardai chu")
+        await choose(.balanced)
+        MadeUpAnswers.isOffline = false
+        await choose(.raw)
+        XCTAssertEqual(box.before, "yo keyboard redesign gardai chu")
+    }
+
     func testRawBringsBackWhatWasSaid() async {
         dictate(after: "Hi Ram.")
         await choose(.raw)

@@ -153,6 +153,64 @@ class StylesTest {
         assertText("malai bholi phone gara hai", box)
     }
 
+    /** Heard in Nepali letters, English words too: Raw is spelled once, and is there at once from then on. */
+    @Test fun `Raw is spelled when it was heard in other letters`() = bench("Hi. ") { box ->
+        settings { it.copy(style = BALANCED) }
+        transcript = "यो किबोर्ड रिडिजाइन गर्दै छु।"
+        answers("Redesigning this keyboard.", "रिडिजाइन = redesign")
+        dictate()
+        assertText("Hi. Redesigning this keyboard.", box)
+        asked.clear()
+        for (way in listOf(RAW, BALANCED, RAW)) {
+            choose(way)
+            assertText(if (way == RAW) "Hi. yo keyboard redesign gardai chu" else "Hi. Redesigning this keyboard.", box)
+        }
+        assertEquals(1, asked.size)
+        assertTrue("You find the English words" in sent.last(), sent.last())
+    }
+
+    /** Without the internet the rules spell it, and the next time it is asked for again. */
+    @Test fun `Raw is asked for again when there was no answer`() = bench { box ->
+        settings { it.copy(style = BALANCED) }
+        transcript = "यो किबोर्ड रिडिजाइन गर्दै छु।"
+        answers("Redesigning this keyboard.", "रिडिजाइन = redesign")
+        dictate()
+        offline = true
+        choose(RAW)
+        assertText("yo keyboard ridijaina gardai chu", box)
+        choose(BALANCED)
+        offline = false
+        choose(RAW)
+        assertText("yo keyboard redesign gardai chu", box)
+    }
+
+    /** The keyboard goes to another box, or ✕, while OpenAI spells a Raw dictation. */
+    @Test fun `while Raw is spelled nothing goes into another box, or in at all after ✕`() = bench { box ->
+        settings { it.copy(style = RAW) }
+        transcript = "यो रिडिजाइन छ"
+        answer = { controller.dictation.cancel(); "रिडिजाइन = redesign" }
+        dictate()
+        assertText("", box)
+        assertTrue(history.all().isEmpty())
+        val other = PretendBox()
+        answer = { go(other); "रिडिजाइन = redesign" }
+        dictate()
+        assertText("", box)
+        assertText("", other)
+        assertEquals("yo redesign cha", history.all().single().cleaned)
+    }
+
+    /** Balanced after Raw starts from the good spelling. */
+    @Test fun `what Raw was spelled as is what Balanced starts from`() = bench { box ->
+        settings { it.copy(style = RAW) }
+        transcript = "यो किबोर्ड रिडिजाइन गर्दै छु।"
+        answers("रिडिजाइन = redesign", "Yo keyboard redesign gardai chu.")
+        dictate()
+        assertText("yo keyboard redesign gardai chu", box)
+        choose(BALANCED)
+        assertTrue("yo keyboard redesign gardai chu" in sent.last(), sent.last())
+    }
+
     @Test fun `what is chosen is how the next dictation is written`() = bench { box ->
         say(POLISH)
         choose(RAW)

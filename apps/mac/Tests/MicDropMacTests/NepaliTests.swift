@@ -17,7 +17,7 @@ struct NepaliTests {
         ("किन नआएको? काम सकिएन?", "kina naaeko? kaam sakiena?"),
         ("मिटिङ सकेर म तिमीलाई फोन गर्छु।", "meeting sakera ma timilai phone garchu."),
         ("माफ गर्नुहोस्, म ढिला भएँ।", "maaf garnuhos, ma dhila bhae."),
-        ("कसरी जाने? बसमा कि ट्याक्सीमा?", "kasari jane? basma ki taxima?"),
+        ("कसरी जाने? बसमा कि ट्याक्सीमा?", "kasari jane? basma ki taxi ma?"),
         ("हामीले खाना खाइसक्यौँ।", "hamile khana khaisakyau."),
         ("साथीहरूलाई पनि भनिदेऊ।", "sathiharulai pani bhanideu."),
         ("आफ्नो ख्याल राख्नू, धन्यवाद।", "aafno khyal rakhnu, dhanyabad."),

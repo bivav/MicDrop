@@ -86,6 +86,27 @@ class DictationPipelineTest {
         assertEquals("um hi in Nepali", stored(id).raw)
     }
 
+    /** The speech model writes English words in Nepali letters as well, and no rule knows how all of them are spelled. */
+    @Test fun rawIsSpelledByTheAIWhenItWasHeardInOtherLetters() {
+        val heard = "म त यो किबोर्डलाई आज रिडिजाइन गर्दै छु।"
+        val typed = "ma ta yo keyboard lai aaja redesign gardai chu"
+        said(heard)
+        openAI.chat = FakeOpenAI.answer("रिडिजाइन = redesign")
+        val id = begin(rawMode = true)
+        assertEquals(PipelineOutcome.Insert(typed), process(id))
+        assertContains(openAI.seen.last().body, "You find the English words")
+        assertEquals(listOf<Any?>(Status.DONE, heard, typed), stored(id).run { listOf(status, raw, cleaned) })
+        // Only English words are taken from it, never another message, and without an answer it is typed all the same
+        for (answer in listOf("Sure!", "Namaskar, ke cha halkhabar?", "")) {
+            openAI.chat = FakeOpenAI.answer(answer)
+            assertEquals(PipelineOutcome.Insert("ma ta yo keyboard lai aaja ridijaina gardai chu"), process(begin(rawMode = true)))
+        }
+        // Nothing is asked when the rules know every word
+        said("मामु दर्शन, के छ हालखबर?")
+        openAI.chat = FakeOpenAI.answer("Namaskar, ke cha halkhabar?")
+        assertEquals(PipelineOutcome.Insert("mamu darshan k cha halkhabar?"), process(begin(rawMode = true)))
+    }
+
     /** As people text. What was heard keeps its signs, for History and for Balanced and Polish afterwards. */
     @Test fun rawHasGapsInsteadOfCommasAndFullStops() {
         said("La la, ma aauchu. Traffic thiyo.")
@@ -134,6 +155,24 @@ class DictationPipelineTest {
         assertNull(outcome)
         assertTrue(store.all().isEmpty())
         assertEquals(PipelineOutcome.Nothing, pipeline().process(id))
+    }
+
+    /** While OpenAI spells it, nobody else takes the dictation over, and one that is cancelled then never comes back. */
+    @Test fun whileRawIsSpelledTheDictationIsKept() = runBlocking {
+        val open = CountDownLatch(1)
+        openAI.chatGate = open
+        said("रिडिजाइन छ")
+        openAI.chat = FakeOpenAI.answer("रिडिजाइन = redesign")
+        val id = begin(rawMode = true)
+        val work = launch(Dispatchers.IO) { pipeline().process(id) }
+        assertTrue(openAI.chatting.await(10, TimeUnit.SECONDS))
+        assertEquals("रिडिजाइन छ", stored(id).raw)
+        assertTrue(stored(id).isLeased(now))
+        assertTrue(store.recoverable(now).isEmpty())
+        store.delete(id)
+        work.cancelAndJoin()
+        open.countDown()
+        assertTrue(store.all().isEmpty())
     }
 
     /** Raw is in English letters too, however it was heard, unless others were asked for. */

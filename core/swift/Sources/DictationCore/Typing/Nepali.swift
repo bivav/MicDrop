@@ -14,7 +14,7 @@ enum Nepali {
     static func isCertain(_ word: String) -> Bool {
         if words.contains(word) { return true }
         if hindi.contains(word) || Hinglish.english[word] != nil || ends(word, "डियो") { return false } // रेडियो
-        return endings.contains { ends(word, $0) } || split(word).map { words.contains($0.before) } ?? false // हामीले, तिमीमा
+        return endings.contains { ends(word, $0) } || split(word).map { words.contains($0.before) || Hinglish.english[$0.before] != nil } ?? false // हामीले, अफिसमा
             || ends(word, "ेर") && word.unicodeScalars.count > 3 // गरेर, but not the Hindi देर
     }
 
@@ -24,6 +24,18 @@ enum Nepali {
         let nepali = said.filter(isCertain).count, others = said.filter(hindi.contains).count
         if nepali == others { return isCertain }
         return { _ in nepali > others }
+    }
+
+    private static let neverEnglish = set(DevanagariData.neverEnglish)
+
+    /// Whether the rules know this word, with or without an ending, or it has the ending of a Nepali verb. All others can be English.
+    static func knows(_ word: String) -> Bool {
+        func isKnown(_ word: String) -> Bool {
+            words.contains(word) || hindi.contains(word) || neverEnglish.contains(word) || usual[word] != nil || Hinglish.knows(word)
+        }
+        if isKnown(word) { return true }
+        if let before = split(word)?.before { return isKnown(before) }
+        return !ends(word, "डियो") && endings.contains { ends(word, $0) } // स्टुडियो
     }
 
     // MARK: How it is written
@@ -42,7 +54,7 @@ enum Nepali {
 
     static func spell(_ word: String) -> String {
         if let known = usual[word] ?? Hinglish.english[word] { return known }
-        if let (before, letters) = split(word) { return spell(before) + letters }
+        if let (before, letters) = split(word) { return spell(before) + (Hinglish.english[before] == nil ? "" : " ") + letters }
         let letters = Array(word.replacingOccurrences(of: "ज्ञ", with: "ग्य").unicodeScalars).map(Character.init)
         var result = "", syllables = 0
         for (i, letter) in letters.enumerated() {

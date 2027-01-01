@@ -46,6 +46,14 @@ public enum LanguageCommand {
             case .nepali, .hindi: RawText.write(text)
             }
         }
+        /// It was heard in Nepali letters, with words that can be English ones. No rule knows how all of those are spelled: see
+        /// `OpenAIClient.asSaid`.
+        public var needsSpelling: Bool { (script == nil || script == .romanized) && HeardEnglish.isIn(text) }
+
+        /// With the English words as `answer` spells them. Nothing else of it is taken: Raw is never anything else than what was said.
+        func asSaid(spelled answer: String) -> String {
+            needsSpelling ? Parsed(text: HeardEnglish.write(answer, into: text), script: script).asSaid : asSaid
+        }
     }
 
     private static func regex(_ pattern: String) -> NSRegularExpression {

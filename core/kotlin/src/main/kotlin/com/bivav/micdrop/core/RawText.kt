@@ -1,5 +1,7 @@
 package com.bivav.micdrop.core
 
+import com.bivav.micdrop.core.generated.DevanagariData
+
 /** Raw as people text it: ".." where there is a gap, and no commas or full stops. By rules, without the internet. */
 public object RawText {
     private enum class Sign { NONE, COMMA, STOP, QUESTION }
@@ -19,8 +21,10 @@ public object RawText {
 
     /** [isGrowing]: more is being said, so what the last sign becomes isn't known yet, and it is left out. */
     public fun write(text: String, isGrowing: Boolean = false): String {
-        val pieces = PIECES.findAll(text).map { it.value }.toList()
-        val words = pieces.filterNot { it.isBlank() }.map(::read)
+        val pieces = PIECES.findAll(laughNote.replace(text, "haha")).map { it.value }.toList()
+        val said = pieces.filterNot { it.isBlank() }
+        val words = said.map(::read)
+        val laughs = laughs(said)
         var place = 0
         var sinceGap = 0
         var hasGap = false
@@ -32,8 +36,17 @@ public object RawText {
                 }
                 val word = words[place++]
                 sinceGap++
-                append(word.core)
+                append(spoken(word.core))
                 val isLast = place == words.size
+                val laugh = laughs.find { place - 1 in it.words }
+                if (laugh != null) {
+                    append(word.end)
+                    if (place - 1 == laugh.words.last) {
+                        sinceGap = 0
+                        if (!laugh.hasEmoji && !(isLast && isGrowing)) append(" ").append(DevanagariData.laughEmoji)
+                    }
+                    continue
+                }
                 val isGap = when (word.sign) {
                     Sign.STOP -> !isLast || hasGap && !isGrowing
                     Sign.COMMA -> !isLast && sinceGap >= LONG_PART && isLong(words.drop(place))
@@ -47,6 +60,59 @@ public object RawText {
                 append(word.end)
             }
         }
+    }
+
+    // A laugh
+
+    /** Where somebody laughs. [hasEmoji]: there is one already. */
+    private class Laugh(val words: IntRange, val hasEmoji: Boolean)
+
+    private val laugh = pattern(DevanagariData.laughs)
+    private val laughApart = pattern(DevanagariData.laughsApart)
+
+    /** "[laughter]", "(laughs)" and "*laughing*", which are "haha". */
+    private val laughNote = Regex("[\\[(*](?:" + either(DevanagariData.laughNotes) + ")[\\])*]", RegexOption.IGNORE_CASE)
+    private fun pattern(list: String) = Regex(either(list))
+    private fun either(list: String) = list.trim().split(Regex("\\s+")).joinToString("|")
+
+    /** "hahaha", or "ha" twice in a row, which once can be Nepali. */
+    private fun laughs(words: List<String>): List<Laugh> = buildList {
+        var start = 0
+        while (start < words.size) {
+            val run = words.subList(start, words.size).asSequence().map(::isWholeLaugh).takeWhile { it != null }.toList()
+            val end = start + run.size
+            if (true in run || run.size >= 2) add(Laugh(start until end, words.subList(maxOf(0, start - 1), minOf(end + 1, words.size)).any(::hasEmoji)))
+            start = maxOf(end, start + 1)
+        }
+    }
+
+    /** False for one "ha", and null for anything else. */
+    private fun isWholeLaugh(text: String): Boolean? {
+        val word = text.lowercase().trim { !it.isLetter() && it.category !in LETTER_SIGNS }.replace("-", "")
+        return if (laugh.matches(word)) true else if (laughApart.matches(word) && '?' !in text) false else null
+    }
+
+    private val LETTER_SIGNS = setOf(CharCategory.COMBINING_SPACING_MARK, CharCategory.NON_SPACING_MARK)
+
+    private fun hasEmoji(text: String) = text.any { it.isSurrogate() || it in '\u2190'..'\u2BFF' }
+
+    // As it is spoken
+
+    private val spokenWords = Nepali.pairs(DevanagariData.spokenWords)
+    private val spokenEndings = Nepali.pairs(DevanagariData.spokenEndings)
+
+    /** Nepali as it is spoken, not as in books: "pariraheko" is "parirako". Only a whole word, with no sign inside, as links have. */
+    private fun spoken(text: String): String {
+        val first = text.indexOfFirst(Char::isLetter)
+        if (first < 0) return text
+        val last = text.indexOfLast(Char::isLetter)
+        val word = text.substring(first, last + 1)
+        val small = word.lowercase()
+        if (!word.all(Char::isLetter) || word.drop(1) != small.drop(1)) return text
+        val short = spokenWords[small]
+            ?: spokenEndings.entries.find { small.length > it.key.length && small.endsWith(it.key) }?.let { small.dropLast(it.key.length) + it.value }
+            ?: return text
+        return text.substring(0, first) + (if (word[0].isUpperCase()) short.replaceFirstChar(Char::uppercase) else short) + text.substring(last + 1)
     }
 
     /** Whether there are enough words before the next sign, or the end. */

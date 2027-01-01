@@ -1,5 +1,6 @@
 package com.bivav.micdrop.core
 
+import com.bivav.micdrop.core.generated.Prompts
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -29,6 +30,23 @@ class WritingLanguageTest {
         assertFalse("(um, uh, like," in AppSettings(WritingStyle.BALANCED).prompt(null))
         // The choices to always write in have rules of their own
         assertFalse(CleanupPrompt.scriptRules(OutputScript.Romanized) in AppSettings(writesIn = WritingLanguage.ROMANIZED_NEPALI).prompt(null))
+    }
+
+    /** The same rule as while dictating. What was typed by hand gets none, and Polish and Raw add none to anything. */
+    @Test fun onlyBalancedAddsAnEmojiAndOnlyToWhatWasSaid() {
+        val rule = "end it with 1 fitting emoji"
+        val none = "Do not add emojis"
+        for (script in listOf(null, OutputScript.Romanized, OutputScript.Nepali, OutputScript.Always(WritingLanguage.ENGLISH))) {
+            val spoken = Rewrite.BALANCED.prompt(isSpoken = true, script = script)
+            assertTrue(rule in spoken && none !in spoken, spoken)
+            assertTrue(rule in AppSettings(WritingStyle.BALANCED).prompt(script))
+            for (prompt in listOf(Rewrite.BALANCED.prompt(script = script), Rewrite.POLISH.prompt(isSpoken = true, script = script), Rewrite.POLISH.prompt(script = script))) {
+                assertTrue(none in prompt && rule !in prompt && "{" !in prompt, prompt)
+            }
+            assertFalse(rule in AppSettings(WritingStyle.POLISH).prompt(script))
+        }
+        assertFalse(rule in CleanupPrompt.raw(OutputScript.Always(WritingLanguage.ENGLISH)))
+        assertTrue(Prompts.emojis in Prompts.levelBalanced) // one rule, so that the two don't drift apart
     }
 
     /** Not both: "never translate" beside "translate" would leave it to chance. */

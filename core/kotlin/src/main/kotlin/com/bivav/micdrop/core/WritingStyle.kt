@@ -30,6 +30,7 @@ public enum class Rewrite {
             else -> CleanupPrompt.scriptRules(script)
         }
         return (if (this == POLISH) Prompts.polish else Prompts.balanced)
+            .replace("{emojis}", if (isSpoken) Prompts.emojis else Prompts.emojisNone)
             .replace("{language}", if (isSpoken) "${Prompts.rewriteSpoken}\n\n$language" else language)
     }
 

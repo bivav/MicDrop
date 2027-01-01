@@ -12,6 +12,7 @@ public enum Rewrite: CaseIterable, Sendable {
         case let script?: CleanupPrompt.scriptRules(script)
         }
         return (self == .polish ? Prompts.polish : Prompts.balanced)
+            .replacingOccurrences(of: "{emojis}", with: isSpoken ? Prompts.emojis : Prompts.emojisNone)
             .replacingOccurrences(of: "{language}", with: isSpoken ? Prompts.rewriteSpoken + "\n\n" + language : language)
     }
 

@@ -16,7 +16,7 @@ SCRIPT="romanized"
 ONLY=""
 REPEAT=1
 
-need_val() { [ "$#" -ge 2 ] || { echo "missing value for $1" >&2; echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|lang] [--repeat N] [--print-prompt]" >&2; exit 2; }; }
+need_val() { [ "$#" -ge 2 ] || { echo "missing value for $1" >&2; echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|letters|lang] [--repeat N] [--print-prompt]" >&2; exit 2; }; }
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -28,20 +28,21 @@ while [ $# -gt 0 ]; do
     --repeat) need_val "$@"; REPEAT="${2:-}"; shift 2 ;;
     --only) need_val "$@"; ONLY="${2:-}"; shift 2 ;;
     --print-prompt) PRINT_PROMPT=1; shift ;;
-    -h|--help) echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|lang] [--repeat N] [--print-prompt]"; exit 0 ;;
+    -h|--help) echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|letters|lang] [--repeat N] [--print-prompt]"; exit 0 ;;
     *) echo "unknown arg: $1" >&2; exit 2 ;;
   esac
 done
 case "$LEVEL" in balanced|polished) ;; *) echo "invalid --level '$LEVEL' (use balanced|polished)" >&2
-  echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|lang] [--repeat N] [--print-prompt]" >&2; exit 2 ;; esac
+  echo "usage: run.sh [--prompt FILE] [--model NAME] [--reasoning EFFORT] [--level balanced|polished] [--script romanized|nepali|hindi] [--only cleanup|proofread|letters|lang] [--repeat N] [--print-prompt]" >&2; exit 2 ;; esac
 
 case "$SCRIPT" in romanized|nepali|hindi) ;; *) echo "invalid --script '$SCRIPT' (use romanized|nepali|hindi)" >&2; exit 2 ;; esac
 case "$REPEAT" in [1-9]|[1-9][0-9]) ;; *) echo "invalid --repeat '$REPEAT' (use 1 to 99)" >&2; exit 2 ;; esac
-case "$ONLY" in ""|all|cleanup|proofread|lang) ;; *) echo "invalid --only '$ONLY' (use cleanup|proofread|lang)" >&2; exit 2 ;; esac
+case "$ONLY" in ""|all|cleanup|proofread|letters|lang) ;; *) echo "invalid --only '$ONLY' (use cleanup|proofread|letters|lang)" >&2; exit 2 ;; esac
 
 # Exactly what ProofreadPrompt.system and CleanupPrompt.prompt(for: level, script:) return.
-app_prompt() { # kind(cleanup|proofread) script
+app_prompt() { # kind(cleanup|proofread|letters) script
   if [ "$1" = proofread ]; then printf '%s' "$(cat "$PROMPTS/proofread.txt")"; return; fi
+  if [ "$1" = letters ]; then cat "$PROMPTS/letters.txt"; return; fi
   local part cleanup language
   cleanup="$(cat "$PROMPTS/cleanup.txt")" && language="$(cat "$PROMPTS/cleanup-language.txt")" || return 1
   case "$cleanup" in *"{language}"*) ;; *) echo "cleanup.txt has no place for the language" >&2; return 1 ;; esac
@@ -62,7 +63,7 @@ prompt_for() {
 [ -z "$PROMPT_FILE" ] || [ -f "$PROMPT_FILE" ] || { echo "prompt file not found: $PROMPT_FILE" >&2; exit 2; }
 
 if [ "$PRINT_PROMPT" = 1 ]; then
-  if [ "$ONLY" = proofread ]; then prompt_for proofread ""; else prompt_for cleanup "$SCRIPT"; fi
+  if [ "$ONLY" = proofread ] || [ "$ONLY" = letters ]; then prompt_for "$ONLY" ""; else prompt_for cleanup "$SCRIPT"; fi
   printf '%s' "$PROMPT"; exit 0
 fi
 
@@ -133,7 +134,7 @@ while [ "$i" -lt "$COUNT" ]; do
   scr="$(sample_field $i script)"; [ -n "$scr" ] || scr="$SCRIPT"
   case "$ONLY" in
     ""|all) ;;
-    cleanup|proofread) [ "$mode" = "$ONLY" ] || { i=$((i+1)); continue; } ;;
+    cleanup|proofread|letters) [ "$mode" = "$ONLY" ] || { i=$((i+1)); continue; } ;;
     lang) case "$id" in lang-*) ;; *) i=$((i+1)); continue ;; esac ;;
   esac
   prompt_for "$mode" "$scr"

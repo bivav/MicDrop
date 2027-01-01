@@ -78,12 +78,17 @@ public struct DictationPipeline: Sendable {
         let command = LanguageCommand.parse(raw)
 
         if record.rawMode, settings.script(asked: command.script)?.isAlways != true {
-            record.cleaned = command.asSaid
+            if command.needsSpelling {
+                record.processingUntil = Date().addingTimeInterval(OpenAIClient.chatTimeout(length: command.text.count) + Self.leaseMargin)
+                try? history.update(record)
+            }
+            let said = await client.asSaid(command, names: settings.names)
+            record.cleaned = said
             record.status = .done
             record.processingUntil = nil
             try? history.update(record)
             try? history.deleteAudio(for: id)
-            return .insert(command.asSaid)
+            return .insert(said)
         }
 
         // Transcription can take most of the lease; renew it for the cleanup call.

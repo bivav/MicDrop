@@ -7,6 +7,7 @@ import com.bivav.micdrop.core.EditHistory
 import com.bivav.micdrop.core.HistoryStore
 import com.bivav.micdrop.core.LanguageCommand
 import com.bivav.micdrop.core.LiveLine
+import com.bivav.micdrop.core.OutputScript
 import com.bivav.micdrop.core.PipelineOutcome
 import com.bivav.micdrop.core.SettingsStore
 import com.bivav.micdrop.core.TypingRules
@@ -345,7 +346,11 @@ class Dictation(
         typing.updateCapitals()
         val said = LanguageCommand.parse(record.raw.orEmpty())
         val isRaw = record.rawMode || record.status == DictationRecord.Status.RAW_ONLY
-        styles.offer(inserted, said.asSaid, settings.script(said.script), if (isRaw) WritingStyle.RAW else settings.style)
+        val script = settings.script(said.script)
+        val isTyped = record.rawMode && record.status == DictationRecord.Status.DONE && script !is OutputScript.Always
+        val raw = record.cleaned?.takeIf { isTyped } ?: said.asSaid
+        val heard = said.takeIf { it.needsSpelling && !isTyped && script !is OutputScript.Always }
+        styles.offer(inserted, raw, script, if (isRaw) WritingStyle.RAW else settings.style, heard)
         if (wasCut) show(Strings.Message.microphoneStoppedEarly, LONGER)
         else if (settings.writesIn != null && record.status == DictationRecord.Status.RAW_ONLY) show(Strings.Message.cannotTranslate, LONG)
     }

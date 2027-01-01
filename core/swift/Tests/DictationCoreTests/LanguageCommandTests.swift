@@ -136,12 +136,60 @@ extension StubbedNetwork {
         ("um so let's meet at the café", "um so let's meet at the café"),
     ]
 
+    /// The speech model writes English words in Nepali letters as well, and no rule knows how all of them are spelled.
+    @Test func rawIsSpelledByTheAIWhenItWasHeardInOtherLetters() async throws {
+        let heard = "म त यो किबोर्डलाई आज रिडिजाइन गर्दै छु।"
+        let (outcome, messages, store, rec) = try await run(heard, answer: "रिडिजाइन = redesign", rawMode: true)
+        #expect(outcome == .insert("ma ta yo keyboard lai aaja redesign gardai chu"))
+        #expect(messages?[0]["content"] == Prompts.letters && messages?[1]["content"] == CleanupPrompt.userMessage(for: heard))
+        let record = store.all().first { $0.id == rec.id }
+        #expect(record?.status == .done && record?.raw == heard && record?.cleaned == "ma ta yo keyboard lai aaja redesign gardai chu")
+        // Only English words are taken from it, never another message
+        for answer in ["Sure!", "Namaskar, ke cha halkhabar?"] {
+            #expect(try await run(heard, answer: answer, rawMode: true).0 == .insert("ma ta yo keyboard lai aaja ridijaina gardai chu"))
+        }
+        // Nothing is asked when the rules know every word
+        let (greeting, nothing, _, _) = try await run("मामु दर्शन, के छ हालखबर?", answer: "Namaskar, ke cha halkhabar?", rawMode: true)
+        #expect(greeting == .insert("mamu darshan k cha halkhabar?") && nothing == nil)
+        // Without one it is typed all the same
+        StubURLProtocol.reset(.response(status: 500, body: Data()))
+        let client = OpenAIClient(secrets: Secrets(), session: StubURLProtocol.makeSession())
+        #expect(await client.asSaid(LanguageCommand.parse("किबोर्ड रिडिजाइन छ")) == "keyboard ridijaina cha")
+    }
+
+    /// While OpenAI spells it, nobody else takes the dictation over, and one that is cancelled then never comes back.
+    @Test(arguments: [false, true]) func whileRawIsSpelledTheDictationIsKept(isCancelled: Bool) async throws {
+        let heard = "रिडिजाइन छ", path = "/v1/chat/completions"
+        StubURLProtocol.reset(ok("x"), routes: ["/v1/audio/transcriptions": ok(#"{"text":"\#(heard)"}"#), path: chat("रिडिजाइन = redesign")])
+        let gate = StubURLProtocol.Gate(path: path)
+        StubURLProtocol.setGate(gate)
+        defer { StubURLProtocol.setGate(nil) }
+        let store = HistoryStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("lc-\(UUID())"))
+        let rec = try store.begin(mimeType: "audio/mp4", rawMode: true)
+        try store.appendAudio(Data("AUDIO".utf8), to: rec.id)
+        let pipeline = DictationPipeline(client: OpenAIClient(secrets: Secrets(), session: StubURLProtocol.makeSession()), history: store,
+                                         settings: AppSettings())
+        let task = Task { await pipeline.process(rec.id) }
+        await withCheckedContinuation { (c: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global().async { gate.started.wait(); c.resume() }
+        }
+        let during = store.all().first
+        #expect(during?.raw == heard && during?.isLeased(at: Date()) == true && store.recoverable(now: Date()).isEmpty)
+        if isCancelled {
+            try store.delete(id: rec.id)
+            task.cancel()
+        }
+        gate.release.signal()
+        let outcome = await task.value
+        if isCancelled { #expect(store.all().isEmpty) } else { #expect(outcome == .insert("redesign cha")) }
+    }
+
     /// Raw is in English letters too, however it was heard, unless others were asked for.
     @Test(arguments: raw)
     func rawIsInEnglishLetters(heard: String, typed: String) async throws {
         let (outcome, messages, store, rec) = try await run(heard, rawMode: true)
-        #expect(outcome == .insert(typed))
-        #expect(messages == nil)
+        #expect(outcome == .insert(typed)) // the answer was in other letters again: the rules did it
+        #expect((messages != nil) == LanguageCommand.parse(heard).needsSpelling)
         let record = store.all().first { $0.id == rec.id }
         #expect(record?.cleaned == typed && record?.raw == heard)
     }

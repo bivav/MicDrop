@@ -33,6 +33,8 @@ final class KeyboardModel {
         let written: String
         /// "… in Nepali" or "… in Hindi" was said at the end, or it is always one language: so is what the row writes.
         var script: OutputScript?
+        /// They were heard in other letters, and nobody has spelled them in English ones yet but the rules.
+        var heard: LanguageCommand.Parsed?
         /// How they were written first. Nil for typed text: nobody wrote that but the user.
         var first: Way?
         /// Exactly what is in the text field (after `TypingRules.textToInsert`), until `message` is known.
@@ -1093,7 +1095,9 @@ final class KeyboardModel {
                 dictated = fieldTakesWords ? text : nil
                 if let record = history.all().first(where: { $0.id == id }), let raw = record.raw, !raw.isEmpty {
                     let said = LanguageCommand.parse(raw)
-                    offerRestyle(inserted: inserted, raw: said.asSaid, script: settings.script(asked: said.script),
+                    let script = settings.script(asked: said.script), isTyped = record.rawMode && record.status == .done && script?.isAlways != true
+                    offerRestyle(inserted: inserted, raw: isTyped ? record.cleaned ?? said.asSaid : said.asSaid, script: script,
+                                 heard: said.needsSpelling && !isTyped && script?.isAlways != true ? said : nil,
                                  as: record.rawMode || record.status == .rawOnly ? .raw : settings.style)
                 }
                 let isUntranslated = settings.writesIn != nil && history.all().first { $0.id == id }?.status == .rawOnly
@@ -1302,9 +1306,9 @@ final class KeyboardModel {
     // MARK: - After a dictation, or for typed text: Raw, Balanced, Polish
 
     /// Remembers the dictation just inserted, and shows the row.
-    func offerRestyle(inserted: String, raw: String, script: OutputScript? = nil, as way: Way) {
+    func offerRestyle(inserted: String, raw: String, script: OutputScript? = nil, heard: LanguageCommand.Parsed? = nil, as way: Way) {
         restyleToken = UUID()
-        restyle = RestyleState(raw: raw, written: inserted.trimmingCharacters(in: .whitespacesAndNewlines), script: script,
+        restyle = RestyleState(raw: raw, written: inserted.trimmingCharacters(in: .whitespacesAndNewlines), script: script, heard: heard,
                                first: way, inserted: inserted, way: way, documentID: proxy?.fieldID)
         scheduleRestyleExpiry()
     }
@@ -1419,8 +1423,8 @@ final class KeyboardModel {
             return rewrite(way)
         }
         keyFeedback()
-        // Always in one language: Raw has to be written as well, unless the dictation was
-        let writesRaw = way == .raw && state.first != .raw && state.script?.isAlways == true
+        // Always in one language, or heard in other letters: Raw has to be written as well, unless the dictation was
+        let writesRaw = way == .raw && state.first != .raw && (state.script?.isAlways == true || state.heard != nil)
         let known = state.versions[way]?.last ?? (way == state.first ? state.message?.start : way == .raw && !writesRaw ? state.message?.raw : nil)
         let old: String, new: String, place: FieldPlace
         if let message = state.message {
@@ -1499,9 +1503,18 @@ final class KeyboardModel {
             guard MessageToFix.isWorthFixing(last) else { return pauseRestyle(Strings.Message.nothingToPolish, way: state.way) }
             do throws(DictationError) {
                 let names = AppSettings.load(from: UserDefaults.appGroup ?? .standard).names
-                let answer = way == .raw
-                    ? RawText.write(try await Self.client.cleanup(transcript: original.core, systemPrompt: SpokenNames.told(CleanupPrompt.raw(script: state.script ?? .romanized), names)))
-                    : try await Self.client.rewrite(original.core, as: rewrite, isSpoken: isSpoken, script: state.script, names: names)
+                var isFinal = true
+                let answer = if way == .raw, let heard = state.heard {
+                    await {
+                        let spelled = await Self.client.spelled(heard, names: names)
+                        isFinal = spelled != nil // by rules for now, and asked for again the next time
+                        return spelled ?? heard.asSaid
+                    }()
+                } else if way == .raw {
+                    RawText.write(try await Self.client.cleanup(transcript: original.core, systemPrompt: SpokenNames.told(CleanupPrompt.raw(script: state.script ?? .romanized), names)))
+                } else {
+                    try await Self.client.rewrite(original.core, as: rewrite, isSpoken: isSpoken, script: state.script, names: names)
+                }
                 guard token == restyleToken, isActive(startSession) else { return }
                 var end: String?
                 switch rewrite.verdict(original: original.core, answer: answer, isSpoken: isSpoken, script: state.script) {
@@ -1531,7 +1544,7 @@ final class KeyboardModel {
                     message.text = new
                     message.place = newPlace
                 }
-                restyle?.versions[way, default: []].append(new)
+                if isFinal { restyle?.versions[way, default: []].append(new) }
                 restyle?.message = message
                 setTypedRun(message.isHandTyped ? new : "")
                 setStyle(way)

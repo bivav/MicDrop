@@ -34,6 +34,8 @@ internal object Hinglish {
     /** English words, for when they are heard in Hindi or Nepali letters. */
     val english: Map<String, String> = Nepali.pairs(DevanagariData.englishWords)
 
+    fun knows(word: String): Boolean = word in usual || word in english
+
     fun write(text: String): String {
         class Part(val isWord: Boolean, val text: StringBuilder = StringBuilder())
         val parts = ArrayList<Part>()

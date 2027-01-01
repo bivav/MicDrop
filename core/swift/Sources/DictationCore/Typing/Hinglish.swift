@@ -24,6 +24,8 @@ public enum Hinglish {
     /// English words, for when they are heard in Hindi or Nepali letters.
     static let english = Nepali.pairs(DevanagariData.englishWords)
 
+    static func knows(_ word: String) -> Bool { usual[word] != nil || english[word] != nil }
+
     public static func write(_ text: String) -> String {
         var parts = [(text: "", isWord: false)]
         func add(_ scalar: Unicode.Scalar, isWord: Bool) {

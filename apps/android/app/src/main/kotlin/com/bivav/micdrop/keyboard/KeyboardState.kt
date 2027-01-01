@@ -1,5 +1,6 @@
 package com.bivav.micdrop.keyboard
 
+import com.bivav.micdrop.core.LanguageCommand
 import com.bivav.micdrop.core.OutputScript
 import com.bivav.micdrop.core.ShiftState
 import com.bivav.micdrop.core.WritingLanguage
@@ -113,6 +114,8 @@ data class StyleRow(
     val written: String,
     /** "… in Nepali" or "… in Hindi" was said at the end, or it is always one language: so is what the row writes. */
     val script: OutputScript? = null,
+    /** They were heard in other letters, and nobody has spelled them in English ones yet but the rules. */
+    val heard: LanguageCommand.Parsed? = null,
     /** How they were written first. Null for typed text: nobody wrote that but the user. */
     val first: WritingStyle? = null,
     /** Exactly what went into the text box, until [message] is known. */
