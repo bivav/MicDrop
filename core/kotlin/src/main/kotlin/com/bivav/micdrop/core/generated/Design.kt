@@ -107,8 +107,10 @@ public object Design {
         public const val stripText: Float = 13f
         public const val stripButtonText: Float = 14f
         public const val suggestionText: Float = 17f
-        /** Nothing that can be tapped is smaller. */
+        /** Nothing that can be tapped is smaller, except the rows of a menu. */
         public const val touchTarget: Float = 44f
+        /** Each row behind the three dots: all six have to fit over the keys. */
+        public const val menuRow: Float = 40f
         /** Between the styles in the row. */
         public const val chipGap: Float = 6f
         /** How wide the mic is while it listens. The next three are the wave in it. */

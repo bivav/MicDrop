@@ -238,7 +238,7 @@ final class UndoTests: XCTestCase {
         let menu = OverlayView(BarMenu(model: model, onClosed: {}), isOpen: { [model] in model!.isMenuOpen }, isInside: { BarMenu.open(in: 393).contains($0) }, close: { [model] in model!.closeMenu() })
         menu.frame = CGRect(x: 0, y: 0, width: 393, height: KeyboardTheme.totalHeight)
         menu.layoutIfNeeded()
-        for outside in [CGPoint(x: 20, y: 120), CGPoint(x: 370, y: 20), CGPoint(x: 200, y: 240)] {
+        for outside in [CGPoint(x: 20, y: 120), CGPoint(x: 370, y: 20), CGPoint(x: 60, y: 240)] {
             XCTAssertTrue(menu.hitTest(outside, with: nil) === menu)
         }
         let undo = BarMenu.open(in: 393)

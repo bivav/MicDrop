@@ -106,8 +106,10 @@ public enum Design {
         public static let stripText: CGFloat = 13
         public static let stripButtonText: CGFloat = 14
         public static let suggestionText: CGFloat = 17
-        /// Nothing that can be tapped is smaller.
+        /// Nothing that can be tapped is smaller, except the rows of a menu.
         public static let touchTarget: CGFloat = 44
+        /// Each row behind the three dots: all six have to fit over the keys.
+        public static let menuRow: CGFloat = 40
         /// Between the styles in the row.
         public static let chipGap: CGFloat = 6
         /// How wide the mic is while it listens. The next three are the wave in it.

@@ -9,6 +9,12 @@ What belongs together is one group, with one text below it at most: the key; how
 speak, the longest recording, the custom prompt, the Dictionary); what the keyboard does and keeps (swiping, on Android the names of
 contacts, History); and what can be cleared.
 
+## From the keyboard
+
+MicDrop Settings, the last row behind the [three dots](clipboard.md#button-in-the-strip), opens this page in the app: also when the app was
+last on another tab, or on the Dictionary. What was typed stays in the other app, and the phone's own way back leads there.
+On the iPhone a keyboard may only do this with Full Access, so without it the row is dimmed.
+
 ## Cleanup
 
 The three styles are on the first page of the app and on the keyboard, not here. The user's own instructions say how Polish writes. Empty,
@@ -28,7 +34,7 @@ it says that it costs more.
 The language that is spoken to begin with, or one of eight, in a menu like the longest recording. It counts
 for all three styles and for holding the mic. See [Always in one language](dictation.md#always-in-one-language).
 
-The keyboard has the same choice, so nobody has to leave a chat for it: the last row behind the
+The keyboard has the same choice, so nobody has to leave a chat for it: a row behind the
 [three dots](clipboard.md#button-in-the-strip). It says what is chosen, with an arrow at its end. A tap on it puts a list of the languages
 in place of the first menu, the chosen one ticked: iOS's own menu on the iPhone, and one that scrolls over the keys on Android. A choice or a touch beside it closes both. Settings has the same choice then.
 

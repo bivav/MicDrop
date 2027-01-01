@@ -106,7 +106,7 @@ class PicturesTest {
                     app.scope, Dispatchers.IO, Dispatchers.Default,
                 )
                 stage(name, controller.state)
-                KeyboardView(context, controller, app.emoji::contains, {}, {}, Silent)
+                KeyboardView(context, controller, app.emoji::contains, {}, {}, {}, Silent)
             }
         }
     }

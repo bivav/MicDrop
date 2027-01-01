@@ -29,6 +29,8 @@ struct RootView: View {
 
     @Environment(AppModel.self) private var model
     @State private var page = Page.home
+    /// How often the keyboard has asked for Settings.
+    @State private var asked = 0
 
     var body: some View {
         TabView(selection: $page) {
@@ -36,9 +38,14 @@ struct RootView: View {
             Tab(value: Page.clipboard) { ClipboardView() } label: { label(Strings.Clipboard.title, .copy, .clipboard) }
                 .badge(model.copies.isAsked ? Text(verbatim: "!") : nil)
             Tab(value: Page.history) { HistoryView() } label: { label(Strings.History.title, .clock, .history) }
-            Tab(value: Page.settings) { SettingsView() } label: { label(Strings.Settings.title, .settings, .settings) }
+            Tab(value: Page.settings) { SettingsView(asked: asked) } label: { label(Strings.Settings.title, .settings, .settings) }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
+        .onOpenURL { address in
+            guard address == AppSettings.address else { return }
+            page = .settings
+            asked += 1
+        }
     }
 
     /// Only the page that is open has a filled icon.

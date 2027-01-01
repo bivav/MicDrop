@@ -33,6 +33,7 @@ class KeyboardView(
     private val isKnownEmoji: (String) -> Boolean,
     switchKeyboard: () -> Unit,
     chooseKeyboard: () -> Unit,
+    private val openSettings: () -> Unit,
     private val feedback: Feedback = context as Feedback,
 ) : ViewGroup(context) {
     private val look = Look(context)
@@ -148,7 +149,7 @@ class KeyboardView(
         val open = menu
         if (isOpen && open == null) {
             children.filterIsInstance<MenuView>().toList().forEach(::removeView) // it was still closing
-            menu = MenuView(look, controller, strip.dots).also {
+            menu = MenuView(look, controller, strip.dots, openSettings).also {
                 addView(it)
                 if (isAttachedToWindow && Look.moves) it.grow()
             }

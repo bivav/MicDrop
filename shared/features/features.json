@@ -214,7 +214,7 @@
           "StyleRowTests: testRawChangesOnlyTheDictation",
           "StyleRowTests: testTypedTextIsNotTranslated",
           "RecorderTests: testWhatIsSaidIsTypedInTheChosenLanguage",
-          "LanguageMenuTests: testItIsTheLastRowAndSaysWhatIsChosen",
+          "LanguageMenuTests: testItIsBelowTheRestAndSaysWhatIsChosen",
           "LanguageMenuTests: testTheMenuTicksWhatIsChosen",
           "LanguageMenuTests: testAChoiceIsKeptAndClosesTheMenu",
           "LanguageMenuTests: testItIsWhatSettingsSays"
@@ -1696,6 +1696,33 @@
       },
       "mac": {
         "byHand": "Open the app without a key, and read below the list."
+      }
+    },
+    "settings.fromKeyboard": {
+      "page": "settings.md",
+      "title": "From the keyboard",
+      "ios": {
+        "done": [
+          "SettingsFromKeyboardTests: testItIsTheLastRowAndOpensSettings",
+          "SettingsFromKeyboardTests: testItIsDimmedWithoutFullAccess",
+          "SettingsFromKeyboardTests: testTheAppOpensOnSettings",
+          "SettingsFromKeyboardTests: testTheDictionaryGivesWay",
+          "picture: fix-offered",
+          "picture: bare-fix-offered"
+        ]
+      },
+      "android": {
+        "done": [
+          "KeyboardTest: opensTheAppsSettings",
+          "KeyboardTest: theWholeMenuFitsOverTheKeys",
+          "AppTest: opensOnSettingsWhenTheKeyboardAsks",
+          "AppTest: startsOnSettingsWhenTheKeyboardAsks",
+          "picture: fix-offered",
+          "picture: bare-fix-offered"
+        ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard. Settings are on the card."
       }
     },
     "settings.cleanup": {

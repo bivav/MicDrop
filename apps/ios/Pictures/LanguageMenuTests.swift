@@ -36,7 +36,7 @@ final class LanguageMenuTests: XCTestCase {
         settings.save(to: UserDefaults.appGroup ?? .standard)
     }
 
-    func testItIsTheLastRowAndSaysWhatIsChosen() async throws {
+    func testItIsBelowTheRestAndSaysWhatIsChosen() async throws {
         model.openMenu()
         let window = UIWindow(windowScene: try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene))
         window.windowLevel = .alert

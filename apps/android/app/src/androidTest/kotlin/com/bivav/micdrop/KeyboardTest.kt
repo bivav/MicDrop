@@ -263,6 +263,28 @@ class KeyboardTest {
         phone.eventually({ "it says something else" }) { phone.stateOf(Strings.Settings.writesIn) == WritingLanguage.ENGLISH.title }
     }
 
+    /** The last row behind the three dots. What was typed stays. */
+    @Test fun opensTheAppsSettings() {
+        phone.open(Box.MESSAGE)
+        phone.type("hi")
+        phone.tap(Strings.Strip.more)
+        assertTrue(phone.find(Strings.Strip.settings).y > phone.find(Strings.Settings.writesIn).y)
+        phone.tap(Strings.Strip.settings)
+        phone.eventually({ "Settings don't open" }) { phone.appShows(Strings.Settings.longest) }
+        phone.shell("input keyevent BACK")
+        phone.eventually({ "there is no way back" }) { !phone.appShows(Strings.Settings.longest) }
+        phone.assertText("Hi")
+    }
+
+    /** Or the last one would be half hidden, and nobody would know that there is more. */
+    @Test fun theWholeMenuFitsOverTheKeys() {
+        phone.open(Box.MESSAGE)
+        val keys = phone.keyboardHeight
+        phone.tap(Strings.Strip.more)
+        val last = phone.frameOf(Strings.Strip.settings)
+        assertTrue(last.height() >= (Design.Size.menuRow - 1) * app.resources.displayMetrics.density, "only ${last.height()} of it can be seen, over keys of $keys")
+    }
+
     @Test fun theStarPolishesWhatWasTyped() {
         phone.open(Box.MESSAGE)
         phone.type("helo thre")

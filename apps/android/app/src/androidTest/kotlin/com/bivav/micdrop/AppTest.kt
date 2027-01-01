@@ -93,6 +93,36 @@ class AppTest {
 
     private fun waitWhile(isTrue: () -> Boolean) = screen.waitUntil(6000) { !isTrue() }
 
+    /** From the keyboard's menu, wherever the app was left. */
+    @Test fun opensOnSettingsWhenTheKeyboardAsks() {
+        open()
+        screen.onNodeWithText(Strings.History.title).performClick()
+        app.startActivity(MainActivity.settings(app))
+        waitFor(Strings.Settings.longest)
+        scrollTo(Strings.Dictionary.title)
+        screen.onNodeWithText(Strings.Dictionary.title).performClick()
+        waitWhile { screen.onAllNodesWithText(Strings.Settings.longest).fetchSemanticsNodes().isNotEmpty() }
+        app.startActivity(MainActivity.settings(app))
+        waitFor(Strings.Settings.longest)
+        // Asked once: the next page that is opened stays, also when the phone is turned
+        screen.onNodeWithText(Strings.History.title).performClick()
+        waitWhile { screen.onAllNodesWithText(Strings.Settings.longest).fetchSemanticsNodes().isNotEmpty() }
+        activity!!.recreate()
+        screen.waitForIdle()
+        assertTrue(screen.onAllNodesWithText(Strings.Settings.longest).fetchSemanticsNodes().isEmpty(), "it opens Settings again")
+    }
+
+    /** It wasn't open before. */
+    @Test fun startsOnSettingsWhenTheKeyboardAsks() {
+        activity = ActivityScenario.launch(MainActivity.settings(app))
+        waitFor(Strings.Settings.longest)
+        screen.onNodeWithText(Strings.History.title).performClick()
+        waitWhile { screen.onAllNodesWithText(Strings.Settings.longest).fetchSemanticsNodes().isNotEmpty() }
+        activity!!.recreate()
+        screen.waitForIdle()
+        assertTrue(screen.onAllNodesWithText(Strings.Settings.longest).fetchSemanticsNodes().isEmpty(), "it opens Settings again")
+    }
+
     @Test fun refusesWhatIsNoKey() {
         open()
         openKey()

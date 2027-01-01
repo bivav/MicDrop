@@ -13,6 +13,7 @@ import android.view.inputmethod.InputMethodManager
 import androidx.core.view.WindowCompat
 import com.bivav.micdrop.MicDropApplication
 import com.bivav.micdrop.PersonalDictionary
+import com.bivav.micdrop.app.MainActivity
 import com.bivav.micdrop.core.generated.Design
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -54,6 +55,7 @@ class MicDropService : InputMethodService(), Feedback {
         this, controller, app.emoji::contains,
         switchKeyboard = { switchToNextInputMethod(false) },
         chooseKeyboard = { getSystemService(InputMethodManager::class.java).showInputMethodPicker() },
+        openSettings = { startActivity(MainActivity.settings(this)) },
     ).also { view = it }
 
     /** The app stays visible above the keyboard, also when the phone is on its side. */

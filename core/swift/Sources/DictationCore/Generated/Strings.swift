@@ -41,6 +41,7 @@ public enum Strings {
         public static let closeStyles = "Close these options"
         public static let more = "More"
         public static let redo = "Redo"
+        public static let settings = "MicDrop Settings"
     }
 
     public enum Voice {

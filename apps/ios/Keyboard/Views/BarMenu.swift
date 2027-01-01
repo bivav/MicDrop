@@ -2,32 +2,38 @@ import DictationCore
 import SwiftUI
 
 /// The three dots of the bar, opened: the round button grows down into a small container, and each dot becomes one of
-/// Clipboard, Undo and Redo, with Fix above them and, under a line, the language dictations are written in: iOS's own menu
-/// takes this one's place for that. Undo and Redo leave it open for the next tap.
+/// Clipboard, Undo and Redo, with Fix above them and, under a line, the language dictations are written in and the app's
+/// Settings. iOS's own menu takes this one's place for the language. Undo and Redo leave it open for the next tap.
 struct BarMenu: View {
     // not in shared/design: a test on the iPhone first
     /// As in Lucide's `ellipsis`.
     static let dot = Design.Size.icon * 2 / 24 + Design.Size.iconStroke, dotGap = Design.Size.icon * 7 / 24
-    private static let button = Design.Size.stripMic, row: CGFloat = 42, inset: CGFloat = 4, corner: CGFloat = 22 // not in shared/design: only the iPhone has it
+    private static let button = Design.Size.stripMic, row = Design.Size.menuRow, inset: CGFloat = 4, corner: CGFloat = 22 // not in shared/design: only the iPhone has it
     private static let iconAt: CGFloat = 25, textAt: CGFloat = 46, font = UIFont.systemFont(ofSize: 15, weight: .medium) // not in shared/design: only the iPhone has it
     private static let line: CGFloat = 9, smallFont = UIFont.systemFont(ofSize: 12), arrow = Design.Size.icon, end: CGFloat = 16 // not in shared/design: only the iPhone has it
 
     private struct Option: Identifiable {
-        enum Kind: Int { case fix, clipboard, undo, redo, language }
+        enum Kind: Int {
+            case fix, clipboard, undo, redo, language, settings
+
+            /// Under the line.
+            var isBelow: Bool { rawValue >= Kind.language.rawValue }
+        }
 
         let kind: Kind, title: String, icon: LineIcon
-        /// The dot that becomes its icon, from the left. Fix and the language have none: they grow out of the first.
+        /// The dot that becomes its icon, from the left. Fix and those under the line have none: they grow out of the first.
         var dot: Int?
         /// How far the icon turns when it is tapped.
         var turn = 0.0
         /// Its place, from the top.
         var id: Int { kind.rawValue }
-        var top: CGFloat { inset + CGFloat(id) * row + (kind == .language ? line : 0) }
+        var top: CGFloat { inset + CGFloat(id) * row + (kind.isBelow ? line : 0) }
         static let all = [Option(kind: .fix, title: Strings.Strip.fix, icon: .spellCheck),
                           Option(kind: .clipboard, title: Strings.Clipboard.title, icon: .copy, dot: 0),
                           Option(kind: .undo, title: Strings.Strip.undo, icon: .undo2, dot: 1, turn: -28),
                           Option(kind: .redo, title: Strings.Strip.redo, icon: .redo2, dot: 2, turn: 28),
-                          Option(kind: .language, title: Strings.Settings.writesIn, icon: .languages)]
+                          Option(kind: .language, title: Strings.Settings.writesIn, icon: .languages),
+                          Option(kind: .settings, title: Strings.Strip.settings, icon: .settings)]
     }
 
     private static let size: CGSize = {
@@ -68,6 +74,7 @@ struct BarMenu: View {
     /// iOS's menu with the languages is there, and this one out of its way.
     @State private var showsLanguages = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openURL) private var openURL
 
     var body: some View {
         GeometryReader { space in
@@ -105,7 +112,7 @@ struct BarMenu: View {
         ZStack(alignment: .topLeading) {
             Divider()
                 .frame(width: Self.size.width - 2 * Self.end, height: Self.line)
-                .offset(x: Self.end, y: Self.inset + CGFloat(Option.all.count - 1) * Self.row)
+                .offset(x: Self.end, y: Self.inset + CGFloat(Option.Kind.language.rawValue) * Self.row)
                 .opacity(isOpen ? 1 : 0)
             ForEach(Option.all) { option in
                 button(option)
@@ -176,6 +183,7 @@ struct BarMenu: View {
         case .clipboard, .language: true
         case .undo: model.canUndo
         case .redo: model.canRedo
+        case .settings: model.canOpenSettings
         }
     }
 
@@ -195,6 +203,10 @@ struct BarMenu: View {
                 model.closeMenu()
             }
             withAnimation(.easeOut(duration: 0.15)) { showsLanguages = true }
+        case .settings:
+            model.keyFeedback(click: true)
+            model.closeMenu()
+            if let address = AppSettings.address { openURL(address) }
         }
     }
 }

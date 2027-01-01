@@ -72,8 +72,8 @@ private enum class Tab(val title: String, val icon: LineIcon) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AppScreens(model: AppModel, phone: PhoneSettings, setup: AppModel.Setup = model.setup) {
-    var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
+fun AppScreens(model: AppModel, phone: PhoneSettings, setup: AppModel.Setup = model.setup, asked: Int = 0) {
+    var tab by rememberSaveable { mutableStateOf(if (asked > 0) Tab.SETTINGS else Tab.HOME) }
     var entersKey by rememberSaveable { mutableStateOf(false) }
     val enterKey = {
         model.forgetKeyMessage()
@@ -88,6 +88,12 @@ fun AppScreens(model: AppModel, phone: PhoneSettings, setup: AppModel.Setup = mo
     LaunchedEffect(tab) { if (tab == Tab.HISTORY) model.followHistory() }
     var showsDictionary by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(showsDictionary, isWriting, isInFront, model.settings.names) { if (showsDictionary && isInFront) model.readLearned() }
+    // The keyboard wants Settings: that page, and not the one behind it.
+    LaunchedEffect(asked) {
+        if (asked == 0) return@LaunchedEffect
+        tab = Tab.SETTINGS
+        showsDictionary = false
+    }
     val suggestContacts = { isOn: Boolean -> if (model.suggestContacts(isOn)) phone.allowContacts() }
     var offersContacts by rememberSaveable { mutableStateOf(false) }
     val mayOffer = tab == Tab.HOME && isInFront && !isWriting && setup.next == null && model.contacts.canBeOffered

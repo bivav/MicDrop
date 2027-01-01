@@ -36,7 +36,8 @@
     "version": "{option}, version {number}",
     "closeStyles": "Close these options",
     "more": "More",
-    "redo": "Redo"
+    "redo": "Redo",
+    "settings": {"ios": "MicDrop Settings", "android": "MicDrop settings", "why": "titles have capitals on iPhone"}
   },
   "voice": {
     "writing": "Writing…",

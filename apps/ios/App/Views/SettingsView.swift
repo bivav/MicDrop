@@ -15,10 +15,14 @@ struct SettingsView: View {
     @State private var showsAdvanced: Bool
     @FocusState private var isWriting: Bool
 
+    /// How often the keyboard has asked for this page.
+    private let asked: Int
+
     private static let lengths = [30, 60, 120, 300]
 
-    /// For pictures.
-    init(asksForKey: Bool = false, showsDictionary: Bool = false, showsAdvanced: Bool = false) {
+    /// All but the last are for pictures.
+    init(asksForKey: Bool = false, showsDictionary: Bool = false, showsAdvanced: Bool = false, asked: Int = 0) {
+        self.asked = asked
         _asksForKey = State(initialValue: asksForKey)
         _pages = State(initialValue: showsDictionary ? [.dictionary] : [])
         _showsAdvanced = State(initialValue: showsAdvanced)
@@ -65,6 +69,7 @@ struct SettingsView: View {
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(Strings.Settings.title)
             .navigationDestination(for: Page.self) { _ in DictionaryView(names: $settings.names) }
+            .onChange(of: asked) { pages = [] }
             .toolbar {
                 if isWriting {
                     ToolbarItem(placement: .confirmationAction) {

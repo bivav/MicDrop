@@ -216,6 +216,12 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
 
     fun closeMenu() = undoing.close()
 
+    /** The app opens on them, over the one that is typed in. */
+    fun leaveForSettings() {
+        feedback.button()
+        undoing.close()
+    }
+
     /** "Always write in", in the menu. */
     fun showLanguages() {
         feedback.button()

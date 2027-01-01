@@ -88,7 +88,7 @@ class BareKeyboardTest {
         phone.eventually({ "it stays ${phone.keyboardHeight} high" }) { phone.keyboardHeight > 200 }
         phone.waitForItsPlace()
         assertTrue(phone.frameOf(Strings.Strip.fixSpoken).bottom < mic.top, "it opens upwards")
-        phone.frameOf(Strings.Settings.writesIn) // the last of them is there too
+        phone.frameOf(Strings.Strip.settings) // the last of them is there too
         assertEquals(mic.top, phone.frameOf(Strings.Voice.dictate).top, "the bar moves")
         phone.tap(Strings.Clipboard.title)
         assertHeight(tall)

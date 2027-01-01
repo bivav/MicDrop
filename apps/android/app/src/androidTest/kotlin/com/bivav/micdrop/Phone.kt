@@ -244,6 +244,13 @@ class Phone : ExternalResource() {
         return found
     }
 
+    /** On the screen behind the keyboard. */
+    fun appShows(text: String): Boolean {
+        fun isIn(node: AccessibilityNodeInfo): Boolean =
+            node.isVisibleToUser && node.text?.toString() == text || (0 until node.childCount).any { i -> node.getChild(i)?.let(::isIn) == true }
+        return automation.windows.any { it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.root?.let(::isIn) == true }
+    }
+
     private fun node(name: String, canBeTapped: Boolean = false) = nodes().find {
         it.isVisibleToUser && (!canBeTapped || AccessibilityNodeInfo.AccessibilityAction.ACTION_CLICK in it.actionList) && (it.contentDescription?.toString() ?: it.text?.toString()) == name
     }

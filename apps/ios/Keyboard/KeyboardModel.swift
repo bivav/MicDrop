@@ -2035,6 +2035,9 @@ final class KeyboardModel {
         updateMenu()
     }
 
+    /// iOS lets a keyboard open its app only with Full Access.
+    var canOpenSettings: Bool { host?.hasFullAccess == true }
+
     /// The star or Fix is changing the message.
     var isWriting: Bool { isFixing || restyle?.isWorking == true }
 

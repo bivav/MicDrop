@@ -203,7 +203,7 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
   behind the three dots.
 - **Star:** opens Raw, Balanced and Polish for a message you typed yourself.
 - **Three dots:** Fix, the clipboard, and Undo and Redo for anything you typed, dictated or changed, and the
-  language it always writes in.
+  language it always writes in. The last row opens MicDrop's settings.
 - **Emoji:** tap ☺ beside 123, then 🔍 to search. Hold an emoji to change its skin tone.
 
 <table>
@@ -310,9 +310,9 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 | [History](shared/features/history.md) | ✓ | ✓ | ✓<sup>21</sup> <sup>22</sup> <sup>23</sup> |
 | [Clipboard](shared/features/clipboard.md) | ✓ | ✓<sup>24</sup> | Partly<sup>25</sup> <sup>26</sup> <sup>27</sup> <sup>28</sup> <sup>29</sup> <sup>30</sup> <sup>31</sup> <sup>32</sup> |
 | [Setup](shared/features/setup.md) | ✓ | ✓ | ✓<sup>33</sup> <sup>34</sup> |
-| [Settings](shared/features/settings.md) | ✓ | ✓ | ✓<sup>35</sup> <sup>36</sup> <sup>37</sup> <sup>38</sup> <sup>39</sup> <sup>40</sup> <sup>41</sup> <sup>42</sup> <sup>43</sup> |
-| [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ | ✓<sup>44</sup> |
-| [Only on a Mac](shared/features/mac.md) | Different<sup>45</sup> | Different<sup>46</sup> | ✓ |
+| [Settings](shared/features/settings.md) | ✓ | ✓ | ✓<sup>35</sup> <sup>36</sup> <sup>37</sup> <sup>38</sup> <sup>39</sup> <sup>40</sup> <sup>41</sup> <sup>42</sup> <sup>43</sup> <sup>44</sup> |
+| [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ | ✓<sup>45</sup> |
+| [Only on a Mac](shared/features/mac.md) | Different<sup>46</sup> | Different<sup>47</sup> | ✓ |
 | [Icons](shared/features/icons.md) | ✓ | ✓ | ✓ |
 
 1. **Mac, Dictation: start and finish.** A key starts and ends it, and the pointer shows that it listens. There is no voice screen, and a second tap always ends it.
@@ -349,18 +349,19 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 32. **Mac, Clipboard: button in the strip.** It isn't a keyboard. The button is on the card.
 33. **Mac, Setup: checklist.** A Mac asks for the microphone. Before macOS 27.3 also for Accessibility, which the shortcut and the typing need; since then macOS asks about each app.
 34. **Mac, Setup: the stage.** The Mac's app has no first page.
-35. **Mac, Settings: cleanup.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
-36. **Mac, Settings: longest recording.** Always ten minutes.
-37. **Mac, Settings: raw while you speak switch.** Holding the shortcut always types while it is said, and a tap never does.
-38. **Mac, Settings: always write in.** A switch, for English only.
-39. **Mac, Settings: dictionary.** On the card, in the place of the settings.
-40. **Mac, Settings: swipe typing switch.** It isn't a keyboard.
-41. **Mac, Settings: history switch.** The switch is with the list on the card.
-42. **Mac, Settings: clipboard switch.** The switch is with the list on the card.
-43. **Mac, Settings: advanced.** It isn't a keyboard.
-44. **Mac, The OpenAI key: keep it safe.** It is in the login keychain, which is part of the Mac's own backups.
-45. **iPhone, Only on a Mac.** Only the Mac app has this.
-46. **Android, Only on a Mac.** Only the Mac app has this.
+35. **Mac, Settings: from the keyboard.** It isn't a keyboard. Settings are on the card.
+36. **Mac, Settings: cleanup.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
+37. **Mac, Settings: longest recording.** Always ten minutes.
+38. **Mac, Settings: raw while you speak switch.** Holding the shortcut always types while it is said, and a tap never does.
+39. **Mac, Settings: always write in.** A switch, for English only.
+40. **Mac, Settings: dictionary.** On the card, in the place of the settings.
+41. **Mac, Settings: swipe typing switch.** It isn't a keyboard.
+42. **Mac, Settings: history switch.** The switch is with the list on the card.
+43. **Mac, Settings: clipboard switch.** The switch is with the list on the card.
+44. **Mac, Settings: advanced.** It isn't a keyboard.
+45. **Mac, The OpenAI key: keep it safe.** It is in the login keychain, which is part of the Mac's own backups.
+46. **iPhone, Only on a Mac.** Only the Mac app has this.
+47. **Android, Only on a Mac.** Only the Mac app has this.
 <!-- /features -->
 
 ## Privacy

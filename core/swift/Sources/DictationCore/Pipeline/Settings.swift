@@ -9,6 +9,11 @@ public struct AppSettings: Sendable, Equatable {
     /// From Info.plist key "AppGroup", which each builder's MICDROP_ID fills in; the fallback is for unit tests.
     public static let appGroupID = Bundle.main.object(forInfoDictionaryKey: "AppGroup") as? String
         ?? "group.com.bivav.dictation"
+    /// Opens the app on its Settings, also from the keyboard, whose own ID is the app's and one word more.
+    public static let address: URL? = {
+        let id = Bundle.main.bundleIdentifier ?? ""
+        return URL(string: (id.hasSuffix(".keyboard") ? String(id.dropLast(".keyboard".count)) : id) + "://settings")
+    }()
     private static let styleKey = "writingStyle"
     /// Before the three options, Raw was a switch of its own beside Light, Balanced and Polished.
     private static let oldRawKey = "keyboardRaw"

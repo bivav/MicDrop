@@ -539,11 +539,11 @@ class StyleRowView(private val look: Look, controller: KeyboardController, feedb
 
 /**
  * The three dots, opened: Fix, Clipboard, Undo and Redo in a small container that grows out of them, over the keys, and below
- * a line the language dictations are written in. That one puts the languages in the place of the rest. Undo and Redo leave it
+ * a line the language dictations are written in and the app's Settings. The language puts the languages in the place of the rest. Undo and Redo leave it
  * open for the next tap. A touch anywhere else only closes it. Without keys it opens upwards, over the room the keyboard makes for it.
  */
 @SuppressLint("ViewConstructor")
-class MenuView(private val look: Look, private val controller: KeyboardController, private val dots: View) : FrameLayout(look.context) {
+class MenuView(private val look: Look, private val controller: KeyboardController, private val dots: View, openSettings: () -> Unit) : FrameLayout(look.context) {
     /** Only the bar is there, and it is below. */
     private val isBare = controller.state.isBare
     private class Option(val button: TextButton, val isOn: (Status) -> Boolean)
@@ -566,8 +566,15 @@ class MenuView(private val look: Look, private val controller: KeyboardControlle
         contentDescription = Strings.Settings.writesIn
         setPadding(paddingLeft, 0, look.round(10f), 0)
     }
+    private val settings = row {
+        controller.leaveForSettings()
+        openSettings()
+    }.apply {
+        text = Strings.Strip.settings
+        setCompoundDrawables(look.icon(LineIcon.SETTINGS, look.color(Design.Color.text)), null, null, null)
+    }
     private val languages = (listOf(null) + WritingLanguage.entries).map { which -> which to row { controller.write(which) }.apply { text = nameOf(which) } }
-    private val first = column(options.map { it.button }, listOf(language))
+    private val first = column(options.map { it.button }, listOf(language, settings))
     private val second = column(listOf(languages.first().second), languages.drop(1).map { it.second })
 
     /** All rows are higher than the keys when the phone lies on its side, and the languages always are. */
@@ -626,7 +633,7 @@ class MenuView(private val look: Look, private val controller: KeyboardControlle
     /** Rows, a line, and more rows. */
     private fun column(rows: List<View>, more: List<View>) = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
-        val high = look.round(Design.Size.touchTarget)
+        val high = look.round(Design.Size.menuRow)
         for (row in rows) addView(row, LinearLayout.LayoutParams(MATCH, high))
         val line = FrameLayout(context).apply { setBackgroundColor(look.color(Design.Color.secondaryText, Design.Opacity.divider)) }
         val (side, above) = look.round(14f) to look.round(4f)

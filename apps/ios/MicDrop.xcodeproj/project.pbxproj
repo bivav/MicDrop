@@ -114,6 +114,7 @@
 		E25535B298420DB8048D851C /* HomeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C3E5B4E7714750FD5588A379 /* HomeTests.swift */; };
 		E6617C3888F34F760DBED4FA /* ClipboardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FF802B8B10C0D8E76EE395C /* ClipboardView.swift */; };
 		EBDBE4225373C5C53053FB05 /* WebAudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 05CD8E46E38DF550C201B04B /* WebAudioRecorder.swift */; };
+		F455223A15DA4A2FCEFEDF3E /* SettingsFromKeyboardTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71A7013883251C3247DC30A4 /* SettingsFromKeyboardTests.swift */; };
 		F50915E9CEED5CA6CEA44922 /* SilkWave.swift in Sources */ = {isa = PBXBuildFile; fileRef = A481D132C9981AAB7B5C0694 /* SilkWave.swift */; };
 		FC05EB52B2C32F7CD113FE23 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = FDA82245E478419A8F639AAF /* Assets.xcassets */; };
 		FCF6780C23A8AF5F673FBEAC /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 59028F9ADB628C76A022C474 /* SettingsView.swift */; };
@@ -185,6 +186,7 @@
 		692D20AC6EC35AB5D1CE34E9 /* EmojiRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmojiRenderer.swift; sourceTree = "<group>"; };
 		6C11E3A6DCB353A4F125C064 /* Tilt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tilt.swift; sourceTree = "<group>"; };
 		700DD5897B60352EFDBF4B08 /* SuggestionBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SuggestionBar.swift; sourceTree = "<group>"; };
+		71A7013883251C3247DC30A4 /* SettingsFromKeyboardTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsFromKeyboardTests.swift; sourceTree = "<group>"; };
 		71F6AE0B508E6927F4591190 /* swipe-words.bin */ = {isa = PBXFileReference; lastKnownFileType = archive.macbinary; path = "swipe-words.bin"; sourceTree = "<group>"; };
 		7357344113EA9172247D111D /* Clips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Clips.swift; sourceTree = "<group>"; };
 		7BFD5CD60A0F736CFA933857 /* Keyboard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Keyboard.entitlements; sourceTree = "<group>"; };
@@ -307,6 +309,7 @@
 				E9744741FAE96CF9C010B48F /* PretendBox.swift */,
 				57DDD854313019D7A66A5787 /* RecorderTests.swift */,
 				44CCE6158C463AF4774D0D36 /* SaidOrderTests.swift */,
+				71A7013883251C3247DC30A4 /* SettingsFromKeyboardTests.swift */,
 				64369CDF63855742EC283FCC /* ShortcutTests.swift */,
 				285043618557CF371411349E /* StyleRowTests.swift */,
 				FF0F076D1ABFF265DD3D7F6C /* ThudTests.swift */,
@@ -702,6 +705,7 @@
 				05D38325B4CA28D8201C6EFB /* PretendBox.swift in Sources */,
 				A1A45E3A230776FA86849EC3 /* RecorderTests.swift in Sources */,
 				1A96FB93558A9F230F914A5E /* SaidOrderTests.swift in Sources */,
+				F455223A15DA4A2FCEFEDF3E /* SettingsFromKeyboardTests.swift in Sources */,
 				A1271EC33463162FC7ABB475 /* ShortcutTests.swift in Sources */,
 				F50915E9CEED5CA6CEA44922 /* SilkWave.swift in Sources */,
 				A16CA6FD20DFE9E2D46C07B2 /* StyleRowTests.swift in Sources */,

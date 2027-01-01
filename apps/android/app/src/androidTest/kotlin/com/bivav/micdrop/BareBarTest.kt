@@ -54,7 +54,7 @@ class BareBarTest {
                 app.scope, Dispatchers.IO, Dispatchers.Default,
             )
             controller.state.withoutKeys.value = WithoutKeys(isOn = true)
-            keyboard = KeyboardView(activity, controller, app.emoji::contains, {}, {}, Silent)
+            keyboard = KeyboardView(activity, controller, app.emoji::contains, {}, {}, {}, Silent)
             val wide = (width * activity.resources.displayMetrics.density).toInt()
             activity.setContentView(FrameLayout(activity).apply { addView(keyboard, FrameLayout.LayoutParams(wide, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER)) })
         }

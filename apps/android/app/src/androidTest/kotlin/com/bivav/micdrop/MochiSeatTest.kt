@@ -57,7 +57,7 @@ class MochiSeatTest {
                 ),
                 app.scope, Dispatchers.IO, Dispatchers.Default,
             )
-            keyboard = KeyboardView(it, controller, app.emoji::contains, {}, {}, Silent)
+            keyboard = KeyboardView(it, controller, app.emoji::contains, {}, {}, {}, Silent)
             val frame = FrameLayout(it)
             frame.addView(keyboard, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
             it.setContentView(frame)
@@ -187,7 +187,7 @@ class MochiSeatTest {
         onScreen {
             val frame = keyboard.parent as FrameLayout
             frame.removeView(keyboard)
-            keyboard = KeyboardView(it, controller, app.emoji::contains, {}, {}, Silent)
+            keyboard = KeyboardView(it, controller, app.emoji::contains, {}, {}, {}, Silent)
             frame.addView(keyboard, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER))
         }
         waitUntilItSits()

@@ -44,6 +44,7 @@ public object Strings {
         public const val closeStyles: String = "Close these options"
         public const val more: String = "More"
         public const val redo: String = "Redo"
+        public const val settings: String = "MicDrop settings"
     }
 
     public object Voice {
