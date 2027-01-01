@@ -808,6 +808,8 @@
           "WithoutKeysTests: testTheKeyboardGrowsForItsKeys",
           "WithoutKeysTests: testReturnAndDelete",
           "WithoutKeysTests: testItGrowsOnlyForWhatNeedsRoom",
+          "WithoutKeysTests: testThePanelChangesOnceTogetherWithTheBar",
+          "WithoutKeysTests: testTheRoomForTheMenuGoesWithIt",
           "picture: bare-keys-light",
           "picture: bare-keys-light-opened",
           "picture: bare-voice-listening",

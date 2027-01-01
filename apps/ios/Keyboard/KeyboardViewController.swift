@@ -24,8 +24,8 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     private var stripHeight: NSLayoutConstraint?
     private var stripAtTop: NSLayoutConstraint?
     private var stripAtBottom: NSLayoutConstraint?
-    /// Goes up whenever the keys of a keyboard without keys come or go.
-    private var keysMoves = 0
+    /// Nothing slides, if somebody prefers that. Tests say it themselves.
+    var isStill = { UIAccessibility.isReduceMotionEnabled }
 
     /// The keyboard's root view is a `UIInputView` that adopts `UIInputViewAudioFeedback`, which is what
     /// lets `UIDevice.playInputClick()` sound (with Full Access and the user's Keyboard Clicks setting).
@@ -96,6 +96,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         model.onModeChange = { [weak self] mode in self?.modeChanged(mode) }
         model.onDraftChange = { [weak self] in self?.editor?.draftChanged() }
         model.onMenuOpen = { [weak self] in self?.showMenu() }
+        model.onMenuClose = { [weak self] in self?.menuCloses() }
         model.onKeysOpen = { [weak self] in self?.moveKeys() }
 
         let height = view.heightAnchor.constraint(equalToConstant: KeyboardTheme.totalHeight)
@@ -225,7 +226,8 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     }
 
     /// Without keys the keyboard is only its bar. For the clipboard it is as tall as ever, with the bar on top, and for the three dots
-    /// as tall as they get, with the bar below, where it was. It grows before they come, and shrinks once they have gone.
+    /// as tall as they get, with the bar below, where it was. iOS draws the panel behind it, and never slides that: it takes three pictures
+    /// for every new height, so many small steps lag. It changes once, in the same picture as the bar, and only what is in it moves.
     private func fit() {
         guard let model, let grid else { return }
         defer { view.setNeedsLayout() } // or iOS may leave the keyboard as tall as it was: nothing in it has moved yet
@@ -237,7 +239,7 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
             return
         }
         setBarAtBottom(model.mode == .letters)
-        height?.constant = model.mode != .letters ? KeyboardTheme.totalHeight : menu != nil || model.isMenuOpen ? BarMenu.bareHeight : KeyboardTheme.bareHeight
+        height?.constant = model.mode != .letters ? KeyboardTheme.totalHeight : model.isMenuOpen ? BarMenu.bareHeight : KeyboardTheme.bareHeight
     }
 
     private func setBarAtBottom(_ isAtBottom: Bool) {
@@ -245,66 +247,44 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         (isAtBottom ? stripAtBottom : stripAtTop)?.isActive = true
     }
 
-    /// The clipboard of a keyboard without keys comes from below its bar and goes back there, as the emoji do when everything is put
-    /// away. The bar moves along.
+    /// The clipboard of a keyboard without keys comes from below its bar, where the three dots have made room, and the bar moves along.
+    /// It goes at once, as the emoji do when everything is put away.
     private func moveBare(from old: UIView?) {
-        let new = panel, isStill = UIAccessibility.isReduceMotionEnabled, down = down, bar = bar
+        let isStill = isStill(), down = down, bar = bar
         leaving?.removeFromSuperview()
-        leaving = old
-        areKeysAway = new != nil
-        old?.isUserInteractionEnabled = false
-        grid?.isHidden = true // the emoji may have just come, and the letters be on their way out
+        leaving = nil
+        old?.removeFromSuperview()
+        areKeysAway = panel != nil
+        grid?.isHidden = panel != nil // the emoji may have just come, and the letters be on their way out
         grid?.transform = .identity
-        if new != nil { fit() }
+        bar.forEach { $0.layer.removeAllAnimations() } // it may still be on its way up with the clipboard
+        fit()
+        guard let panel else { return }
         view.layoutIfNeeded()
         view.setNeedsLayout() // for iOS, as in `fit`
-        if isStill {
-            new?.alpha = 0
-        } else if let new {
-            (bar + [new]).forEach { $0.transform = down }
-        }
+        if isStill { panel.alpha = 0 } else { (bar + [panel]).forEach { $0.transform = down } }
         UIView.animate(springDuration: isStill ? 0.15 : 0.42, bounce: 0.04, options: [.allowUserInteraction, .beginFromCurrentState]) { // not in shared/design: how it moves, as in Android's KeyboardView.kt
-            if let new {
-                new.alpha = 1
-                (bar + [new]).forEach { $0.transform = .identity }
-            } else if isStill {
-                old?.alpha = 0
-            } else {
-                old?.transform = down
-                bar.forEach { $0.transform = down }
-            }
-        } completion: { [weak self, weak old] _ in
-            old?.removeFromSuperview()
-            guard let self, panel == nil else { return } // opened again
-            bar.forEach { $0.transform = .identity }
-            grid?.isHidden = false
-            fit()
+            panel.alpha = 1
+            (bar + [panel]).forEach { $0.transform = .identity }
         }
     }
 
-    /// All the keys of a keyboard without keys come from below its bar and go back there. The bar moves along.
+    /// All the keys of a keyboard without keys are there at once, a little below their place, and rise into it. They go at once, too.
     private func moveKeys() {
         guard let model, let grid else { return }
         guard model.mode == .letters else { // a copied text is edited: they come from the side, with its field
             grid.isHidden = true
             return fit()
         }
-        let opens = !model.isBare, isStill = UIAccessibility.isReduceMotionEnabled, moving = bar + [grid]
-        let isThere = height?.constant != KeyboardTheme.bareHeight // it was still on its way down
         grid.cancelAllTouches()
-        keysMoves += 1
-        if opens {
+        grid.layer.removeAllAnimations() // they may still be on their way
+        grid.transform = .identity
+        fit()
+        if !model.isBare {
             grid.isHidden = false
-            fit()
             grid.refresh()
-            if isStill { grid.alpha = 0 } else if !isThere { moving.forEach { $0.transform = down } }
-        }
-        UIView.animate(springDuration: isStill ? 0.15 : 0.42, bounce: 0.04, options: [.allowUserInteraction, .beginFromCurrentState]) { [down] in // not in shared/design: how it moves, as in Android's KeyboardView.kt
-            if isStill { grid.alpha = opens ? 1 : 0 } else { moving.forEach { $0.transform = opens ? .identity : down } }
-        } completion: { [weak self, mine = keysMoves] _ in
-            guard let self, mine == keysMoves, !opens else { return } // tapped again
-            moving.forEach { $0.transform = .identity }
-            fit()
+            if !isStill() { grid.transform = CGAffineTransform(translationX: 0, y: KeyboardTheme.rowHeight / 2) }
+            UIView.animate(springDuration: 0.3, bounce: 0.04, options: .allowUserInteraction) { grid.transform = .identity } // not in shared/design: iOS can't slide the whole keyboard, as Android does
         }
         UIAccessibility.post(notification: .layoutChanged, argument: nil)
     }
@@ -317,11 +297,12 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
 
     /// Over the bar and the keys. It exists only while it is open.
     private func showMenu() {
-        guard menu == nil, let model else { return } // opened again while it closed
+        guard let model else { return }
         if model.isBare {
             fit()
             view.superview?.layoutIfNeeded()
         }
+        guard menu == nil else { return } // opened again while it closed
         let width = { [weak self] in self?.view.bounds.width ?? 0 }
         let menu = OverlayView(BarMenu(model: model) { [weak self] in
             self?.menu?.removeFromSuperview()
@@ -333,6 +314,14 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
         menu.cover(view)
         self.menu = menu
         UIAccessibility.post(notification: .screenChanged, argument: menu)
+    }
+
+    /// Without keys the room above the bar goes as soon as they are small enough to do without it, not once they have closed.
+    private func menuCloses() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in // not in shared/design: how it moves, only iOS draws the panel itself
+            guard let self, let model, model.isBare, model.mode == .letters, !model.isMenuOpen else { return } // opened again
+            fit()
+        }
     }
 
     /// How much taller the keyboard is while a copied text is edited. What is new is above.
@@ -438,6 +427,14 @@ extension KeyboardViewController {
 
     /// While a copied text is edited it is taller.
     var stagedHeight: CGFloat { height?.constant ?? KeyboardTheme.totalHeight }
+
+    func openMenu() { model?.openMenu() }
+    func closeMenu() { model?.closeMenu() }
+
+    var keysAlpha: CGFloat { grid?.alpha ?? 0 }
+
+    /// How much there is above the bar right now.
+    var aboveBar: CGFloat { strip?.layer.presentation()?.frame.minY ?? 0 }
 }
 #endif
 

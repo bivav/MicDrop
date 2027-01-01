@@ -152,6 +152,67 @@ final class WithoutKeysTests: XCTestCase {
         }
     }
 
+    /// iOS draws the panel behind the keyboard, as tall as the keyboard asks to be. It never slides, and takes three pictures for every
+    /// new height: many small steps lag. So it changes once, together with the bar, and nothing empty is ever above that.
+    func testThePanelChangesOnceTogetherWithTheBar() async throws {
+        let controller = KeyboardViewController()
+        controller.isStill = { false }
+        try await show(controller, width: 393, height: KeyboardTheme.bareHeight)
+        func tapKeys(_ what: String, until height: CGFloat) async throws {
+            var gap: CGFloat = 0, heights: Set<CGFloat> = []
+            XCTAssertEqual(button(Strings.Key.allKeys)?.accessibilityActivate(), true)
+            XCTAssertEqual(controller.keysAlpha, height == KeyboardTheme.totalHeight ? 1 : 0, "\(what), but not at once")
+            for _ in 0..<60 {
+                window.frame.size.height = controller.stagedHeight // as iOS does it
+                heights.insert(controller.stagedHeight)
+                try await Task.sleep(for: .milliseconds(10))
+                gap = max(gap, controller.aboveBar)
+            }
+            XCTAssertLessThan(gap, 2, what)
+            XCTAssertEqual(heights, [height], what)
+        }
+        try await tapKeys("the keys come", until: KeyboardTheme.totalHeight)
+        try await tapKeys("the keys go", until: KeyboardTheme.bareHeight)
+        controller.stage("bare-emoji-panel-opened", .init(suggestions: [], error: "", emojiSearch: "", emojiSearchEmpty: "", voiceSeconds: 1,
+                                                          clipboardFavourites: [], clipboardRecent: [], clipboardEdit: ""))
+        window.frame.size.height = controller.stagedHeight
+        try await Task.sleep(for: .seconds(0.8))
+        try await tapKeys("the emoji go", until: KeyboardTheme.bareHeight)
+        XCTAssertNil(button(Strings.Key.letters), "the emoji stay")
+        try await tapKeys("the letters come", until: KeyboardTheme.totalHeight)
+        let q = try XCTUnwrap(button("q") ?? button("Q"), "no letters").accessibilityFrame
+        XCTAssertTrue(controller.view.hitTest(CGPoint(x: q.midX, y: q.midY), with: nil) is KeyboardGridView, "the letters can't be seen")
+    }
+
+    /// The three dots: the room above the bar goes while they close, not after, and stays when they are opened again meanwhile.
+    func testTheRoomForTheMenuGoesWithIt() async throws {
+        let controller = KeyboardViewController()
+        controller.isStill = { false }
+        try await show(controller, width: 393, height: KeyboardTheme.bareHeight)
+        func follow(_ seconds: Double) async throws -> Set<CGFloat> {
+            var heights: Set<CGFloat> = []
+            for _ in 0..<Int(seconds * 100) {
+                window.frame.size.height = controller.stagedHeight // as iOS does it
+                heights.insert(controller.stagedHeight)
+                try await Task.sleep(for: .milliseconds(10))
+            }
+            return heights
+        }
+        controller.stage("bare-fix-offered", .init(suggestions: [], error: "", emojiSearch: "", emojiSearchEmpty: "", voiceSeconds: 1,
+                                                   clipboardFavourites: [], clipboardRecent: [], clipboardEdit: ""))
+        _ = try await follow(0.8)
+        XCTAssertEqual(controller.stagedHeight, BarMenu.bareHeight)
+        controller.closeMenu()
+        _ = try await follow(0.05)
+        controller.openMenu()
+        var heights = try await follow(0.8)
+        XCTAssertEqual(heights, [BarMenu.bareHeight], "it goes although they are open again")
+        controller.closeMenu()
+        heights = try await follow(0.25)
+        XCTAssertEqual(heights, [BarMenu.bareHeight, KeyboardTheme.bareHeight], "it jumps once")
+        XCTAssertEqual(controller.stagedHeight, KeyboardTheme.bareHeight, "it waits until the menu has gone")
+    }
+
     /// It was still in the bar over the emoji, but did nothing.
     func testTheSameButtonPutsTheEmojiAway() async throws {
         let controller = KeyboardViewController()

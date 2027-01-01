@@ -135,9 +135,11 @@ final class KeyboardModel {
     private(set) var restyle: RestyleState?
     /// The three dots are open: Fix, Clipboard, Undo, Redo and the language.
     private(set) var isMenuOpen = false {
-        didSet { if isMenuOpen, !oldValue { onMenuOpen?() } }
+        didSet { if isMenuOpen != oldValue { isMenuOpen ? onMenuOpen?() : onMenuClose?() } }
     }
     @ObservationIgnored var onMenuOpen: (@MainActor () -> Void)?
+    /// It begins to close.
+    @ObservationIgnored var onMenuClose: (@MainActor () -> Void)?
     /// The menu is drawn in place of the dots: until it has closed.
     var showsMenu = false
     /// Only kept up to date while the menu is open.
