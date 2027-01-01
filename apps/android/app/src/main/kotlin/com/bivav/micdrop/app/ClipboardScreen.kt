@@ -100,7 +100,7 @@ private fun Naming(clip: Clip, save: (String) -> Unit, close: () -> Unit) = Basi
 
 /** The keyboard is there at once. */
 @Composable
-private fun focused(): FocusRequester {
+internal fun focused(): FocusRequester {
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { focus.requestFocus() }
     return focus

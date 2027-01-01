@@ -145,7 +145,8 @@ final class KeyboardViewController: UIInputViewController, KeyboardHost {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         model?.didAppear()
-        Task { await WordSuggester.shared.warmUp() }
+        let names = UserDefaults.appGroup.map(AppSettings.load(from:))?.names ?? []
+        Task { await WordSuggester.shared.warmUp(names: names) }
         // iOS calls this back on a background queue, so the closure must not be the main actor's.
         requestSupplementaryLexicon { @Sendable lexicon in
             Task { @MainActor in

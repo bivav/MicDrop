@@ -1,6 +1,5 @@
 package com.bivav.micdrop.app
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,33 +8,22 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.expand
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.bivav.micdrop.core.AppSettings
-import com.bivav.micdrop.core.SpokenNames
 import com.bivav.micdrop.core.WritingLanguage
 import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.LineIcon
@@ -43,23 +31,18 @@ import com.bivav.micdrop.core.generated.Strings
 
 /** What the settings page does besides changing a setting. */
 class SettingsActs(
-    val enterKey: () -> Unit, val deleteKey: () -> Unit, val clearHistory: () -> Unit, val clearLearned: () -> Unit,
+    val enterKey: () -> Unit, val deleteKey: () -> Unit, val clearHistory: () -> Unit, val openDictionary: () -> Unit,
     val suggestContacts: (Boolean) -> Unit = {},
 )
 
-private enum class Kept(val title: String, val question: String) {
-    HISTORY(Strings.Settings.clearHistory, Strings.History.clearQuestion),
-    WORDS(Strings.Settings.clearLearned, Strings.Settings.clearLearnedQuestion),
-}
-
-/** One page. Everything is changed right where it is. [showsNames] and [showsAdvanced] are for pictures. */
+/** One page. Everything is changed right where it is, except for the Dictionary, which has a page of its own. [showsAdvanced] is for pictures. */
 @Composable
 fun SettingsScreen(
     settings: AppSettings, change: ((AppSettings) -> AppSettings) -> Unit, setup: AppModel.Setup, version: String, acts: SettingsActs,
-    contacts: AppModel.Contacts = AppModel.Contacts(), showsNames: Boolean = false, showsAdvanced: Boolean = false,
+    contacts: AppModel.Contacts = AppModel.Contacts(), showsAdvanced: Boolean = false,
 ) {
     var hasAdvancedOpen by rememberSaveable { mutableStateOf(showsAdvanced) }
-    var clearing by rememberSaveable { mutableStateOf<Kept?>(null) }
+    var asksToClear by rememberSaveable { mutableStateOf(false) }
     CardScreen(Strings.Settings.title) {
         item { Key(setup, acts) }
         item {
@@ -89,7 +72,7 @@ fun SettingsScreen(
                 Line()
                 OwnWords(settings, change)
                 Line()
-                Names(settings.names, showsNames) { names -> change { it.copy(names = names(it.names)) } }
+                DictionaryRow(settings.names.size, acts.openDictionary)
             }
         }
         item {
@@ -111,20 +94,11 @@ fun SettingsScreen(
         }
         item {
             Card(note = Strings.Settings.bottom(version)) {
-                for (kept in Kept.entries) {
-                    if (kept.ordinal > 0) Line()
-                    ButtonRow(kept.title, isDestructive = true) { clearing = kept }
-                }
+                ButtonRow(Strings.Settings.clearHistory, isDestructive = true) { asksToClear = true }
             }
         }
     }
-    clearing?.let { kept ->
-        val clear = when (kept) {
-            Kept.HISTORY -> acts.clearHistory
-            Kept.WORDS -> acts.clearLearned
-        }
-        Question(kept.question, Strings.Settings.clear, clear) { clearing = null }
-    }
+    if (asksToClear) Question(Strings.History.clearQuestion, Strings.Settings.clear, acts.clearHistory) { asksToClear = false }
 }
 
 private fun nameOf(seconds: Int) = when {
@@ -171,27 +145,20 @@ private fun OwnWords(settings: AppSettings, change: ((AppSettings) -> AppSetting
     }, hint = Strings.Settings.ownWordsHint, name = Strings.Settings.ownWords, title = Strings.Settings.ownWords)
 }
 
-/** The names it should spell right, in rows that open below this one. The newest is on top, right below the field. */
+/** How many there are, and the way to them. */
 @Composable
-private fun Names(names: List<String>, isOpenAtFirst: Boolean, change: ((List<String>) -> List<String>) -> Unit) {
-    var isOpen by rememberSaveable { mutableStateOf(isOpenAtFirst) }
-    val swiped = remember { mutableStateOf<String?>(null) }
-    Opening(Strings.Settings.names, isOpen, { isOpen = it }, count = names.size) {
-        Line()
-        NameField { typed ->
-            change { SpokenNames.adding(typed, it) }
-            SpokenNames.left(typed, SpokenNames.adding(typed, names))
-        }
-        for (name in names) key(name) {
-            Line()
-            Swiped(name, swiped, listOf(Act(Strings.Settings.deleteName, LineIcon.TRASH_2, isDestructive = true) { change { all -> all - name } }), tap = null) { Text(name) }
-        }
-    }
+private fun DictionaryRow(count: Int, open: () -> Unit) = Row(
+    Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = open).heightIn(min = 50.dp).padding(start = 16.dp, end = 12.dp),
+    Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
+) {
+    Text(Strings.Dictionary.title, Modifier.weight(1f))
+    if (count > 0) Text("$count", color = Design.Color.secondaryText.shown)
+    Symbol(LineIcon.CHEVRON_RIGHT, Design.Color.secondaryText.shown, Design.Size.iconSmall.dp)
 }
 
-/** A row that opens others below it. [count]: of what is in there. */
+/** A row that opens others below it. */
 @Composable
-private fun Opening(title: String, isOpen: Boolean, open: (Boolean) -> Unit, count: Int = 0, rows: @Composable () -> Unit) = Column(Modifier.animateContentSize()) {
+private fun Opening(title: String, isOpen: Boolean, open: (Boolean) -> Unit, rows: @Composable () -> Unit) = Column(Modifier.animateContentSize()) {
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button) { open(!isOpen) }
             .semantics { if (isOpen) collapse { open(false); true } else expand { open(true); true } }
@@ -199,33 +166,7 @@ private fun Opening(title: String, isOpen: Boolean, open: (Boolean) -> Unit, cou
         Arrangement.spacedBy(6.dp), Alignment.CenterVertically,
     ) {
         Text(title, Modifier.weight(1f))
-        if (count > 0) Text("$count", color = Design.Color.secondaryText.shown)
         Symbol(LineIcon.CHEVRON_DOWN, Design.Color.secondaryText.shown, Design.Size.iconSmall.dp, turned = if (isOpen) 180f else 0f)
     }
     if (isOpen) rows()
-}
-
-/**
- * The field for a new name. It stays open after Done, for the next one. Whoever leaves it added what is in it. [add] answers with
- * what there is no room for: that stays in the field.
- */
-@Composable
-private fun NameField(add: (String) -> String) {
-    val focus = LocalFocusManager.current
-    val activity = LocalActivity.current
-    var typed by rememberSaveable { mutableStateOf("") }
-    val take by rememberUpdatedState { typed = add(typed) }
-    var isWriting by remember { mutableStateOf(false) }
-    // Another page takes this one's place without the field losing the focus first.
-    DisposableEffect(Unit) { onDispose { if (typed.isNotBlank() && activity?.isChangingConfigurations != true) take() } }
-    Field(
-        typed, { typed = it.replace(Regex("[\\r\\n]+"), ", ") }, hint = Strings.Settings.nameField, name = Strings.Settings.nameField,
-        Modifier.onFocusChanged {
-            if (isWriting && !it.isFocused) take()
-            isWriting = it.isFocused
-        },
-        isOneLine = true,
-        KeyboardOptions(KeyboardCapitalization.Words, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-        KeyboardActions(onDone = { if (typed.isBlank()) focus.clearFocus() else take() }),
-    )
 }

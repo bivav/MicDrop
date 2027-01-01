@@ -25,9 +25,37 @@ final class ShortcutTests: XCTestCase {
         XCTAssertTrue(found.contains("Kesang"), "\(found)")
     }
 
-    func testANameCanBeSwiped() async throws {
+    private func list() throws -> SwipeWords {
         let file = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "swipe-words", withExtension: "bin"))
-        let list = try XCTUnwrap(SwipeWords(contentsOf: file))
+        return try XCTUnwrap(SwipeWords(contentsOf: file))
+    }
+
+    /// The user's own words, from the Dictionary in the app.
+    func testAWordOfTheDictionaryIsFinishedAsItIsSpelledThere() async throws {
+        let words = WordSuggester(), list = try list()
+        func found() async -> [String] { await words.suggestions(for: TypingContext(before: "ask pashup"), after: "ask pashup", list) ?? [] }
+        await words.warmUp(names: ["Pashupatinath Temple"])
+        let with = await found()
+        XCTAssertTrue(with.contains("Pashupatinath"), "\(with)")
+        await words.warmUp(names: [])
+        let without = await found()
+        XCTAssertFalse(without.contains("Pashupatinath"), "\(without)")
+    }
+
+    func testAWordOfTheDictionaryCanBeSwiped() async throws {
+        let store = try XCTUnwrap(LearnedWordsStore.shared(), "sign the app to run locally, so it has its App Group")
+        try store.clear()
+        defer { try? store.clear() }
+        for _ in 0..<3 { _ = try store.learn("ask kesang now", isComplete: true) } // another spelling
+        let words = WordSuggester()
+        await words.warmUp(names: ["KeSang"])
+        let habits = await words.swipeHabits(try list())
+        XCTAssertEqual(habits.words.map(\.text).filter { $0.lowercased() == "kesang" }.first, "KeSang")
+        XCTAssertEqual(habits.learned.written("kesang"), "KeSang")
+    }
+
+    func testANameCanBeSwiped() async throws {
+        let list = try list()
         let words = WordSuggester()
         await words.use([.init(input: "omw", text: "On my way!"), .init(input: "kesang", text: "Kesang")])
         let own = await words.swipeHabits(list).words.map(\.text)

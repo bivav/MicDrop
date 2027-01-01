@@ -26,6 +26,24 @@ public object SpokenNames {
         return new.take(maxOf(0, MOST - all.size)) + all
     }
 
+    /** [names] with what was [typed] in the place of [old]. Nothing typed changes nothing. One that is there already is there once. */
+    public fun changing(old: String, typed: String, names: List<String>): List<String> {
+        val new = clean(split(typed))
+        val place = names.indexOf(old)
+        if (place < 0 || new.isEmpty()) return names
+        fun others(some: List<String>) = some.filter { name -> new.none { isSame(it, name) } }
+        val before = others(names.take(place))
+        val after = others(names.drop(place + 1))
+        return before + new.take(maxOf(1, MOST - before.size - after.size)) + after
+    }
+
+    /** What the keyboard can suggest of [names]. Of a longer one ("Pashupatinath Temple") that is each word English doesn't have. */
+    public fun typed(names: List<String>, list: SwipeWords): List<String> = names.flatMap { name ->
+        val parts = name.tokens()
+        val words = parts.mapNotNull { Words.word(it)?.let(Words::plain) }
+        if (parts.size < 2) words else words.filter { it.characterCount > 1 && list.commonness(it.lowercase()) == null }
+    }.distinctBy { it.lowercase() }
+
     /** What was [typed] and isn't in [names], because there was no room. It stays in the field. */
     public fun left(typed: String, names: List<String>): String =
         split(typed).mapNotNull { clean(listOf(it)).firstOrNull() }.filter { name -> names.none { isSame(it, name) } }.joinToString(", ")

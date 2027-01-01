@@ -1,5 +1,10 @@
 package com.bivav.micdrop.app
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -34,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,6 +86,8 @@ fun AppScreens(model: AppModel, phone: PhoneSettings, setup: AppModel.Setup = mo
     val isInFront = LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(tab, isInFront) { if (tab == Tab.CLIPBOARD && isInFront) model.lookAtClipboard() }
     LaunchedEffect(tab) { if (tab == Tab.HISTORY) model.followHistory() }
+    var showsDictionary by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(showsDictionary, isWriting, isInFront, model.settings.names) { if (showsDictionary && isInFront) model.readLearned() }
     val suggestContacts = { isOn: Boolean -> if (model.suggestContacts(isOn)) phone.allowContacts() }
     var offersContacts by rememberSaveable { mutableStateOf(false) }
     val mayOffer = tab == Tab.HOME && isInFront && !isWriting && setup.next == null && model.contacts.canBeOffered
@@ -96,7 +104,10 @@ fun AppScreens(model: AppModel, phone: PhoneSettings, setup: AppModel.Setup = mo
                 for (each in Tab.entries) {
                     NavigationBarItem(
                         selected = tab == each,
-                        onClick = { tab = each },
+                        onClick = {
+                            if (tab == each) showsDictionary = false // back to where the tab begins
+                            tab = each
+                        },
                         icon = { Symbol(each.icon, LocalContentColor.current, Design.Size.iconKey.dp, isChosen = tab == each) },
                         label = { Text(each.title) },
                         colors = NavigationBarItemDefaults.colors(
@@ -118,8 +129,12 @@ fun AppScreens(model: AppModel, phone: PhoneSettings, setup: AppModel.Setup = mo
                     ClipActs(model::keepClipboard, model::copied, model::setFavourite, model::setName, model::saveClip, model::delete, model::clearClipboard))
                 Tab.HISTORY -> HistoryScreen(model.history, model.settings.keepsHistory, { isOn -> model.change { it.copy(keepsHistory = isOn) } },
                     HistoryActs(model.retrying, model::startRetrying, model::delete, model::clearHistory))
-                Tab.SETTINGS -> SettingsScreen(model.settings, model::change, setup, version,
-                    SettingsActs(enterKey, model::deleteKey, model::clearHistory, model::clearLearnedWords, suggestContacts), model.contacts)
+                Tab.SETTINGS -> Opened(showsDictionary, { showsDictionary = false }, page = {
+                    DictionaryScreen(model.settings.names, model.learned, DictionaryActs(model::changeNames, model::forgetLearned, model::clearLearned) { showsDictionary = false })
+                }) {
+                    SettingsScreen(model.settings, model::change, setup, version,
+                        SettingsActs(enterKey, model::deleteKey, model::clearHistory, { showsDictionary = true }, suggestContacts), model.contacts)
+                }
             }
         }
     }
@@ -128,6 +143,19 @@ fun AppScreens(model: AppModel, phone: PhoneSettings, setup: AppModel.Setup = mo
             { suggestContacts(true) }) { offersContacts = false }
     }
     if (entersKey) KeyDialog(model::saveKey) { entersKey = false }
+}
+
+/** [page] comes in over [below] from the side, and goes back there. What is below stays where it was scrolled to. */
+@Composable
+private fun Opened(isOpen: Boolean, close: () -> Unit, page: @Composable () -> Unit, below: @Composable () -> Unit) {
+    val places = rememberSaveableStateHolder()
+    BackHandler(isOpen, close)
+    AnimatedContent(isOpen, transitionSpec = {
+        (slideInHorizontally { if (targetState) it else -it / 3 } togetherWith slideOutHorizontally { if (targetState) -it / 3 else it })
+            .apply { targetContentZIndex = if (targetState) 1f else -1f }
+    }) { shows ->
+        places.SaveableStateProvider(shows) { if (shows) page() else below() }
+    }
 }
 
 /** The key is only ever here, encrypted on the phone, and on its way to OpenAI. It can't be captured in a screenshot. */

@@ -3,6 +3,7 @@ package com.bivav.micdrop.keyboard
 import com.bivav.micdrop.core.LearnedWords
 import com.bivav.micdrop.core.LearnedWordsStore
 import com.bivav.micdrop.core.OwnWords
+import com.bivav.micdrop.core.SpokenNames
 import com.bivav.micdrop.core.SuggestionRanker
 import com.bivav.micdrop.core.SwipeDecoder
 import com.bivav.micdrop.core.SwipeWords
@@ -18,9 +19,13 @@ class Shortcut(input: String, val text: String) {
     val isWord = text.lowercase() == this.input
 }
 
-/** Finds words to suggest away from the main thread, so typing never waits for them. Everything stays on the phone. */
+/**
+ * Finds words to suggest away from the main thread, so typing never waits for them. Everything stays on the phone.
+ * [readNames]: the user's own words, from the Dictionary in the app.
+ */
 class WordSuggester(
-    val list: SwipeWords, private val store: LearnedWordsStore, dispatcher: CoroutineDispatcher, private val readShortcuts: () -> List<Shortcut>,
+    val list: SwipeWords, private val store: LearnedWordsStore, dispatcher: CoroutineDispatcher, private val readNames: () -> List<String>,
+    private val readShortcuts: () -> List<Shortcut>,
 ) {
     /** What the user's words mean for suggestions and swipes. */
     class Habits(val learned: LearnedWords, list: SwipeWords, shortcuts: List<Shortcut>) {
@@ -32,11 +37,13 @@ class WordSuggester(
     private val turns = dispatcher.limitedParallelism(1)
     private val completer = WordCompleter(list)
     private var habits: Habits? = null
+    private var names = emptyList<String>()
     private var shortcuts = emptyList<Shortcut>()
 
-    /** Reads the learned words again, as the app may have cleared them, and the shortcuts. */
+    /** Reads the learned words again, as the app may have cleared them, the user's own and the shortcuts. */
     suspend fun refresh() = withContext(turns) {
-        shortcuts = readShortcuts()
+        names = SpokenNames.typed(readNames(), list)
+        shortcuts = names.map { Shortcut(it, it) } + readShortcuts()
         use(store.load())
     }
 
@@ -64,5 +71,5 @@ class WordSuggester(
     private fun known(): Habits = habits ?: use(store.load())
 
     private fun use(words: LearnedWords): Habits =
-        Habits(words.inTheUsersSpelling().knowing(list), list, shortcuts).also { habits = it }
+        Habits(words.inTheUsersSpelling().knowing(list).spelledAs(names), list, shortcuts).also { habits = it }
 }

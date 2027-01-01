@@ -8,7 +8,7 @@
 
 ## Where they come from
 
-Learned words first, then finished words and corrected typos.
+[Your words](dictionary.md#suggested-and-swiped) and learned words first, then finished words and corrected typos.
 
 ## Text shortcuts
 
@@ -17,7 +17,7 @@ Learned words first, then finished words and corrected typos.
 - A word that is there without a shortcut is one of the user's own: it is finished after a few letters, keeps its capitals, and can be
   swiped.
 - They are read each time the keyboard opens, and only looked at on the phone. They are never sent or
-  logged, and MicDrop keeps no list of them. What is typed with them is learned as any other text.
+  logged, and MicDrop keeps no list of them. Its own is the [Dictionary](dictionary.md). What is typed with them is learned as any other text.
 
 ## Names of contacts
 

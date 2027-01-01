@@ -11,7 +11,7 @@ final class PicturesTests: XCTestCase {
         struct Content: Decodable {
             struct Entry: Decodable { let text: String; let seconds: Double }
             let history: [Entry]
-            let clipboardFavourites: [String], clipboardRecent: [String], settingsNames: [String]
+            let clipboardFavourites: [String], clipboardRecent: [String], dictionaryYours, dictionaryLearned: [String]
         }
         let keyboard: [String], app: [String], ios: [String], content: Content
     }
@@ -87,10 +87,9 @@ final class PicturesTests: XCTestCase {
             case "settings":
                 model.maskedKey = Self.madeUpKey
                 view = AnyView(SettingsView())
-            case "settings-names":
-                model.maskedKey = Self.madeUpKey
-                try save(names: scenes.content.settingsNames)
-                view = AnyView(SettingsView(showsNames: true))
+            case "dictionary", "dictionary-dark", "dictionary-empty":
+                if name != "dictionary-empty" { try save(names: scenes.content.dictionaryYours, learned: scenes.content.dictionaryLearned) }
+                view = AnyView(SettingsView(showsDictionary: true))
             case "settings-advanced":
                 model.maskedKey = Self.madeUpKey
                 view = AnyView(SettingsView(showsAdvanced: true))
@@ -106,13 +105,17 @@ final class PicturesTests: XCTestCase {
             show(controller, size: CGSize(width: 393, height: name == "settings-advanced" ? 1150 : 852), dark: name.hasSuffix("-dark")) // down to where it opens
             try await settle()
             try save(name)
-            try save(names: [])
+            try save(names: [], learned: [])
         }
         AppSettings.save(keepsHistory: true)
         try store.clear()
     }
 
-    private func save(names: [String]) throws {
+    /// `learned`: the most used first.
+    private func save(names: [String], learned: [String]) throws {
+        let store = try XCTUnwrap(LearnedWordsStore.shared())
+        try store.clear()
+        for (i, word) in learned.enumerated() { for _ in 0...(learned.count - i) { _ = try store.learn(word, isComplete: true) } }
         let defaults = try XCTUnwrap(UserDefaults.appGroup)
         var settings = AppSettings.load(from: defaults)
         settings.names = names

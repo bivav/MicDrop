@@ -47,8 +47,8 @@
     },
     "names": {
       "about": "Names and words that come out wrong, spelled the way you want them. They go to OpenAI with what you say.",
-      "field": "Add a name, spelled right",
-      "empty": "The names you add will be here.",
+      "field": "Add a word, spelled right",
+      "empty": "The words you add will be here.",
       "delete": "Delete",
       "close": "Close"
     },
@@ -63,7 +63,7 @@
       "lightHint": "Cuts only the thinking out loud.",
       "mediumHint": "Cuts the thinking out loud, and trims the rest a little.",
       "strongHint": "Keeps just enough to be clear.",
-      "names": "Names",
+      "names": "Dictionary",
       "addNames": "Add",
       "history": "Save to history",
       "shortcut": "Shortcut",

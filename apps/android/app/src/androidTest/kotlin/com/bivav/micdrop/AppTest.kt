@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.test.core.app.ActivityScenario
@@ -344,31 +345,70 @@ class AppTest {
 
     private fun scrollToNamed(name: String) = screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(name))
 
-    @Test fun keepsNames() {
+    private fun openDictionary() {
         open()
         screen.onNodeWithText(Strings.Settings.title).performClick()
-        scrollTo(Strings.Settings.names)
-        screen.onNodeWithText(Strings.Settings.names).performClick()
-        waitForNamed(Strings.Settings.nameField)
-        val field = screen.onNodeWithContentDescription(Strings.Settings.nameField)
+        scrollTo(Strings.Dictionary.title)
+        screen.onNodeWithText(Strings.Dictionary.title).performClick()
+        waitForNamed(Strings.Dictionary.field)
+    }
+
+    private fun names() = app.settings.load().names
+
+    @Test fun keepsNames() {
+        openDictionary()
+        val field = screen.onNodeWithContentDescription(Strings.Dictionary.field)
         field.performTextInput("Bibek")
         field.performImeAction()
-        waitWhile { app.settings.load().names != listOf("Bibek") }
+        waitWhile { names() != listOf("Bibek") }
         field.assertIsFocused() // for the next one
         field.performTextInput("Aarati\nKathmandu, bibek")
         field.performImeAction()
-        waitWhile { app.settings.load().names != listOf("Aarati", "Kathmandu", "bibek") }
+        waitWhile { names() != listOf("Aarati", "Kathmandu", "bibek") }
         scrollTo("Kathmandu")
-        swipeOpen("Kathmandu", Strings.Settings.deleteName)
-        waitWhile { app.settings.load().names != listOf("Aarati", "bibek") }
-        // Whoever goes to another page without Done keeps the name too.
-        scrollToNamed(Strings.Settings.nameField)
+        swipeOpen("Kathmandu", Strings.Dictionary.delete)
+        waitWhile { names() != listOf("Aarati", "bibek") }
+        // A tap changes one where it is.
+        scrollTo("bibek")
+        screen.onNodeWithText("bibek").performClick()
+        waitForNamed(Strings.Dictionary.editField)
+        screen.onNodeWithContentDescription(Strings.Dictionary.editField).performTextReplacement("Bibek Ji")
+        screen.onNodeWithText(Strings.KeyEntry.save).performClick()
+        waitWhile { names() != listOf("Aarati", "Bibek Ji") }
+        // Whoever goes to another page without Done keeps the word too.
+        scrollToNamed(Strings.Dictionary.field)
         field.performTextInput("Sunita")
         screen.onNodeWithText(Strings.Home.title).performClick()
-        waitWhile { app.settings.load().names != listOf("Sunita", "Aarati", "bibek") }
+        waitWhile { names() != listOf("Sunita", "Aarati", "Bibek Ji") }
     }
 
-    /** At the end of Settings, after a question. */
+    /** What was deleted isn't learned again, and what is added goes to the user's own. Search looks through both. */
+    @Test fun managesLearnedWords() {
+        val store = LearnedWordsStore(app.directory)
+        repeat(3) { store.learn("gardai pashupati meeting", isComplete = true) }
+        repeat(2) { store.learn("kasto", isComplete = true) }
+        app.settings.update { it.copy(names = listOf("Lumbini")) }
+        openDictionary()
+        scrollTo("kasto")
+        screen.onNodeWithText("meeting").assertDoesNotExist() // English has it
+        swipeOpen("kasto", Strings.Dictionary.delete)
+        waitWhile { store.load().count != 3 }
+        assertEquals(3, store.learn("kasto", isComplete = true).count)
+        scrollTo("pashupati")
+        swipeOpen("pashupati", Strings.Dictionary.add)
+        waitWhile { names() != listOf("pashupati", "Lumbini") }
+        scrollToNamed(Strings.Dictionary.search)
+        screen.onNodeWithContentDescription(Strings.Dictionary.search).performTextInput("GAR")
+        waitFor("gardai")
+        screen.onNodeWithText("Lumbini").assertDoesNotExist()
+        screen.onNodeWithContentDescription(Strings.Dictionary.search).performTextReplacement("zzz")
+        waitFor(Strings.History.notFound("zzz"))
+        // Back goes to Settings.
+        screen.onNodeWithContentDescription(Strings.App.back).performClick()
+        waitFor(Strings.Settings.writesIn)
+    }
+
+    /** After a question. */
     private fun clear(what: String, question: String) {
         scrollTo(what)
         screen.onNodeWithText(what).performClick()
@@ -381,16 +421,19 @@ class AppTest {
         remember("First message", DictationRecord.Status.DONE)
         open()
         screen.onNodeWithText(Strings.Settings.title).performClick()
-        scrollTo(Strings.Settings.clearLearned)
-        screen.onNodeWithText(Strings.Settings.clearLearned).performClick()
-        waitFor(Strings.Settings.clearLearnedQuestion)
-        screen.onNodeWithText(Strings.KeyEntry.cancel).performClick()
-        assertEquals(3, LearnedWordsStore(app.directory).load().count)
-        clear(Strings.Settings.clearLearned, Strings.Settings.clearLearnedQuestion)
-        waitWhile { LearnedWordsStore(app.directory).load().count != 0 }
-        assertEquals(1, app.history.all().size)
         clear(Strings.Settings.clearHistory, Strings.History.clearQuestion)
         waitWhile { app.history.all().isNotEmpty() }
+        assertEquals(3, LearnedWordsStore(app.directory).load().count)
+        scrollTo(Strings.Dictionary.title)
+        screen.onNodeWithText(Strings.Dictionary.title).performClick()
+        waitForNamed(Strings.Dictionary.field)
+        scrollTo(Strings.Dictionary.clear)
+        screen.onNodeWithText(Strings.Dictionary.clear).performClick()
+        waitFor(Strings.Dictionary.clearQuestion)
+        screen.onNodeWithText(Strings.KeyEntry.cancel).performClick()
+        assertEquals(3, LearnedWordsStore(app.directory).load().count)
+        clear(Strings.Dictionary.clear, Strings.Dictionary.clearQuestion)
+        waitWhile { LearnedWordsStore(app.directory).load().count != 0 }
     }
 
     private fun remember(text: String?, status: DictationRecord.Status): DictationRecord {

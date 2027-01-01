@@ -70,7 +70,7 @@ The Mac app isn't a keyboard. It types into whatever app is in front, and shows 
 - A click on the mic in the menu bar, or opening the app again, shows the settings, the shortcut and History on one card. A
   click elsewhere closes it, and so do ⌘Q and ⌘W. The shortcut goes on working.
 - **Always write in English** translates everything that is said.
-- **Names** opens the [list of names](settings.md#names) in the place of the settings. It is `words.txt` in MicDrop's folder, one on each
+- **Dictionary** opens [your words](dictionary.md#your-words) in the place of the settings. It is `words.txt` in MicDrop's folder, one on each
   line, so it can be edited by hand too. Lines that start with # are notes, and stay.
 - What is said is in History's own file from the first moment. When MicDrop is closed while it listens (a crash, or the Mac
   restarts), the recording is on the card the next time it opens, as "Not typed yet", and **Try again** copies its words. After

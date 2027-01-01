@@ -16,6 +16,25 @@ public enum SpokenNames {
         return Array(new.prefix(max(0, most - all.count))) + all
     }
 
+    /// `names` with what was typed in the place of `old`. Nothing typed changes nothing. One that is there already is there once.
+    public static func changing(_ old: String, to typed: String, in names: [String]) -> [String] {
+        let new = clean(split(typed))
+        guard let place = names.firstIndex(of: old), !new.isEmpty else { return names }
+        func others(_ some: ArraySlice<String>) -> [String] { some.filter { name in !new.contains { isSame($0, name) } } }
+        let before = others(names[..<place]), after = others(names[(place + 1)...])
+        return before + new.prefix(max(1, most - before.count - after.count)) + after
+    }
+
+    /// What the keyboard can suggest of `names`. Of a longer one ("Pashupatinath Temple") that is each word English doesn't have.
+    public static func typed(_ names: [String], notIn list: SwipeWords) -> [String] {
+        var seen: Set<String> = []
+        return names.flatMap { name -> [String] in
+            let parts = name.split(whereSeparator: \.isWhitespace)
+            let words = parts.compactMap { Words.word(in: $0).map(Words.plain) }
+            return parts.count < 2 ? words : words.filter { $0.count > 1 && list.commonness(of: $0.lowercased()) == nil }
+        }.filter { seen.insert($0.lowercased()).inserted }
+    }
+
     /// What was typed and isn't in `names`, because there was no room. It stays in the field.
     public static func left(of typed: String, in names: [String]) -> String {
         split(typed).compactMap { clean([$0]).first }.filter { name in !names.contains { isSame($0, name) } }.joined(separator: ", ")

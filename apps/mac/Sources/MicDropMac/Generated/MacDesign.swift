@@ -58,8 +58,8 @@ enum MacText {
 
     enum Names {
         static let about = "Names and words that come out wrong, spelled the way you want them. They go to OpenAI with what you say."
-        static let field = "Add a name, spelled right"
-        static let empty = "The names you add will be here."
+        static let field = "Add a word, spelled right"
+        static let empty = "The words you add will be here."
         static let delete = "Delete"
         static let close = "Close"
     }
@@ -75,7 +75,7 @@ enum MacText {
         static let lightHint = "Cuts only the thinking out loud."
         static let mediumHint = "Cuts the thinking out loud, and trims the rest a little."
         static let strongHint = "Keeps just enough to be clear."
-        static let names = "Names"
+        static let names = "Dictionary"
         static let addNames = "Add"
         static let history = "Save to history"
         static let shortcut = "Shortcut"

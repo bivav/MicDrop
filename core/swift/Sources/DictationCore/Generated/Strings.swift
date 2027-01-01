@@ -252,13 +252,29 @@ public enum Strings {
         public static let retrying = "Retrying…"
     }
 
+    public enum Dictionary {
+        public static let title = "Dictionary"
+        public static let yours = "Your Words"
+        public static let yoursHint = "Names and words, spelled your way. MicDrop suggests them, and they go to OpenAI with what you say."
+        public static let field = "Add a word, spelled right"
+        public static let edit = "Edit"
+        public static let editTitle = "Edit Word"
+        public static let editHint = "Spell it the way you want it."
+        public static let editField = "Word"
+        public static let delete = "Delete"
+        public static let learned = "Learned From Your Writing"
+        public static let learnedHint = "Words you used at least twice and MicDrop didn't know. Hold one to add it to your words or delete it. They stay on this iPhone and in its backups."
+        public static let nothingLearned = "Nothing learned yet"
+        public static let add = "Add to Your Words"
+        public static let clear = "Clear Learned Words"
+        public static let clearQuestion = "Clear every word MicDrop has learned?"
+        public static let search = "Search your words"
+    }
+
     public enum Settings {
         public static let writesIn = "Always Write In"
         public static let spokenLanguage = "Spoken Language"
-        public static let names = "Names"
-        public static let nameField = "Add a name, spelled right"
-        public static let deleteName = "Delete"
-        public static let speakingHint = "Typing Raw live needs Spoken Language, and costs about four times as much. Names go to OpenAI with what you say."
+        public static let speakingHint = "Typing Raw live needs Spoken Language, and costs about four times as much."
         public static let keepingHint = "History stays on this iPhone and in its backups, for up to 30 days."
         public static func rawSummaryIn(language: String) -> String { "Every word you said, in \(language)." }
         public static let ownWordsHint = "How Polish should write, in your words"
@@ -281,8 +297,6 @@ public enum Strings {
         public static let withoutKeysHint = "Without keys, only the mic and a few buttons stay. The keyboard button opens all the keys."
         public static let clipboardSwitch = "Keep What I Copy"
         public static let clearClipboard = "Clear Clipboard"
-        public static let clearLearned = "Clear Learned Words"
-        public static let clearLearnedQuestion = "Clear every word MicDrop has learned?"
         public static let key = "OpenAI Key"
     }
 }

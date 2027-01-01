@@ -246,19 +246,34 @@
     "retry": "Retry",
     "retrying": "Retrying…"
   },
+  "dictionary": {
+    "title": "Dictionary",
+    "yours": {"ios": "Your Words", "android": "Your words", "why": "titles have capitals on iPhone"},
+    "yoursHint": "Names and words, spelled your way. MicDrop suggests them, and they go to OpenAI with what you say.",
+    "field": "Add a word, spelled right",
+    "edit": "Edit",
+    "editTitle": {"ios": "Edit Word", "android": "Edit word", "why": "titles have capitals on iPhone"},
+    "editHint": "Spell it the way you want it.",
+    "editField": "Word",
+    "delete": "Delete",
+    "learned": {"ios": "Learned From Your Writing", "android": "Learned from your writing", "why": "titles have capitals on iPhone"},
+    "learnedHint": {"ios": "Words you used at least twice and MicDrop didn't know. Hold one to add it to your words or delete it. They stay on this iPhone and in its backups.", "android": "Words you used at least twice and MicDrop didn't know. Hold one to add it to your words or delete it. They stay on this phone and in its backups.", "why": "device name"},
+    "nothingLearned": "Nothing learned yet",
+    "add": {"ios": "Add to Your Words", "android": "Add to your words", "why": "titles have capitals on iPhone"},
+    "clear": {"ios": "Clear Learned Words", "android": "Clear learned words", "why": "titles have capitals on iPhone"},
+    "clearQuestion": "Clear every word MicDrop has learned?",
+    "search": "Search your words"
+  },
   "settings": {
     "writesIn": {"ios": "Always Write In", "android": "Always write in", "why": "titles have capitals on iPhone"},
     "spokenLanguage": {"ios": "Spoken Language", "android": "Spoken language", "why": "titles have capitals on iPhone"},
-    "names": "Names",
-    "nameField": "Add a name, spelled right",
-    "deleteName": "Delete",
     "contactsSwitch": {"android": "Suggest names of contacts", "why": "iOS gives the names to every keyboard without asking"},
     "contactsBlockedHint": {"android": "Contacts are off for MicDrop. Turn this on to open Android's settings, then allow Contacts under Permissions.", "why": "iOS gives the names to every keyboard without asking"},
     "contactsQuestion": {"android": "Suggest names of contacts?", "why": "iOS gives the names to every keyboard without asking"},
     "contactsQuestionText": {"android": "While you type, the first letters of a name offer the rest. Your contacts stay on this phone and are never sent anywhere. Android asks you next.", "why": "iOS gives the names to every keyboard without asking"},
     "contactsYes": {"android": "Continue", "why": "iOS gives the names to every keyboard without asking"},
     "contactsNo": {"android": "Not now", "why": "iOS gives the names to every keyboard without asking"},
-    "speakingHint": {"ios": "Typing Raw live needs Spoken Language, and costs about four times as much. Names go to OpenAI with what you say.", "android": "Typing Raw live needs Spoken language, and costs about four times as much. Names go to OpenAI with what you say.", "why": "titles have capitals on iPhone"},
+    "speakingHint": {"ios": "Typing Raw live needs Spoken Language, and costs about four times as much.", "android": "Typing Raw live needs Spoken language, and costs about four times as much.", "why": "titles have capitals on iPhone"},
     "keepingHint": {"ios": "History stays on this iPhone and in its backups, for up to 30 days.", "android": "History stays on this phone and in its backups, for up to 30 days. Contacts are never sent anywhere.", "why": "device name, and iOS gives the names to every keyboard without asking"},
     "rawSummaryIn": "Every word you said, in {language}.",
     "ownWordsHint": "How Polish should write, in your words",
@@ -281,8 +296,6 @@
     "withoutKeysHint": "Without keys, only the mic and a few buttons stay. The keyboard button opens all the keys.",
     "clipboardSwitch": {"ios": "Keep What I Copy", "android": "Keep what I copy", "why": "titles have capitals on iPhone"},
     "clearClipboard": {"ios": "Clear Clipboard", "android": "Clear clipboard", "why": "titles have capitals on iPhone"},
-    "clearLearned": {"ios": "Clear Learned Words", "android": "Clear learned words", "why": "titles have capitals on iPhone"},
-    "clearLearnedQuestion": "Clear every word MicDrop has learned?",
     "key": {"ios": "OpenAI Key", "android": "OpenAI key", "why": "titles have capitals on iPhone"}
   }
 }

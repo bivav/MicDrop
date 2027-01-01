@@ -9,8 +9,8 @@ farther, so that fast typing isn't taken for one. A line follows the finger for 
 
 ## Guess the word
 
-- Candidates come from `shared/data/swipe-words.bin` and the learned words. The path decides first, then how common the word
-  is, then the words before it (which also tell Nepali from English).
+- Candidates come from `shared/data/swipe-words.bin`, the learned words and [your words](dictionary.md). The path decides first, then how common
+  the word is, then the words before it (which also tell Nepali from English).
 - Resting on a letter asks for it twice ("to", "too").
 - Swear words are never guessed. Both cores give the same guesses: `shared/examples/swipe.json`, and 74,690 recorded swipes.
 

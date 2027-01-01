@@ -38,6 +38,8 @@ public struct LearnedWords: Codable, Equatable, Sendable {
     /// "previous next", lowercased → entry (`text` is the next word).
     private(set) var pairs: [String: Entry] = [:]
     private var messages = 0
+    /// Lowercased words the user deleted: they aren't learned again. Nil in files from before that could be done.
+    private var removed: Set<String>?
 
     public init() {}
 
@@ -57,6 +59,7 @@ public struct LearnedWords: Codable, Equatable, Sendable {
                 let text = Words.plain(word), key = text.lowercased()
                 // Dictation can also write Devanagari, which these keys can't.
                 if isDictated, !key.utf8.allSatisfy({ 97...122 ~= $0 || $0 == 0x27 }) { previous = nil; continue }
+                if removed?.contains(key) == true { previous = nil; continue }
                 if !isDictated || seen.insert(key).inserted {
                     noteSpelling(text, of: key, startsSentence: previous == nil, isDictated)
                 }
@@ -123,6 +126,42 @@ public struct LearnedWords: Codable, Equatable, Sendable {
         return result
     }
 
+    // MARK: - In the Dictionary
+
+    /// The words the keyboard only knows from the user, the most used first. Not those in `mine`, which are shown on their own, and
+    /// not English ones: the keyboard would still know them without this.
+    public func shown(notIn list: SwipeWords, besides mine: [String] = []) -> [String] {
+        let mine = Set(mine.map { Words.plain($0).lowercased() })
+        return inTheUsersSpelling().words.filter { key, entry in
+            entry.uses >= Self.minUsesWhenUnknown && !mine.contains(key) && list.commonness(of: key) == nil
+                && CommonWords.rank[key] == nil && CommonWords.contractions[key] == nil
+        }
+        .sorted { ($0.value.uses, $0.value.last, $1.key) > ($1.value.uses, $1.value.last, $0.key) }
+        .map(\.value.text)
+    }
+
+    /// Forgets a word, and doesn't learn it again.
+    public mutating func remove(_ word: String) {
+        let key = Words.plain(word).lowercased()
+        words[key] = nil
+        pairs = pairs.filter { !$0.key.split(separator: " ").contains { $0 == key } }
+        removed = (removed ?? []).union([key])
+    }
+
+    /// Lets the words of `names` be learned again: the user wrote them into their own.
+    public mutating func allow(_ names: [String]) {
+        guard let old = removed else { return }
+        let left = old.subtracting(names.flatMap { $0.split(whereSeparator: \.isWhitespace).map { Words.plain($0).lowercased() } })
+        removed = left.isEmpty ? nil : left
+    }
+
+    /// These words, written the way they are in `mine`. Not everyday ones: the name "Will" must not change every "will".
+    public func spelled(as mine: [String]) -> LearnedWords {
+        var result = self
+        for word in mine where CommonWords.rank[word.lowercased()] == nil { result.words[word.lowercased()]?.text = word }
+        return result
+    }
+
     /// Drops the least used (then oldest) down to 90% of `limit`, so it doesn't run on every message.
     private static func trim(_ entries: inout [String: Entry], to limit: Int) {
         guard entries.count > limit else { return }
@@ -182,8 +221,15 @@ public struct LearnedWordsStore: Sendable {
 
     /// Adds a message to what is on disk now, so words cleared in the app stay cleared.
     public func learn(_ message: String, isComplete: Bool, isDictated: Bool = false) throws -> LearnedWords {
-        var learned = try load()
-        learned.learn(message, isComplete: isComplete, isDictated: isDictated)
+        try change { $0.learn(message, isComplete: isComplete, isDictated: isDictated) }
+    }
+
+    /// Changes what is on disk now. Nothing is written when that is the same after it.
+    public func change(_ change: (inout LearnedWords) -> Void) throws -> LearnedWords {
+        let old = try load()
+        var learned = old
+        change(&learned)
+        guard learned != old else { return old }
         try JSONEncoder().encode(learned).write(to: url, options: writing)
         return learned
     }

@@ -14,6 +14,8 @@ public class LearnedWords internal constructor(
     /** "previous next", lowercased → entry ([Entry.text] is the next word). */
     internal val pairs: Map<String, Entry> = emptyMap(),
     private val messages: Int = 0,
+    /** Lowercased words the user deleted: they aren't learned again. */
+    private val removed: Set<String> = emptySet(),
 ) {
     public constructor() : this(emptyMap())
 
@@ -73,6 +75,10 @@ public class LearnedWords internal constructor(
                     previous = null
                     continue
                 }
+                if (key in removed) {
+                    previous = null
+                    continue
+                }
                 if (!isDictated || seen.add(key)) words[key] = noted(words[key], text, key, previous == null, isDictated, number)
                 val pair = previous?.let { "$it $key" }
                 if (pair != null && (!isDictated || seen.add(pair))) {
@@ -81,7 +87,7 @@ public class LearnedWords internal constructor(
                 previous = if (Words.endsSentence(token)) null else key
             }
         }
-        return LearnedWords(trimmed(words, MAX_WORDS), trimmed(pairs, MAX_PAIRS), number)
+        return LearnedWords(trimmed(words, MAX_WORDS), trimmed(pairs, MAX_PAIRS), number, removed)
     }
 
     /** Counts how the word was written: one "Birthday" must not outweigh many a "birthday". */
@@ -108,7 +114,7 @@ public class LearnedWords internal constructor(
      * twice, and not just shouted.
      */
     public fun knowing(list: SwipeWords): LearnedWords =
-        LearnedWords(words.mapValues { (key, entry) -> entry.knowing(list, key) }, pairs, messages)
+        LearnedWords(words.mapValues { (key, entry) -> entry.knowing(list, key) }, pairs, messages, removed)
 
     /**
      * Without words only dictation writes that way: once the user types "cha", dictation's "chha" is gone. The two are
@@ -121,7 +127,39 @@ public class LearnedWords internal constructor(
         val typed = words.filterValues { it.typed >= MIN_USES_WHEN_UNKNOWN }.keys.mapTo(HashSet(), ::path)
         val others = words.filter { (key, entry) -> entry.typed == 0 && key !in CommonWords.rank && path(key) in typed }.keys
         if (others.isEmpty()) return this
-        return LearnedWords(words - others, pairs.filterKeys { pair -> pair.split(" ").none { it in others } }, messages)
+        return LearnedWords(words - others, pairs.filterKeys { pair -> pair.split(" ").none { it in others } }, messages, removed)
+    }
+
+    // In the Dictionary
+
+    /**
+     * The words the keyboard only knows from the user, the most used first. Not those in [besides], which are shown on their own, and
+     * not English ones: the keyboard would still know them without this.
+     */
+    public fun shown(list: SwipeWords, besides: List<String> = emptyList()): List<String> {
+        val mine = besides.mapTo(HashSet()) { Words.plain(it).lowercase() }
+        return inTheUsersSpelling().words.filter { (key, entry) ->
+            entry.uses >= MIN_USES_WHEN_UNKNOWN && key !in mine && list.commonness(key) == null &&
+                key !in CommonWords.rank && key !in CommonWords.contractions
+        }.entries.sortedWith(compareBy<Map.Entry<String, Entry>, Entry>(mostUsedFirst) { it.value }.thenBy { it.key }).map { it.value.text }
+    }
+
+    /** Without [word], which isn't learned again. */
+    public fun removing(word: String): LearnedWords {
+        val key = Words.plain(word).lowercase()
+        return LearnedWords(words - key, pairs.filterKeys { pair -> key !in pair.split(" ") }, messages, removed + key)
+    }
+
+    /** The words of [names] can be learned again: the user wrote them into their own. */
+    public fun allowing(names: List<String>): LearnedWords {
+        val left = removed - names.flatMap { it.tokens() }.map { Words.plain(it).lowercase() }.toSet()
+        return if (left.size == removed.size) this else LearnedWords(words, pairs, messages, left)
+    }
+
+    /** These words, written the way they are in [mine]. Not everyday ones: the name "Will" must not change every "will". */
+    public fun spelledAs(mine: List<String>): LearnedWords {
+        val own = mine.associateBy { it.lowercase() } - CommonWords.rank.keys
+        return LearnedWords(words.mapValues { (key, entry) -> own[key]?.let { entry.copy(text = it) } ?: entry }, pairs, messages, removed)
     }
 
     // Lookup, by lowercased words
@@ -177,7 +215,16 @@ public class LearnedWordsStore(directory: File) {
 
     /** Adds a message to what is stored now, so words cleared in the app stay cleared. */
     public fun learn(message: String, isComplete: Boolean, isDictated: Boolean = false): LearnedWords =
-        file.update { (it ?: LearnedWords()).learning(message, isComplete, isDictated) }
+        change { it.learning(message, isComplete, isDictated) }
+
+    /** Changes what is stored now. */
+    public fun change(change: (LearnedWords) -> LearnedWords): LearnedWords = file.update { change(it ?: LearnedWords()) }
+
+    /** What is stored now, after [LearnedWords.allowing] the words of [names]. Nothing is written when that changes nothing. */
+    public fun allow(names: List<String>): LearnedWords {
+        val words = load()
+        return if (words.allowing(names) === words) words else change { it.allowing(names) }
+    }
 
     public fun clear() {
         file.delete()

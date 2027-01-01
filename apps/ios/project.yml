@@ -35,6 +35,9 @@ targets:
     platform: iOS
     sources:
       - path: App
+      # Which learned words English has
+      - path: ../../shared/data/swipe-words.bin
+        buildPhase: resources
       # The app icon: the same document on the Mac and here
       - path: ../../shared/design/AppIcon.icon
       # Mochi, its movement and its sound: the same code on the Mac and here

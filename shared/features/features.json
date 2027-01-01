@@ -1054,6 +1054,103 @@
         "different": "It isn't a keyboard."
       }
     },
+    "dictionary.yours": {
+      "page": "dictionary.md",
+      "title": "Your words",
+      "ios": {
+        "done": [
+          "SpokenNamesTests: whatIsTypedBecomesNames",
+          "SpokenNamesTests: whatHasNoRoomIsLeft",
+          "SpokenNamesTests: theyAreKept",
+          "SharedExamplesTests: examples",
+          "DictionaryTests: testWordsAreAdded",
+          "picture: dictionary"
+        ]
+      },
+      "android": {
+        "done": [
+          "SpokenNamesTest: whatIsTypedBecomesNames",
+          "SpokenNamesTest: whatHasNoRoomIsLeft",
+          "StoredFilesTest: theLanguageAndTheNamesAreKept",
+          "SharedExamplesTest: words",
+          "AppTest: keepsNames",
+          "picture: dictionary"
+        ]
+      },
+      "mac": {
+        "done": [
+          "NamesTests: theListIsTheFile",
+          "NamesTests: whatCouldNotBeAddedStaysInTheBox"
+        ],
+        "different": "On the card, in the place of the settings."
+      }
+    },
+    "dictionary.typed": {
+      "page": "dictionary.md",
+      "title": "Suggested and swiped",
+      "ios": {
+        "done": [
+          "ShortcutTests: testAWordOfTheDictionaryIsFinishedAsItIsSpelledThere",
+          "ShortcutTests: testAWordOfTheDictionaryCanBeSwiped",
+          "SharedExamplesTests: examples"
+        ]
+      },
+      "android": {
+        "done": [
+          "TypingTest: a word of the Dictionary is finished as it is spelled there",
+          "TypingTest: a word of the Dictionary can be swiped, also when another spelling was learned",
+          "SharedExamplesTest: words"
+        ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
+      }
+    },
+    "dictionary.learned": {
+      "page": "dictionary.md",
+      "title": "Learned from your writing",
+      "ios": {
+        "done": [
+          "SuggestionTests: whatIsDeletedStaysDeleted",
+          "SuggestionTests: olderFilesAreRead",
+          "DictionaryTests: testItShowsBothLists",
+          "DictionaryTests: testWhatIsDeletedFromYourWordsIsALearnedOneAgain",
+          "SharedExamplesTests: examples",
+          "picture: dictionary",
+          "picture: dictionary-empty"
+        ]
+      },
+      "android": {
+        "done": [
+          "StoredFilesTest: whatIsDeletedStaysDeleted",
+          "TypingTest: a word deleted in the Dictionary is no longer suggested",
+          "AppTest: managesLearnedWords",
+          "SharedExamplesTest: words",
+          "picture: dictionary",
+          "picture: dictionary-empty"
+        ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
+      }
+    },
+    "dictionary.search": {
+      "page": "dictionary.md",
+      "title": "Search",
+      "ios": {
+        "done": [
+          "DictionaryTests: testSearchLooksThroughBothLists"
+        ]
+      },
+      "android": {
+        "done": [
+          "AppTest: managesLearnedWords"
+        ]
+      },
+      "mac": {
+        "different": "Its list is short, on the card."
+      }
+    },
     "emoji.panel": {
       "page": "emoji.md",
       "title": "Panel",
@@ -1687,30 +1784,24 @@
         "different": "A switch, for English only."
       }
     },
-    "settings.names": {
+    "settings.dictionary": {
       "page": "settings.md",
-      "title": "Names",
+      "title": "Dictionary",
       "ios": {
         "done": [
-          "SpokenNamesTests: whatIsTypedBecomesNames",
-          "SpokenNamesTests: whatHasNoRoomIsLeft",
-          "SpokenNamesTests: theyAreKept",
-          "picture: settings-names"
+          "picture: settings",
+          "picture: dictionary"
         ]
       },
       "android": {
         "done": [
-          "SpokenNamesTest: whatIsTypedBecomesNames",
-          "SpokenNamesTest: whatHasNoRoomIsLeft",
-          "StoredFilesTest: theLanguageAndTheNamesAreKept",
           "AppTest: keepsNames",
-          "picture: settings-names"
+          "picture: settings"
         ]
       },
       "mac": {
         "done": [
-          "NamesTests: theListIsTheFile",
-          "NamesTests: whatCouldNotBeAddedStaysInTheBox"
+          "NamesTests: theListIsTheFile"
         ],
         "different": "On the card, in the place of the settings."
       }

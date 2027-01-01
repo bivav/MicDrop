@@ -1,5 +1,6 @@
 package com.bivav.micdrop.keyboard
 
+import com.bivav.micdrop.core.LearnedWordsStore
 import com.bivav.micdrop.core.Point
 import com.bivav.micdrop.core.ShiftState
 import com.bivav.micdrop.core.SuggestionRanker
@@ -189,6 +190,37 @@ class TypingTest {
         shortcuts()
         type("omw")
         assertTrue("On my way!" !in suggestions)
+    }
+
+    @Test fun `a word of the Dictionary is finished as it is spelled there`() = bench("ask ") { _ ->
+        type("pashup")
+        assertTrue("Pashupatinath" !in suggestions)
+        typing.space()
+        settings { it.copy(names = listOf("Pashupatinath Temple")) }
+        type("pashup")
+        assertTrue("Pashupatinath" in suggestions, "$suggestions")
+        settings { it.copy(names = emptyList()) }
+        typing.space()
+        type("pashup")
+        assertTrue("Pashupatinath" !in suggestions)
+    }
+
+    @Test fun `a word of the Dictionary can be swiped, also when another spelling was learned`() = bench("ask ") { box ->
+        LearnedWordsStore(folder).apply { repeat(3) { learn("ask kesang now", isComplete = true) } }
+        settings { it.copy(names = listOf("KeSang")) }
+        swipe("kesang")
+        assertText("ask KeSang ", box)
+    }
+
+    @Test fun `a word deleted in the Dictionary is no longer suggested`() = bench("ask ") { _ ->
+        val store = LearnedWordsStore(folder).apply { repeat(3) { learn("ask pashupati now", isComplete = true) } }
+        settings { it }
+        type("pashu")
+        assertTrue("pashupati" in suggestions, "$suggestions")
+        store.change { it.removing("pashupati") }
+        settings { it }
+        type("p")
+        assertTrue("pashupati" !in suggestions, "$suggestions")
     }
 
     @Test fun `no suggestions once the cursor moves away or text is selected`() = bench { box ->

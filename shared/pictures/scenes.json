@@ -9,7 +9,8 @@
     "bare-keys-light-opened", "bare-suggestions-opened"
   ],
   "app": ["setup", "setup-dark", "home", "home-dark", "history", "history-open", "history-empty", "history-off", "history-off-empty",
-          "copies", "copies-named", "copies-add", "copies-off", "settings", "settings-names", "settings-advanced", "key-entry"],
+          "copies", "copies-named", "copies-add", "copies-off", "settings", "settings-advanced", "key-entry",
+          "dictionary", "dictionary-dark", "dictionary-empty"],
   "ios": ["home-large", "copies-asked", "copies-asked-empty"],
   "android": ["languages"],
   "content": {
@@ -20,7 +21,8 @@
     "voiceSeconds": 7,
     "clipboardFavourites": ["12 Example Street, Kathmandu", "Thanks, I'll get back to you today."],
     "clipboardRecent": ["Meeting moved to 3 pm on Friday", "https://example.com/menu", "Timi k gardai?", "Order 48213"],
-    "settingsNames": ["Lumbini", "Pashupatinath", "Bhaktapur"],
+    "dictionaryYours": ["Lumbini", "Pashupatinath", "Bhaktapur"],
+    "dictionaryLearned": ["thik", "kina", "kasto", "bholi", "gardai"],
     "clipboardEdit": "Meeting moved to 4 pm on Friday",
     "history": [
       {"text": "Running late, be there in 10 minutes 🙏", "seconds": 4},

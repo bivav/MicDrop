@@ -29,6 +29,8 @@ import com.bivav.micdrop.app.AppModel
 import com.bivav.micdrop.app.AddForm
 import com.bivav.micdrop.app.ClipActs
 import com.bivav.micdrop.app.ClipboardScreen
+import com.bivav.micdrop.app.DictionaryActs
+import com.bivav.micdrop.app.DictionaryScreen
 import com.bivav.micdrop.app.HistoryActs
 import com.bivav.micdrop.app.HistoryScreen
 import com.bivav.micdrop.app.HomeScreen
@@ -168,6 +170,7 @@ class PicturesTest {
         val phone = PhoneSettings({}, {}, {})
         val history = HistoryActs(emptySet(), {}, {}, {})
         val settings = SettingsActs({}, {}, {}, {})
+        val dictionary = DictionaryActs({}, {}, {}, {})
         val copies = ClipActs({}, {}, { _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {})
         val none = AppModel.Setup(isTurnedOn = true, isChosen = true)
         val all = AppModel.Setup(isTurnedOn = true, isChosen = true, hasMicrophone = true, key = "sk-…")
@@ -180,7 +183,9 @@ class PicturesTest {
                     "history-open" -> HistoryScreen(records("um so running late, be there in like ten minutes"), isKept = true, {}, history, opened = "0")
                     "history-empty", "history-off-empty" -> HistoryScreen(emptyList(), isKept = name == "history-empty", {}, history)
                     "settings" -> SettingsScreen(AppSettings(), {}, all, "1.0", settings)
-                    "settings-names" -> SettingsScreen(AppSettings(names = content.getJSONArray("settingsNames").strings()), {}, all, "1.0", settings, showsNames = true)
+                    "dictionary", "dictionary-dark" ->
+                        DictionaryScreen(content.getJSONArray("dictionaryYours").strings(), content.getJSONArray("dictionaryLearned").strings(), dictionary)
+                    "dictionary-empty" -> DictionaryScreen(emptyList(), emptyList(), dictionary)
                     "settings-advanced" -> SettingsScreen(AppSettings(), {}, all, "1.0", settings, showsAdvanced = true)
                     "copies", "copies-off" -> ClipboardScreen(if (name == "copies") dated else ClipList(), isKept = name == "copies", canClear = true, copies)
                     "copies-named" -> ClipboardScreen(ClipList(dated.clips.map { if (it.text == favourites.first()) it.copy(name = "Home address") else it }), isKept = true, canClear = true, copies)

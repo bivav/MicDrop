@@ -297,6 +297,9 @@ class SharedExamplesTest {
 
     private fun learned(i: Input) = i.list("learned").fold(LearnedWords()) { learned, message ->
         val m = if (message is JsonObject) Input(message) else Input(JsonObject(mapOf("text" to message)))
+        // What the Dictionary does
+        m.optionalText("remove")?.let { return@fold learned.removing(it) }
+        if ("allow" in m.values) return@fold learned.allowing(m.texts("allow"))
         (1..(m.optionalNumber("times")?.toInt() ?: 1)).fold(learned) { now, _ ->
             now.learning(m.text("text"), isComplete = !m.bool("unfinished"), isDictated = m.bool("dictated"))
         }
@@ -309,9 +312,13 @@ class SharedExamplesTest {
             var words = learned(i)
             if (i.bool("ownSpelling")) words = words.inTheUsersSpelling()
             if (i.bool("knowingList")) words = words.knowing(wordList)
+            words = words.spelledAs(i.texts("mine"))
             mapOf("words" to words.words.mapValues { listOf(it.value.text, it.value.uses, it.value.typed) },
                 "pairs" to words.pairs.mapValues { it.value.uses }, "swipeWords" to words.swipeWords.map { it.text }.sorted())
         }
+        "learnedList" -> learned(i).shown(wordList, besides = i.texts("mine"))
+        "typedWords" -> SpokenNames.typed(i.texts("mine"), wordList)
+        "changedNames" -> SpokenNames.changing(i.text("old"), i.text("typed"), i.texts("mine"))
         "lean" -> OwnWords(learned(i), wordList).lean(i.text("before"))
         "suggestions" -> {
             val words = learned(i)

@@ -53,7 +53,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     private val feedback = phone.feedback
     private val settings = SettingsStore(phone.kept)
     private val emojiStore = EmojiHistoryStore(phone.kept)
-    private val words = WordSuggester(phone.words, LearnedWordsStore(phone.kept), background, phone.shortcuts)
+    private val words = WordSuggester(phone.words, LearnedWordsStore(phone.kept), background, { settings.load().names }, phone.shortcuts)
     private val history = HistoryStore(File(phone.kept, HISTORY_FOLDER))
     private val box = TextBox(scope)
     val typing = Typing(box, state, words, scope, background, feedback, phone.uptime)
@@ -100,7 +100,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         checkSetup()
         dictation.opened()
         scope.launch {
-            words.refresh() // the app may have cleared them
+            words.refresh() // the app may have changed them
             typing.swiping.prepare()
         }
         if (phone.hasKey()) scope.launch { phone.client.warmUp() }

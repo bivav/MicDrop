@@ -211,8 +211,33 @@ class AppModel(private val app: MicDropApplication) {
     /** All but the favourites. */
     fun clearClipboard() = readClips { ignoringFullStorage { app.clipStore.clear(System.currentTimeMillis()) } }
 
-    fun clearLearnedWords() {
-        app.scope.launch(Dispatchers.IO) { ignoringFullStorage { app.learnedWords.clear() } }
+    // The Dictionary. The keyboard learns also while the app is open.
+
+    /** The learned words as the page shows them. Null until they are read. */
+    var learned by mutableStateOf<List<String>?>(null)
+        private set
+
+    fun readLearned() = changeLearned {}
+
+    fun changeNames(change: (List<String>) -> List<String>) = change { it.copy(names = change(it.names)) }
+
+    fun forgetLearned(word: String) {
+        learned = learned?.minus(word) // at once, under the finger
+        changeLearned { app.learnedWords.change { it.removing(word) } }
+    }
+
+    fun clearLearned() = changeLearned { app.learnedWords.clear() }
+
+    /** What is in the user's own words may be learned again. */
+    private fun changeLearned(change: () -> Unit) {
+        app.scope.launch {
+            learned = withContext(oneByOne) {
+                ignoringFullStorage(change)
+                val names = app.settings.load().names
+                ignoringFullStorage { app.learnedWords.allow(names) }
+                app.learnedWords.load().shown(app.words, besides = names)
+            }
+        }
     }
 
     // The key

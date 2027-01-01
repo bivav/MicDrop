@@ -246,19 +246,35 @@ public object Strings {
         public const val retrying: String = "Retrying…"
     }
 
+    public object Dictionary {
+        public const val title: String = "Dictionary"
+        public const val yours: String = "Your words"
+        public const val yoursHint: String = "Names and words, spelled your way. MicDrop suggests them, and they go to OpenAI with what you say."
+        public const val field: String = "Add a word, spelled right"
+        public const val edit: String = "Edit"
+        public const val editTitle: String = "Edit word"
+        public const val editHint: String = "Spell it the way you want it."
+        public const val editField: String = "Word"
+        public const val delete: String = "Delete"
+        public const val learned: String = "Learned from your writing"
+        public const val learnedHint: String = "Words you used at least twice and MicDrop didn't know. Hold one to add it to your words or delete it. They stay on this phone and in its backups."
+        public const val nothingLearned: String = "Nothing learned yet"
+        public const val add: String = "Add to your words"
+        public const val clear: String = "Clear learned words"
+        public const val clearQuestion: String = "Clear every word MicDrop has learned?"
+        public const val search: String = "Search your words"
+    }
+
     public object Settings {
         public const val writesIn: String = "Always write in"
         public const val spokenLanguage: String = "Spoken language"
-        public const val names: String = "Names"
-        public const val nameField: String = "Add a name, spelled right"
-        public const val deleteName: String = "Delete"
         public const val contactsSwitch: String = "Suggest names of contacts"
         public const val contactsBlockedHint: String = "Contacts are off for MicDrop. Turn this on to open Android's settings, then allow Contacts under Permissions."
         public const val contactsQuestion: String = "Suggest names of contacts?"
         public const val contactsQuestionText: String = "While you type, the first letters of a name offer the rest. Your contacts stay on this phone and are never sent anywhere. Android asks you next."
         public const val contactsYes: String = "Continue"
         public const val contactsNo: String = "Not now"
-        public const val speakingHint: String = "Typing Raw live needs Spoken language, and costs about four times as much. Names go to OpenAI with what you say."
+        public const val speakingHint: String = "Typing Raw live needs Spoken language, and costs about four times as much."
         public const val keepingHint: String = "History stays on this phone and in its backups, for up to 30 days. Contacts are never sent anywhere."
         public fun rawSummaryIn(language: String): String = "Every word you said, in ${language}."
         public const val ownWordsHint: String = "How Polish should write, in your words"
@@ -281,8 +297,6 @@ public object Strings {
         public const val withoutKeysHint: String = "Without keys, only the mic and a few buttons stay. The keyboard button opens all the keys."
         public const val clipboardSwitch: String = "Keep what I copy"
         public const val clearClipboard: String = "Clear clipboard"
-        public const val clearLearned: String = "Clear learned words"
-        public const val clearLearnedQuestion: String = "Clear every word MicDrop has learned?"
         public const val key: String = "OpenAI key"
     }
 }

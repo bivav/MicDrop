@@ -69,6 +69,28 @@ class StoredFilesTest {
         assertEquals(1, store.learn("hello ", isComplete = true).count)
     }
 
+    /** In the Dictionary: the keyboard doesn't learn it again. Only clearing everything forgets that too. */
+    @Test fun whatIsDeletedStaysDeleted() {
+        val store = LearnedWordsStore(folder)
+        store.learn("kasto cha ", isComplete = true)
+        assertEquals(0, store.change { it.removing("Kasto") }.uses("kasto"))
+        assertEquals(0, LearnedWordsStore(folder).learn("kasto cha ", isComplete = true).uses("kasto"))
+        assertEquals(2, store.load().uses("cha"))
+        store.allow(listOf("Cha"))
+        assertEquals(0, store.learn("kasto cha ", isComplete = true).uses("kasto"))
+        store.allow(listOf("Kasto"))
+        assertEquals(1, store.learn("kasto cha ", isComplete = true).uses("kasto"))
+        store.change { it.removing("kasto") }
+        store.clear()
+        assertEquals(1, store.learn("kasto ", isComplete = true).uses("kasto"))
+    }
+
+    /** Written before words could be deleted. */
+    @Test fun olderLearnedWordsAreRead() {
+        File(folder, "learned-words.json").writeText("""{"words":{"cha":{"text":"cha","uses":3,"last":1}},"pairs":{},"messages":1}""")
+        assertEquals(3, LearnedWordsStore(folder).load().uses("cha"))
+    }
+
     @Test fun damagedLearnedWordsAreSetAsideUntilTheyAreCleared() {
         val store = LearnedWordsStore(folder)
         File(folder, "learned-words.json").writeText("{\"words\": kasto")

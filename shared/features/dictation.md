@@ -97,7 +97,7 @@ Hindi, Nepali, Romanized Nepali, Punjabi, Kannada or Japanese. To begin with it 
 
 ## Names spelled right
 
-The user's own [list of names](settings.md#names) goes to OpenAI with everything that is dictated, in every style and language.
+The user's own [words](dictionary.md#your-words), names above all, go to OpenAI with everything that is dictated, in every style and language.
 
 - The speech model gets it with the sound, so it listens for them. That also helps Raw, which nothing corrects afterwards.
 - The clean-up gets it too, also with a custom prompt, and so do Balanced and Polish in the row for what was said. What sounds like

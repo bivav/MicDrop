@@ -18,6 +18,10 @@ actor WordSuggester {
 
     private lazy var checker = SpellChecker()
     private var shortcuts: [Shortcut] = []
+    /// The user's own words, from the Dictionary in the app.
+    private var names: [String] = [] { didSet { typable = nil; swipeWords = nil; own = nil; spelled = nil } }
+    /// Those of them that can be typed.
+    private var typable: [String]?
     private var learned = LearnedWords() { didSet { swipeWords = nil; own = nil; spelled = nil } }
     /// Tells the user's other language from English.
     private var own: OwnWords?
@@ -26,8 +30,9 @@ actor WordSuggester {
     private var spelled: LearnedWords?
 
     /// Loads everything before the first key needs it. Reads the learned words again each time, since the app
-    /// can clear them.
-    func warmUp() {
+    /// can change them.
+    func warmUp(names: [String] = []) {
+        self.names = names
         learned = ((try? LearnedWordsStore.shared()?.load()) ?? LearnedWords()).inTheUsersSpelling()
         _ = checker.hints(for: "warm")
     }
@@ -47,16 +52,21 @@ actor WordSuggester {
 
     func swipeHabits(_ list: SwipeWords) -> SwipeHabits {
         let learned = spelledWords(list)
-        let words = swipeWords ?? learned.swipeWords + shortcuts.compactMap {
-            $0.text.lowercased() == $0.input ? SwipeDecoder.ExtraWord($0.text) : nil
-        }
+        let words = swipeWords ?? learned.swipeWords + (typedNames(list) + shortcuts.filter { $0.text.lowercased() == $0.input }.map(\.text))
+            .compactMap { SwipeDecoder.ExtraWord($0) }
         swipeWords = words
         return SwipeHabits(learned: learned, words: words, own: ownWords(list))
     }
 
     private func spelledWords(_ list: SwipeWords) -> LearnedWords {
-        let words = spelled ?? learned.knowing(list)
+        let words = spelled ?? learned.knowing(list).spelled(as: typedNames(list))
         spelled = words
+        return words
+    }
+
+    private func typedNames(_ list: SwipeWords) -> [String] {
+        let words = typable ?? SpokenNames.typed(names, notIn: list)
+        typable = words
         return words
     }
 
@@ -74,6 +84,7 @@ actor WordSuggester {
         var replacement: [String] = []
         if context.isWord, !typed.isEmpty {
             hints = checker.hints(for: context.partial)
+            hints.names = list.map(typedNames)?.filter { $0.lowercased().hasPrefix(typed) } ?? []
             for shortcut in shortcuts where shortcut.input.hasPrefix(typed) {
                 if shortcut.text.lowercased() == shortcut.input { hints.names.append(shortcut.text) }
                 else if shortcut.input == typed { replacement = [shortcut.text] } // omw → On my way!

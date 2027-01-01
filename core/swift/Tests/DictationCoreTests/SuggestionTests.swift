@@ -217,6 +217,33 @@ struct LearnedWordsTests {
         #expect(try files() == ["status.json"])
     }
 
+    /// In the Dictionary: the keyboard, which reads the file again, doesn't learn it again. Only clearing everything forgets that too.
+    @Test func whatIsDeletedStaysDeleted() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("learned-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        var store = LearnedWordsStore(directory: dir)
+        store.writing = .atomic
+        _ = try store.learn("kasto cha", isComplete: true)
+        #expect(try store.change { $0.remove("Kasto") }.uses(of: "kasto") == 0)
+        #expect(try store.learn("kasto cha", isComplete: true).uses(of: "kasto") == 0)
+        #expect(try store.load().uses(of: "cha") == 2)
+        _ = try store.change { $0.allow(["Kasto"]) }
+        #expect(try store.learn("kasto cha", isComplete: true).uses(of: "kasto") == 1)
+        _ = try store.change { $0.remove("kasto") }
+        try store.clear()
+        #expect(try store.learn("kasto", isComplete: true).uses(of: "kasto") == 1)
+    }
+
+    /// Written before words could be deleted.
+    @Test func olderFilesAreRead() throws {
+        let old = #"{"words":{"cha":{"text":"cha","uses":3,"last":1}},"pairs":{},"messages":1}"#
+        var learned = try JSONDecoder().decode(LearnedWords.self, from: Data(old.utf8))
+        #expect(learned.uses(of: "cha") == 3)
+        learned.remove("cha")
+        #expect(try JSONDecoder().decode(LearnedWords.self, from: JSONEncoder().encode(learned)) == learned)
+    }
+
     @Test func storeKeepsAndClears() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

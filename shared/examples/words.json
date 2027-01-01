@@ -102,6 +102,22 @@
     {"call": "suggestions", "in": {"before": "timi malai kin", "unknown": true, "corrections": [], "completions": ["kind", "kindly", "king", "kinds"], "learned": [{"text": "malai kina bhok lagyo timi kasto chau", "dictated": true, "times": 2}]}, "out": ["kina", "kind", "in"]},
     {"call": "suggestions", "in": {"before": "that was very kin", "unknown": true, "corrections": [], "completions": ["kind", "kindly", "king", "kinds"], "learned": [{"text": "malai kina bhok lagyo timi kasto chau", "dictated": true, "times": 2}]}, "out": ["kind", "in", "king"]},
     {"call": "suggestions", "in": {"before": "how ", "unknown": true, "corrections": [], "completions": [], "learned": [{"text": "how much", "times": 3}]}, "out": ["much", "are", "is"]},
-    {"call": "suggestions", "in": {"before": "how ", "unknown": true, "corrections": [], "completions": [], "learned": ["how much"]}, "out": ["are", "is", "about"]}
+    {"call": "suggestions", "in": {"before": "how ", "unknown": true, "corrections": [], "completions": [], "learned": ["how much"]}, "out": ["are", "is", "about"]},
+    {"call": "learnedWords", "in": {"learned": ["kina kasto cha", {"remove": "Kasto"}]}, "out": {"pairs": {}, "swipeWords": [], "words": {"cha": ["cha", 1, 1], "kina": ["kina", 1, 1]}}},
+    {"call": "learnedWords", "in": {"learned": ["kina kasto cha", {"remove": "kasto"}, "kina kasto cha", {"text": "kasto cha", "dictated": true}]}, "out": {"pairs": {}, "swipeWords": ["cha", "kina"], "words": {"cha": ["cha", 3, 2], "kina": ["kina", 2, 2]}}},
+    {"call": "learnedWords", "in": {"learned": ["kina kasto", {"remove": "kasto"}, {"allow": ["Kasto Cha"]}, "kina kasto"]}, "out": {"pairs": {"kina kasto": 1}, "swipeWords": ["kina"], "words": {"kasto": ["kasto", 1, 1], "kina": ["kina", 2, 2]}}},
+    {"call": "learnedWords", "in": {"learned": ["micdrop is here now micdrop"], "mine": ["MicDrop", "Here we go"]}, "out": {"pairs": {"micdrop is": 1, "is here": 1, "here now": 1, "now micdrop": 1}, "swipeWords": ["MicDrop"], "words": {"micdrop": ["MicDrop", 2, 2], "is": ["is", 1, 1], "here": ["here", 1, 1], "now": ["now", 1, 1]}}},
+    {"call": "learnedWords", "in": {"learned": ["i will", "asha will"], "mine": ["Will", "Asha"]}, "out": {"pairs": {"i will": 1, "asha will": 1}, "swipeWords": ["will"], "words": {"i": ["i", 1, 1], "asha": ["Asha", 1, 1], "will": ["will", 2, 2]}}},
+    {"call": "learnedList", "in": {"learned": [{"text": "kina hello kasto the meeting", "times": 2}, "kasto thik"]}, "out": ["kasto", "kina"]},
+    {"call": "learnedList", "in": {"learned": [{"text": "kina hello kasto the meeting", "times": 2}, "kasto thik"], "mine": ["Kasto"]}, "out": ["kina"]},
+    {"call": "learnedList", "in": {"learned": [{"text": "kina", "times": 2}, {"text": "kasto", "times": 2}]}, "out": ["kasto", "kina"]},
+    {"call": "learnedList", "in": {"learned": [{"text": "call Bibekji now i don't want dont a", "times": 2}]}, "out": ["Bibekji"]},
+    {"call": "learnedList", "in": {"learned": [{"text": "kasto thik cha", "times": 2}, {"text": "thikk", "dictated": true, "times": 3}]}, "out": ["kasto", "thik"]},
+    {"call": "typedWords", "in": {"mine": ["MicDrop", "Pashupatinath Temple", "O’Neil", "K8s", "micdrop", "Temple", "J. Kesangmo"]}, "out": ["MicDrop", "Pashupatinath", "O'Neil", "Temple", "Kesangmo"]},
+    {"call": "changedNames", "in": {"mine": ["Asha", "Patan"], "old": "Asha", "typed": " Aasha "}, "out": ["Aasha", "Patan"]},
+    {"call": "changedNames", "in": {"mine": ["Asha", "Patan"], "old": "Patan", "typed": " , <>"}, "out": ["Asha", "Patan"]},
+    {"call": "changedNames", "in": {"mine": ["Asha", "Patan", "Mochi"], "old": "Asha", "typed": "mochi"}, "out": ["mochi", "Patan"]},
+    {"call": "changedNames", "in": {"mine": ["Asha", "Patan"], "old": "Asha", "typed": "Asha, Bibek"}, "out": ["Asha", "Bibek", "Patan"]},
+    {"call": "changedNames", "in": {"mine": ["Asha", "Patan"], "old": "Mochi", "typed": "Bibek"}, "out": ["Asha", "Patan"]}
   ]
 }

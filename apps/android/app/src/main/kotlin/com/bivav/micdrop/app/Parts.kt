@@ -102,17 +102,20 @@ val ThemeColor.shown: Color @Composable get() = Color(if (isSystemInDarkTheme())
 
 private val side = 16.dp
 
-/** A screen of cards under a large title. [action] is at the top right. */
+/** A screen of cards under a large title, [gap] apart. [action] is at the top right. With [back] it was opened from another one. */
 @Composable
-fun CardScreen(title: String, action: (@Composable () -> Unit)? = null, cards: LazyListScope.() -> Unit) {
+fun CardScreen(
+    title: String, action: (@Composable () -> Unit)? = null, back: (() -> Unit)? = null, gap: Dp = 20.dp, cards: LazyListScope.() -> Unit,
+) {
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).statusBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(Modifier.widthIn(max = WIDEST).fillMaxWidth().padding(horizontal = 4.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f).padding(horizontal = side).semantics { heading() }, fontWeight = FontWeight.Bold, fontSize = 32.sp)
+            if (back != null) IconButton(back, Modifier.semantics { contentDescription = Strings.App.back }) { Symbol(LineIcon.CHEVRON_LEFT, Design.Color.text.shown) }
+            Text(title, Modifier.weight(1f).padding(start = if (back == null) side else 0.dp, end = side).semantics { heading() }, fontWeight = FontWeight.Bold, fontSize = 32.sp)
             action?.invoke()
         }
         LazyColumn(
             Modifier.widthIn(max = WIDEST).fillMaxSize(), contentPadding = PaddingValues(start = side, end = side, top = 10.dp, bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp), content = cards,
+            verticalArrangement = Arrangement.spacedBy(gap), content = cards,
         )
     }
 }

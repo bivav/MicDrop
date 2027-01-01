@@ -270,11 +270,13 @@ struct SharedExamplesTests {
 
     static let list = SwipeWords(contentsOf: folder.appending(path: "../data/swipe-words.bin").standardizedFileURL)!
 
-    /// Learns `messages`: a text, or {"text", "dictated", "unfinished", "times"}.
+    /// Learns `messages`: a text, or {"text", "dictated", "unfinished", "times"}. {"remove"} and {"allow"} are what the Dictionary does.
     private static func learned(_ i: Input) -> LearnedWords {
         var learned = LearnedWords()
         for message in i.values["learned"] as? [Any] ?? [] {
             let m = Input(message as? [String: Any] ?? ["text": message])
+            if let word = m.optionalText("remove") { learned.remove(word); continue }
+            if m.values["allow"] != nil { learned.allow(m.texts("allow")); continue }
             for _ in 0..<Int(m.optionalNumber("times") ?? 1) {
                 learned.learn(m.text("text"), isComplete: !m.bool("unfinished"), isDictated: m.bool("dictated"))
             }
@@ -291,8 +293,12 @@ struct SharedExamplesTests {
             var words = learned(i)
             if i.bool("ownSpelling") { words = words.inTheUsersSpelling() }
             if i.bool("knowingList") { words = words.knowing(list) }
+            words = words.spelled(as: i.texts("mine"))
             return ["words": words.words.mapValues { [$0.text, $0.uses, $0.typed] as [Any] }, "pairs": words.pairs.mapValues(\.uses),
                     "swipeWords": words.swipeWords.map(\.text).sorted()]
+        case "learnedList": return learned(i).shown(notIn: list, besides: i.texts("mine"))
+        case "typedWords": return SpokenNames.typed(i.texts("mine"), notIn: list)
+        case "changedNames": return SpokenNames.changing(i.text("old"), to: i.text("typed"), in: i.texts("mine"))
         case "lean":
             let own = OwnWords(learned(i), notIn: list)
             return own.lean(before: i.text("before"))
