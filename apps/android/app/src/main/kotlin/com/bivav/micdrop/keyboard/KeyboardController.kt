@@ -84,6 +84,9 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         }
         dictation.onStart = typing.onEdit
         dictation.onRest = ::checkSetup
+        dictation.onTyped = { if (state.screen.value == Screen.MIC) state.screen.value = Screen.KEYS }
+        // Opening on the mic, a dictation started on the keys brings Mochi back to the key area, where it listens.
+        dictation.listensOn = { if (state.status.value.opensOnMic && micCanHelp && state.draft.value == null) Screen.MIC else Screen.KEYS }
         box.onChange = { textChanged(wasLearning = box.kind.learns) }
     }
 
@@ -99,6 +102,8 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         clips.opened(now.keepsClipboard)
         checkSetup()
         dictation.opened()
+        if (state.status.value.opensOnMic && mayOpenOnMic) state.screen.value = Screen.MIC
+        else if (state.screen.value == Screen.MIC) state.screen.value = Screen.KEYS // shown again, now without a key, say
         scope.launch {
             words.refresh() // the app may have changed them
             typing.swiping.prepare()
@@ -129,6 +134,19 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         state.status.value = state.status.value.copy(isPassword = kind.isPassword)
         if (kind.isPassword) clips.leave()
         checkSetup()
+        if (state.screen.value == Screen.MIC && !micCanHelp) state.screen.value = Screen.KEYS
+    }
+
+    /** Not for a password, a number or an address, and only once the mic can be used. */
+    private val micCanHelp: Boolean get() = box.kind.holdsWriting && state.status.value.mic !is Mic.NeedsSetup
+
+    /** Also not while a copied text is edited, or a dictation is under way: the keys are there for it. */
+    private val mayOpenOnMic: Boolean get() = micCanHelp && state.draft.value == null && !state.status.value.isBusy
+
+    /** ⌨ on the big mic: also while it listens, which goes on in the strip. */
+    fun showKeys() {
+        feedback.button()
+        go(Screen.KEYS)
     }
 
     fun closeBox() {
@@ -198,7 +216,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     }
 
     private fun useSettings(settings: AppSettings) {
-        state.status.value = state.status.value.copy(style = settings.style, writesIn = settings.writesIn)
+        state.status.value = state.status.value.copy(style = settings.style, writesIn = settings.writesIn, opensOnMic = settings.opensOnMic && !settings.withoutKeys)
     }
 
     /** The star. */

@@ -113,6 +113,22 @@ class KeyboardTest {
         phone.assertText("Kal milte hain Mike, drop the kids.")
     }
 
+    @Test fun opensOnTheMic() {
+        app.settings.update { it.copy(opensOnMic = true) }
+        phone.open(Box.MESSAGE)
+        phone.tap(Strings.Voice.showKeys)
+        phone.type("hi")
+        phone.assertText("Hi")
+        phone.hideKeyboard()
+        phone.open(Box.MESSAGE)
+        phone.tap(Strings.Voice.tapToTalk)
+        SystemClock.sleep(3500)
+        phone.tap(Strings.Voice.finish)
+        phone.assertText("Hi Hello there.")
+        phone.type("a") // the keys stay
+        phone.eventually({ "typed “${phone.text(Box.MESSAGE)}”" }) { phone.text(Box.MESSAGE).endsWith("a") }
+    }
+
     /** The second tap comes late, as when the phone is busy. */
     @Test fun aDoubleTapOnTheMicKeepsListening() {
         phone.open(Box.MESSAGE)

@@ -58,6 +58,10 @@ public enum Design {
         public static let stageCool = ThemeColor(dark: 0x1B1430, light: 0xEFE8FF)
         /// The spotlight on Mochi, and where it falls on the floor.
         public static let beam = ThemeColor(dark: 0xFFDCE6, light: 0xFFFFFF, darkOpacity: 0.141, lightOpacity: 0.702)
+        /// Mochi's warm glow, as its own drawing has it (MochiShader.kt), where it lands.
+        public static let mochiGlow = ThemeColor(dark: 0xFF856B, light: 0xFF856B, darkOpacity: 0.902, lightOpacity: 0.902)
+        /// Mochi's shadow on the floor: warm, as in its own drawing, so it isn't grey.
+        public static let mochiShade = ThemeColor(dark: 0x33050D, light: 0x33050D, darkOpacity: 0.502, lightOpacity: 0.161)
         /// What floats around Mochi, and the field, on Android: it has no glass of its own.
         public static let stageGlass = ThemeColor(dark: 0x000000, light: 0xFFFFFF, darkOpacity: 0.302, lightOpacity: 0.702)
         public static let stageGlassEdge = ThemeColor(dark: 0xFFD9E2, light: 0xFFFFFF, darkOpacity: 0.18, lightOpacity: 0.878)
@@ -148,6 +152,25 @@ public enum Design {
         /// The field an item is edited in: the strip and one more row of keys.
         public static let clipEditor: CGFloat = 103
         public static let clipEditorText: CGFloat = 17
+        /// Half of Mochi's width where it sits in the key area, which the keyboard can open on.
+        public static let mochiArea: CGFloat = 24
+        /// How far down the key area Mochi's head is, of its height.
+        public static let mochiAreaAt: CGFloat = 0.34
+        /// The floor in the key area that Mochi stands and drops on, of its height.
+        public static let mochiFloorAt: CGFloat = 0.64
+        /// How high its head lies above the floor once it has dropped, at the size of mochiDrop.
+        public static let mochiOnFloor: CGFloat = 13
+        /// How far to the right of where it sat Mochi lands.
+        public static let mochiRoll: CGFloat = 50
+        /// Half the width of the spotlight on the floor, in halves of Mochi's width.
+        public static let mochiBeam: CGFloat = 3.4
+        /// How far its glow swells out where it lands, in halves of Mochi's width.
+        public static let mochiGlow: CGFloat = 3
+        /// Half of Mochi's width in the strip, in place of the mic.
+        public static let mochiStrip: CGFloat = 6.5
+        public static let bigMicText: CGFloat = 13
+        /// The three dots in front of the words while it writes.
+        public static let bigMicDot: CGFloat = 3
     }
 
     public enum Opacity {
@@ -159,6 +182,8 @@ public enum Design {
         public static let trail: Double = 0.45
         public static let divider: Double = 0.3
         public static let otherSuggestion: Double = 0.8
+        /// The keys' own colour on them as they form, at the brightest.
+        public static let keysForm: Double = 0.7
     }
 
     public enum Time {
@@ -170,6 +195,14 @@ public enum Design {
         public static let holdArming: TimeInterval = 0.03
         public static let doubleTapShift: TimeInterval = 0.3
         public static let doubleSpace: TimeInterval = 0.5
+        /// Waiting in the key area, Mochi peeks at the box this often.
+        public static let mochiPeek: TimeInterval = 7
+        /// How long its glow lasts where it lands.
+        public static let mochiGlow: TimeInterval = 1.1
+        /// Mochi going from the strip to the key area, or back.
+        public static let mochiGrow: TimeInterval = 0.45
+        /// How long the ring takes to cross the keys as they form.
+        public static let keysForm: TimeInterval = 0.5
         /// Resting longer on a letter while swiping changes nothing more.
         public static let longestRest: TimeInterval = 1
         /// How long the last dictation can be re-styled.

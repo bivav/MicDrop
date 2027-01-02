@@ -32,6 +32,34 @@ Speak, and a clean message appears in the box you were typing in.
   meanwhile, and the drop never holds up the text. Once the keyboard is closed, nothing falls and nothing is heard. With Reduce
   Motion, or animations off, nothing falls either.
 
+## Opens on the mic
+
+So that talking is the first thing to do, the keyboard can come up with Mochi in place of the keys. Settings chooses
+[what it opens on](settings.md#keyboard-opens-on): the mic, to begin with, or the keys.
+
+- Every time the keyboard comes up, Mochi drops in from above, asleep, with two small bounces, and sits in the middle of the
+  key area, on a floor with its soft shadow and the spotlight, with "Tap to talk" small below. It breathes, and now and then
+  it peeks at the box and dozes off again. The strip stays above it, as always. Its mic is ⌨ meanwhile, which brings the keys.
+- A tap anywhere there starts a dictation and a hold a [Raw](#raw) one, as on the mic in the strip.
+- While it listens there is no wave: Mochi is it. It opens its eyes, its mouth is the wave, the lights in its handle climb
+  with the voice, and it glows. The spotlight grows a little with the voice. ✕ and the style are in the strip as always.
+- A tap finishes. Mochi hops off and drops onto the floor with the thud. Where it lands, its glow swells softly with each
+  bounce, and a ring of baby pink light runs out over the places of the keys, as over the keys themselves. Then it lies
+  there, eyes happily closed, and fades. Three dots in front of "Writing…" meanwhile.
+- The keys come once the message is in the box. They form: the ring runs out from where Mochi landed, and each key comes in
+  as it reaches it, rising into place. That ring is the keys' own colour, not pink: pink is for the mic. Cancelled, with
+  nothing heard or when it fails, Mochi drops in again: nothing was typed.
+- ⌨ brings the keys the same way, from where Mochi sits, and Mochi goes back into the strip, also while it listens, which
+  then goes on in the strip. There it is small, in place of the mic: a tap brings it back to the key area, where it listens,
+  a hold for Raw. While it listens in the strip, a tap finishes, and it drops onto the keys as the mic does.
+- With the keys chosen in Settings, the strip has its mic, and everything is as always.
+- With animations off, Mochi sits still, nothing falls, and the keys come at once. Where Mochi can't be drawn, there is the
+  mic in its place, pink while it listens.
+- It opens on the keys where the mic can't help: a password, a number, an email or a web address, before there is a
+  key, and without the microphone.
+- [Without keys](typing.md#without-keys) the keyboard is only its bar, with no key area to sit in: it opens on that, and
+  Mochi comes into the mic as it does there.
+
 ## Raw
 
 Holding the mic for `holdForRaw` types what was said as it was heard, without the cleanup. The pill shows "Raw".

@@ -76,7 +76,8 @@ class KeyboardState {
  * What stands in for the keys, if anything. Emoji search and editing a copied text keep the letters, which then type into
  * those. While editing, the emoji panel can stand in for the letters.
  */
-enum class Screen { KEYS, EMOJI, EMOJI_SEARCH, CLIPBOARD, CLIPBOARD_EDIT }
+/** [MIC]: one big mic in place of the keys, which the keyboard can open on. */
+enum class Screen { KEYS, MIC, EMOJI, EMOJI_SEARCH, CLIPBOARD, CLIPBOARD_EDIT }
 
 /** A keyboard without keys, for who hardly types. */
 data class WithoutKeys(
@@ -176,6 +177,8 @@ data class Status(
     val menu: Menu? = null,
     /** The cursor is in a password box. */
     val isPassword: Boolean = false,
+    /** The keyboard opens on the mic: Mochi lives in the key area, and small in the strip in place of the mic. */
+    val opensOnMic: Boolean = false,
 ) {
     /** A dictation is under way. */
     val isBusy: Boolean get() = isStarting || mic is Mic.Recording || mic == Mic.Processing

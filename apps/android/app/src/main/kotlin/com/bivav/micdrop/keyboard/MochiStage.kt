@@ -19,6 +19,8 @@ import com.bivav.micdrop.mochi.Look as MochiLook
  * Moves the wave while it listens, and Mochi: a tap on the mic drops it into its button, where it sits while it listens. When the
  * dictation is done, it drops from there onto the keys, which work under it. It is only in [keyboard] for as long as there is
  * something to see. The same as MochiStage on the iPhone.
+ *
+ * When the keyboard opens on the mic, [MicFirstStage] has Mochi instead, and this one stands aside ([standsAside]).
  */
 class MochiStage(
     private val keyboard: KeyboardView,
@@ -28,6 +30,8 @@ class MochiStage(
     private val grid: KeyGridView,
     private val motion: WaveMotion,
     private val feedback: Feedback,
+    /** Another stage has Mochi now. */
+    private val standsAside: () -> Boolean = { false },
 ) : Choreographer.FrameCallback {
     private enum class Phase { AWAY, STARTING, LISTENING, DROPPED }
 
@@ -76,6 +80,7 @@ class MochiStage(
     /** Runs again when the status changes, and when the keyboard comes to the screen. */
     fun follow() {
         if (!keyboard.isAttachedToWindow) return
+        if (standsAside()) return run { if (phase != Phase.AWAY || mochi != null) goAway() }
         val status = state.status.value
         val new = when {
             !isShown -> Phase.AWAY

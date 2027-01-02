@@ -76,6 +76,21 @@ fun SettingsScreen(
             }
         }
         item {
+            Card(note = Strings.Settings.opensOnHint) {
+                val chosen = if (settings.opensOnMic) Strings.Settings.opensOnMic else Strings.Settings.opensOnKeys
+                MenuRow(Strings.Settings.opensOn, chosen) { close ->
+                    for (onMic in listOf(true, false)) {
+                        val isChosen = onMic == settings.opensOnMic
+                        MenuItem(if (onMic) Strings.Settings.opensOnMic else Strings.Settings.opensOnKeys, if (isChosen) LineIcon.CHECK else null,
+                            Modifier.semantics { selected = isChosen }) {
+                            close()
+                            change { it.copy(opensOnMic = onMic) }
+                        }
+                    }
+                }
+            }
+        }
+        item {
             Card(note = if (contacts.isBlocked) Strings.Settings.contactsBlockedHint else Strings.Settings.keepingHint) {
                 SwitchRow(Strings.Settings.swipeSwitch, settings.swipeTyping) { isOn -> change { it.copy(swipeTyping = isOn) } }
                 Line()

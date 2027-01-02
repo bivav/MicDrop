@@ -54,6 +54,9 @@ public object Strings {
         public const val finish: String = "Finish dictation"
         public const val finishHint: String = "Writes the message"
         public const val cancel: String = "Cancel dictation"
+        public const val tapToTalk: String = "Tap to talk"
+        public const val showKeys: String = "Show the keys"
+        public const val tapToFinish: String = "Tap when you’re done"
     }
 
     public object Key {
@@ -294,6 +297,10 @@ public object Strings {
         public const val balancedSummary: String = "Everything you said, tidied up."
         public const val polishSummary: String = "What you meant, clear and to the point."
         public const val clear: String = "Clear"
+        public const val opensOn: String = "Keyboard opens on"
+        public const val opensOnMic: String = "Mic"
+        public const val opensOnKeys: String = "Keys"
+        public const val opensOnHint: String = "On the mic, you can start talking as soon as the keyboard comes up. Passwords, numbers and addresses always get the keys."
         public const val swipeSwitch: String = "Swipe to type"
         public const val advanced: String = "Advanced (have fun)"
         public const val withoutKeysSwitch: String = "Keyboard without keys"

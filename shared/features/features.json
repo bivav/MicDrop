@@ -114,6 +114,33 @@
         ]
       }
     },
+    "dictation.opensOnMic": {
+      "page": "dictation.md",
+      "title": "Opens on the mic",
+      "ios": {
+        "missing": "Not built yet: Android only for now, and the iPhone app needs a Mac to build."
+      },
+      "android": {
+        "done": [
+          "OpensOnMicTest: the keyboard opens on the mic to begin with, every time it comes up",
+          "OpensOnMicTest: a tap on the big mic listens there, and the keys come once the message is in the box",
+          "OpensOnMicTest: with nothing typed it is back on the big mic",
+          "OpensOnMicTest: holding the big mic is Raw",
+          "OpensOnMicTest: passwords, numbers and addresses open on the keys",
+          "OpensOnMicTest: without a key or the microphone it opens on the keys",
+        "OpensOnMicTest: on the keys, a tap on the strip's Mochi brings it back to the key area, where it listens",
+        "OpensOnMicTest: ⌨ while it listens brings the keys, and it goes on listening in the strip",
+        "OpensOnMicTest: set to the keys, the strip's mic listens on the keys, as it always did",
+        "OpensOnMicTest: in a box the mic can't help with, the strip's mic listens on the keys",
+          "KeyboardTest: opensOnTheMic",
+          "picture: mic-first",
+          "picture: mic-first-dark"
+        ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
+      }
+    },
     "dictation.raw": {
       "page": "dictation.md",
       "title": "Raw",
@@ -1862,6 +1889,23 @@
           "NamesTests: theListIsTheFile"
         ],
         "different": "On the card, in the place of the settings."
+      }
+    },
+    "settings.opensOn": {
+      "page": "settings.md",
+      "title": "Keyboard opens on",
+      "ios": {
+        "missing": "Not built yet: Android only for now, and the iPhone app needs a Mac to build."
+      },
+      "android": {
+        "done": [
+          "OpensOnMicTest: without keys, it is only its bar, and opens on that",
+          "OpensOnMicTest: set to the keys, it opens on the keys",
+          "picture: settings"
+        ]
+      },
+      "mac": {
+        "different": "It isn't a keyboard."
       }
     },
     "settings.swipe": {

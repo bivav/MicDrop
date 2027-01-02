@@ -34,6 +34,8 @@ public data class AppSettings(
     val names: List<String> = emptyList(),
     /** The keyboard opens as only its bar, for who hardly types. */
     val withoutKeys: Boolean = false,
+    /** The keyboard comes up as one big mic, so that talking is the first thing to do. Off: on the keys. */
+    val opensOnMic: Boolean = true,
 ) {
     public val hasCustomPrompt: Boolean get() = customPrompt.isNotBlank()
 

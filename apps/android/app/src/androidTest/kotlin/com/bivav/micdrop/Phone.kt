@@ -55,6 +55,7 @@ class Phone : ExternalResource() {
         contacts.reset()
         app.directory.listFiles()?.forEach { it.deleteRecursively() }
         app.vault.save(PretendOpenAI.KEY)
+        app.settings.update { it.copy(opensOnMic = false) } // most tests are about the keys
         val name = app.packageName
         automation.serviceInfo = automation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_RETRIEVE_INTERACTIVE_WINDOWS }
         automation.grantRuntimePermission(name, android.Manifest.permission.RECORD_AUDIO)
