@@ -1,0 +1,214 @@
+{
+  "about": "What only the watch shows (shared/features/wear.md). A watch is always dark, so each colour is one. Texts the phones have too (Writing…, Raw, the languages, the errors) come from strings.json. Sizes in dp on a screen of size.screen, or of the round screen where it says so; times in milliseconds. Tried in the playground, wear v1.2.",
+  "color": {
+    "background": {
+      "value": "#000000",
+      "note": "The round screen: black, as watches are, so it takes no power."
+    },
+    "chip": {
+      "value": "#222227",
+      "note": "An option, and the round buttons at the bottom."
+    },
+    "chipPressed": {
+      "value": "#333338"
+    },
+    "badge": {
+      "value": "#26262B",
+      "note": "Raw, at the top while it listens for Raw."
+    },
+    "glow": {
+      "value": "#FF856BE6",
+      "note": "Mochi's warm glow where it lands, as its own drawing has it (MochiShader.kt)."
+    },
+    "shade": {
+      "value": "#33050DE6",
+      "note": "Mochi's shadow on the floor: warm, as in its own drawing. Fainter the higher it is."
+    },
+    "dialRing": {
+      "value": "#2A2A2F",
+      "note": "The options dial: the thin ring round the rim."
+    },
+    "hubOn": {
+      "value": "#3A2630",
+      "note": "The middle of the dial when the option there is on (Raw)."
+    }
+  },
+  "size": {
+    "screen": {
+      "value": 225,
+      "note": "The round screen the sizes are for: a 44 mm watch. On another, every size grows or shrinks with its screen (a 40 mm one is about 200), and texts half as much, so they stay easy to read."
+    },
+    "mochi": {
+      "value": 24,
+      "note": "Half of Mochi's width on its seat, and as it drops."
+    },
+    "mochiAt": {
+      "value": 0.37,
+      "note": "How far down the screen the middle of its head is, of the screen's height."
+    },
+    "floorAt": {
+      "value": 0.66,
+      "note": "The floor it stands and drops on, of the screen's height."
+    },
+    "roll": {
+      "value": 0,
+      "note": "How far to the right of where it sat it lands: straight down."
+    },
+    "onFloor": {
+      "value": 13,
+      "note": "How high its head lies above the floor once it has dropped, at the size of mochiDrop."
+    },
+    "beam": {
+      "value": 2.6,
+      "note": "Half the width of the spotlight on the floor, in halves of Mochi's width."
+    },
+    "glow": {
+      "value": 2.4,
+      "note": "How far its glow swells out where it lands, in halves of Mochi's width."
+    },
+    "wordsAt": {
+      "value": 0.765,
+      "note": "The middle of the words under Mochi, of the screen's height: below its mic. With the edge button there, they end above it."
+    },
+    "text": {
+      "value": 13,
+      "note": "The words under Mochi."
+    },
+    "preview": {
+      "value": 13,
+      "note": "What is in the box, above Mochi."
+    },
+    "previewTop": {
+      "value": 0.08,
+      "note": "Where that starts, of the screen's height. It ends above Mochi's head."
+    },
+    "edgeButtonTop": {
+      "value": 0.81,
+      "note": "Stop, and Done: Wear's edge button at the bottom. Its top, of the screen's height; below, it follows the round edge."
+    },
+    "edgeButtonWide": {
+      "value": 118,
+      "note": "Its width."
+    },
+    "edgeButtonRound": {
+      "value": 15,
+      "note": "How round its top corners are."
+    },
+    "edgeButtonGap": {
+      "value": 3,
+      "note": "The gap between it and the rim."
+    },
+    "edgeButtonIcon": {
+      "value": 15,
+      "note": "✕ or ✓ in it, before the word."
+    },
+    "edge": {
+      "value": 2.5,
+      "note": "How far in from the rim of the screen the edge's light is."
+    },
+    "edgeVoice": {
+      "value": 1.0,
+      "note": "How strong the light from the edge in is with the voice."
+    },
+    "edgeLight": {
+      "value": 1.0,
+      "note": "How strong the light is that runs round the edge when it lands."
+    },
+    "glowIn": {
+      "value": 14,
+      "note": "While it listens the edge glows inwards, as light behind the glass: how far in, when it is quiet."
+    },
+    "glowInVoice": {
+      "value": 22,
+      "note": "How much further in it glows when the voice is loud."
+    },
+    "glowInWriting": {
+      "value": 26,
+      "note": "How far in the light goes that turns round the edge while the phone writes."
+    },
+    "chipText": {
+      "value": 13
+    },
+    "chipGap": {
+      "value": 6
+    },
+    "badgeText": {
+      "value": 10
+    },
+    "dialAt": {
+      "value": 0.405,
+      "note": "The options dial: how far out from the middle the six options sit, of the screen's width."
+    },
+    "dialIcon": {
+      "value": 17,
+      "note": "An option's icon on the rim."
+    },
+    "dialHub": {
+      "value": 112,
+      "note": "The round middle of the dial, across."
+    },
+    "dialHubIcon": {
+      "value": 26,
+      "note": "The picked option's icon in the middle."
+    },
+    "dialHubNote": {
+      "value": 10.5,
+      "note": "What it will do, under its name."
+    },
+    "dialArc": {
+      "value": 44,
+      "note": "The pink arc on the rim over the picked option, in degrees."
+    }
+  },
+  "time": {
+    "peek": {
+      "value": 7000,
+      "note": "Waiting, Mochi peeks this often."
+    },
+    "glow": {
+      "value": 1100,
+      "note": "How long its glow lasts where it lands."
+    },
+    "writingRound": {
+      "value": 3900,
+      "note": "While the phone writes, a soft light turns round the edge: once round."
+    },
+    "newWords": {
+      "value": 1200,
+      "note": "How long the new words stay pink."
+    }
+  },
+  "text": {
+    "keyboard": {
+      "tapToTalk": "Tap to talk",
+      "tapToFinish": "Tap when you’re done",
+      "phoneAway": "Phone not near",
+      "tryAgain": "Tap to try again",
+      "done": "Done",
+      "stop": "Stop",
+      "noKey": "Add your OpenAI key in MicDrop on your phone",
+      "noPhone": "Get MicDrop on your phone",
+      "openOnPhone": "Open on phone"
+    },
+    "start": {
+      "title": "MicDrop",
+      "allow": "Allow the microphone",
+      "turnOn": "Turn on MicDrop in Keyboards",
+      "choose": "Choose MicDrop as the keyboard",
+      "ready": "Ready: tap a box, and talk",
+      "change": "Change the keyboard"
+    },
+    "options": {
+      "title": "MicDrop",
+      "on": "on",
+      "off": "off",
+      "language": "Language",
+      "undo": "Undo",
+      "nothingToUndo": "nothing",
+      "deleteWord": "Delete a word",
+      "space": "Space",
+      "useKeys": "Use keys",
+      "otherKeyboard": "other keyboard"
+    }
+  }
+}

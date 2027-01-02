@@ -295,25 +295,26 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 ## What each app does
 
 <!-- features -->
-| Feature | iPhone | Android | Mac |
-|---|---|---|---|
-| [Dictation](shared/features/dictation.md) | ✓ | ✓ | ✓<sup>1</sup> <sup>2</sup> <sup>3</sup> <sup>4</sup> <sup>5</sup> <sup>6</sup> <sup>7</sup> |
-| [Other styles](shared/features/restyle.md) | ✓ | ✓ | Different<sup>8</sup> |
-| [Orders](shared/features/orders.md) | ✓ | ✓ | ✓<sup>9</sup> <sup>10</sup> |
-| [Fix](shared/features/fix.md) | ✓ | ✓ | ✓<sup>11</sup> <sup>12</sup> <sup>13</sup> |
-| [Typing](shared/features/typing.md) | ✓<sup>14</sup> | ✓ | Different<sup>15</sup> |
-| [Swipe typing](shared/features/swipe.md) | ✓ | ✓ | Different<sup>15</sup> |
-| [Suggestions](shared/features/suggestions.md) | ✓ | ✓<sup>16</sup> | Different<sup>15</sup> |
-| [Learned words](shared/features/learned-words.md) | ✓ | ✓ | Different<sup>15</sup> |
-| [Dictionary](shared/features/dictionary.md) | ✓ | ✓ | ✓<sup>17</sup> <sup>18</sup> <sup>19</sup> <sup>20</sup> |
-| [Emoji](shared/features/emoji.md) | ✓ | ✓ | Different<sup>15</sup> |
-| [History](shared/features/history.md) | ✓ | ✓ | ✓<sup>21</sup> <sup>22</sup> <sup>23</sup> |
-| [Clipboard](shared/features/clipboard.md) | ✓ | ✓<sup>24</sup> | Partly<sup>25</sup> <sup>26</sup> <sup>27</sup> <sup>28</sup> <sup>29</sup> <sup>30</sup> <sup>31</sup> <sup>32</sup> |
-| [Setup](shared/features/setup.md) | ✓ | ✓ | ✓<sup>33</sup> <sup>34</sup> |
-| [Settings](shared/features/settings.md) | ✓ | ✓ | Partly<sup>35</sup> <sup>36</sup> <sup>37</sup> <sup>38</sup> <sup>39</sup> <sup>40</sup> <sup>41</sup> <sup>42</sup> <sup>43</sup> <sup>44</sup> <sup>45</sup> |
-| [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ | ✓<sup>46</sup> |
-| [Only on a Mac](shared/features/mac.md) | Different<sup>47</sup> | Different<sup>48</sup> | ✓ |
-| [Icons](shared/features/icons.md) | ✓ | ✓ | ✓ |
+| Feature | iPhone | Android | Mac | Watch |
+|---|---|---|---|---|
+| [Dictation](shared/features/dictation.md) | ✓ | ✓ | ✓<sup>1</sup> <sup>2</sup> <sup>3</sup> <sup>4</sup> <sup>5</sup> <sup>6</sup> <sup>7</sup> | Partly<sup>8</sup> <sup>9</sup> <sup>10</sup> <sup>11</sup> <sup>12</sup> <sup>13</sup> <sup>14</sup> <sup>15</sup> <sup>16</sup> <sup>17</sup> <sup>18</sup> |
+| [Other styles](shared/features/restyle.md) | ✓ | ✓ | Different<sup>19</sup> | Different<sup>20</sup> |
+| [Orders](shared/features/orders.md) | ✓ | ✓ | ✓<sup>21</sup> <sup>22</sup> | Not yet<sup>23</sup> <sup>24</sup> <sup>25</sup> |
+| [Fix](shared/features/fix.md) | ✓ | ✓ | ✓<sup>26</sup> <sup>27</sup> <sup>28</sup> | Different<sup>29</sup> |
+| [Typing](shared/features/typing.md) | ✓<sup>30</sup> | ✓ | Different<sup>31</sup> | Partly<sup>32</sup> <sup>33</sup> <sup>34</sup> <sup>35</sup> <sup>36</sup> <sup>37</sup> <sup>38</sup> <sup>39</sup> <sup>40</sup> |
+| [Swipe typing](shared/features/swipe.md) | ✓ | ✓ | Different<sup>31</sup> | Different<sup>41</sup> |
+| [Suggestions](shared/features/suggestions.md) | ✓ | ✓<sup>42</sup> | Different<sup>31</sup> | Different<sup>41</sup> |
+| [Learned words](shared/features/learned-words.md) | ✓ | ✓ | Different<sup>31</sup> | Different<sup>41</sup> |
+| [Dictionary](shared/features/dictionary.md) | ✓ | ✓ | ✓<sup>43</sup> <sup>44</sup> <sup>45</sup> <sup>46</sup> | Partly<sup>47</sup> <sup>48</sup> <sup>49</sup> <sup>50</sup> |
+| [Emoji](shared/features/emoji.md) | ✓ | ✓ | Different<sup>31</sup> | Different<sup>51</sup> |
+| [History](shared/features/history.md) | ✓ | ✓ | ✓<sup>52</sup> <sup>53</sup> <sup>54</sup> | Partly<sup>55</sup> <sup>56</sup> <sup>57</sup> <sup>58</sup> <sup>59</sup> |
+| [Clipboard](shared/features/clipboard.md) | ✓ | ✓<sup>60</sup> | Partly<sup>61</sup> <sup>62</sup> <sup>63</sup> <sup>64</sup> <sup>65</sup> <sup>66</sup> <sup>67</sup> <sup>68</sup> | Different<sup>69</sup> |
+| [Setup](shared/features/setup.md) | ✓ | ✓ | ✓<sup>70</sup> <sup>71</sup> | Partly<sup>72</sup> <sup>73</sup> <sup>74</sup> |
+| [Settings](shared/features/settings.md) | ✓ | ✓ | Partly<sup>75</sup> <sup>76</sup> <sup>77</sup> <sup>78</sup> <sup>79</sup> <sup>80</sup> <sup>81</sup> <sup>82</sup> <sup>83</sup> <sup>84</sup> <sup>85</sup> | ✓<sup>86</sup> <sup>87</sup> <sup>88</sup> <sup>89</sup> <sup>90</sup> <sup>91</sup> <sup>92</sup> <sup>93</sup> <sup>94</sup> <sup>95</sup> <sup>96</sup> |
+| [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ | ✓<sup>97</sup> | Different<sup>98</sup> |
+| [Only on a Mac](shared/features/mac.md) | Different<sup>99</sup> | Different<sup>100</sup> | ✓ | Different<sup>101</sup> |
+| [Icons](shared/features/icons.md) | ✓ | ✓ | ✓ | Not yet<sup>102</sup> <sup>103</sup> <sup>104</sup> |
+| [On the watch](shared/features/wear.md) | Different<sup>105</sup> | ✓<sup>106</sup> <sup>107</sup> <sup>108</sup> <sup>109</sup> <sup>110</sup> | Different<sup>111</sup> | ✓ |
 
 1. **Mac, Dictation: start and finish.** A key starts and ends it, and the pointer shows that it listens. There is no voice screen, and a second tap always ends it.
 2. **Mac, Dictation: raw.** Holding the key types the words while they are said, with their commas and full stops: a Mac writes more than chats.
@@ -322,47 +323,110 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 5. **Mac, Dictation: always in one language.** A switch, for English only: everything after a tap. “in Nepali” at the end is typed as words.
 6. **Mac, Dictation: never in the wrong place.** The words are copied too, not only kept in History. When an app doesn't say which box has the cursor, only the app is checked.
 7. **Mac, Dictation: interruptions.** What was interrupted waits on the card for a click.
-8. **Mac, Other styles.** Say it instead: “Mic drop, make this shorter.”
-9. **Mac, Orders: change the text.** The selected text too, and it can copy the result: see Orders of the Mac.
-10. **Mac, Orders: undo by voice.** ⌘Z brings the old text back.
-11. **Mac, Fix: button.** Say “Mic drop, fix it”. ⌘Z brings the old text back.
-12. **Mac, Fix: fix and undo.** Say “Mic drop, fix it”. ⌘Z brings the old text back.
-13. **Mac, Fix: polish.** Say it instead: “Mic drop, make this sound better.”
-14. **iPhone, Typing: boxes for passwords.** iPhone shows its own keyboard for passwords.
-15. **Mac, Typing, Swipe typing, Suggestions, Learned words, Emoji.** It isn't a keyboard.
-16. **Android, Suggestions: where they come from.** Android has no spell checker like the iPhone's: the 50,000 words for swiping finish and correct words instead.
-17. **Mac, Dictionary: your words.** On the card, in the place of the settings.
-18. **Mac, Dictionary: suggested and swiped.** It isn't a keyboard.
-19. **Mac, Dictionary: learned from your writing.** It isn't a keyboard.
-20. **Mac, Dictionary: search.** Its list is short, on the card.
-21. **Mac, History: list.** It can be searched and turned off, and doesn't show how long each one was.
-22. **Mac, History: turned off.** The switch is with the list on the card.
-23. **Mac, History: try again.** What was interrupted waits for a click.
-24. **Android, Clipboard: iphone asks once.** Android asks nobody.
-25. **Mac, Clipboard: turn it on.** The switch is with the list. macOS says whether it asks first, so then nothing is read.
-26. **Mac, Clipboard: iphone asks once.** The Mac asks nobody.
-27. **Mac, Clipboard: panel.** One list on the card, opened with ⌃⌘V or from the menu bar.
-28. **Mac, Clipboard: clipboard tab.** The list is on the card.
-29. **Mac, Clipboard: favourites, edit and delete.** The star and the pencil show under the pointer, and a right-click offers the rest.
-30. **Mac, Clipboard: names.** Not yet: A test on the iPhone first.
-31. **Mac, Clipboard: edit in the keyboard.** It has no keys of its own. The text is edited on the card.
-32. **Mac, Clipboard: button in the strip.** It isn't a keyboard. The button is on the card.
-33. **Mac, Setup: checklist.** A Mac asks for the microphone. Before macOS 27.3 also for Accessibility, which the shortcut and the typing need; since then macOS asks about each app.
-34. **Mac, Setup: the stage.** The Mac's app has no first page.
-35. **Mac, Settings: from the keyboard.** It isn't a keyboard. Settings are on the card.
-36. **Mac, Settings: cleanup.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
-37. **Mac, Settings: longest recording.** Always ten minutes.
-38. **Mac, Settings: raw while you speak switch.** Holding the shortcut always types while it is said, and a tap never does.
-39. **Mac, Settings: always write in.** A switch, for English only.
-40. **Mac, Settings: dictionary.** On the card, in the place of the settings.
-41. **Mac, Settings: swipe typing switch.** It isn't a keyboard.
-42. **Mac, Settings: history switch.** The switch is with the list on the card.
-43. **Mac, Settings: clipboard switch.** The switch is with the list on the card.
-44. **Mac, Settings: advanced.** It isn't a keyboard.
-45. **Mac, Settings: version.** Not yet: The card has no place for it yet. Finder shows the number, without the commit.
-46. **Mac, The OpenAI key: keep it safe.** It is in the login keychain, which is part of the Mac's own backups.
-47. **iPhone, Only on a Mac.** Only the Mac app has this.
-48. **Android, Only on a Mac.** Only the Mac app has this.
+8. **Watch, Dictation: start and finish.** Not yet: Not built yet: #46.
+9. **Watch, Dictation: raw is typed while it is said.** The phone writes once you are done: nothing is typed while you talk, so the recording goes over the watch's link only once.
+10. **Watch, Dictation: raw.** Not yet: Not built yet: #46.
+11. **Watch, Dictation: levels.** Not yet: Not built yet: #46.
+12. **Watch, Dictation: language.** Not yet: Not built yet: #46.
+13. **Watch, Dictation: always in one language.** Not yet: Not built yet: #46.
+14. **Watch, Dictation: names spelled right.** Not yet: Not built yet: #46.
+15. **Watch, Dictation: cancel.** Not yet: Not built yet: #46.
+16. **Watch, Dictation: never in the wrong place.** Not yet: Not built yet: #46.
+17. **Watch, Dictation: interruptions.** Not yet: Not built yet: #46.
+18. **Watch, Dictation: errors.** Not yet: Not built yet: #46.
+19. **Mac, Other styles.** Say it instead: “Mic drop, make this shorter.”
+20. **Watch, Other styles.** No room for the styles on a watch: it writes in the style chosen on the phone.
+21. **Mac, Orders: change the text.** The selected text too, and it can copy the result: see Orders of the Mac.
+22. **Mac, Orders: undo by voice.** ⌘Z brings the old text back.
+23. **Watch, Orders: say it.** Not yet: After the first version: #46.
+24. **Watch, Orders: change the text.** Not yet: After the first version: #46.
+25. **Watch, Orders: undo by voice.** Not yet: After the first version: #46.
+26. **Mac, Fix: button.** Say “Mic drop, fix it”. ⌘Z brings the old text back.
+27. **Mac, Fix: fix and undo.** Say “Mic drop, fix it”. ⌘Z brings the old text back.
+28. **Mac, Fix: polish.** Say it instead: “Mic drop, make this sound better.”
+29. **Watch, Fix.** No room for the Fix button on a watch.
+30. **iPhone, Typing: boxes for passwords.** iPhone shows its own keyboard for passwords.
+31. **Mac, Typing, Swipe typing, Suggestions, Learned words, Emoji.** It isn't a keyboard.
+32. **Watch, Typing: keys.** It has no keys: Use keys in its options opens the watch's own keyboard.
+33. **Watch, Typing: shift and capitals.** It has no keys: Use keys in its options opens the watch's own keyboard.
+34. **Watch, Typing: space.** Not yet: Not built yet: #46. In its options.
+35. **Watch, Typing: delete.** Not yet: Not built yet: #46. In its options.
+36. **Watch, Typing: undo and redo.** Not yet: Not built yet: #46. In its options.
+37. **Watch, Typing: return.** The app on the watch has its own button to send.
+38. **Watch, Typing: boxes for numbers.** It has no keys: Use keys in its options opens the watch's own keyboard.
+39. **Watch, Typing: without keys.** It has no keys: Use keys in its options opens the watch's own keyboard.
+40. **Watch, Typing: boxes for passwords.** It has no keys: Use keys in its options opens the watch's own keyboard.
+41. **Watch, Swipe typing, Suggestions, Learned words.** It has no keys: Use keys in its options opens the watch's own keyboard.
+42. **Android, Suggestions: where they come from.** Android has no spell checker like the iPhone's: the 50,000 words for swiping finish and correct words instead.
+43. **Mac, Dictionary: your words.** On the card, in the place of the settings.
+44. **Mac, Dictionary: suggested and swiped.** It isn't a keyboard.
+45. **Mac, Dictionary: learned from your writing.** It isn't a keyboard.
+46. **Mac, Dictionary: search.** Its list is short, on the card.
+47. **Watch, Dictionary: your words.** Not yet: Not built yet: #46. The phone's words are used.
+48. **Watch, Dictionary: suggested and swiped.** It has no keys: Use keys in its options opens the watch's own keyboard.
+49. **Watch, Dictionary: learned from your writing.** It has no keys: Use keys in its options opens the watch's own keyboard.
+50. **Watch, Dictionary: search.** On the phone: the watch uses what is set there.
+51. **Watch, Emoji.** No room for the emoji panel: the watch's own keyboard has emoji.
+52. **Mac, History: list.** It can be searched and turned off, and doesn't show how long each one was.
+53. **Mac, History: turned off.** The switch is with the list on the card.
+54. **Mac, History: try again.** What was interrupted waits for a click.
+55. **Watch, History: list.** Not yet: Not built yet: #46. What is said on the watch is kept in the phone's History.
+56. **Watch, History: one dictation.** History is on the phone.
+57. **Watch, History: turned off.** History is on the phone.
+58. **Watch, History: try again.** History is on the phone.
+59. **Watch, History: backups.** History is on the phone.
+60. **Android, Clipboard: iphone asks once.** Android asks nobody.
+61. **Mac, Clipboard: turn it on.** The switch is with the list. macOS says whether it asks first, so then nothing is read.
+62. **Mac, Clipboard: iphone asks once.** The Mac asks nobody.
+63. **Mac, Clipboard: panel.** One list on the card, opened with ⌃⌘V or from the menu bar.
+64. **Mac, Clipboard: clipboard tab.** The list is on the card.
+65. **Mac, Clipboard: favourites, edit and delete.** The star and the pencil show under the pointer, and a right-click offers the rest.
+66. **Mac, Clipboard: names.** Not yet: A test on the iPhone first.
+67. **Mac, Clipboard: edit in the keyboard.** It has no keys of its own. The text is edited on the card.
+68. **Mac, Clipboard: button in the strip.** It isn't a keyboard. The button is on the card.
+69. **Watch, Clipboard.** A watch has no clipboard to keep: the clipboard is on the phone.
+70. **Mac, Setup: checklist.** A Mac asks for the microphone. Before macOS 27.3 also for Accessibility, which the shortcut and the typing need; since then macOS asks about each app.
+71. **Mac, Setup: the stage.** The Mac's app has no first page.
+72. **Watch, Setup: checklist.** Not yet: Not built yet: #46. Without MicDrop or a key on the phone, the keyboard says so.
+73. **Watch, Setup: the stage.** Setup is on the phone.
+74. **Watch, Setup: privacy.** Setup is on the phone.
+75. **Mac, Settings: from the keyboard.** It isn't a keyboard. Settings are on the card.
+76. **Mac, Settings: cleanup.** Off, Light, Medium and Strong say how much is cut. There is no custom prompt.
+77. **Mac, Settings: longest recording.** Always ten minutes.
+78. **Mac, Settings: raw while you speak switch.** Holding the shortcut always types while it is said, and a tap never does.
+79. **Mac, Settings: always write in.** A switch, for English only.
+80. **Mac, Settings: dictionary.** On the card, in the place of the settings.
+81. **Mac, Settings: swipe typing switch.** It isn't a keyboard.
+82. **Mac, Settings: history switch.** The switch is with the list on the card.
+83. **Mac, Settings: clipboard switch.** The switch is with the list on the card.
+84. **Mac, Settings: advanced.** It isn't a keyboard.
+85. **Mac, Settings: version.** Not yet: The card has no place for it yet. Finder shows the number, without the commit.
+86. **Watch, Settings: from the keyboard.** Settings are on the phone, and the watch uses them.
+87. **Watch, Settings: cleanup.** Settings are on the phone, and the watch uses them.
+88. **Watch, Settings: longest recording.** Settings are on the phone, and the watch uses them.
+89. **Watch, Settings: raw while you speak switch.** Settings are on the phone, and the watch uses them.
+90. **Watch, Settings: always write in.** Settings are on the phone, and the watch uses them.
+91. **Watch, Settings: dictionary.** Settings are on the phone, and the watch uses them.
+92. **Watch, Settings: swipe typing switch.** Settings are on the phone, and the watch uses them.
+93. **Watch, Settings: history switch.** Settings are on the phone, and the watch uses them.
+94. **Watch, Settings: clipboard switch.** Settings are on the phone, and the watch uses them.
+95. **Watch, Settings: advanced.** Settings are on the phone, and the watch uses them.
+96. **Watch, Settings: version.** The watch has no Settings: it is set up in MicDrop on the phone, whose Settings say the build.
+97. **Mac, The OpenAI key: keep it safe.** It is in the login keychain, which is part of the Mac's own backups.
+98. **Watch, The OpenAI key.** The key never comes to the watch: it stays on the phone, which sends to OpenAI.
+99. **iPhone, Only on a Mac.** Only the Mac app has this.
+100. **Android, Only on a Mac.** Only the Mac app has this.
+101. **Watch, Only on a Mac.** Only on a Mac.
+102. **Watch, Icons: one set.** Not yet: Not built yet: #46.
+103. **Watch, Icons: app icon.** Not yet: Not built yet: #46.
+104. **Watch, Icons: filled when chosen.** Not yet: Not built yet: #46.
+105. **iPhone, On the watch.** Apple doesn't let apps replace the Apple Watch's keyboard (#46).
+106. **Android, On the watch: the app on the watch.** On the watch: apps/wear. The phone's own Setup is in Setup.
+107. **Android, On the watch: the keyboard.** On the watch: apps/wear. The phone writes for it, see The phone writes.
+108. **Android, On the watch: listening.** On the watch: apps/wear. The phone writes for it, see The phone writes.
+109. **Android, On the watch: when the phone isn't near.** On the watch: apps/wear. The phone writes for it, see The phone writes.
+110. **Android, On the watch: options.** On the watch: apps/wear. The phone writes for it, see The phone writes.
+111. **Mac, On the watch.** Only on a watch.
 <!-- /features -->
 
 ## Privacy

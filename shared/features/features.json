@@ -3,7 +3,8 @@
   "apps": {
     "ios": "iPhone",
     "android": "Android",
-    "mac": "Mac"
+    "mac": "Mac",
+    "wear": "Watch"
   },
   "features": {
     "dictation.start": {
@@ -65,6 +66,9 @@
           "MicDropMacTests: aRecordingBecomesCleanText"
         ],
         "different": "A key starts and ends it, and the pointer shows that it listens. There is no voice screen, and a second tap always ends it."
+      },
+      "wear": {
+        "missing": "Not built yet: #46."
       }
     },
     "dictation.liveRaw": {
@@ -112,6 +116,9 @@
         "done": [
           "MicDropMacTests: wordsComeWhileTheyAreSaid"
         ]
+      },
+      "wear": {
+        "different": "The phone writes once you are done: nothing is typed while you talk, so the recording goes over the watch's link only once."
       }
     },
     "dictation.raw": {
@@ -148,6 +155,9 @@
           "MicDropMacTests: wordsComeWhileTheyAreSaid"
         ],
         "different": "Holding the key types the words while they are said, with their commas and full stops: a Mac writes more than chats."
+      },
+      "wear": {
+        "missing": "Not built yet: #46."
       }
     },
     "dictation.levels": {
@@ -185,6 +195,9 @@
           "MicDropMacTests: thePromptFollowsThem"
         ],
         "different": "Off, Light, Medium and Strong say how much is cut. There is no custom prompt."
+      },
+      "wear": {
+        "missing": "Not built yet: #46."
       }
     },
     "dictation.language": {
@@ -219,6 +232,9 @@
           "NepaliTests: afterATap"
         ],
         "different": "Always English letters: “in Nepali” at the end is typed as words. A switch translates everything into English."
+      },
+      "wear": {
+        "missing": "Not built yet: #46."
       }
     },
     "dictation.alwaysIn": {
@@ -271,6 +287,9 @@
           "MicDropMacTests: thePromptFollowsThem"
         ],
         "different": "A switch, for English only: everything after a tap. “in Nepali” at the end is typed as words."
+      },
+      "wear": {
+        "missing": "Not built yet: #46."
       }
     },
     "dictation.names": {
@@ -302,6 +321,9 @@
         "done": [
           "NamesTests: theyGoWithTheSoundAndTheCleanUp"
         ]
+      },
+      "wear": {
+        "missing": "Not built yet: #46."
       }
     },
     "dictation.cancel": {
@@ -323,6 +345,9 @@
           "MicDropMacTests: escAfterATapDrops",
           "MicDropMacTests: escWhileHoldingIgnoresLettingGo"
         ]
+      },
+      "wear": {
+        "missing": "Not built yet: #46."
       }
     },
     "dictation.right-box": {
@@ -356,6 +381,9 @@
           "PlaceTests: neverIntoAPasswordBox"
         ],
         "different": "The words are copied too, not only kept in History. When an app doesn't say which box has the cursor, only the app is checked."
+      },
+      "wear": {
+        "missing": "Not built yet: #46."
       }
     },
     "dictation.interruptions": {
@@ -383,6 +411,9 @@
           "MicDropMacTests: aLoneModifierKeepsListeningOnceItIsHeld"
         ],
         "different": "What was interrupted waits on the card for a click."
+      },
+      "wear": {
+        "missing": "Not built yet: #46."
       }
     },
     "dictation.errors": {
@@ -407,6 +438,9 @@
           "MicDropMacTests: aRecordingBecomesCleanText",
           "MicDropMacTests: aBrokenLineIsNoticed"
         ]
+      },
+      "wear": {
+        "missing": "Not built yet: #46."
       }
     },
     "restyle.offer": {
@@ -435,6 +469,9 @@
       },
       "mac": {
         "different": "Say it instead: “Mic drop, make this shorter.”"
+      },
+      "wear": {
+        "different": "No room for the styles on a watch: it writes in the style chosen on the phone."
       }
     },
     "restyle.change": {
@@ -456,6 +493,9 @@
       },
       "mac": {
         "different": "Say it instead: “Mic drop, make this shorter.”"
+      },
+      "wear": {
+        "different": "No room for the styles on a watch: it writes in the style chosen on the phone."
       }
     },
     "restyle.further": {
@@ -501,6 +541,9 @@
       },
       "mac": {
         "different": "Say it instead: “Mic drop, make this shorter.”"
+      },
+      "wear": {
+        "different": "No room for the styles on a watch: it writes in the style chosen on the phone."
       }
     },
     "orders.say": {
@@ -543,6 +586,9 @@
           "MicDropMacTests: micDropAtTheStartIsAnOrder",
           "MicDropMacTests: everythingElseIsTyped"
         ]
+      },
+      "wear": {
+        "missing": "After the first version: #46."
       }
     },
     "orders.change": {
@@ -576,6 +622,9 @@
       },
       "mac": {
         "different": "The selected text too, and it can copy the result: see Orders of the Mac."
+      },
+      "wear": {
+        "missing": "After the first version: #46."
       }
     },
     "orders.undo": {
@@ -599,6 +648,9 @@
       },
       "mac": {
         "different": "⌘Z brings the old text back."
+      },
+      "wear": {
+        "missing": "After the first version: #46."
       }
     },
     "fix.button": {
@@ -621,6 +673,9 @@
       },
       "mac": {
         "different": "Say “Mic drop, fix it”. ⌘Z brings the old text back."
+      },
+      "wear": {
+        "different": "No room for the Fix button on a watch."
       }
     },
     "fix.undo": {
@@ -654,6 +709,9 @@
       },
       "mac": {
         "different": "Say “Mic drop, fix it”. ⌘Z brings the old text back."
+      },
+      "wear": {
+        "different": "No room for the Fix button on a watch."
       }
     },
     "fix.polish": {
@@ -675,6 +733,9 @@
       },
       "mac": {
         "different": "Say it instead: “Mic drop, make this sound better.”"
+      },
+      "wear": {
+        "different": "No room for the Fix button on a watch."
       }
     },
     "typing.keys": {
@@ -700,6 +761,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "typing.shift": {
@@ -720,6 +784,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "typing.space": {
@@ -738,6 +805,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "missing": "Not built yet: #46. In its options."
       }
     },
     "typing.delete": {
@@ -758,6 +828,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "missing": "Not built yet: #46. In its options."
       }
     },
     "typing.undo": {
@@ -788,6 +861,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "missing": "Not built yet: #46. In its options."
       }
     },
     "typing.return": {
@@ -803,6 +879,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "The app on the watch has its own button to send."
       }
     },
     "typing.numbers": {
@@ -822,6 +901,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "typing.bare": {
@@ -871,6 +953,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "typing.passwords": {
@@ -889,6 +974,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "swipe.recognise": {
@@ -908,6 +996,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "swipe.guess": {
@@ -926,6 +1017,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "swipe.type": {
@@ -942,6 +1036,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "suggestions.show": {
@@ -961,6 +1058,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "suggestions.source": {
@@ -981,6 +1081,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "suggestions.shortcuts": {
@@ -1004,6 +1107,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "suggestions.contacts": {
@@ -1024,6 +1130,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "suggestions.private": {
@@ -1039,6 +1148,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "learned-words.learn": {
@@ -1062,6 +1174,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "learned-words.clear": {
@@ -1079,6 +1194,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "dictionary.yours": {
@@ -1110,6 +1228,9 @@
           "NamesTests: whatCouldNotBeAddedStaysInTheBox"
         ],
         "different": "On the card, in the place of the settings."
+      },
+      "wear": {
+        "missing": "Not built yet: #46. The phone's words are used."
       }
     },
     "dictionary.typed": {
@@ -1131,6 +1252,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "dictionary.learned": {
@@ -1163,6 +1287,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "It has no keys: Use keys in its options opens the watch's own keyboard."
       }
     },
     "dictionary.search": {
@@ -1180,6 +1307,9 @@
       },
       "mac": {
         "different": "Its list is short, on the card."
+      },
+      "wear": {
+        "different": "On the phone: the watch uses what is set there."
       }
     },
     "emoji.panel": {
@@ -1199,6 +1329,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "No room for the emoji panel: the watch's own keyboard has emoji."
       }
     },
     "emoji.tones": {
@@ -1216,6 +1349,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "No room for the emoji panel: the watch's own keyboard has emoji."
       }
     },
     "emoji.search": {
@@ -1239,6 +1375,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "No room for the emoji panel: the watch's own keyboard has emoji."
       }
     },
     "history.list": {
@@ -1269,6 +1408,9 @@
           "MicDropMacTests: searchFindsWhatWasSaidAndTyped"
         ],
         "different": "It can be searched and turned off, and doesn't show how long each one was."
+      },
+      "wear": {
+        "missing": "Not built yet: #46. What is said on the watch is kept in the phone's History."
       }
     },
     "history.one": {
@@ -1289,6 +1431,9 @@
       },
       "mac": {
         "byHand": "Click a line to copy it, and right-click it for what was heard."
+      },
+      "wear": {
+        "different": "History is on the phone."
       }
     },
     "history.off": {
@@ -1316,6 +1461,9 @@
       "mac": {
         "byHand": "Turn History off on the card, and say something.",
         "different": "The switch is with the list on the card."
+      },
+      "wear": {
+        "different": "History is on the phone."
       }
     },
     "history.retry": {
@@ -1339,6 +1487,9 @@
           "MicDropMacTests: aFailedOneCanBeTriedAgain"
         ],
         "different": "What was interrupted waits for a click."
+      },
+      "wear": {
+        "different": "History is on the phone."
       }
     },
     "history.backups": {
@@ -1358,6 +1509,9 @@
         "done": [
           "MicDropMacTests: whatWasSaidIsLeftOutOfBackups"
         ]
+      },
+      "wear": {
+        "different": "History is on the phone."
       }
     },
     "clipboard.keep": {
@@ -1390,6 +1544,9 @@
           "ClipboardTests: itKeepsWhatIsCopied",
           "ClipboardTests: aDeletedOneDoesNotComeBack"
         ]
+      },
+      "wear": {
+        "different": "A watch has no clipboard to keep: the clipboard is on the phone."
       }
     },
     "clipboard.switch": {
@@ -1423,6 +1580,9 @@
           "ClipboardTests: nothingIsKeptWhileItIsOff"
         ],
         "different": "The switch is with the list. macOS says whether it asks first, so then nothing is read."
+      },
+      "wear": {
+        "different": "A watch has no clipboard to keep: the clipboard is on the phone."
       }
     },
     "clipboard.asksOnce": {
@@ -1448,6 +1608,9 @@
       },
       "mac": {
         "different": "The Mac asks nobody."
+      },
+      "wear": {
+        "different": "A watch has no clipboard to keep: the clipboard is on the phone."
       }
     },
     "clipboard.panel": {
@@ -1483,6 +1646,9 @@
       "mac": {
         "byHand": "Press ⌃⌘V in any app and click a text. `apps/mac/selftest.sh clipboard` does it too.",
         "different": "One list on the card, opened with ⌃⌘V or from the menu bar."
+      },
+      "wear": {
+        "different": "A watch has no clipboard to keep: the clipboard is on the phone."
       }
     },
     "clipboard.tab": {
@@ -1509,6 +1675,9 @@
       },
       "mac": {
         "different": "The list is on the card."
+      },
+      "wear": {
+        "different": "A watch has no clipboard to keep: the clipboard is on the phone."
       }
     },
     "clipboard.change": {
@@ -1536,6 +1705,9 @@
           "ClipboardTests: editingInTheCard"
         ],
         "different": "The star and the pencil show under the pointer, and a right-click offers the rest."
+      },
+      "wear": {
+        "different": "A watch has no clipboard to keep: the clipboard is on the phone."
       }
     },
     "clipboard.names": {
@@ -1572,6 +1744,9 @@
       },
       "mac": {
         "missing": "A test on the iPhone first."
+      },
+      "wear": {
+        "different": "A watch has no clipboard to keep: the clipboard is on the phone."
       }
     },
     "clipboard.edit": {
@@ -1602,6 +1777,9 @@
       },
       "mac": {
         "different": "It has no keys of its own. The text is edited on the card."
+      },
+      "wear": {
+        "different": "A watch has no clipboard to keep: the clipboard is on the phone."
       }
     },
     "clipboard.private": {
@@ -1628,6 +1806,9 @@
         "done": [
           "ClipboardTests: whatIsMarkedAsSecretIsNotKept"
         ]
+      },
+      "wear": {
+        "different": "A watch has no clipboard to keep: the clipboard is on the phone."
       }
     },
     "clipboard.button": {
@@ -1656,6 +1837,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard. The button is on the card."
+      },
+      "wear": {
+        "different": "A watch has no clipboard to keep: the clipboard is on the phone."
       }
     },
     "setup.checklist": {
@@ -1679,6 +1863,9 @@
       "mac": {
         "byHand": "Open the app without a key, and follow the list.",
         "different": "A Mac asks for the microphone. Before macOS 27.3 also for Accessibility, which the shortcut and the typing need; since then macOS asks about each app."
+      },
+      "wear": {
+        "missing": "Not built yet: #46. Without MicDrop or a key on the phone, the keyboard says so."
       }
     },
     "setup.stage": {
@@ -1706,6 +1893,9 @@
       },
       "mac": {
         "different": "The Mac's app has no first page."
+      },
+      "wear": {
+        "different": "Setup is on the phone."
       }
     },
     "setup.privacy": {
@@ -1723,6 +1913,9 @@
       },
       "mac": {
         "byHand": "Open the app without a key, and read below the list."
+      },
+      "wear": {
+        "different": "Setup is on the phone."
       }
     },
     "settings.fromKeyboard": {
@@ -1750,6 +1943,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard. Settings are on the card."
+      },
+      "wear": {
+        "different": "Settings are on the phone, and the watch uses them."
       }
     },
     "settings.cleanup": {
@@ -1775,6 +1971,9 @@
           "MicDropMacTests: theyAreRemembered"
         ],
         "different": "Off, Light, Medium and Strong say how much is cut. There is no custom prompt."
+      },
+      "wear": {
+        "different": "Settings are on the phone, and the watch uses them."
       }
     },
     "settings.length": {
@@ -1797,6 +1996,9 @@
           "MicDropMacTests: theTimeLimitFinishesInsteadOfDropping"
         ],
         "different": "Always ten minutes."
+      },
+      "wear": {
+        "different": "Settings are on the phone, and the watch uses them."
       }
     },
     "settings.liveRaw": {
@@ -1816,6 +2018,9 @@
       },
       "mac": {
         "different": "Holding the shortcut always types while it is said, and a tap never does."
+      },
+      "wear": {
+        "different": "Settings are on the phone, and the watch uses them."
       }
     },
     "settings.alwaysIn": {
@@ -1840,6 +2045,9 @@
           "MicDropMacTests: theyAreRemembered"
         ],
         "different": "A switch, for English only."
+      },
+      "wear": {
+        "different": "Settings are on the phone, and the watch uses them."
       }
     },
     "settings.dictionary": {
@@ -1862,6 +2070,9 @@
           "NamesTests: theListIsTheFile"
         ],
         "different": "On the card, in the place of the settings."
+      },
+      "wear": {
+        "different": "Settings are on the phone, and the watch uses them."
       }
     },
     "settings.swipe": {
@@ -1881,6 +2092,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "Settings are on the phone, and the watch uses them."
       }
     },
     "settings.history": {
@@ -1901,6 +2115,9 @@
       },
       "mac": {
         "different": "The switch is with the list on the card."
+      },
+      "wear": {
+        "different": "Settings are on the phone, and the watch uses them."
       }
     },
     "settings.clipboard": {
@@ -1920,6 +2137,9 @@
       },
       "mac": {
         "different": "The switch is with the list on the card."
+      },
+      "wear": {
+        "different": "Settings are on the phone, and the watch uses them."
       }
     },
     "settings.advanced": {
@@ -1940,6 +2160,9 @@
       },
       "mac": {
         "different": "It isn't a keyboard."
+      },
+      "wear": {
+        "different": "Settings are on the phone, and the watch uses them."
       }
     },
     "settings.version": {
@@ -1957,6 +2180,9 @@
       },
       "mac": {
         "missing": "The card has no place for it yet. Finder shows the number, without the commit."
+      },
+      "wear": {
+        "different": "The watch has no Settings: it is set up in MicDrop on the phone, whose Settings say the build."
       }
     },
     "key.safe": {
@@ -1978,6 +2204,9 @@
       "mac": {
         "byHand": "Save a key. The card shows its last four characters.",
         "different": "It is in the login keychain, which is part of the Mac's own backups."
+      },
+      "wear": {
+        "different": "The key never comes to the watch: it stays on the phone, which sends to OpenAI."
       }
     },
     "key.check": {
@@ -2001,6 +2230,9 @@
       },
       "mac": {
         "byHand": "Save a wrong key, then a right one."
+      },
+      "wear": {
+        "different": "The key never comes to the watch: it stays on the phone, which sends to OpenAI."
       }
     },
     "key.only-openai": {
@@ -2018,6 +2250,9 @@
       },
       "mac": {
         "byHand": "Every request, the live words too, uses `URLSession.openAI`, which follows no redirect."
+      },
+      "wear": {
+        "different": "The key never comes to the watch: it stays on the phone, which sends to OpenAI."
       }
     },
     "mac.shortcut": {
@@ -2040,6 +2275,9 @@
           "SomeAppsTests: aLoneModifierNeedsAllApps"
         ],
         "byHand": "Start talking, click into a password box, and click the mic in the menu bar: it stops."
+      },
+      "wear": {
+        "different": "Only on a Mac."
       }
     },
     "mac.place": {
@@ -2057,6 +2295,9 @@
           "PlaceTests: whenItStartedOutsideABox",
           "PlaceTests: wordsAreNeverLost"
         ]
+      },
+      "wear": {
+        "different": "Only on a Mac."
       }
     },
     "mac.live": {
@@ -2073,6 +2314,9 @@
           "MicDropMacTests: aWordIsTypedWhenItIsWhole",
           "MicDropMacTests: wordsComeWhileTheyAreSaid"
         ]
+      },
+      "wear": {
+        "different": "Only on a Mac."
       }
     },
     "mac.orders": {
@@ -2091,6 +2335,9 @@
           "MicDropMacTests: anOrderChangesOnlyWhatItNames",
           "PlaceTests: neverAnotherLetter"
         ]
+      },
+      "wear": {
+        "different": "Only on a Mac."
       }
     },
     "mac.mochi": {
@@ -2108,6 +2355,9 @@
           "MicDropMacTests: theLightsClimbWithTheVoice",
           "MicDropMacTests: itLandsOnTheFloor"
         ]
+      },
+      "wear": {
+        "different": "Only on a Mac."
       }
     },
     "mac.card": {
@@ -2124,6 +2374,9 @@
           "MicDropMacTests: thePromptFollowsThem",
           "MicDropMacTests: historyIsOnUntilItIsTurnedOff"
         ]
+      },
+      "wear": {
+        "different": "Only on a Mac."
       }
     },
     "mac.clipboard": {
@@ -2141,6 +2394,9 @@
           "ClipboardTests: whatMicDropPutsThereIsNotKept",
           "ClipboardTests: filesAreNotText"
         ]
+      },
+      "wear": {
+        "different": "Only on a Mac."
       }
     },
     "icons.set": {
@@ -2164,6 +2420,9 @@
         "done": [
           "IconTests: theyTakeTheColourOfTheirPlace"
         ]
+      },
+      "wear": {
+        "missing": "Not built yet: #46."
       }
     },
     "icons.app": {
@@ -2177,6 +2436,9 @@
       },
       "mac": {
         "byHand": "The icon in Finder and in Login Items."
+      },
+      "wear": {
+        "missing": "Not built yet: #46."
       }
     },
     "icons.chosen": {
@@ -2200,6 +2462,148 @@
       "mac": {
         "done": [
           "IconTests: theMicrophoneIsFilledWhileItListens"
+        ]
+      },
+      "wear": {
+        "missing": "Not built yet: #46."
+      }
+    },
+    "wear.app": {
+      "page": "wear.md",
+      "title": "The app on the watch",
+      "ios": {
+        "different": "Apple doesn't let apps replace the Apple Watch's keyboard (#46)."
+      },
+      "android": {
+        "different": "On the watch: apps/wear. The phone's own Setup is in Setup."
+      },
+      "mac": {
+        "different": "Only on a watch."
+      },
+      "wear": {
+        "done": [
+          "StartStepsTest: new, it asks for everything in order",
+          "StartStepsTest: turned on but another keyboard in use, it offers to choose MicDrop again",
+          "StartStepsTest: all done, it is ready and can change the keyboard",
+          "StartStepsTest: without the microphone it asks for it, even in use"
+        ]
+      }
+    },
+    "wear.keyboard": {
+      "page": "wear.md",
+      "title": "The keyboard",
+      "ios": {
+        "different": "Apple doesn't let apps replace the Apple Watch's keyboard (#46)."
+      },
+      "android": {
+        "different": "On the watch: apps/wear. The phone writes for it, see The phone writes."
+      },
+      "mac": {
+        "different": "Only on a watch."
+      },
+      "wear": {
+        "done": [
+          "WatchDictationTest: a tap listens, a tap finishes, the phone writes and the text is typed into the box",
+          "WatchDictationTest: a hold listens for Raw, and the phone is asked for Raw",
+          "WatchDictationTest: after text in the box, the next words come after a space"
+        ]
+      }
+    },
+    "wear.listening": {
+      "page": "wear.md",
+      "title": "Listening",
+      "ios": {
+        "different": "Apple doesn't let apps replace the Apple Watch's keyboard (#46)."
+      },
+      "android": {
+        "different": "On the watch: apps/wear. The phone writes for it, see The phone writes."
+      },
+      "mac": {
+        "different": "Only on a watch."
+      },
+      "wear": {
+        "done": [
+          "WatchDictationTest: stop while it listens sends nothing",
+          "WatchDictationTest: a tap while the phone writes does nothing",
+          "WatchDictationTest: the text is never typed into another box than the one it started in"
+        ]
+      }
+    },
+    "wear.phone": {
+      "page": "wear.md",
+      "title": "The phone writes",
+      "ios": {
+        "different": "Apple doesn't let apps replace the Apple Watch's keyboard (#46)."
+      },
+      "android": {
+        "done": [
+          "WatchWritingTest: theWatchRecordingIsWrittenAsOnThePhoneAndKeptInHistory",
+          "WatchWritingTest: withoutAKeyNothingIsSent",
+          "WatchWritingTest: withoutHistoryItIsDeletedOnceWritten",
+          "WatchWritingTest: rawFromTheWatchIsRaw",
+          "WatchWritingTest: theLanguageChosenOnTheWatchIsTheOneItIsWrittenIn",
+          "WatchWritingTest: silenceSaysNothingWasHeard",
+          "WatchWritingTest: whenOpenAIFailsTheWatchIsTold",
+          "WatchWritingTest: anAskAndItsSoundGoOverTheLinkAndBack",
+          "WatchWritingTest: eachReplyGoesBack",
+          "WatchWritingTest: somethingTooBigIsRefused"
+        ]
+      },
+      "mac": {
+        "different": "Only on a watch."
+      },
+      "wear": {
+        "done": [
+          "PhoneWriterTest: the phone's text is typed",
+          "PhoneWriterTest: without a key on the phone, it says where to add one",
+          "PhoneWriterTest: what went wrong on the phone is shown",
+          "PhoneWriterTest: the ask has the watch's Raw, language and length"
+        ]
+      }
+    },
+    "wear.away": {
+      "page": "wear.md",
+      "title": "When the phone isn't near",
+      "ios": {
+        "different": "Apple doesn't let apps replace the Apple Watch's keyboard (#46)."
+      },
+      "android": {
+        "different": "On the watch: apps/wear. The phone writes for it, see The phone writes."
+      },
+      "mac": {
+        "different": "Only on a watch."
+      },
+      "wear": {
+        "done": [
+          "WatchDictationTest: without the phone the recording is kept, and a tap sends the same one again",
+          "WatchDictationTest: when writing fails the recording is kept too, with what went wrong",
+          "WatchDictationTest: stop drops a kept recording, and the next tap records a new one"
+        ]
+      }
+    },
+    "wear.options": {
+      "page": "wear.md",
+      "title": "Options",
+      "ios": {
+        "different": "Apple doesn't let apps replace the Apple Watch's keyboard (#46)."
+      },
+      "android": {
+        "different": "On the watch: apps/wear. The phone writes for it, see The phone writes."
+      },
+      "mac": {
+        "different": "Only on a watch."
+      },
+      "wear": {
+        "done": [
+          "DialTest: it starts on Raw, the first",
+          "DialTest: turning the bezel on picks the next one, and stops at the last",
+          "DialTest: turning back past the first leaves the dial, for Mochi",
+          "DialTest: a tap on an icon picks it",
+          "DialTest: it opens on Raw again",
+          "WatchDictationTest: undo takes back the last words it typed, once",
+          "WatchDictationTest: delete takes the last word, and space adds one",
+          "WatchDictationTest: Raw and the language in the options go with the next dictation",
+          "WatchDictationTest: the languages go round, back to the spoken one"
         ]
       }
     }
