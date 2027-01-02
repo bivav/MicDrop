@@ -41,5 +41,19 @@
                 android:name="android.view.im"
                 android:resource="@xml/keyboard" />
         </service>
+
+        <!-- MicDrop on the watch has the phone write what was said there (shared/features/wear.md). Only Google Play services
+             connects, and only for a watch with MicDrop signed as this one. -->
+        <service
+            android:name=".WatchListener"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.CHANNEL_EVENT" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/micdrop/write"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

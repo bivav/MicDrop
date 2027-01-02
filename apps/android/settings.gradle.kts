@@ -13,6 +13,8 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "MicDrop"
-include(":app", ":core")
+include(":app", ":core", ":wear")
 // Plain Kotlin, shared with a later desktop app.
 project(":core").projectDir = file("../../core/kotlin")
+// The keyboard for Wear OS watches: shared/features/wear.md.
+project(":wear").projectDir = file("../wear")

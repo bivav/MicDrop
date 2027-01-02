@@ -125,6 +125,10 @@ dependencies {
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.material3)
     implementation(libs.compose.ui)
+    implementation(libs.wearable) // MicDrop on the watch has it write: shared/features/wear.md
+    constraints {
+        implementation(libs.fragment) // the link's own is too old for lint
+    }
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.coroutines.test)

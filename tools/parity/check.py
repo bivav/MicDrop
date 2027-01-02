@@ -25,9 +25,10 @@ TESTS = {
     "ios": ["core/swift/Tests/**/*.swift", "apps/ios/Pictures/*.swift"],
     "android": ["core/kotlin/src/test/**/*.kt", "apps/android/app/src/test/**/*.kt", "apps/android/app/src/androidTest/**/*.kt"],
     "mac": ["apps/mac/Tests/**/*.swift"],
+    "wear": ["apps/wear/src/test/**/*.kt", "apps/wear/src/androidTest/**/*.kt"],
 }
 SOURCES = ["apps/ios/App/**/*.swift", "apps/ios/Keyboard/**/*.swift", "apps/android/app/src/main/**/*.kt", "apps/android/app/src/main/res/values*/*.xml",
-           "apps/mac/Sources/MicDropMac/*.swift"]
+           "apps/mac/Sources/MicDropMac/*.swift", "apps/wear/src/main/kotlin/com/bivav/micdrop/wear/*.kt"]
 
 COLOUR = re.compile(r"Color\((?:red|white|hue|\.sRGB|0x)|colorLiteral|\b0x[0-9A-Fa-f]{6,8}\b|Color\.(?:rgb|argb|parseColor)\(")
 # A literal with a letter in it that isn't only a value put into it.

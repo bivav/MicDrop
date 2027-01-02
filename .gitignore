@@ -9,6 +9,7 @@ tools/prompt-eval/voice/*
 .swiftpm/
 core/kotlin/build/
 apps/android/**/build/
+apps/wear/build/
 apps/android/.gradle/
 apps/android/.kotlin/
 apps/android/local.properties

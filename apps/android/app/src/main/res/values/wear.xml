@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- What MicDrop on the watch looks for: WatchLink.CAPABILITY in core. Google Play services reads it, not MicDrop. -->
+    <string-array name="android_wear_capabilities" translatable="false" tools:ignore="UnusedResources">
+        <item>micdrop_writes</item>
+    </string-array>
+</resources>

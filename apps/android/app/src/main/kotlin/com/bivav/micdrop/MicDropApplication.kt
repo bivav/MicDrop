@@ -5,6 +5,7 @@ import android.graphics.Paint
 import android.icu.text.Transliterator
 import com.bivav.micdrop.app.AppModel
 import com.bivav.micdrop.core.ClipboardStore
+import com.bivav.micdrop.core.DictationPipeline
 import com.bivav.micdrop.core.EmojiCategory
 import com.bivav.micdrop.core.EnglishLetters
 import com.bivav.micdrop.core.HistoryStore
@@ -12,6 +13,7 @@ import com.bivav.micdrop.core.LearnedWordsStore
 import com.bivav.micdrop.core.OpenAIClient
 import com.bivav.micdrop.core.SettingsStore
 import com.bivav.micdrop.core.SwipeWords
+import com.bivav.micdrop.core.WatchWriting
 import com.bivav.micdrop.keyboard.KeyboardController
 import com.bivav.micdrop.keyboard.PhoneClipboard
 import java.io.File
@@ -43,6 +45,9 @@ open class MicDropApplication : Application() {
     val history by lazy { HistoryStore(File(kept, KeyboardController.HISTORY_FOLDER)) }
     val settings by lazy { SettingsStore(kept) }
     val learnedWords by lazy { LearnedWordsStore(kept) }
+
+    /** What MicDrop on the watch says is written here, as a dictation on the phone: [WatchListener]. */
+    val watchWriting by lazy { WatchWriting(history, settings, { DictationPipeline(client, history, it) }, hasKey = { vault.hasKey }) }
 
     open val contactNames by lazy { ContactNames(this, getSharedPreferences("contacts", MODE_PRIVATE)) }
 
