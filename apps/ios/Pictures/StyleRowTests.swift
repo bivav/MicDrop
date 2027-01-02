@@ -120,6 +120,7 @@ final class StyleRowTests: XCTestCase {
     /// Two quick taps are one: they don't go two steps.
     func testADoubleTapOnAnOptionGoesOneStep() async {
         dictate(as: .raw)
+        await choose(.balanced) // the message is read for the first one, which takes about as long as a double tap may
         model.tapOption(.polish)
         await finish()
         model.tapOption(.polish)

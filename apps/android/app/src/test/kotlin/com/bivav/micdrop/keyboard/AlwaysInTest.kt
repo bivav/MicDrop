@@ -144,7 +144,7 @@ class AlwaysInTest {
         settings { it.copy(style = RAW, typesRawLive = true) }
         controller.dictation.tapMic()
         pass(500)
-        assertEquals(listOf("Lumbini"), lineNames)
+        assertEquals(listOf("Mic drop", "Mike dropped", "Lumbini"), lineNames)
     }
 
     /** A new dictation, written as [style] first. */

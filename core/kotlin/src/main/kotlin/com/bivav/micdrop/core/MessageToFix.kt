@@ -13,23 +13,29 @@ public object MessageToFix {
         val text: String,
         /** How much of [text] is before the cursor, in UTF-16 units. */
         val beforeCursor: Int,
-    )
+        /** False when it is only the end of a longer text. */
+        val isWhole: Boolean = true,
+    ) {
+        /** The text with [words] where the cursor is. */
+        public fun with(words: String): String = text.take(beforeCursor) + words + text.drop(beforeCursor)
+    }
 
     public fun isWorthFixing(text: String): Boolean = text.characters().any { it.isLetter() }
 
     /**
      * The part of the text to fix, from what stands [before] and [after] the cursor: up to an attachment on either
-     * side, and only about [MAX_LENGTH] of a long text, from the start of a word.
+     * side, and only about [maxLength] of a long text, from the start of a word.
      */
-    public fun around(before: String, after: String): Message {
-        val end = wholeCharacters(after.takeWhile { it != ATTACHMENT }, MAX_AHEAD)
+    public fun around(before: String, after: String, maxLength: Int = MAX_LENGTH, maxAhead: Int = MAX_AHEAD): Message {
+        val rest = after.takeWhile { it != ATTACHMENT }
+        val end = wholeCharacters(rest, maxAhead)
         val start = visiblePart(before)
-        val room = (MAX_LENGTH - end.length).coerceAtLeast(0)
-        if (start.length <= room) return Message(start + end, start.length)
+        val room = (maxLength - end.length).coerceAtLeast(0)
+        if (start.length <= room) return Message(start + end, start.length, isWhole = end.length == rest.length)
         val tail = start.takeLastCharacters(room)
         val space = tail.indexOfFirst { it.isSpace() }
         val kept = if (space >= 0) tail.substring(space + 1) else tail
-        return Message(kept + end, kept.length)
+        return Message(kept + end, kept.length, isWhole = false)
     }
 
     private fun wholeCharacters(text: String, limit: Int): String =

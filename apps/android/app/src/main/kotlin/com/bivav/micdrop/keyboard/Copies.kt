@@ -11,6 +11,8 @@ interface PhoneClipboard {
 
     /** Exactly what was copied. Null when it isn't text, or when it is marked as secret. */
     fun text(): String?
+
+    fun copy(text: String)
 }
 
 /** Keeps what is copied, while that is turned on. The keyboard and the app's settings both use it. */

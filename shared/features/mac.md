@@ -45,10 +45,15 @@ The Mac app isn't a keyboard. It types into whatever app is in front, and shows 
 
 ## Orders
 
-- What starts with "mic drop" is an order: "Mic drop, turn this into bullet points." It works on the selected text, or else
+- What comes after "mic drop" is an order: "Mic drop, turn this into bullet points." It works on the selected text, or else
   on the whole box with the cursor, and puts the result in its place. ⌘Z brings the old text back.
-- "…and put it in my clipboard" copies it instead. So does a question, or text that can't be changed. With no text, it
-  writes something new. "Mic drop, turn on English" changes a setting.
+- [In the middle of talking](orders.md#say-it) too, with a tap and while holding, and "mic drop" alone waits for the order.
+- "…and put it in my clipboard" copies it instead. So does a question about a text, or text that can't be changed. "Mic drop, turn on
+  English" changes a setting.
+- In an empty box it writes something new, however little they say. When there is a text already and the new one is about something else,
+  it goes below it. "Delete everything" empties the box.
+- Some apps don't tell what is in their box, such as Google Docs. Only when an order needs a text there, all of it is selected and
+  copied, as with ⌘A and ⌘C, and the clipboard is given back.
 - Text on the screen is only read after "mic drop" was heard, and never in a password box. The one exception is the letter
   before the cursor, which tells whether a space goes first.
 - When the text changed meanwhile, it is left alone, and the result is copied.

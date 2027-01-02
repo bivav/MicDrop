@@ -177,8 +177,9 @@ It types: **"Yeah! Let's do Wednesday at 6, I'm stuck at work till 5."**
 - **Hold the mic** to skip the cleanup altogether.
 - **Finish with "in Nepali" or "in Hindi"** to get the message in that script. Without it, both are written in English
   letters. If your sentence is about the language itself, pause before you say it.
-- **Start with "mic drop"** to change what is in the box: *"Mic drop, translate this into English"*, *"Mic drop, make this
-  formal"*, *"Mic drop, undo"*. It works on the whole message, however you wrote it.
+- **Say "mic drop"** to change what is in the box: *"Mic drop, translate this into English"*, *"Mic drop, make this
+  formal"*, *"Mic drop, undo"*. It works on what you selected, or on the whole message, however you wrote it. You can say it in
+  the middle of talking too, and in an empty box it writes something new: *"Mic drop, tell Ram I'm late"*.
 - **Lost something?** Every dictation is in the app under History for 30 days, where you can copy it or retry one that failed. You
   can turn History off: then what you said is deleted once it is typed.
 
@@ -273,7 +274,7 @@ cursor is. While you talk, the pointer is Mochi, a small microphone that smiles 
 <img src="docs/images/mac/card.png" width="360" alt="The card with the settings, the shortcut and what was said, on a Mac">
 
 - **Hold End** and the words are typed while you say them, just as you said them.
-- **Start with "mic drop"** to change text: *"Mic drop, turn this into bullet points."* It works on what you selected, or on
+- **Say "mic drop"** to change text: *"Mic drop, turn this into bullet points."* It works on what you selected, or on
   the whole box. ⌘Z brings the old text back.
 - Everything is typed in English letters. **Always write in English** also translates it.
 - **⌃⌘V** opens what you copied before, once you turn that on. What an app marks as secret isn't kept.
@@ -323,7 +324,7 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 6. **Mac, Dictation: never in the wrong place.** The words are copied too, not only kept in History. When an app doesn't say which box has the cursor, only the app is checked.
 7. **Mac, Dictation: interruptions.** What was interrupted waits on the card for a click.
 8. **Mac, Other styles.** Say it instead: “Mic drop, make this shorter.”
-9. **Mac, Orders: change the text.** The selected text too, and it can copy the result: see Orders of the Mac.
+9. **Mac, Orders: change the text.** It can copy the result and change settings too: see Orders of the Mac.
 10. **Mac, Orders: undo by voice.** ⌘Z brings the old text back.
 11. **Mac, Fix: button.** Say “Mic drop, fix it”. ⌘Z brings the old text back.
 12. **Mac, Fix: fix and undo.** Say “Mic drop, fix it”. ⌘Z brings the old text back.

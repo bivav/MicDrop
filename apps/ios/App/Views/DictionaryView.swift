@@ -142,7 +142,7 @@ struct DictionaryView: View {
 
     private func known(_ word: String) -> some View {
         let canAdd = names.count < SpokenNames.most
-        let add = Button(Strings.Dictionary.add, line: .plus) { _ = add(word) }.disabled(!canAdd)
+        let add = Button(Strings.Dictionary.add, line: .plus) { _ = self.add(word) }.disabled(!canAdd)
         return row(word) { edit(word, isLearned: true) }
             .swipeActions(edge: .trailing) {
                 Group {

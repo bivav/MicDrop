@@ -151,6 +151,21 @@ struct SelfTest {
                     _ = await wait(8) { text.string.contains("[") }
                     note("letting go carries it out", text.string == "[FOUR FIVE]", text.string)
                     await pause(Typer.pasteTime + 0.3)
+                    text.string = "four"
+                    text.setSelectedRange(NSRange(location: 4, length: 0))
+                    await say("Let us go there now. Mic drop, make it loud", holding: 2)
+                    note("while holding, only the words before an order are typed", text.string.hasPrefix("four Let us go") && !text.string.contains("drop"), text.string)
+                    _ = await wait(8) { text.string.contains("[") }
+                    note("and the order is about them too", text.string == "[FOUR LET US GO THERE NOW.]", text.string)
+                    await pause(Typer.pasteTime + 0.3)
+                    text.string = "one two"
+                    text.setSelectedRange(NSRange(location: 7, length: 0))
+                    await say("Mic drop")
+                    _ = await wait(8) { app.note.model.state == .message(MacText.Order.empty, good: false) }
+                    await say("make it loud")
+                    _ = await wait(8) { text.string.contains("[") }
+                    note("after “mic drop” alone, the next words are the order", text.string == "[ONE TWO]", text.string)
+                    await pause(Typer.pasteTime + 0.3)
                 }
                 if server != nil {
                     // The two settings, by voice; then an ordinary dictation uses them

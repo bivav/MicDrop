@@ -20,7 +20,11 @@ class Pretend(BaseHTTPRequestHandler):
             text = re.search(r"<text from=[^>]*>\n(.*)\n</text>", asked, re.S)
             order = {"place": "clipboard" if "clipboard" in asked.split("</command>")[0] else "replace",
                      "english": "same", "shortening": "same", "text": "[" + (text.group(1).strip().upper() if text else "NEW TEXT") + "]"}
-            if "settings" in asked.split("</command>")[0]:
+            command = asked.split("</command>")[0]
+            if "shorter" in command and not text: order.update(place="no_text", text="")
+            if "talked about" in command: order.update(place="dictation", text="")
+            if "in Nepali letters" in command: order.update(text="आज मेरो meeting छ।")
+            if "settings" in command:
                 order = {"place": "settings", "text": "", "english": "on", "shortening": "strong"}
             reply = {"choices": [{"message": {"content": json.dumps(order)}, "finish_reason": "stop"}]}
         elif self.path.endswith("/audio/transcriptions"):

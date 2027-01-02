@@ -10,6 +10,7 @@ import com.bivav.micdrop.core.LiveLine
 import com.bivav.micdrop.core.OutputScript
 import com.bivav.micdrop.core.PipelineOutcome
 import com.bivav.micdrop.core.SettingsStore
+import com.bivav.micdrop.core.Trigger
 import com.bivav.micdrop.core.TypingRules
 import com.bivav.micdrop.core.VoiceMeter
 import com.bivav.micdrop.core.WritingStyle
@@ -80,6 +81,9 @@ class Dictation(
     private var visit = 0
     private var isOpen = false
     private var message: Job? = null
+
+    /** "Mic drop" was all that was said, and when: what is said next is the order. It outlives the keyboard, which may close meanwhile. */
+    private var calledAt: Long? = null
 
     /** What came of a dictation whose keyboard was closed meanwhile, until it is open again. */
     private var untold: Pair<String, Long>? = null
@@ -203,7 +207,7 @@ class Dictation(
     }
 
     private fun live(take: Take, id: String, names: List<String>) = LiveTyping(
-        liveLine(names), box, id, scope, mayType = { isOpen && take.visit == visit && take.isInItsBox },
+        liveLine(Trigger.HINTS + names), box, id, scope, mayType = { isOpen && take.visit == visit && take.isInItsBox },
         onTyped = {
             typing.resetRun() // it wasn't typed by hand
             typing.updateCanRewrite()
@@ -256,20 +260,31 @@ class Dictation(
         val settings = settings.load()
         val heard = take.live?.finish()
         val writer = pipeline(settings)
+        // Only the next one can be the order that "mic drop" was said for.
+        val called = calledAt
+        calledAt = null
+        // Raw may have been chosen while it was said.
+        val isRaw = record.rawMode || settings.style == WritingStyle.RAW
         var outcome = withContext(files) {
             try {
-                // Raw may have been chosen while it was said.
-                val isRaw = record.rawMode || settings.style == WritingStyle.RAW
                 history.update(record.copy(seconds = seconds, status = DictationRecord.Status.PENDING, rawMode = isRaw))
             } catch (_: IOException) {
                 // The storage is full. The message can still be typed.
             }
-            // Words that are in the box already can't be an order.
-            writer.process(record.id, heard, takesOrders = take.live?.typed.isNullOrEmpty())
+            writer.process(record.id, heard, takesOrders = true, isCalled = called != null && record.createdAt - called < CALL_LASTS)
         }
+        if (outcome == PipelineOutcome.Nothing) calledAt = called // a cough: the order still comes
         if (outcome is PipelineOutcome.Order) {
-            val end = orders.carryOut(outcome.said, settings, isStill = { isOpen && take.visit == visit && take.isInItsBox })
-            if (end != Orders.End.NoOrder) return ended(take, end, record.id, settings)
+            val call = outcome.call
+            fun isStill() = isOpen && take.visit == visit && take.isInItsBox
+            val live = take.live?.takeIf { it.typed.isNotEmpty() && isStill() }
+            if (live != null) {
+                // What was typed while it was said ends where the order begins.
+                val before = if (call.before.isEmpty()) "" else writer.written(call.before, isRaw = true)
+                if (isStill()) live.settle(before)
+            }
+            val end = orders.carryOut(call, writer, settings, isRaw, isTyped = live != null, ::isStill)
+            if (end != Orders.End.NoOrder) return ended(take, call, end, record.id, settings)
             outcome = withContext(files) { writer.process(record.id) }
         }
         val written = withContext(files) { history.all().find { it.id == record.id } } ?: record
@@ -296,13 +311,21 @@ class Dictation(
         }
     }
 
-    /** An order was carried out, or not. Then its words stay in History, where they can be written as a dictation. */
-    private suspend fun ended(take: Take, end: Orders.End, id: String, settings: AppSettings) {
+    /**
+     * History keeps what an order wrote, and the words of one that couldn't be carried out: they may have been no order at all.
+     * Words that were said before an order stay too, when it took them back.
+     */
+    private suspend fun ended(take: Take, call: Trigger.Call, end: Orders.End, id: String, settings: AppSettings) {
         this.take = null
+        if (end == Orders.End.Called) calledAt = now()
         val message = when (end) {
+            is Orders.End.Written -> Strings.Message.orderPart.takeIf { end.isPart }
+            is Orders.End.Answered -> Strings.Message.orderAnswered
             is Orders.End.Refused -> end.why
+            is Orders.End.Failed -> end.why
+            Orders.End.Called -> Strings.Message.orderEmpty
             Orders.End.Left -> Strings.Message.savedToHistory
-            else -> null
+            is Orders.End.Done, Orders.End.NoOrder -> null
         }
         when {
             message == null -> rest()
@@ -310,10 +333,19 @@ class Dictation(
             else -> show(message, LONG)
         }
         typing.updateCapitals()
-        when (end) {
-            is Orders.End.Written -> withContext(files) { if (settings.keepsHistory) keep(end.text, id) else delete(id) }
-            Orders.End.Done -> withContext(files) { delete(id) }
-            else -> Unit
+        val written = when (end) {
+            is Orders.End.Written -> end.text
+            is Orders.End.Answered -> end.text
+            is Orders.End.Done -> end.typed
+            is Orders.End.Refused -> end.typed.ifEmpty { return }
+            Orders.End.Called -> ""
+            is Orders.End.Failed, Orders.End.Left, Orders.End.NoOrder -> return
+        }
+        withContext(files) {
+            when {
+                !settings.keepsHistory || written.isEmpty() && call.before.isEmpty() -> delete(id)
+                written.isNotEmpty() -> keep(written, id)
+            }
         }
     }
 
@@ -434,6 +466,9 @@ class Dictation(
         private const val LEVEL_EVERY = 100L
         private const val MIC_FREES_WITHIN = 3000L
         private const val STOPS_WITHIN = 5000L
+
+        /** For so long what is said after "mic drop" alone is the order. */
+        private const val CALL_LASTS = 15_000L
 
         /** In bytes. Less can't hold a word. */
         private const val SMALLEST_AUDIO = 1024

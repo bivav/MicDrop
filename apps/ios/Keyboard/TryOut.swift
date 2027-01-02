@@ -72,6 +72,9 @@ enum TryOut {
         if order.contains("bring it again") { return answer(.redo) }
         if order.contains("something odd") { return "no answer to an order" }
         if order.contains("send") { return answer(.cannot) }
+        if order.contains("delete everything") { return answer(.clear) }
+        if order.contains("mean?") { return answer(.answer, "It means that they will come.") }
+        if order.contains("birthday") { return answer(text.isEmpty ? .replace : .add, "Happy birthday, sis!") }
         if order.contains("write") { return answer(.replace, "Sorry, I'm busy today. How about tomorrow?") }
         if text.isEmpty { return answer(.noText) }
         if order.contains("english") { return answer(.replace, english[text] ?? "Call me tomorrow, okay?") }

@@ -119,13 +119,16 @@ public struct OpenAIClient: Sendable {
 
     /// Carries out an order (see `SpokenOrder`). `heard`: the whole sentence, with "mic drop", so that an ordinary one can be told from an
     /// order. `text`: everything in the box.
-    public func carryOut(_ heard: String, on text: String, writesIn: WritingLanguage? = nil, names: [String] = [],
+    /// `saidBefore`, `isWhole`: see `SpokenOrder.user`.
+    public func carryOut(_ heard: String, on text: String, saidBefore: String = "", isWhole: Bool = true, writesIn: WritingLanguage? = nil, names: [String] = [],
                          timeout: TimeInterval? = nil) async throws(DictationError) -> SpokenOrder.Result {
         // Something new can be much longer than the order
-        let reply = try await chat(system: SpokenOrder.system(writesIn: writesIn, names: names), user: SpokenOrder.user(heard, on: text),
-                                   length: max(Self.shortestOrder, heard.count + text.count), timeout: timeout, form: SpokenOrder.Form())
-        guard let result = SpokenOrder.result(in: reply) else { throw .emptyResponse }
-        return result
+        let reply = try await chat(system: SpokenOrder.system(writesIn: writesIn, names: names), user: SpokenOrder.user(heard, on: text, saidBefore: saidBefore, isWhole: isWhole),
+                                   length: max(Self.shortestOrder, heard.count + text.count), timeout: timeout, form: SpokenOrder.Form(hasText: !text.isEmpty))
+        guard let result = SpokenOrder.result(in: reply, isEmptyBox: text.isEmpty) else { throw .emptyResponse }
+        if SpokenOrder.isEcho(result.text, of: heard, after: saidBefore) { return SpokenOrder.Result(place: .dictation) }
+        guard !EnglishLetters.missing(in: text), !SpokenOrder.asksForLetters(heard) else { return result }
+        return SpokenOrder.Result(place: result.place, text: EnglishLetters.evened(result.text))
     }
 
     private static let shortestOrder = 1500

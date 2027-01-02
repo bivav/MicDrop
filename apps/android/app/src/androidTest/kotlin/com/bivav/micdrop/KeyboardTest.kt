@@ -111,6 +111,12 @@ class KeyboardTest {
         phone.find(Strings.Voice.dictate)
         say("Mike, drop the kids at school", " Mike, drop the kids.")
         phone.assertText("Kal milte hain Mike, drop the kids.")
+        phone.find(Strings.Voice.dictate)
+        say("कल मिलते हैं। माइक ड्रॉप, इसको छोटा करो", """{\"place\":\"replace\",\"text\":\"See you.\"}""") // in the middle of talking
+        phone.assertText("See you.")
+        phone.find(Strings.Voice.dictate)
+        say("He won the debate, mic drop.", " He won.")
+        phone.assertText("See you. He won.")
     }
 
     /** The second tap comes late, as when the phone is busy. */

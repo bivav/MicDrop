@@ -44,6 +44,9 @@ public object SpokenOrder {
     @Serializable
     public enum class Place(internal val word: String) {
         @SerialName("replace") REPLACE("replace"),
+        @SerialName("add") ADD("add"),
+        @SerialName("clear") CLEAR("clear"),
+        @SerialName("answer") ANSWER("answer"),
         @SerialName("undo") UNDO("undo"),
         @SerialName("redo") REDO("redo"),
         @SerialName("no_text") NO_TEXT("no_text"),
@@ -51,29 +54,56 @@ public object SpokenOrder {
         @SerialName("dictation") DICTATION("dictation"),
     }
 
-    /** [text]: all that is in the box from now on. Empty unless [place] is [Place.REPLACE]. */
+    /** [text]: all that is in the box from now on, what is put below it, or the answer to a question about it. Empty for the others. */
     public data class Result(val place: Place, val text: String = "")
 
     // Asking
 
-    internal fun user(heard: String, text: String): String =
-        "<order>\n$heard\n</order>\n" + if (text.isEmpty()) "<no_text>The box is empty.</no_text>" else "<text>\n$text\n</text>"
+    /**
+     * The answer only says back the sentence that has "mic drop" in it: it was no order, and would take the place of all the
+     * rest.
+     */
+    public fun isEcho(answer: String, heard: String, saidBefore: String = ""): Boolean {
+        fun letters(text: String) = text.lowercase().characters().filter { it.isLetter() || it.isNumber() }
+        return letters(answer) in listOf(letters(heard), letters(saidBefore + heard))
+    }
+
+    /** "In Hindi", "in Devanagari": then letters of two scripts can be what they want. */
+    internal fun asksForLetters(heard: String): Boolean = EnglishLetters.missing(heard) || heard.lowercase().words().any { it in letters }
+
+    private val letters = setOf("hindi", "nepali", "devanagari", "letters", "script", "lipi")
+
+    /**
+     * [saidBefore]: what was said right before the order, which is in [text] too. [isWhole]: false when [text] is only the end
+     * of a longer one.
+     */
+    internal fun user(heard: String, text: String, saidBefore: String = "", isWhole: Boolean = true): String {
+        val before = if (saidBefore.isEmpty()) "" else "<said_before>\n$saidBefore\n</said_before>\n"
+        val part = if (isWhole) "" else " part=\"the end of a longer text\""
+        return "<order>\n$heard\n</order>\n$before" + if (text.isEmpty()) "<no_text>The box is empty.</no_text>" else "<text$part>\n$text\n</text>"
+    }
 
     internal fun system(writesIn: WritingLanguage?, names: List<String> = emptyList()): String {
         val language = writesIn?.let { "\n\n" + Prompts.orderLanguage.replace("{language}", it.title) }.orEmpty()
         return SpokenNames.told(Prompts.order + language, names)
     }
 
+    /** With a text, "there is no text" is no answer that OpenAI can give. */
+    internal fun form(hasText: Boolean): Form {
+        val places = Place.entries.filter { !hasText || it != Place.NO_TEXT }.map { it.word }
+        return Form(named = Form.Named(schema = Form.Schema(properties = mapOf("place" to Form.Field(values = places), "text" to Form.Field()))))
+    }
+
     /** The form the answer has to have, in OpenAI's words. */
     @Serializable
-    internal class Form(val type: String = "json_schema", @SerialName("json_schema") val named: Named = Named()) {
+    internal class Form(val type: String = "json_schema", @SerialName("json_schema") val named: Named) {
         @Serializable
-        class Named(val name: String = "order", val strict: Boolean = true, val schema: Schema = Schema())
+        class Named(val name: String = "order", val strict: Boolean = true, val schema: Schema)
 
         @Serializable
         class Schema(
             val type: String = "object",
-            val properties: Map<String, Field> = mapOf("place" to Field(values = Place.entries.map { it.word }), "text" to Field()),
+            val properties: Map<String, Field>,
             val required: List<String> = listOf("place", "text"),
             val additionalProperties: Boolean = false,
         )
@@ -82,17 +112,22 @@ public object SpokenOrder {
         class Field(val type: String = "string", @SerialName("enum") val values: List<String>? = null)
     }
 
+    /** They come with a text. */
+    private val writing = setOf(Place.REPLACE, Place.ADD, Place.ANSWER)
+
     @Serializable
     private class Answer(val place: Place, val text: String)
 
-    /** Null when it is no answer, or says to write nothing. */
-    internal fun result(reply: String): Result? {
+    /** Null when it is no answer, or says to write nothing. In an empty box that means that there is nothing to work on. */
+    internal fun result(reply: String, isEmptyBox: Boolean = false): Result? {
         val answer = try {
             JsonFile.json.decodeFromString<Answer>(reply)
         } catch (_: SerializationException) {
             return null
         }
-        if (answer.place != Place.REPLACE) return Result(answer.place)
-        return answer.text.trimmed().ifEmpty { null }?.let { Result(Place.REPLACE, it) }
+        if (answer.place !in writing) return Result(answer.place)
+        val text = answer.text.trimmed()
+        if (text.isEmpty()) return if (isEmptyBox) Result(Place.NO_TEXT) else null
+        return Result(answer.place, text)
     }
 }

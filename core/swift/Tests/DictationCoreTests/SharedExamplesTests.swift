@@ -167,8 +167,15 @@ struct SharedExamplesTests {
         case "order": return orNull(Trigger.command(in: i.text("heard")))
         case "orderBeginning": return "\(Trigger.beginning(of: i.text("heard"), whole: i.bool("whole")))"
         case "knownOrder": return orNull(SpokenOrder.known(in: i.text("heard")).map { "\($0)" })
-        case "orderResult": return orNull(SpokenOrder.result(in: i.text("reply")).map { [$0.place.rawValue, $0.text] })
-        case "orderQuestion": return SpokenOrder.user(i.text("heard"), on: i.text("text"))
+        case "orderCall": return orNull(Trigger.call(in: i.text("heard")).map { [$0.before, $0.sentence] })
+        case "orderWords":
+            let words = Trigger.words(of: i.text("heard"))
+            return [words.ready, words.isCalled] as [Any]
+        case "orderResult": return orNull(SpokenOrder.result(in: i.text("reply"), isEmptyBox: i.bool("empty")).map { [$0.place.rawValue, $0.text] })
+        case "orderQuestion": return SpokenOrder.user(i.text("heard"), on: i.text("text"), saidBefore: i.text("before"), isWhole: !i.bool("part"))
+        case "orderEcho": return SpokenOrder.isEcho(i.text("answer"), of: i.text("heard"), after: i.text("before"))
+        case "orderLetters": return SpokenOrder.asksForLetters(i.text("heard"))
+        case "evened": return EnglishLetters.evened(i.text("text"))
         case "orderPrompt":
             let language = WritingLanguage.allCases.first { "\($0)" == i.optionalText("language") }
             let prompt = SpokenOrder.system(writesIn: language, names: i.texts("names"))

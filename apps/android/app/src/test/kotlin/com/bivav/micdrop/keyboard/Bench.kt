@@ -156,6 +156,7 @@ class PretendClipboard : PhoneClipboard {
     var reads = 0
     override val marker: String? get() = if (copies == 0) null else "$copies"
     override fun text(): String? = copied.takeIf { !isSecret }.also { reads++ }
+    override fun copy(text: String) = put(text)
 
     fun put(text: String?, secret: Boolean = false) {
         copied = text

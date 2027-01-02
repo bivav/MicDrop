@@ -49,13 +49,15 @@ import XCTest
         try LearnedWordsStore.shared()?.clear()
     }
 
-    private func start(_ words: String) async throws {
+    private func start(_ words: String, isHeld: Bool = false) async throws {
         for _ in 0..<50 where model.mic != .idle { try await Task.sleep(for: .milliseconds(100)) }
         TryOut.says = words
         MadeUpAnswers.asked = 0
         MadeUpAnswers.question = ""
-        model.tapMic()
-        for _ in 0..<80 { if case .recording = model.mic { break }; try await Task.sleep(for: .milliseconds(50)) }
+        isHeld ? model.longPressMic() : model.tapMic()
+        func records() -> Bool { if case .recording = model.mic { true } else { false } }
+        for _ in 0..<400 where !records() { try await Task.sleep(for: .milliseconds(50)) } // a busy Mac takes long to open WebKit
+        XCTAssertTrue(records(), "It doesn't record: \(words)")
         try await Task.sleep(for: .seconds(0.9))
         model.tapMic()
     }
@@ -63,7 +65,7 @@ import XCTest
     /// What the strip says at the end, if anything.
     @discardableResult private func say(_ words: String) async throws -> String? {
         try await start(words)
-        for _ in 0..<100 where model.mic == .processing { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<200 where model.mic == .processing { try await Task.sleep(for: .milliseconds(50)) }
         model.textDidChange()
         if case .error(let text) = model.mic { return text }
         XCTAssertEqual(model.mic, .idle, words)
@@ -71,6 +73,8 @@ import XCTest
     }
 
     private var kept: [DictationRecord] { history.all() }
+    /// What a dictation becomes here, whatever was said.
+    private static let written = "And tell me which place you like, and I'll book it."
 
     func testItTranslatesWhatIsWritten() async throws {
         box.before = "kal milte "
@@ -126,11 +130,8 @@ import XCTest
             let message = try await say(words)
             XCTAssertEqual(message, why)
         }
-        box.selectedText = "there"
-        let message = try await say("Mic drop, make this formal")
-        XCTAssertEqual(message, Strings.Message.deselectFirst)
         XCTAssertEqual(box.before, "see you there")
-        XCTAssertEqual(Set(kept.map(\.raw)), ["Mic drop, send it to Ram", "Mic drop.", "Mic drop, make this formal"], "What was said is never lost")
+        XCTAssertEqual(Set(kept.map(\.raw)), ["Mic drop, send it to Ram"], "What was said is never lost. \"Mic drop\" alone says nothing")
         XCTAssertEqual(Set(kept.map(\.status)), [.rawOnly])
     }
 
@@ -184,6 +185,172 @@ import XCTest
         XCTAssertEqual([box.before, box.after], ["Hi Ram. ", "See you soon."])
     }
 
+    func testOnlyTheSelectedTextIsChanged() async throws {
+        box.before = "Hi Ram. "
+        box.selectedText = "kal milte hain, 6 baje"
+        box.after = " Bye"
+        let message = try await say("Mic drop, translate this into English")
+        XCTAssertNil(message)
+        XCTAssertTrue(MadeUpAnswers.question.contains("<text>\nkal milte hain, 6 baje\n</text>"))
+        XCTAssertEqual(box.before + box.after, "Hi Ram. See you tomorrow at 6. Bye")
+        try await say("Mic drop, undo")
+        XCTAssertEqual(box.before + box.after, "Hi Ram. kal milte hain, 6 baje Bye")
+    }
+
+    /// Of a long selection iOS tells a keyboard only the first and the last sentence. All of it is read, and only it is changed.
+    func testAllOfALongSelectionIsChanged() async throws {
+        let picked = "kal milte hain. Phir hum bazaar jaayenge. Aur 6 baje ghar."
+        box.cutsSelection = true
+        box.before = "Hi Ram. "
+        box.selectedText = picked
+        box.after = " Bye"
+        XCTAssertEqual(box.selectedText, "kal milte hain.   Aur 6 baje ghar.")
+        let message = try await say("Mic drop, translate this into English")
+        XCTAssertNil(message)
+        XCTAssertTrue(MadeUpAnswers.question.contains("<text>\n\(picked)\n</text>"))
+        XCTAssertEqual(box.before + box.after, "Hi Ram. Call me tomorrow, okay? Bye")
+        try await say("Mic drop, undo")
+        XCTAssertEqual(box.before + box.after, "Hi Ram. \(picked) Bye")
+    }
+
+    /// Many apps show a keyboard only the line with the cursor, or a few letters of it.
+    func testAllOfALongTextIsRead() async throws {
+        let text = (1...90).map { "This is line number \($0) of a long text, which goes on." }.joined(separator: "\n")
+        XCTAssertGreaterThan(text.count, 2 * MessageToFix.maxLength)
+        box.before = String(text.prefix(2500))
+        box.after = String(text.dropFirst(2500))
+        box.showsOneLine = true
+        box.showsAtMost = 40
+        let message = try await say("Mic drop, delete everything")
+        XCTAssertNil(message)
+        XCTAssertTrue(MadeUpAnswers.question.contains("<text>\n\(text)\n</text>"))
+        XCTAssertEqual(box.before + box.after, "")
+        try await say("Mic drop, undo")
+        XCTAssertEqual(box.before + box.after, text)
+    }
+
+    /// What was said before "mic drop" belongs to the text, at the cursor.
+    func testAnOrderInTheMiddleOfTalking() async throws {
+        box.before = "kal milte hain,"
+        box.after = " Bye"
+        let message = try await say("6 baje. Mic drop, translate this into English")
+        XCTAssertNil(message)
+        XCTAssertTrue(MadeUpAnswers.question.contains("<said_before>"))
+        XCTAssertTrue(MadeUpAnswers.question.contains("<text>\nkal milte hain, "), MadeUpAnswers.question)
+        XCTAssertTrue(MadeUpAnswers.question.contains(" Bye\n</text>"))
+        XCTAssertEqual(box.before + box.after, "Call me tomorrow, okay?")
+        try await say("Mic drop, undo")
+        XCTAssertEqual(box.before + box.after, "kal milte hain, Bye")
+    }
+
+    /// The words aren't lost when the order can't be done, and the cursor is where it was.
+    func testWhatWasSaidBeforeAnOrderThatFailsIsTyped() async throws {
+        box.before = "Hi Ram."
+        box.after = " Bye"
+        let message = try await say("I'll be late. Mic drop, send it")
+        XCTAssertEqual(message, Strings.Message.orderCannot)
+        XCTAssertTrue(box.before.hasPrefix("Hi Ram. ") && box.before.count > 12, box.before)
+        XCTAssertEqual(box.after, " Bye")
+        XCTAssertEqual(kept.count, 1)
+    }
+
+    /// OpenAI can't be asked: the words are in the box, and the whole sentence in History, where it can be tried again.
+    func testWhatWasSaidBeforeAnOrderThatCannotBeAskedIsTyped() async throws {
+        box.before = "Hi Ram."
+        MadeUpAnswers.wait = 0.6
+        try await start("I'll be late. Mic drop, make it polite")
+        for _ in 0..<200 where MadeUpAnswers.asked < 2 { try await Task.sleep(for: .milliseconds(20)) } // heard, and now the words before it
+        MadeUpAnswers.isOffline = true
+        for _ in 0..<200 where model.mic == .processing { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertEqual(model.mic, .error(Strings.Message.offline))
+        XCTAssertTrue(["Hi Ram. \(Self.written)", "Hi Ram. I'll be late"].contains(box.before), box.before)
+        XCTAssertEqual(kept.map(\.status), [.rawOnly])
+    }
+
+    /// Held, they are written exactly as they were said, also when another style is chosen.
+    func testWordsBeforeAnOrderAreRawWhenTheMicWasHeld() async throws {
+        box.before = "Hi Ram."
+        try await start("i'll be late. Mic drop, send it", isHeld: true)
+        for _ in 0..<200 where model.mic == .processing { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertEqual(box.before, "Hi Ram. i'll be late")
+    }
+
+    /// Redo comes first: after new words there is nothing to do again. Both are in the box then, and the words in History.
+    func testWordsBeforeARedoAreTypedAfterIt() async throws {
+        for redo in ["redo", "bring it again"] { // known here, and said in other words
+            box.before = "hey can u send me the files"
+            for order in ["make this formal", "undo"] {
+                let message = try await say("Mic drop, \(order)")
+                XCTAssertNil(message, order)
+            }
+            let message = try await say("See you at the station at nine. Mic drop, \(redo)")
+            XCTAssertNil(message)
+            XCTAssertEqual(box.before, "Could you please send me the files? \(Self.written)")
+            XCTAssertEqual(kept.first { $0.raw?.hasPrefix("See you") == true }?.cleaned, Self.written)
+            try history.clear()
+        }
+        let message = try await say("See you at the station at nine. Mic drop, redo")
+        XCTAssertEqual(message, Strings.Message.nothingToRedo)
+        XCTAssertTrue(box.before.hasSuffix("\(Self.written) \(Self.written)"), box.before)
+    }
+
+    /// What they take back before it is in the box is still in History, as every dictation that was undone.
+    func testWordsThatAnOrderTakesBackStayInHistory() async throws {
+        box.before = "Hi Ram."
+        for order in ["undo", "go back to how it was"] {
+            let message = try await say("See you at nine. Mic drop, \(order)")
+            XCTAssertNil(message)
+            XCTAssertEqual(box.before, "Hi Ram.")
+        }
+        try await say("See you at ten. Mic drop, delete everything")
+        XCTAssertEqual(box.before, "")
+        XCTAssertEqual(Set(kept.map(\.raw)), ["See you at nine. Mic drop, undo", "See you at nine. Mic drop, go back to how it was", "See you at ten. Mic drop, delete everything"])
+    }
+
+    /// The whole sentence is typed, and the next one is no order.
+    func testASentenceThatEndsWithMicDropIsTyped() async throws {
+        for words in ["My friend made Mic Drop.", "He won the debate, mic drop."] {
+            box.before = ""
+            let message = try await say(words)
+            XCTAssertNil(message)
+            XCTAssertEqual(box.before, Self.written)
+            XCTAssertEqual(MadeUpAnswers.question, MadeUpAnswers.question.replacingOccurrences(of: "You carry out one spoken order", with: ""))
+            try await say("write to me when you are home")
+            XCTAssertEqual(box.before, "\(Self.written) \(Self.written)")
+            XCTAssertEqual(kept.first?.raw, "write to me when you are home")
+        }
+    }
+
+    func testAQuestionIsAnsweredOnTheClipboard() async throws {
+        var copied: [String] = []
+        model.copies = { copied.append($0) }
+        box.before = "kal "
+        box.after = "aayenge"
+        let message = try await say("Mic drop, what does this mean?")
+        XCTAssertEqual(message, Strings.Message.orderAnswered)
+        XCTAssertEqual(copied, ["It means that they will come."])
+        XCTAssertEqual([box.before, box.after], ["kal ", "aayenge"], "The cursor too")
+        XCTAssertEqual(kept.map(\.cleaned), copied)
+    }
+
+    func testSomethingNewGoesBelowWhatIsThere() async throws {
+        box.before = "Hi Ram, see you at 6.\n"
+        try await say("Mic drop, a birthday wish for my sister")
+        XCTAssertEqual(box.before, "Hi Ram, see you at 6.\n\nHappy birthday, sis!")
+    }
+
+    /// "Mic drop", a pause that ends the dictation, and then what to do.
+    func testAfterMicDropAloneTheNextWordsAreTheOrder() async throws {
+        box.before = "hey can u send me the files"
+        let message = try await say("Mic drop.")
+        XCTAssertEqual(message, Strings.Message.orderEmpty)
+        for _ in 0..<80 where model.mic != .idle { try await Task.sleep(for: .milliseconds(100)) }
+        try await say("Make this formal")
+        XCTAssertEqual(box.before, "Could you please send me the files?")
+        try await say("Make this formal")
+        XCTAssertTrue(box.before.hasPrefix("Could you please send me the files? "), "Only once: this is a dictation")
+    }
+
     /// The box of an address or a code is never read.
     func testABoxForAnAddressIsNotSent() async throws {
         box.textContentType = .fullStreetAddress
@@ -209,7 +376,7 @@ import XCTest
         try await start("Mic drop, translate this into English")
         for _ in 0..<100 where MadeUpAnswers.asked < 2 { try await Task.sleep(for: .milliseconds(20)) }
         model.type("!")
-        for _ in 0..<100 where model.mic == .processing { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<200 where model.mic == .processing { try await Task.sleep(for: .milliseconds(50)) }
         XCTAssertEqual(box.before, "kal milte hain, 6 baje!")
         XCTAssertEqual(model.mic, .error(Strings.Message.changedCannotReplace))
     }
@@ -233,7 +400,7 @@ import XCTest
         try await start("Mic drop, translate this into English")
         for _ in 0..<100 where MadeUpAnswers.asked < 2 { try await Task.sleep(for: .milliseconds(20)) }
         box.documentIdentifier = UUID()
-        for _ in 0..<100 where model.mic == .processing { try await Task.sleep(for: .milliseconds(50)) }
+        for _ in 0..<200 where model.mic == .processing { try await Task.sleep(for: .milliseconds(50)) }
         XCTAssertEqual(box.before, "kal milte hain, 6 baje")
         XCTAssertEqual(kept.map(\.raw), ["Mic drop, translate this into English"], "Its words are in History")
     }

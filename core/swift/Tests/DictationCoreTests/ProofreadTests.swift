@@ -45,6 +45,7 @@ import Testing
     private(set) var cursor: Int
     /// What a move of 1 really does; apps with their own text fields don't always count alike.
     var step = 1
+    var showsNothingAfterReturn = false
 
     init(_ text: String, cursor: Int? = nil) {
         units = Array(text.utf16)
@@ -62,6 +63,7 @@ import Testing
 
     var before: String? {
         let all = text(0..<cursor)
+        if showsNothingAfterReturn, all.last == "\n" { return nil }
         let ends = sentenceEnds(all)
         return all.isEmpty ? nil : ends.count > 2 ? String(all[ends[ends.count - 3]...]) : all
     }
@@ -79,8 +81,54 @@ import Testing
     }
 }
 
+/// A box in a web page, as Safari shows it.
+@MainActor private final class WebField: FieldCursor {
+    private let letters: [Character]
+    private(set) var cursor: Int
+    /// Between paragraphs with a margin two returns are shown, and the cursor passes them as one.
+    var showsMargins = false
+    /// Where a selection ends that begins at the cursor.
+    var selectedEnd: Int?
+
+    init(_ text: String, cursor: Int) {
+        letters = Array(text)
+        self.cursor = cursor
+    }
+
+    var before: String? {
+        var words = 0, first = cursor
+        while first > 0, words < 10 {
+            first -= 1
+            if !letters[first].isWhitespace, first == 0 || letters[first - 1].isWhitespace { words += 1 }
+        }
+        let shown = String(letters[first..<cursor])
+        let isAfterReturn = first > 0 && letters[first - 1].isNewline && shown.contains { !$0.isWhitespace }
+        let all = (isAfterReturn ? "\n " : "") + shown
+        return all.isEmpty ? nil : showsMargins ? all.replacingOccurrences(of: "\n", with: "\n\n") : all
+    }
+
+    var after: String? {
+        var words = 0
+        let shown = letters[cursor...].prefix { if $0 == " " { words += 1 }; return words < 10 && !$0.isNewline }
+        return shown.isEmpty ? nil : String(shown)
+    }
+
+    func move(by offset: Int) async -> Bool {
+        if let end = selectedEnd {
+            cursor = end
+            selectedEnd = nil
+        }
+        guard offset != 0, (0...letters.count).contains(cursor + offset) else { return false }
+        cursor += offset
+        return true
+    }
+}
+
 @MainActor @Suite struct MessageToFixTests {
-    static let long = "Hi 👨‍👩‍👧 teh café is open 👍🏽. Second sentence teh. Third one.\n\nSee you tomorow at teh station 🎉.\nकस्तो छ teh end"
+    nonisolated static let long = "Hi 👨‍👩‍👧 teh café is open 👍🏽. Second sentence teh. Third one.\n\nSee you tomorow at teh station 🎉.\nकस्तो छ teh end"
+
+    nonisolated static let pages = [long, "Hi Ravi,\n\nThe parcel left today. It should reach you on Friday 🙂\n\nThanks\n",
+                                    "- item\n- item\n\n\n- item\n  - Kal हम सुबह मिलेंगे 🙂🙂 👨‍👩‍👧\n\n"]
 
     @Test func readsTheWholeMessageFromAnyCursorPosition() async {
         let characters = Array(Self.long)
@@ -113,6 +161,67 @@ import Testing
         #expect(message.hasPrefix("This is"))
         #expect((MessageToFix.maxLength..<MessageToFix.maxLength + 100).contains(message.count))
         #expect(field.cursor < sentence.count * 100 + MessageToFix.maxAhead + 100)
+    }
+
+    /// For an order: all of it, and where the cursor was, so that what was said goes there.
+    @Test func aLongTextCanBeReadWhole() async throws {
+        let text = String(repeating: "This is a sentence that goes on for a while.\n", count: 200)
+        let place = text.index(text.startIndex, offsetBy: 3000)
+        let field = FakeField(text, cursor: 3000)
+        let reading = try #require(await MessageToFix.read(field, upTo: 10_000, ahead: 10_000))
+        #expect(reading.text == text && reading.isWhole && reading.ahead == text.count - 3000)
+        #expect(reading.with("NEW") == text[..<place] + "NEW" + text[place...])
+        let part = try #require(await MessageToFix.read(FakeField(text, cursor: 3000), upTo: 4000, ahead: 1000))
+        #expect(!part.isWhole && text.contains(part.text))
+        #expect(try #require(await MessageToFix.read(FakeField("k"), upTo: 100, ahead: 100)).isWhole)
+        #expect(try #require(await MessageToFix.read(FakeField("a\nb", cursor: 0), upTo: 100, ahead: 100)) == .init(text: "a\nb", ahead: 3, moved: 3))
+    }
+
+    /// Measured in Safari: ten words on each side, an emoji counts as one, a move past the end does nothing, and a space too many
+    /// where what is shown begins with a return.
+    @Test(arguments: MessageToFixTests.pages, [false, true])
+    func readsAWebPage(text: String, hasMargins: Bool) async throws {
+        let text = hasMargins ? text.replacingOccurrences(of: "\n+", with: "\n", options: .regularExpression) : text
+        for i in 0...text.count {
+            let page = WebField(text, cursor: i)
+            page.showsMargins = hasMargins
+            let reading = try #require(await MessageToFix.read(page, upTo: 10_000, ahead: 10_000), "from \(i)")
+            #expect(reading.text == text && reading.isWhole && reading.ahead == text.count - i)
+            #expect(page.cursor == text.count)
+            _ = reading.moved == 0 ? true : await page.move(by: -reading.moved)
+            #expect(page.cursor == i)
+        }
+    }
+
+    /// iOS tells only the first and the last sentence of a long selection.
+    @Test func readsAllThatIsSelected() async throws {
+        let text = "Hi Ravi.\nIt left today. It will reach you soon. Call me then.\nIt left today. Thanks!\nBye"
+        func read(_ from: Int, _ to: Int, showing shown: String) async -> String? {
+            let page = WebField(text, cursor: from), before = page.before ?? ""
+            page.selectedEnd = to
+            let reading = await MessageToFix.readSelection(page, showing: shown, after: before, upTo: 1000)
+            #expect(page.cursor == to)
+            return reading?.text
+        }
+        let letters = Array(text)
+        for (from, to, shown) in [(9, 61, "It left today.  Call me then."), (3, 84, "Ravi.\n It left today. Thanks!"), (0, 88, "Hi Ravi.\n Bye"),
+                                  (9, 44, "It left today. It will reach you so")] {
+            #expect(await read(from, to, showing: shown) == String(letters[from..<to]), "\(shown)")
+        }
+        #expect(await read(9, 61, showing: "Something else.  Call me then.") == nil)
+        for text in ["left today", "It left today.", "Kal milte hain\n"] { #expect(!MessageToFix.mayBeCut(text)) }
+        for text in ["It left today.  Bye", "Hi\nBye", "Left today. It will", "ठीक है। कल", String(repeating: "word ", count: 80)] { #expect(MessageToFix.mayBeCut(text)) }
+    }
+
+    /// Some apps show nothing at all after a return.
+    @Test func readsAnAppThatShowsNothingAfterAReturn() async throws {
+        let text = "Hi Ravi,\n\nit left today\nThanks\n"
+        for i in 0...text.count {
+            let field = FakeField(text, cursor: i)
+            field.showsNothingAfterReturn = true
+            #expect(try #require(await MessageToFix.read(field, upTo: 100, ahead: 100), "from \(i)").text == text)
+            #expect(field.cursor == text.count)
+        }
     }
 
     @Test func givesUpWhenTheAppMovesTheCursorDifferently() async {

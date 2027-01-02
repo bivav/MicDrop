@@ -90,6 +90,14 @@ final class LiveRawTests: XCTestCase {
         XCTAssertEqual(say("Make ", "it ", "short "), ["", "Make it", "Make it short"])
     }
 
+    /// Said after other words, those are typed and it isn't.
+    func testWordsAreTypedUpToAnOrder() async {
+        XCTAssertEqual(say("so ", "see you. ", "Mic ", "drop, ", "make "), ["so", "so see you", "so see you", "so see you", "so see you"])
+        let inserted = await model.settle(live, as: "")
+        XCTAssertEqual(inserted, "")
+        XCTAssertEqual(box.before, "", "An order after all, from its first word")
+    }
+
     func testNothingIsTypedInAnotherBoxOrOverASelection() {
         _ = say("um ", "so ")
         box.documentIdentifier = UUID()

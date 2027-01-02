@@ -5,8 +5,8 @@ import java.io.IOException
 public sealed interface PipelineOutcome {
     public data class Insert(val text: String) : PipelineOutcome
 
-    /** "Mic drop, …" was said: these words. It isn't written, and carried out by whoever has the box it is about. */
-    public data class Order(val said: String) : PipelineOutcome
+    /** "Mic drop, …", and what was said before it. It isn't written, and carried out by whoever has the box it is about. */
+    public data class Order(val call: Trigger.Call) : PipelineOutcome
 
     /** Nothing was said, or someone else is working on it. */
     public data object Nothing : PipelineOutcome
@@ -24,9 +24,10 @@ public class DictationPipeline(
      * Can be called again after a failure. Does nothing for a finished record, or one someone else is working on. When
      * only the cleanup failed, only the cleanup is done again. [heard]: what was heard while it was said, so the recording
      * isn't sent as well. [takesOrders]: there is a box that an order can be about. Without one, or when it is processed
-     * again, it is written like everything else that was said.
+     * again, it is written like everything else that was said. [isCalled]: "mic drop" was all that was said right before this,
+     * so this is the order.
      */
-    public suspend fun process(id: String, heard: String? = null, takesOrders: Boolean = false): PipelineOutcome {
+    public suspend fun process(id: String, heard: String? = null, takesOrders: Boolean = false, isCalled: Boolean = false): PipelineOutcome {
         val audio = history.audioFile(id)
         val wait = OpenAIClient.transcriptionTimeout(audio.length())
         val leased = try {
@@ -39,7 +40,7 @@ public class DictationPipeline(
         save(record)
 
         val raw = storedRaw ?: heard?.ifEmpty { null } ?: try {
-            client.transcribe(audio, record.mimeType, settings.names, settings.languages)
+            client.transcribe(audio, record.mimeType, (if (takesOrders) Trigger.HINTS else emptyList()) + settings.names, settings.languages)
         } catch (error: DictationError) {
             save(record.copy(status = DictationRecord.Status.TRANSCRIBE_FAILED, lastError = error.message, processingUntil = null))
             return PipelineOutcome.Failed(error)
@@ -48,10 +49,11 @@ public class DictationPipeline(
             finish(record.copy(status = DictationRecord.Status.EMPTY, raw = null))
             return PipelineOutcome.Nothing
         }
-        if (takesOrders && Trigger.command(raw) != null) {
+        val call = if (takesOrders) Trigger.call(raw) ?: if (isCalled) Trigger.Call.after(raw) else null else null
+        if (call != null) {
             // Only its words, for as long as it isn't carried out.
             save(record.copy(status = DictationRecord.Status.RAW_ONLY, raw = raw, processingUntil = null))
-            return PipelineOutcome.Order(raw)
+            return PipelineOutcome.Order(call)
         }
         // "… in Nepali" at the end picks the script. The command itself is never typed.
         val command = LanguageCommand.parse(raw)
@@ -82,6 +84,17 @@ public class DictationPipeline(
         }
         save(record.copy(status = DictationRecord.Status.RAW_ONLY, lastError = error.message, processingUntil = null))
         return PipelineOutcome.Insert(command.asSaid)
+    }
+
+    /** Words that were said before an order, as they are written in the box. When they can't be cleaned up, as they were said. */
+    public suspend fun written(said: String, isRaw: Boolean): String {
+        val command = LanguageCommand.parse(said)
+        if (isRaw && settings.script(command.script) !is OutputScript.Always) return client.asSaid(command, settings.names)
+        return try {
+            client.cleanup(command.text, settings.prompt(command.script, isRaw)).ifEmpty { null }
+        } catch (_: DictationError) {
+            null
+        }?.let { if (isRaw) RawText.write(it) else it } ?: command.asSaid
     }
 
     private fun until(seconds: Long) = now() + (seconds + OpenAIClient.LEASE_MARGIN) * 1000

@@ -67,17 +67,47 @@ extension StubbedNetwork {
     @Test(arguments: [false, true]) func anOrderIsNotWritten(rawMode: Bool) async throws {
         StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"Mic drop, translate this in Nepali"}"#), cleanupPath: chat("WRONG")])
         let (p, store, rec) = try setup(rawMode: rawMode)
-        #expect(await p.process(rec.id, takesOrders: true) == .order("Mic drop, translate this in Nepali"))
+        #expect(await p.process(rec.id, takesOrders: true) == .order(.init(sentence: "Mic drop, translate this in Nepali")))
         #expect(StubURLProtocol.requests.count == 1)
+        #expect(String(decoding: try #require(StubURLProtocol.requests.first).body, as: UTF8.self).contains(Trigger.name), "The speech model listens for it")
         let r = try current(store, rec.id)
         #expect(r.status == .rawOnly && r.raw == "Mic drop, translate this in Nepali" && r.processingUntil == nil && r.lastError == nil)
+    }
+
+    /// "Mic drop" was all that was said before, so this is the order. A sentence that only ends with it is written.
+    @Test func theOrderComesNext() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"Make this formal"}"#), cleanupPath: chat("WRONG")])
+        let (p, _, rec) = try setup()
+        #expect(await p.process(rec.id, takesOrders: true, isCalled: true) == .order(.init(after: "Make this formal")))
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"He won the debate, mic drop."}"#), cleanupPath: chat("He won the debate, mic drop.")])
+        let (next, _, second) = try setup()
+        #expect(await next.process(second.id, takesOrders: true) == .insert("He won the debate, mic drop."))
+    }
+
+    /// The speech model knows the name, or it writes "make drop". Where no order is taken, as in History, it isn't told.
+    @Test(arguments: [false, true]) func theNameIsListenedForWhereOrdersAreTaken(takesOrders: Bool) async throws {
+        StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"hey"}"#), cleanupPath: chat("Hey.")])
+        let (p, _, rec) = try setup()
+        _ = await p.process(rec.id, takesOrders: takesOrders)
+        #expect(String(decoding: try #require(StubURLProtocol.requests.first).body, as: UTF8.self).contains(Trigger.name) == takesOrders)
+    }
+
+    /// "I'll be late. Mic drop, send it": the words are written as a dictation is, and never lost when that fails.
+    @Test func wordsBeforeAnOrderAreWritten() async throws {
+        StubURLProtocol.reset(ok("x"), routes: [cleanupPath: chat("I'll be late.")])
+        let (p, _, _) = try setup()
+        #expect(await p.written("um i'll be late", isRaw: false) == "I'll be late.")
+        #expect(await p.written("um i'll be late", isRaw: true) == "um i'll be late")
+        #expect(StubURLProtocol.requests.count == 1)
+        StubURLProtocol.reset(.failure(.notConnectedToInternet))
+        #expect(await p.written("um i'll be late", isRaw: false) == "um i'll be late")
     }
 
     /// "Mic drop is a nice keyboard": OpenAI says it is no order, so it is written as any other dictation, without hearing it again.
     @Test func whatIsNoOrderAfterAllIsWritten() async throws {
         StubURLProtocol.reset(ok("x"), routes: [transcribePath: ok(#"{"text":"mic drop is nice"}"#), cleanupPath: chat("Mic drop is nice.")])
         let (p, store, rec) = try setup()
-        #expect(await p.process(rec.id, takesOrders: true) == .order("mic drop is nice"))
+        #expect(await p.process(rec.id, takesOrders: true) == .order(.init(sentence: "mic drop is nice")))
         #expect(await p.process(rec.id) == .insert("Mic drop is nice."))
         #expect(StubURLProtocol.requests.count == 2)
         #expect(try current(store, rec.id).status == .done)

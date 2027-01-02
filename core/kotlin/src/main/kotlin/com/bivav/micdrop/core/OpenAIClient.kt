@@ -141,14 +141,20 @@ public class OpenAIClient(
 
     /**
      * Carries out an order (see [SpokenOrder]). [heard]: the whole sentence, with "mic drop", so that an ordinary one can be told
-     * from an order. [text]: everything in the box.
+     * from an order. [text]: everything in the box. [saidBefore], [isWhole]: see [SpokenOrder.user].
      * @throws DictationError
      */
-    public suspend fun carryOut(heard: String, text: String, writesIn: WritingLanguage? = null, names: List<String> = emptyList()): SpokenOrder.Result {
+    public suspend fun carryOut(
+        heard: String, text: String, saidBefore: String = "", isWhole: Boolean = true, writesIn: WritingLanguage? = null, names: List<String> = emptyList(),
+    ): SpokenOrder.Result {
         // Something new can be much longer than the order.
         val length = maxOf(SHORTEST_ORDER, heard.characterCount + text.characterCount)
-        val reply = chat(SpokenOrder.system(writesIn, names), SpokenOrder.user(heard, text), length, form = SpokenOrder.Form())
-        return SpokenOrder.result(reply) ?: throw DictationError.EmptyResponse
+        val question = SpokenOrder.user(heard, text, saidBefore, isWhole)
+        val reply = chat(SpokenOrder.system(writesIn, names), question, length, form = SpokenOrder.form(hasText = text.isNotEmpty()))
+        val result = SpokenOrder.result(reply, isEmptyBox = text.isEmpty()) ?: throw DictationError.EmptyResponse
+        if (SpokenOrder.isEcho(result.text, heard, saidBefore)) return SpokenOrder.Result(SpokenOrder.Place.DICTATION)
+        if (EnglishLetters.missing(text) || SpokenOrder.asksForLetters(heard)) return result
+        return result.copy(text = EnglishLetters.evened(result.text))
     }
 
     /** For words that come while they are being said. */

@@ -47,9 +47,9 @@ class LiveTyping(
 
     private fun hear(all: String) {
         if (isOver || !mayType() || box.hasSelection) return
-        // Nothing of "mic drop, …" is typed, so the first words wait until they can't be that.
+        // Nothing of "mic drop, …" is typed, so the first words wait until they can't be that. After other words too: those are typed up to there.
         if (typed.isEmpty() && Trigger.beginning(all, isWhole = false) != Trigger.Beginning.WORDS) return
-        val next = next(ready(all)) ?: return
+        val next = next(ready(Trigger.words(all).ready)) ?: return
         val more = if (typed.isEmpty()) TypingRules.textToInsert(next, box.before) else next
         typed += more
         shown += next
@@ -76,7 +76,7 @@ class LiveTyping(
 
     /** Makes what was typed into [text]. What is there then, or null, with nothing changed, when something else was typed meanwhile. */
     fun settle(text: String): String? {
-        val whole = typed.takeWhile { it.isWhitespace() } + text
+        val whole = if (text.isEmpty()) "" else typed.takeWhile { it.isWhitespace() } + text
         return if (whole == typed && box.before.endsWith(typed) || put(whole)) whole else null
     }
 

@@ -124,6 +124,8 @@
     "order": {
       "empty": "Say what to do after “mic drop”",
       "tooLong": "Too much text. Select a part of it",
+      "noText": "There is no text to change",
+      "selectFirst": "Select the text first",
       "whichSetting": "Say which setting to change",
       "passwordBox": "Not in a password box"
     },

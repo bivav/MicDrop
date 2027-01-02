@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 
 /// Puts text where the cursor is, by pasting it and then giving the clipboard back. Pasting keeps line breaks from
 /// sending a half-written chat message, and works for हिंदी.
@@ -108,6 +109,21 @@ final class Typer {
 
     /// On every key that we press ourselves, so that `KeyWatcher` lets it pass and doesn't take it for the user's.
     nonisolated static let mark: Int64 = 0x4D696344 // not in shared/design: no colour, it says "MicD"
+
+    /// Takes away what is selected.
+    static func pressDelete() { press(key: kVK_Delete) }
+    /// Puts the cursor at the end of what is selected.
+    static func pressRight() { press(key: kVK_RightArrow) }
+
+    private static func press(key: Int) {
+        let source = CGEventSource(stateID: .privateState)
+        for down in [true, false] {
+            let event = CGEvent(keyboardEventSource: source, virtualKey: CGKeyCode(key), keyDown: down)
+            event?.flags = key == kVK_RightArrow ? [.maskNumericPad, .maskSecondaryFn] : [] // as the arrow keys of a keyboard send it
+            event?.setIntegerValueField(.eventSourceUserData, value: mark)
+            event?.post(tap: .cgSessionEventTap)
+        }
+    }
 
     /// As if typed on a keyboard, without the clipboard. Never with a line break, which could send a message.
     static func write(_ text: String) {

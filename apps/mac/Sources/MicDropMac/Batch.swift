@@ -4,7 +4,9 @@ import Foundation
 
 /// For ./try-speech.sh: writes what each sound file (.m4a) or heard text (.txt) in a folder would be typed as, with the
 /// saved key. For an order, name.selected or name.box next to it holds the text it is about. No window, no End key,
-/// nothing typed. MICDROP_ENGLISH=on and MICDROP_SHORTEN=light, medium or strong try the settings.
+/// nothing typed. MICDROP_ENGLISH=on and MICDROP_SHORTEN=light, medium or strong try the settings, MICDROP_PHONE=on how
+/// the iPhone's keyboard would carry out the orders, and MICDROP_HINTS="Mic drop,Mike" (or "") what is heard when the
+/// speech model is told to listen for other words, or for none.
 enum Batch {
     static func run(folder: URL, secrets: SecretStore) async {
         let files = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [])
@@ -12,6 +14,7 @@ enum Batch {
         let client = OpenAIClient(secrets: secrets)
         let temp = FileManager.default.temporaryDirectory.appendingPathComponent("micdrop-batch-\(UUID().uuidString)")
         let env = ProcessInfo.processInfo.environment
+        let hints = env["MICDROP_HINTS"]?.split(separator: ",").map(String.init) ?? Trigger.hints
         let choices = Choices(english: env["MICDROP_ENGLISH"] == "on", shortening: env["MICDROP_SHORTEN"].flatMap(Shortening.init) ?? .off)
         let pipeline = MacPipeline(client: client, history: HistoryStore(directory: temp), commands: CommandClient(secrets: secrets),
                                    words: [], choices: choices, material: { Material() })
@@ -21,12 +24,19 @@ enum Batch {
                 group.addTask {
                     do {
                         let raw = file.pathExtension == "txt" ? try String(contentsOf: file, encoding: .utf8)
-                            : try await client.transcribe(audioFile: file, mimeType: "audio/mp4")
-                        if Trigger.command(in: raw) != nil {
-                            let start = Date()
-                            let result = try await pipeline.carryOut(raw, on: material(for: file))
+                            : try await client.transcribe(audioFile: file, mimeType: "audio/mp4", names: hints)
+                        if let call = Trigger.call(in: raw) {
+                            let start = Date(), about = material(for: file), before = call.before.isEmpty ? "" : await pipeline.clean(call.before)
+                            let place: String, text: String
+                            if env["MICDROP_PHONE"] == "on" {
+                                let result = try await client.carryOut(call.sentence, on: about.with(before), saidBefore: before, writesIn: choices.english ? .english : nil)
+                                (place, text) = (result.place.rawValue, result.text)
+                            } else {
+                                let result = try await pipeline.carryOut(call.sentence, on: about, saidBefore: before)
+                                (place, text) = (result.place.rawValue, result.place == .settings ? result.change.message : result.text)
+                            }
                             let took = String(format: "%.1f s", Date().timeIntervalSince(start))
-                            if result.place != .dictation { return (file.lastPathComponent, "  heard: \(raw)\n  \(result.place.rawValue) (\(took)): \(result.place == .settings ? result.change.message : result.text)") }
+                            if place != "dictation" { return (file.lastPathComponent, "  heard: \(raw)\n  \(place) (\(took)): \(text)") }
                         }
                         return (file.lastPathComponent, "  heard: \(raw)\n  typed: \(await pipeline.clean(raw))")
                     } catch { return (file.lastPathComponent, "  FAILED: \((error as? DictationError)?.macText ?? "\(error)")") }

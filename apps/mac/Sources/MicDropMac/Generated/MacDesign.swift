@@ -139,6 +139,8 @@ enum MacText {
     enum Order {
         static let empty = "Say what to do after “mic drop”"
         static let tooLong = "Too much text. Select a part of it"
+        static let noText = "There is no text to change"
+        static let selectFirst = "Select the text first"
         static let whichSetting = "Say which setting to change"
         static let passwordBox = "Not in a password box"
     }

@@ -20,19 +20,31 @@ struct ScreenReader {
         if let focus = from.focus {
             let said = await Self.ask(from.app) { (picked: Self.string(kAXSelectedTextAttribute, of: focus), length: Self.selectedLength(of: focus)) }
             if let picked = said.picked, !picked.isBlank { return Material(kind: .selection, text: picked, editable: from.editable) }
-            if from.editable == .yes, said.length == 0 { return await box(from) }
+            if from.isBox, from.editable != .no, said.length == 0 { return await box(from) }
         }
         // The app doesn't say what is selected: ask it to copy that.
         if isThere, Place.isOpen(place.app), let picked = await typer.copySelection(), !picked.isBlank {
             return Material(kind: .selection, text: picked, editable: from.editable)
         }
-        return from.editable == .yes ? await box(from) : Material(editable: from.editable)
+        return from.isBox && from.editable != .no ? await box(from) : Material(editable: from.editable)
     }
 
     private func box(_ place: Place) async -> Material {
-        guard let focus = place.focus else { return Material(editable: .yes) }
-        let text = await Self.ask(place.app) { Self.boxText(of: focus) }
-        return text.isBlank ? Material(editable: .yes) : Material(kind: .box, text: text, editable: .yes)
+        guard let focus = place.focus else { return Material(editable: place.editable) }
+        let (text, cursor) = await Self.ask(place.app) { (Self.boxText(of: focus), Self.selection(of: focus)?.location) }
+        return text.isBlank ? Material(editable: place.editable) : Material(kind: .box, text: text, editable: place.editable, cursor: cursor)
+    }
+
+    /// For an app that doesn't say what is in its box, such as Google Docs: ⌘A and ⌘C, as the user would. All of it stays selected.
+    /// Only after an order that can't be done without a text. Nil when the app says that the box is empty, or when no box has the cursor.
+    func readByKeys(_ place: Place) async -> Material? {
+        let now = await Self.place(in: place.app)
+        guard place.landing(now: now) != .copy, !now.isPassword, now.focus == nil || now.isBox && now.editable != .no, Access.isAllowed(in: place.app) else { return nil }
+        if let focus = now.focus, await Self.ask(place.app, { Self.string(kAXValueAttribute, of: focus) }) == "" { return nil }
+        guard Place.isOpen(place.app), Typer.press("a") else { return nil }
+        try? await Task.sleep(for: .milliseconds(120))
+        guard Place.isOpen(place.app), let text = await typer.copySelection(), !text.isBlank else { return nil }
+        return Material(kind: .selection, text: text, editable: now.editable)
     }
 
     /// Makes everything in the box selected, ready to be replaced. False when that isn't the text we read: it changed
@@ -40,13 +52,15 @@ struct ScreenReader {
     func selectBox(_ place: Place, holding text: String) async -> Bool {
         let now = await Self.place(in: place.app)
         guard place.landing(now: now) != .copy, let focus = now.focus,
-              await Self.ask(place.app, { Self.boxText(of: focus) }).squeezed == text.squeezed,
+              await Self.ask(place.app, { Self.boxText(of: focus) }).isSame(as: text),
               Place.isOpen(place.app), Typer.press("a") else { return false }
         for _ in 0..<10 {
             try? await Task.sleep(for: .milliseconds(50))
-            if await Self.ask(place.app, { Self.string(kAXSelectedTextAttribute, of: focus) })?.squeezed == text.squeezed { return true }
+            if await Self.ask(place.app, { Self.string(kAXSelectedTextAttribute, of: focus) })?.isSame(as: text) == true { return true }
         }
-        return false
+        // Some apps never say what is selected: look at what ⌘C takes
+        guard Place.isOpen(place.app), let picked = await typer.copySelection() else { return false }
+        return picked.isSame(as: text)
     }
 
     /// False when something else is selected by now. True when the app doesn't say.
@@ -54,7 +68,7 @@ struct ScreenReader {
         let now = await Self.place(in: place.app)
         guard place.landing(now: now) != .copy else { return false }
         guard let focus = now.focus, let selected = await Self.ask(place.app, { Self.string(kAXSelectedTextAttribute, of: focus) }), !selected.isEmpty else { return true }
-        return selected.squeezed == text.squeezed
+        return selected.isSame(as: text)
     }
 
     // MARK: What the app in front tells about itself
@@ -209,5 +223,11 @@ struct ScreenReader {
 extension String {
     var isBlank: Bool { !unicodeScalars.contains { !CharacterSet.whitespacesAndNewlines.contains($0) && !["\u{200B}", "\u{FEFF}", "\u{FFFC}"].contains($0) } }
     /// Apps give line breaks and spaces in their own ways, so texts are compared without them.
+    func isSame(as other: String) -> Bool {
+        if squeezed == other.squeezed { return true }
+        // A bullet, a mention or an emoji can be a picture in one of them
+        let letters = [self, other].map { $0.filter { $0.isLetter || $0.isNumber } }
+        return !letters[0].isEmpty && letters[0] == letters[1]
+    }
     var squeezed: String { String(unicodeScalars.filter { !CharacterSet.whitespacesAndNewlines.contains($0) && !["\u{200B}", "\u{FEFF}", "\u{FFFC}"].contains($0) }) }
 }

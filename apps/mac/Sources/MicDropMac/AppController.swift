@@ -460,6 +460,7 @@ final class AppController: NSObject, NSApplicationDelegate {
             case .copy(let text): defer { keep(text) }; return copy(text)
             // From the recording, as after a tap. When a part is typed already, all of it goes on the clipboard
             case .order, .lost(midway: false): return await run(record.id, for: target.value)
+            case .orderAfter(let heard, let isTyped): return await run(record.id, for: target.value, heard: heard, isTyped: isTyped)
             case .lost(midway: true): return await run(record.id, for: nil)
             }
         }
@@ -469,21 +470,41 @@ final class AppController: NSObject, NSApplicationDelegate {
         inTurn(wasCut: wasCut) { [self] in await run(id, for: target?.value) }
     }
 
-    private func run(_ id: UUID, for place: Place?) async -> Ending {
+    /// "Mic drop" was all that was said, and when. What is said next, this soon, is the order.
+    private var calledAt: Date?
+    private static let callLasts: TimeInterval = 15
+
+    /// `heard`, `isTyped`: see `MacPipeline.process`.
+    private func run(_ id: UUID, for place: Place?, heard: String? = nil, isTyped: Bool = false) async -> Ending {
         let reader = ScreenReader(typer: typer)
+        var isSelected = false // by us
         let pipeline = MacPipeline(client: client, history: history, commands: commands,
-                                   words: names.names, choices: choices.now) { [weak self] in
+                                   words: names.names, choices: choices.now, material: { [weak self] in
             guard let place else { return Material() }
             let found = await reader.read(place)
             if let self, !self.watcher.machine.isListening { self.note.show(.working(found.kind)) }
             return found
+        }, harder: {
+            guard let place, let found = await reader.readByKeys(place) else { return nil }
+            isSelected = true
+            return found
+        })
+        let called = calledAt
+        let isCalled = called.flatMap { called in history.all().first { $0.id == id }.map { $0.createdAt.timeIntervalSince(called) < Self.callLasts } } ?? false
+        calledAt = nil
+        let outcome = await pipeline.process(id, heard: heard, isTyped: isTyped, isCalled: isCalled)
+        if case .nothing = outcome { calledAt = called } // a cough: the order still comes
+        if isSelected, let place, isOpen(place) {
+            if case .did(let result, _, _) = outcome, [.replace, .add, .clear].contains(result.place) {} else { Typer.pressRight() }
         }
-        let outcome = await pipeline.process(id)
         // Only when the words are where they belong. One that failed stays until it could be typed, or its words would be lost
         defer { if !choices.savesHistory { if case .failed = outcome {} else { try? history.delete(id: id) } } }
         switch outcome {
         case .type(let text): return await deliver(text, to: place)
-        case .did(let result, let about): return await deliver(result, about: about, to: place)
+        case .did(let result, let about, let before): return await deliver(result, about: about, saidBefore: before, to: place)
+        case .called:
+            calledAt = Date()
+            return Ending(message: .message(MacText.Order.empty, good: false), seconds: 6)
         case .nothing: return Ending(message: .message(MacText.Note.nothingHeard, good: false))
         case .failed(let error): return Ending(message: .message(error.macText, good: false), seconds: 6)
         }
@@ -511,31 +532,45 @@ final class AppController: NSObject, NSApplicationDelegate {
         return Ending()
     }
 
-    /// An order: over the text it was about, or on the clipboard when that was asked or nothing else is safe.
-    private func deliver(_ result: CommandResult, about: Material, to place: Place?) async -> Ending {
-        if result.place == .settings {
+    /// An order: over the text it was about, or on the clipboard when that was asked or nothing else is safe. `saidBefore`: the words
+    /// before it. They are part of what an order wrote, and are typed as a dictation when it wrote nothing.
+    private func deliver(_ result: CommandResult, about: Material, saidBefore: String, to place: Place?) async -> Ending {
+        if !saidBefore.isEmpty, ![.replace, .add, .clear].contains(result.place) {
+            _ = await deliver(saidBefore, to: place)
+            if result.place == .clipboard { try? await Task.sleep(for: .seconds(Typer.pasteTime)) } // the app still reads it from there
+        }
+        switch result.place {
+        case .settings:
             choices.now = result.change.applied(to: choices.now)
             return Ending(message: .message(result.change.message, good: true))
+        case .cannot, .dictation: return Ending(message: .message(result.text, good: false), seconds: 6)
+        case .noText: return Ending(message: .message(about.editable == .yes ? MacText.Order.noText : MacText.Order.selectFirst, good: false), seconds: 6)
+        case .clipboard: return copy(result.text)
+        case .clear where about.kind == .nothing: return saidBefore.isEmpty ? Ending(message: .message(MacText.Order.noText, good: false)) : Ending()
+        case .replace, .add, .clear: break
         }
-        if result.place == .cannot { return Ending(message: .message(result.text, good: false), seconds: 6) }
-        guard result.place != .clipboard, let place, about.editable != .no || about.kind == .nothing else { return copy(result.text) }
-        if about.kind == .nothing { return await deliver(result.text, to: place) } // like dictation, at the cursor
+        let old = about.with(saidBefore)
+        let new = result.place == .add && !old.isBlank ? old.trimmingCharacters(in: .newlines) + "\n\n" + result.text : result.text
+        guard let place, about.editable != .no || about.kind == .nothing else { return copy(new) }
+        if about.kind == .nothing { return await deliver(new, to: place) } // like dictation, at the cursor
         let landing = await ScreenReader.landing(for: place).0.when(allowed: Access.isAllowed(in: place.app))
-        guard landing != .notAllowed else { return copy(result.text, MacText.Note.appNotAllowed) }
-        guard landing != .copy, isOpen(place) else { return copy(result.text) }
+        guard landing != .notAllowed else { return copy(new, MacText.Note.appNotAllowed) }
+        guard landing != .copy, isOpen(place) else { return copy(new) }
         let reader = ScreenReader(typer: typer)
         switch about.kind {
         case .nothing: break
         case .selection:
-            guard await reader.stillSelected(place, about.text) else { return copy(result.text, MacText.Note.changed) }
+            guard await reader.stillSelected(place, about.text) else { return copy(new, MacText.Note.changed) }
         case .box:
-            guard await reader.selectBox(place, holding: about.text) else { return copy(result.text, MacText.Note.changed) }
+            guard await reader.selectBox(place, holding: about.text) else { return copy(new, MacText.Note.changed) }
         }
-        guard isOpen(place) else { return copy(result.text) }
+        guard isOpen(place) else { return copy(new) }
         card.model.replaced = about.text
-        if about.editable != .yes { typer.typeAndKeep(about.dressed(result.text)); return Self.alsoCopied }
-        typer.type(about.dressed(result.text))
-        return Ending(message: .message(MacText.Note.done, good: true), seconds: 3)
+        let done = Ending(message: .message(MacText.Note.done, good: true), seconds: 3)
+        if result.place == .clear { Typer.pressDelete(); return done }
+        if about.editable != .yes { typer.typeAndKeep(about.dressed(new)); return Self.alsoCopied }
+        typer.type(about.dressed(new))
+        return done
     }
 
     /// Unless the next one is already running.

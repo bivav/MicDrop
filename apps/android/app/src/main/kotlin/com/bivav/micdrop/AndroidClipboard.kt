@@ -1,5 +1,6 @@
 package com.bivav.micdrop
 
+import android.content.ClipData
 import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.content.Context
@@ -20,6 +21,8 @@ class AndroidClipboard(context: Context) : PhoneClipboard {
         val texts = List(clip.itemCount) { clip.getItemAt(it).text }.filterNotNull()
         return if (texts.isEmpty()) null else texts.joinToString("\n") // as Android pastes several
     }
+
+    override fun copy(text: String) = manager.setPrimaryClip(ClipData.newPlainText(null, text))
 
     private val ClipDescription.mayBeKept: Boolean
         get() = extras?.getBoolean(IS_SENSITIVE) != true &&

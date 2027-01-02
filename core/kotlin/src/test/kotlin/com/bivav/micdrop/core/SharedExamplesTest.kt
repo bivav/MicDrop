@@ -253,8 +253,13 @@ class SharedExamplesTest {
         "order" -> Trigger.command(i.text("heard")) ?: None
         "orderBeginning" -> Trigger.beginning(i.text("heard"), isWhole = i.bool("whole")).name.lowercase()
         "knownOrder" -> SpokenOrder.known(i.text("heard"))?.name?.lowercase() ?: None
-        "orderResult" -> SpokenOrder.result(i.text("reply"))?.let { listOf(it.place.word, it.text) } ?: None
-        "orderQuestion" -> SpokenOrder.user(i.text("heard"), i.text("text"))
+        "orderCall" -> Trigger.call(i.text("heard"))?.let { listOf(it.before, it.sentence) } ?: None
+        "orderWords" -> Trigger.words(i.text("heard")).let { listOf(it.ready, it.isCalled) }
+        "orderResult" -> SpokenOrder.result(i.text("reply"), isEmptyBox = i.bool("empty"))?.let { listOf(it.place.word, it.text) } ?: None
+        "orderQuestion" -> SpokenOrder.user(i.text("heard"), i.text("text"), i.text("before"), isWhole = !i.bool("part"))
+        "orderEcho" -> SpokenOrder.isEcho(i.text("answer"), i.text("heard"), i.text("before"))
+        "orderLetters" -> SpokenOrder.asksForLetters(i.text("heard"))
+        "evened" -> EnglishLetters.evened(i.text("text"))
         "orderPrompt" -> short(SpokenOrder.system(WritingLanguage.entries.find { it.name.replace("_", "").equals(i.optionalText("language"), ignoreCase = true) }, i.texts("names")))
         else -> null
     }

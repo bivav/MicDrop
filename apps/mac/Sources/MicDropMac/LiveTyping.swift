@@ -43,7 +43,8 @@ final class LiveTyping {
         case show
     }
     /// `typed`, `kept`: also on the clipboard, as the app doesn't say that its box took the words.
-    enum End: Equatable { case order, typed(String, kept: Bool), copy(String), deliver(String), lost(midway: Bool) }
+    /// `order`: all of it. `orderAfter`: it came after other words, which `isTyped` says are in the box already.
+    enum End: Equatable { case order, orderAfter(String, isTyped: Bool), typed(String, kept: Bool), copy(String), deliver(String), lost(midway: Bool) }
 
     /// Words stand still for this long: a pause.
     private static let pause: TimeInterval = 0.7
@@ -113,6 +114,14 @@ final class LiveTyping {
         if beginning == .maybe { beginning = Trigger.beginning(of: heard, whole: true) }
         if beginning == .order { return .order }
         let all = LiveWords.shown(heard)
+        if let call = Trigger.call(in: heard), !call.before.isEmpty {
+            if route == .show { return .orderAfter(heard, isTyped: false) }
+            await pasteIsRead()
+            await type(.end, call.before)
+            if moved { return .copy(all) }
+            await pasteIsRead()
+            return .orderAfter(heard, isTyped: hasTyped)
+        }
         if route == .show { return .deliver(all) }
         await pasteIsRead()
         await type(.end)
@@ -146,6 +155,7 @@ final class LiveTyping {
         if beginning == .maybe { beginning = Trigger.beginning(of: heard, whole: false) }
         if beginning == .order || beginning == .words && route == .show { show(LiveWords.shown(heard)); return }
         guard beginning == .words, isFree() else { return }
+        if Trigger.words(of: heard).isCalled { show(LiveWords.shown(heard)) } // an order from here on: only the words before it are typed
         let wait = Typer.pasteTime - Date().timeIntervalSince(lastPaste)
         if route == .paste, wait > 0 { if moment == .pause { again(after: wait, .pause) }; return }
         guard typing == nil else { next = moment; return }
@@ -156,9 +166,10 @@ final class LiveTyping {
         }
     }
 
-    private func type(_ moment: LiveText.Moment) async {
+    /// `said`: only so much of what was heard.
+    private func type(_ moment: LiveText.Moment, _ said: String? = nil) async {
         var after = text
-        var more = after.next(heard, moment)
+        var more = after.next(said ?? (moment == .end ? heard : Trigger.words(of: heard).ready), moment)
         guard !more.isEmpty, !moved, let place else { return }
         let (landing, needsSpace) = await ScreenReader.landing(for: place)
         guard moment == .end || !ended else { return } // Esc, or `end` types the rest

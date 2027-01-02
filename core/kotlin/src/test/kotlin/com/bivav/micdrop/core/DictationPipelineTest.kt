@@ -276,13 +276,42 @@ class DictationPipelineTest {
     @Test fun anOrderIsNotWritten() = runBlocking {
         said(order)
         val id = begin()
-        assertEquals(PipelineOutcome.Order(order), pipeline().process(id, takesOrders = true))
+        assertEquals(PipelineOutcome.Order(Trigger.Call(sentence = order)), pipeline().process(id, takesOrders = true))
         assertEquals(listOf(FakeOpenAI.TRANSCRIBE), openAI.seen.map { it.path })
         assertEquals(listOf<Any?>(Status.RAW_ONLY, order, null, null), stored(id).run { listOf(status, raw, cleaned, processingUntil) })
         assertTrue(store.recoverable(now).isEmpty())
         // The same for Raw, and for what was heard while it was said
-        assertEquals(PipelineOutcome.Order(order), pipeline().process(begin(rawMode = true), heard = order, takesOrders = true))
+        assertEquals(PipelineOutcome.Order(Trigger.Call(sentence = order)), pipeline().process(begin(rawMode = true), heard = order, takesOrders = true))
         assertEquals(1, openAI.seen.size)
+    }
+
+    /** "Mic drop" was all that was said before, so this is the order. A sentence that only ends with it is written. */
+    @Test fun theOrderComesNext() = runBlocking {
+        said("Make this formal")
+        assertEquals(PipelineOutcome.Order(Trigger.Call.after("Make this formal")), pipeline().process(begin(), takesOrders = true, isCalled = true))
+        said("He won the debate, mic drop.")
+        openAI.chat = FakeOpenAI.answer("He won the debate, mic drop.")
+        assertEquals(PipelineOutcome.Insert("He won the debate, mic drop."), pipeline().process(begin(), takesOrders = true))
+    }
+
+    /** The speech model knows the name, or it writes "make drop". Where no order is taken, as in History, it isn't told. */
+    @Test fun theNameIsListenedForWhereOrdersAreTaken() = runBlocking {
+        process(begin())
+        assertFalse(Trigger.NAME in openAI.seen.first().body)
+        openAI.seen.clear()
+        pipeline().process(begin(), takesOrders = true)
+        assertContains(openAI.seen.first().body, Trigger.NAME)
+    }
+
+    /** "I'll be late. Mic drop, send it": the words are written as a dictation is, and never lost when that fails. */
+    @Test fun wordsBeforeAnOrderAreWritten() = runBlocking {
+        openAI.chat = FakeOpenAI.answer("I'll be late.")
+        assertEquals("I'll be late.", pipeline().written("um i'll be late", isRaw = false))
+        openAI.seen.clear()
+        assertEquals("um i'll be late", pipeline().written("um i'll be late", isRaw = true))
+        assertTrue(openAI.seen.isEmpty())
+        openAI.chat = FakeOpenAI.refusal(500)
+        assertEquals("um i'll be late", pipeline().written("um i'll be late", isRaw = false))
     }
 
     /** "Mic drop is a nice keyboard": it is written after all, without being sent as sound once more. */

@@ -520,7 +520,20 @@
           "SaidOrderTests: testASentenceThatOnlyBeginsSoIsTypedAtTheCursor",
           "SpokenOrderTests: aSentenceAboutADropIsNoOrder",
           "SpokenOrderTests: itsNameStillCallsIt",
-          "SaidOrderTests: testTheCrossStopsIt"
+          "SaidOrderTests: testTheCrossStopsIt",
+          "TriggerTests: afterMicDropAloneTheNextWordsAreTheOrder",
+          "DictationPipelineTests: theOrderComesNext",
+          "DictationPipelineTests: theNameIsListenedForWhereOrdersAreTaken",
+          "DictationPipelineTests: wordsBeforeAnOrderAreWritten",
+          "SaidOrderTests: testAnOrderInTheMiddleOfTalking",
+          "SaidOrderTests: testWhatWasSaidBeforeAnOrderThatFailsIsTyped",
+          "SaidOrderTests: testWordsBeforeARedoAreTypedAfterIt",
+          "SaidOrderTests: testWordsThatAnOrderTakesBackStayInHistory",
+          "SaidOrderTests: testASentenceThatEndsWithMicDropIsTyped",
+          "SaidOrderTests: testAfterMicDropAloneTheNextWordsAreTheOrder",
+          "OrderRequestTests: whatWasSaidBeforeAndAPartAreSentAsSuch",
+          "OrderRequestTests: anAnswerThatOnlySaysItBackIsNoOrder",
+          "LiveRawTests: testWordsAreTypedUpToAnOrder"
         ]
       },
       "android": {
@@ -535,6 +548,18 @@
           "SaidOrderTest: a sentence to Mike is typed",
           "SaidOrderTest: the cross stops it",
           "SaidOrderTest: with History off only what failed is kept",
+          "DictationPipelineTest: theOrderComesNext",
+          "DictationPipelineTest: theNameIsListenedForWhereOrdersAreTaken",
+          "DictationPipelineTest: wordsBeforeAnOrderAreWritten",
+          "SaidOrderTest: an order in the middle of talking",
+          "SaidOrderTest: what was said before an order that fails is typed",
+          "SaidOrderTest: words before a redo are typed after it",
+          "SaidOrderTest: words that an order takes back stay in History",
+          "SaidOrderTest: a sentence that ends with mic drop is typed",
+          "SaidOrderTest: after mic drop alone the next words are the order",
+          "SaidOrderTest: Raw that is typed as it is said ends where an order begins",
+          "OrderRequestTest: whatWasSaidBeforeAndAPartAreSentAsSuch",
+          "OrderRequestTest: anAnswerThatOnlySaysItBackIsNoOrder",
           "KeyboardTest: changesTheTextWhenAsked"
         ]
       },
@@ -552,6 +577,17 @@
         "done": [
           "SaidOrderTests: testItTranslatesWhatIsWritten",
           "SaidOrderTests: testItWritesInAnEmptyBox",
+          "SaidOrderTests: testSomethingNewGoesBelowWhatIsThere",
+          "SaidOrderTests: testAQuestionIsAnsweredOnTheClipboard",
+          "SaidOrderTests: testOnlyTheSelectedTextIsChanged",
+          "SaidOrderTests: testAllOfALongSelectionIsChanged",
+          "SaidOrderTests: testAllOfALongTextIsRead",
+          "ProofreadTests: aLongTextCanBeReadWhole",
+          "ProofreadTests: readsAWebPage",
+          "ProofreadTests: readsAnAppThatShowsNothingAfterAReturn",
+          "ProofreadTests: readsAllThatIsSelected",
+          "OrderRequestTests: onlyClearEmptiesTheBox",
+          "OrderRequestTests: aMessageHasOneKindOfLetters",
           "SaidOrderTests: testABoxForAnAddressIsNotSent",
           "SaidOrderTests: testTheCursorStaysWhereItWas",
           "SaidOrderTests: testTextThatChangedMeanwhileIsLeftAlone",
@@ -567,6 +603,14 @@
           "OrderRequestTest: somethingNewHasRoom",
           "SaidOrderTest: it translates what is written, wherever the cursor is",
           "SaidOrderTest: it writes in an empty box",
+          "SaidOrderTest: something new goes below what is there",
+          "SaidOrderTest: a question is answered on the clipboard",
+          "SaidOrderTest: only the selected text is changed",
+          "SaidOrderTest: a selection that can't be read whole stays",
+          "SaidOrderTest: all of a long text is read, and it can be emptied",
+          "SaidOrderTest: of a very long text the end is changed, and a message says so",
+          "OrderRequestTest: onlyClearEmptiesTheBox",
+          "OrderRequestTest: aMessageHasOneKindOfLetters",
           "SaidOrderTest: a box that holds no writing is not sent",
           "SaidOrderTest: text that changed meanwhile is left alone",
           "SaidOrderTest: another box, or a closed keyboard, is left alone",
@@ -575,7 +619,7 @@
         ]
       },
       "mac": {
-        "different": "The selected text too, and it can copy the result: see Orders of the Mac."
+        "different": "It can copy the result and change settings too: see Orders of the Mac."
       }
     },
     "orders.undo": {
@@ -2072,7 +2116,14 @@
           "MicDropMacTests: micDropAtTheStartIsAnOrder",
           "MicDropMacTests: theOrderAndTheTextAreSent",
           "MicDropMacTests: anOrderChangesOnlyWhatItNames",
-          "PlaceTests: neverAnotherLetter"
+          "PlaceTests: neverAnotherLetter",
+          "OrderTests: inAnEmptyBox",
+          "OrderTests: inTheMiddleOfTalking",
+          "OrderTests: afterWordsThatWereTyped",
+          "OrderTests: theOrderComesNext",
+          "OrderTests: anAppThatSaysNothing",
+          "OrderTests: wordsBeforeAnOrder",
+          "OrderTests: theSameText"
         ]
       }
     },

@@ -105,13 +105,177 @@ class SaidOrderTest {
         assertNotNull(say("Mic drop, say something odd")) // the answer was none
         orderGets("replace", "ok") { throw IOException("No connection") }
         assertEquals(Strings.Message.offline, say("Mic drop, make it longer"))
-        box.select(8, 13)
-        pass(50)
-        assertEquals(Strings.Message.deselectFirst, say("Mic drop, make this formal"))
-        assertEquals(listOf("transcriptions"), asked)
         assertText("see you there", box)
         assertEquals(setOf(Status.RAW_ONLY), kept.map { it.status }.toSet())
-        assertEquals(6, kept.size)
+        assertEquals(4, kept.size) // "mic drop" alone says nothing
+    }
+
+    @Test fun `only the selected text is changed`() = bench("Hi Ram. kal milte hain, 6 baje Bye") { box ->
+        box.select(8, 30)
+        pass(50)
+        orderGets("replace", "See you tomorrow at 6.")
+        assertNull(say("Mic drop, translate this into English"))
+        assertContains(sent.last(), """<text>\nkal milte hain, 6 baje\n</text>""")
+        assertText("Hi Ram. See you tomorrow at 6. Bye", box)
+        assertNull(say("Mic drop, undo"))
+        assertText("Hi Ram. kal milte hain, 6 baje Bye", box)
+        box.select(8, 30)
+        pass(50)
+        orderGets("clear")
+        assertNull(say("Mic drop, delete that"))
+        assertText("Hi Ram.  Bye", box)
+    }
+
+    /** Or the app doesn't say what is selected. */
+    @Test fun `a selection that can't be read whole stays`() = bench("a".repeat(10_001)) { box ->
+        box.select(0, box.text.length)
+        pass(50)
+        orderGets("replace", "ok")
+        assertEquals(Strings.Message.orderPicked, say("Mic drop, make this formal"))
+        assertEquals(listOf("transcriptions"), asked)
+        assertEquals(10_001, box.text.length)
+    }
+
+    @Test fun `all of a long text is read, and it can be emptied`() {
+        val text = (1..90).joinToString("\n") { "This is line number $it of a long text, which goes on." }
+        bench(text) { box ->
+            box.select(2500)
+            pass(50)
+            orderGets("clear")
+            assertNull(say("Mic drop, delete everything"))
+            assertContains(sent.last(), "<text>\\n" + text.replace("\n", "\\n") + "\\n</text>")
+            assertText("", box)
+            assertNull(say("Mic drop, undo"))
+            assertText(text, box)
+        }
+    }
+
+    @Test fun `of a very long text the end is changed, and a message says so`() = bench("word ".repeat(2500) + "end") { box ->
+        orderGets("replace", "The end.")
+        assertEquals(Strings.Message.orderPart, say("Mic drop, make it shorter"))
+        assertContains(sent.last(), "<text part=")
+        assertText("word ".repeat(501) + "The end.", box)
+        assertEquals(listOf("The end."), kept.map { it.cleaned })
+    }
+
+    /** What was said before "mic drop" belongs to the text, at the cursor. */
+    @Test fun `an order in the middle of talking`() = bench("kal milte hain, Bye") { box ->
+        box.select(15)
+        pass(50)
+        orderGets("replace", "See you tomorrow.")
+        assertNull(say("6 baje. Mic drop, translate this into English"))
+        assertContains(sent.last(), """<said_before>\nHello there.\n</said_before>""")
+        assertContains(sent.last(), """<text>\nkal milte hain, Hello there. Bye\n</text>""")
+        assertText("See you tomorrow.", box)
+        assertNull(say("Mic drop, undo"))
+        assertText("kal milte hain, Bye", box)
+    }
+
+    /** They aren't lost, and written as every dictation: exactly as said when the mic was held. */
+    @Test fun `what was said before an order that fails is typed`() {
+        for ((place, why) in listOf("cannot" to Strings.Message.orderCannot, "no_text" to Strings.Message.nothingToChange)) bench("Hi Ram. Bye") { box ->
+            box.select(7)
+            pass(50)
+            orderGets(place)
+            assertEquals(why, say("I'll be late. Mic drop, send it"))
+            assertText("Hi Ram. Hello there. Bye", box)
+            assertEquals(listOf("Hello there."), kept.map { it.cleaned })
+        }
+        bench("Hi Ram.") { box ->
+            orderGets("replace", "ok") { throw IOException("No connection") }
+            assertEquals(Strings.Message.offline, say("I'll be late. Mic drop, make it polite"))
+            assertText("Hi Ram. Hello there.", box)
+            assertEquals(listOf(Status.RAW_ONLY), kept.map { it.status }) // History can try it again
+        }
+        bench("Hi Ram.") { box ->
+            orderGets("cannot")
+            transcript = "i'll be late. Mic drop, send it"
+            dictate(raw = true)
+            assertText("Hi Ram. i'll be late", box) // as Raw is written
+        }
+        bench("12 Lake Road", BoxKind(holdsWriting = false)) { box ->
+            assertEquals(Strings.Message.orderNotHere, say("Flat 3. Mic drop, make it shorter"))
+            assertText("12 Lake Road Hello there.", box)
+        }
+    }
+
+    /** Redo comes first: after new words there is nothing to do again. Both are in the box then, and the words in History. */
+    @Test fun `words before a redo are typed after it`() {
+        for (redo in listOf("redo", "bring it again")) bench("hey can u send me the files") { box -> // known here, and said in other words
+            orderGets("replace", "Could you please send me the files?")
+            say("Mic drop, make this formal")
+            say("Mic drop, undo")
+            orderGets("redo")
+            assertNull(say("See you at the station at nine. Mic drop, $redo"))
+            assertText("Could you please send me the files? Hello there.", box)
+            assertEquals("Hello there.", kept.single { it.raw!!.startsWith("See you") }.cleaned)
+            assertEquals(Strings.Message.nothingToRedo, say("See you at the station at nine. Mic drop, $redo"))
+            assertText("Could you please send me the files? Hello there. Hello there.", box)
+        }
+    }
+
+    /** What they take back before it is in the box is still in History, as every dictation that was undone. */
+    @Test fun `words that an order takes back stay in History`() = bench("Hi Ram.") { box ->
+        orderGets("undo")
+        val said = listOf("See you at nine. Mic drop, undo", "See you at nine. Mic drop, go back to how it was")
+        for (words in said) {
+            assertNull(say(words))
+            assertText("Hi Ram.", box)
+        }
+        orderGets("clear")
+        val last = "See you at ten. Mic drop, delete everything"
+        assertNull(say(last))
+        assertText("", box)
+        assertEquals((said + last).toSet(), kept.map { it.raw }.toSet())
+        settings { it.copy(keepsHistory = false) }
+        say("See you at six. Mic drop, undo")
+        assertEquals(3, kept.size)
+    }
+
+    /** The whole sentence is typed, and the next one is no order. */
+    @Test fun `a sentence that ends with mic drop is typed`() {
+        for (words in listOf("My friend made Mic Drop.", "He won the debate, mic drop.")) bench { box ->
+            assertNull(say(words))
+            assertText("Hello there.", box)
+            assertNull(say("write to me when you are home"))
+            assertText("Hello there. Hello there.", box)
+            assertFalse(sent.any(::isOrder), words)
+        }
+    }
+
+    @Test fun `a question is answered on the clipboard`() = bench("kal aayenge") { box ->
+        box.select(4)
+        pass(50)
+        orderGets("answer", "It means that they will come.")
+        assertEquals(Strings.Message.orderAnswered, say("Mic drop, what does this mean?"))
+        assertEquals("It means that they will come.", clipboard.copied)
+        assertText("kal aayenge", box)
+        assertEquals(4, box.start)
+        assertEquals(listOf("It means that they will come."), kept.map { it.cleaned })
+    }
+
+    @Test fun `something new goes below what is there`() = bench("Hi Ram, see you at 6.\n") { box ->
+        orderGets("add", "Happy birthday, sis!")
+        assertNull(say("Mic drop, a birthday wish for my sister"))
+        assertText("Hi Ram, see you at 6.\n\nHappy birthday, sis!", box)
+    }
+
+    /** "Mic drop", a pause that ends the dictation, and then what to do. */
+    @Test fun `after mic drop alone the next words are the order`() = bench("hey can u send me the files") { box ->
+        orderGets("replace", "Could you please send me the files?")
+        assertEquals(Strings.Message.orderEmpty, say("Mic drop."))
+        controller.closed() // it may close meanwhile
+        controller.opened()
+        say("") // a cough
+        transcript = "Make this formal"
+        dictate()
+        assertText("Could you please send me the files?", box)
+        say("Make this formal")
+        assertText("Could you please send me the files? Hello there.", box) // only once
+        say("Mic drop.")
+        pass(15_000)
+        say("Make this formal")
+        assertText("Could you please send me the files? Hello there. Hello there.", box) // too late
     }
 
     /** Mike is somebody they know. That is typed, and never asked about as an order. */
@@ -223,5 +387,26 @@ class SaidOrderTest {
         controller.dictation.tapMic()
         assertText("Could you call me tomorrow?", box)
         assertEquals(listOf("completions"), asked)
+    }
+
+    /** Said after other words, those are typed and it isn't. */
+    @Test fun `Raw that is typed as it is said ends where an order begins`() = bench("Hi.") { box ->
+        settings { it.copy(typesRawLive = true) }
+        orderGets("replace", "Hi, see you.")
+        controller.dictation.holdMic()
+        pass(1000)
+        for ((piece, shown) in listOf("so " to "Hi. so", "see you. " to "Hi. so see you", "Mic " to "Hi. so see you", "drop, " to "Hi. so see you", "make " to "Hi. so see you")) {
+            line.say(piece)
+            pass(30)
+            assertEquals(shown, box.text)
+        }
+        line.end = LiveLine.Heard("so see you. Mic drop, make it short", isWhole = true)
+        controller.dictation.tapMic()
+        assertText("Hi, see you.", box)
+        assertContains(sent.last(), """<text>\nHi. so see you\n</text>""")
+        assertNull(say("Mic drop, undo"))
+        assertText("Hi. so see you", box)
+        assertNull(say("Mic drop, undo"))
+        assertText("Hi.", box)
     }
 }

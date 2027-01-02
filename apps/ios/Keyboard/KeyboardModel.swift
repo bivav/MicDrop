@@ -1,4 +1,5 @@
 import UIKit
+import UniformTypeIdentifiers
 import DictationCore
 
 /// What the model needs from the input view controller that hosts it.
@@ -271,6 +272,8 @@ final class KeyboardModel {
     @ObservationIgnored private var swiped: SwipedWord?
     /// While Raw is said.
     @ObservationIgnored var live: LiveTyping?
+    /// Puts an answer on the iPhone's clipboard, and not on that of the user's other devices.
+    @ObservationIgnored var copies: (String) -> Void = { UIPasteboard.general.setItems([[UTType.plainText.identifier: $0]], options: [.localOnly: true]) }
     /// The dictation just inserted, in its latest style, until its words are learned.
     @ObservationIgnored private var dictated: String?
     @ObservationIgnored private var swipeHabits = WordSuggester.SwipeHabits()
@@ -793,11 +796,11 @@ final class KeyboardModel {
     /// Without a key, the simulator gets made-up answers.
     private static var hasKey: Bool { true }
     private static var client: OpenAIClient { TryOut.isOn ? TryOut.client : OpenAIClient(secrets: KeychainStore.shared()) }
-    private static func liveLine(names: [String]) -> any LiveLine { TryOut.isOn ? TryOut.Line() : OpenAILiveLine(secrets: KeychainStore.shared(), names: names) }
+    private static func liveLine(names: [String]) -> any LiveLine { TryOut.isOn ? TryOut.Line() : OpenAILiveLine(secrets: KeychainStore.shared(), names: Trigger.hints + names) }
     #else
     private static var hasKey: Bool { (try? KeychainStore.shared().read()) != nil }
     private static var client: OpenAIClient { OpenAIClient(secrets: KeychainStore.shared()) }
-    private static func liveLine(names: [String]) -> any LiveLine { OpenAILiveLine(secrets: KeychainStore.shared(), names: names) }
+    private static func liveLine(names: [String]) -> any LiveLine { OpenAILiveLine(secrets: KeychainStore.shared(), names: Trigger.hints + names) }
     #endif
 
     /// Disables the mic with a message when something needed for dictation is missing.
@@ -1043,11 +1046,19 @@ final class KeyboardModel {
             let heard = await live?.finish()
             guard token == dictationToken else { return }
             let pipeline = makePipeline(history, settings: settings)
-            // Words that are in the box already can't be an order
-            var outcome = await pipeline.process(id, heard: heard, takesOrders: live?.typed.isEmpty ?? true)
-            if case .order(let said) = outcome {
+            let calledAt = Self.calledAt
+            var outcome = await pipeline.process(id, heard: heard, takesOrders: true, isCalled: isCalled(id))
+            if case .nothing = outcome { Self.calledAt = calledAt } // a cough: the order still comes
+            if case .order(let call) = outcome {
                 guard token == dictationToken, !Task.isCancelled else { return }
-                let end = await carryOut(said, settings, in: documentID, stopSession, token)
+                let isTyped = live.map { !$0.typed.isEmpty } ?? false
+                // What was typed while it was said ends where the order begins
+                if isTyped, let live, isActive(stopSession), proxy?.fieldID == documentID {
+                    _ = await settle(live, as: call.before.isEmpty ? "" : pipeline.written(call.before, isRaw: true))
+                    guard token == dictationToken, !Task.isCancelled else { return }
+                }
+                let isRaw = history.all().first { $0.id == id }?.rawMode == true
+                let end = await carryOut(call, pipeline, settings, isRaw: isRaw, isTyped: isTyped, in: documentID, stopSession, token)
                 guard token == dictationToken, !Task.isCancelled else { return }
                 guard end == .noOrder else {
                     Self.claimed.remove(id)
@@ -1127,7 +1138,7 @@ final class KeyboardModel {
     /// Makes what was typed live into `text`, if it isn't already: the last words, or all of it after a broken line. What it
     /// put there, or nil, with nothing changed, when something else was typed meanwhile.
     func settle(_ live: LiveTyping, as text: String) async -> String? {
-        let typed = live.typed, whole = typed.prefix(while: \.isWhitespace) + text
+        let typed = live.typed, whole = text.isEmpty ? "" : typed.prefix(while: \.isWhitespace) + text
         guard whole != typed else { return typed }
         let token = dictationToken
         guard await isBeforeCursor(typed), token == dictationToken else { return nil }
@@ -1149,7 +1160,7 @@ final class KeyboardModel {
 
     private func isBeforeCursor(_ text: String) async -> Bool {
         guard let proxy else { return false }
-        await ProxyCursor(proxy: proxy).settle()
+        await ProxyCursor(proxy: proxy).settle(steadyFor: 3)
         return TypingRules.restyleReplacement(before: proxy.documentContextBeforeInput, inserted: text,
                                               selected: proxy.selectedText) != nil
     }
@@ -1158,81 +1169,204 @@ final class KeyboardModel {
 
     /// What came of "Mic drop, …".
     private enum OrderEnd: Equatable {
-        /// This is in the box now.
-        case written(String)
-        case done
-        /// Nothing changed, and why.
-        case refused(String)
+        /// This was written into the box. `isPart`: of a very long text, only the end was read.
+        case written(String, isPart: Bool)
+        /// An answer to a question. It was copied, and the text stays.
+        case answered(String)
+        /// Something was undone or done again. `typed`: the words before that, which are in the box now.
+        case done(typed: String = "")
+        /// The order changed nothing, and why. `typed`: the words before it, which are in the box now.
+        case refused(String, typed: String = "")
         /// It couldn't be asked. Its words stay in History, as those of a dictation.
         case failed(String)
         /// The keyboard was closed meanwhile, or the user went to another box.
         case left
-        /// Only a sentence that begins so: it is typed.
+        /// Only a sentence that has "mic drop" in it: it is typed.
         case noOrder
     }
 
-    /// Does what was asked with the text in the box the order was said in. ✕ stops it, as long as nothing was changed.
-    private func carryOut(_ said: String, _ settings: AppSettings, in field: UUID?, _ startSession: Int, _ token: UUID) async -> OrderEnd {
+    /// How much of a long text an order takes. Reading it moves the cursor through all of it.
+    private static let longestOrder = 10_000
+    /// "Mic drop" was all that was said, and when: what is said next is the order. It outlives the keyboard, which iOS closes at will.
+    private static var calledAt: Date?
+    private static let callLasts: TimeInterval = 15
+
+    /// Whether this dictation is the order that "mic drop" was said for. Only the next one can be.
+    private func isCalled(_ id: UUID) -> Bool {
+        defer { Self.calledAt = nil }
+        guard let called = Self.calledAt, let record = history?.all().first(where: { $0.id == id }) else { return false }
+        return record.createdAt.timeIntervalSince(called) < Self.callLasts
+    }
+
+    /// Does what was asked with the text in the box the order was said in: the selected one, or all of it. ✕ stops it, as long as nothing
+    /// was changed. `isRaw`: words before the order are written as they were said. `isTyped`: they are in the box already.
+    private func carryOut(_ call: Trigger.Call, _ pipeline: DictationPipeline, _ settings: AppSettings, isRaw: Bool, isTyped: Bool, in field: UUID?,
+                          _ startSession: Int, _ token: UUID) async -> OrderEnd {
         func isStill() -> Bool { token == dictationToken && isActive(startSession) && proxy?.fieldID == field }
         guard isStill() else { return .left }
-        guard !hasSelection else { return .refused(Strings.Message.deselectFirst) }
         backspacePressEnded() // still held, it would delete what is being changed
-        switch SpokenOrder.known(in: said) {
-        case .undo: return await step(isBack: true)
-        case .redo: return await step(isBack: false)
-        case .nothing: return .refused(Strings.Message.orderEmpty)
-        case nil: break
+        let known = SpokenOrder.known(in: call.sentence)
+        switch known {
+        case .undo where call.before.isEmpty || isTyped: return await step(isBack: true)
+        case .undo: return .done() // what they just said, which isn't in the box yet. It is in History
+        case .redo where call.before.isEmpty || isTyped: return await step(isBack: false)
+        case .nothing: Self.calledAt = Date()
+        case .redo, nil: break
         }
+        let before = call.before.isEmpty ? "" : await pipeline.written(call.before, isRaw: isRaw)
+        guard isStill() else { return .left }
+        if known == .redo { return await redo(andType: { typeWords(before) }) }
         // An address or a code is nothing to rewrite, and is never sent
-        guard fieldHoldsWriting else { return .refused(Strings.Message.orderNotHere) }
-        let start = fieldPlace, (message, moved) = await readMovingCursor(), place = fieldPlace, original = TypedRun(message)
-        /// Reading left the cursor at the end. Whatever doesn't take the place of the text finds it where it was.
+        guard known == nil, fieldHoldsWriting else {
+            return .refused(known == .nothing ? Strings.Message.orderEmpty : Strings.Message.orderNotHere, typed: isTyped ? "" : typeWords(before))
+        }
+        let picked = proxy?.selectedText ?? "", new = isTyped ? "" : before
+        let isCut = MessageToFix.mayBeCut(picked) // then all of it is read, and it isn't selected any more
+        let shown = TypingRules.textToInsert(dictated: new, before: proxy?.documentContextBeforeInput)
+        guard let reading = picked.isEmpty ? await readAll() : isCut ? await readPicked(picked) : .init(text: picked) else {
+            return isStill() ? .refused(Strings.Message.orderPicked, typed: typeWords(new)) : .left
+        }
+        let place = fieldPlace
+        /// Reading left the cursor at the end. Whatever doesn't take the place of the text finds it where it was, unless somebody typed.
         func returnCursor() async {
-            if isActive(startSession), fieldPlace == place { await moveCursor(by: -moved, to: start) }
+            if isActive(startSession), fieldPlace == place { await self.returnCursor(reading) }
         }
         guard isStill() else {
             await returnCursor()
             return .left
         }
+        /// The words before an order that wrote nothing.
+        func typeNew() async -> String {
+            guard isCut, !new.isEmpty else { return typeWords(new) }
+            return await replace(reading.text, with: new, at: place, as: .whole(UUID())) == nil ? "" : new
+        }
+        // Words said over a selection take its place, as a dictation does
+        let all = TypedRun(new.isEmpty ? reading.text : picked.isEmpty ? reading.with(shown) : new)
         do throws(DictationError) {
-            let result = try await Self.client.carryOut(said, on: original.core, writesIn: settings.writesIn, names: settings.names)
-            if !isStill() || result.place != .replace || result.text == original.core { await returnCursor() }
-            guard isStill() else { return .left }
+            let result = try await Self.client.carryOut(call.sentence, on: all.core, saidBefore: before, isWhole: reading.isWhole,
+                                                        writesIn: settings.writesIn, names: settings.names)
+            guard isStill() else {
+                await returnCursor()
+                return .left
+            }
+            func refused(_ why: String) async -> OrderEnd {
+                await returnCursor()
+                return isStill() ? .refused(why, typed: await typeNew()) : .left
+            }
+            var text: String
             switch result.place {
-            case .undo: return await step(isBack: true)
-            case .redo: return await step(isBack: false)
-            case .noText: return .refused(Strings.Message.nothingToChange)
-            case .cannot: return .refused(Strings.Message.orderCannot)
-            case .dictation: return .noOrder
-            case .replace: break
+            case .replace: text = all.replacement(fixed: result.text)
+            case .add: text = all.core.isEmpty ? result.text : String(all.text.reversed().drop(while: \.isWhitespace).reversed()) + "\n\n" + result.text
+            case .clear: text = ""
+            case .answer:
+                copies(result.text)
+                await returnCursor()
+                if isStill() { _ = await typeNew() }
+                return .answered(result.text)
+            case .undo where !new.isEmpty:
+                await returnCursor()
+                return .done()
+            case .undo, .redo:
+                await returnCursor() // what was written is looked for at the cursor
+                guard isStill() else { return .left }
+                return result.place == .undo ? await step(isBack: true) : await redo(andType: typeNew)
+            case .noText: return await refused(Strings.Message.nothingToChange)
+            case .cannot: return await refused(Strings.Message.orderCannot)
+            case .dictation:
+                await returnCursor()
+                return .noOrder
             }
-            guard result.text != original.core else { return .refused(Strings.Message.looksGood) }
+            if text.isEmpty, reading.text.isEmpty { return new.isEmpty ? .refused(Strings.Message.nothingToChange) : .done() }
+            guard text != reading.text else { return await refused(Strings.Message.looksGood) }
             resetTypedRun() // what they typed is learned as they typed it
-            guard await replace(message, with: original.replacement(fixed: result.text), at: place, as: .whole(UUID())) != nil else {
-                return .refused(Strings.Message.changedCannotReplace)
+            if picked.isEmpty || isCut {
+                guard await replace(reading.text, with: text, at: place, as: .whole(UUID())) != nil else { return .refused(Strings.Message.changedCannotReplace) }
+            } else {
+                guard fieldPlace == place, proxy?.selectedText == picked else { return .refused(Strings.Message.changedCannotReplace) }
+                change(deleting: text.isEmpty ? 1 : 0, inserting: text, as: .whole(UUID()))
             }
-            settlesBy = Self.settles(after: message)
+            settlesBy = Self.settles(after: reading.text)
             updateCanProofread()
-            return .written(result.text)
+            return .written(result.place == .clear ? "" : result.text, isPart: !reading.isWhole)
         } catch {
             await returnCursor()
+            if isStill() { _ = await typeNew() }
             return .failed(Self.proofreadErrorText(error))
         }
+    }
+
+    /// The words before an order that wrote nothing: they go in as every dictation. Gives them back.
+    @discardableResult private func typeWords(_ text: String) -> String {
+        guard !text.isEmpty else { return "" }
+        change(inserting: TypingRules.textToInsert(dictated: text, before: proxy?.documentContextBeforeInput), as: .whole(UUID()))
+        resetTypedRun() // dictated text isn't hand-typed
+        updateCanProofread()
+        return text
+    }
+
+    /// A long selection, of which the app shows only a part.
+    private func readPicked(_ picked: String) async -> MessageToFix.Reading? {
+        guard let proxy else { return nil }
+        let before = proxy.documentContextBeforeInput ?? ""
+        isReplacing = true
+        isReadingMessage = true
+        let reading = await MessageToFix.readSelection(ProxyCursor(proxy: proxy), showing: picked, after: before, upTo: Self.longestOrder)
+        isReplacing = false
+        isReadingMessage = false
+        return reading
+    }
+
+    /// To where it was before the text was read, when that was not at the end.
+    private func returnCursor(_ reading: MessageToFix.Reading) async {
+        guard reading.moved != 0, let proxy, !hasSelection else { return }
+        isReplacing = true
+        isReadingMessage = true
+        _ = await ProxyCursor(proxy: proxy).move(by: -reading.moved)
+        isReplacing = false
+        isReadingMessage = false
+    }
+
+    /// Everything in the box, however long it is, up to `longestOrder`. An app that is still busy may show it wrongly at first.
+    private func readAll() async -> MessageToFix.Reading {
+        guard let proxy else { return .init(text: "") }
+        isReplacing = true
+        isReadingMessage = true
+        var reading: MessageToFix.Reading?
+        for turn in 0..<3 where reading == nil {
+            if turn > 0 { try? await Task.sleep(for: .milliseconds(150)) }
+            reading = await MessageToFix.read(ProxyCursor(proxy: proxy), upTo: Self.longestOrder, ahead: Self.longestOrder)
+        }
+        isReplacing = false
+        isReadingMessage = false
+        if !typedRun.text.isEmpty, !typedRunStillMatches() { resetTypedRun(stillTyping: true) }
+        return reading ?? .init(text: MessageToFix.visiblePart(proxy.documentContextBeforeInput ?? ""), isWhole: false)
     }
 
     /// The same as Undo and Redo behind the three dots.
     private func step(isBack: Bool) async -> OrderEnd {
         guard (isBack ? undoable : redoable) != nil else { return .refused(isBack ? Strings.Message.nothingToUndo : Strings.Message.nothingToRedo) }
         await walk(isBack: isBack, isOrder: true)?.value
-        return .done
+        return .done()
     }
 
-    /// History keeps what an order wrote, and the words of one that couldn't be carried out: they may have been no order at all.
+    /// Redo, and then the words that were said before it: after those there would be nothing to do again.
+    private func redo(andType type: () async -> String) async -> OrderEnd {
+        switch await step(isBack: false) {
+        case .refused(let why, _): .refused(why, typed: await type())
+        default: .done(typed: await type())
+        }
+    }
+
+    /// History keeps what an order wrote, and the words of one that couldn't be carried out: they may have been no order at all. Words that
+    /// were said before an order stay too, when it took them back.
     private func ended(_ end: OrderEnd, _ id: UUID, _ settings: AppSettings, isOpen: Bool) {
         var message: String?
         switch end {
-        case .written(let text):
-            if settings.keepsHistory, var record = history?.all().first(where: { $0.id == id }) {
+        case .refused(_, typed: "") where !isOnlyCalled(id): break
+        case .written("", _), .done(typed: ""):
+            if !settings.keepsHistory || !hasWordsBefore(id) { try? history?.delete(id: id) }
+        case .written(let text, _), .answered(let text), .refused(_, typed: let text), .done(typed: let text):
+            if !text.isEmpty, settings.keepsHistory, var record = history?.all().first(where: { $0.id == id }) {
                 record.cleaned = text
                 record.status = .done
                 try? history?.update(record)
@@ -1240,9 +1374,14 @@ final class KeyboardModel {
             } else {
                 try? history?.delete(id: id)
             }
-        case .done, .noOrder: try? history?.delete(id: id)
-        case .refused(let why), .failed(let why): message = why
+        case .noOrder, .failed, .left: break
+        }
+        switch end {
+        case .written(_, isPart: true): message = Strings.Message.orderPart
+        case .answered: message = Strings.Message.orderAnswered
+        case .refused(let why, _), .failed(let why): message = why
         case .left: message = Strings.Message.savedToHistory
+        case .written, .done, .noOrder: break
         }
         guard isOpen else {
             mic = .idle
@@ -1251,6 +1390,16 @@ final class KeyboardModel {
         }
         if let message { showChip(message, for: 3) } else { mic = .idle }
         updateAutoCapitalization()
+    }
+
+    /// Nothing but "mic drop" was said. The order still comes, so there is nothing to keep.
+    private func isOnlyCalled(_ id: UUID) -> Bool {
+        history?.all().first { $0.id == id }?.raw.flatMap(Trigger.command)?.allSatisfy(\.isWhitespace) ?? true
+    }
+
+    /// "See you at nine. Mic drop, undo."
+    private func hasWordsBefore(_ id: UUID) -> Bool {
+        history?.all().first { $0.id == id }?.raw.flatMap(Trigger.call)?.before.isEmpty == false
     }
 
     // MARK: - Cancel
@@ -1921,35 +2070,16 @@ final class KeyboardModel {
     private var hasSelection: Bool { !(proxy?.selectedText?.isEmpty ?? true) }
 
     /// The whole message, with the cursor left at its end; or, where the app doesn't allow that, what is shown.
-    private func readMessage() async -> String { await readMovingCursor().message }
-
-    /// `moved`: how far the cursor is from where it was.
-    private func readMovingCursor() async -> (message: String, moved: Int) {
-        guard let proxy else { return ("", 0) }
+    private func readMessage() async -> String {
+        guard let proxy else { return "" }
         isReplacing = true
         isReadingMessage = true
-        let cursor = CountingCursor(ProxyCursor(proxy: proxy))
-        let message = await MessageToFix.read(cursor)
+        let message = await MessageToFix.read(ProxyCursor(proxy: proxy))
         isReplacing = false
         isReadingMessage = false
         // The cursor may have moved off the typed run.
         if !typedRun.text.isEmpty, !typedRunStillMatches() { resetTypedRun(stillTyping: true) }
-        return (message ?? MessageToFix.visiblePart(proxy.documentContextBeforeInput ?? ""), cursor.moved)
-    }
-
-    /// Puts the cursor back to `place`, which is `offset` away.
-    private func moveCursor(by offset: Int, to place: FieldPlace) async {
-        guard offset != 0, let proxy, !hasSelection else { return }
-        isReplacing = true
-        isReadingMessage = true
-        let cursor = ProxyCursor(proxy: proxy)
-        _ = await cursor.move(by: offset)
-        // An app's own box counts 🙂 as two and a web page as one, so there it can be a few letters too far
-        var steps = 0
-        while fieldPlace != place, steps < 12, await cursor.move(by: 1) { steps += 1 }
-        if fieldPlace != place, steps > 0 { _ = await cursor.move(by: -steps) }
-        isReplacing = false
-        isReadingMessage = false
+        return message ?? MessageToFix.visiblePart(proxy.documentContextBeforeInput ?? "")
     }
 
     /// When a slow app has caught up with a new text for this one: later with more to replace.
@@ -2131,41 +2261,36 @@ final class KeyboardModel {
         var after: String? { proxy.documentContextAfterInput }
 
         func move(by offset: Int) async -> Bool {
-            let old = [before, after]
+            let old = shown
             proxy.adjustTextPosition(byCharacterOffset: offset)
-            return await settle(from: old)
-        }
-
-        /// The proxy first guesses, then shows what the app really has (about 10 ms later). So wait until it has been
-        /// `steadyFor` reads the same, 10 ms apart, and give a change from `old` 120 ms to appear.
-        @discardableResult func settle(from old: [String?]? = nil, steadyFor: Int = 3) async -> Bool {
-            var last = [before, after]
-            var steady = 0
-            for _ in 0..<40 {
-                try? await Task.sleep(for: .milliseconds(10))
-                let now = [before, after]
+            // First the proxy guesses, from the text it knew. What the app really shows comes about 10 ms later, or more when the
+            // app is busy: a guess gets 50 ms, and no change at all 120 ms
+            var last = old, steady = 0, hasMoved = false
+            for _ in 0..<80 {
+                try? await Task.sleep(for: .milliseconds(5))
+                let now = shown
                 steady = now == last ? steady + 1 : 0
                 last = now
-                if steady >= (now == old ? 12 : steadyFor) { break }
+                hasMoved = hasMoved || now != old
+                if steady >= (!hasMoved ? 24 : now.joined() == old.joined() ? 10 : 2) { break }
             }
-            return last != old
-        }
-    }
-
-    /// Knows how far it has moved the cursor.
-    @MainActor private final class CountingCursor: FieldCursor {
-        private let cursor: ProxyCursor
-        private(set) var moved = 0
-
-        init(_ cursor: ProxyCursor) { self.cursor = cursor }
-
-        var before: String? { cursor.before }
-        var after: String? { cursor.after }
-
-        func move(by offset: Int) async -> Bool {
-            let hasMoved = await cursor.move(by: offset)
-            if hasMoved { moved += offset }
             return hasMoved
+        }
+
+        func wait() async { try? await Task.sleep(for: .milliseconds(100)) }
+
+        private var shown: [String] { [before ?? "", after ?? ""] }
+
+        /// Until what is shown has been the same for `steadyFor` reads, 10 ms apart.
+        func settle(steadyFor: Int) async {
+            var last = shown, steady = 0
+            for _ in 0..<40 {
+                try? await Task.sleep(for: .milliseconds(10))
+                let now = shown
+                steady = now == last ? steady + 1 : 0
+                last = now
+                if steady >= steadyFor { break }
+            }
         }
     }
 

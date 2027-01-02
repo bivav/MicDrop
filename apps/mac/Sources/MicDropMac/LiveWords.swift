@@ -52,7 +52,7 @@ final class LiveWords: @unchecked Sendable {
             let socket = URLSession.openAI.webSocketTask(with: request)
             self.socket = socket
             socket.resume()
-            send(LiveSession.settings(words: words))
+            send(LiveSession.settings(words: Trigger.hints + words))
             receive(from: socket)
         }
     }

@@ -35,7 +35,17 @@ import UIKit
         let line = showsOneLine ? after.prefix { $0 != "\n" } : after[...]
         return line.isEmpty ? nil : String(line.prefix(showsAtMost))
     }
-    var selectedText: String?
+    var selectedText: String? {
+        get { picked.map { cutsSelection ? Self.cut($0) : $0 } }
+        set { picked = newValue }
+    }
+    private var picked: String?
+    private static func cut(_ text: String) -> String {
+        let sentences = text.components(separatedBy: ". ")
+        return sentences.count < 3 ? text : sentences[0] + ".   " + sentences.last!
+    }
+    /// Of a long one iOS tells only the first and the last sentence.
+    var cutsSelection = false
     var documentInputMode: UITextInputMode? { nil }
     var documentIdentifier = UUID()
     var hasText: Bool { !isStuck && !(before + after).isEmpty }
@@ -44,16 +54,24 @@ import UIKit
     var textContentType: UITextContentType! = nil
     var autocapitalizationType = UITextAutocapitalizationType.sentences
 
-    func insertText(_ text: String) { before += text }
+    func insertText(_ text: String) {
+        selectedText = nil // what is typed takes its place
+        before += text
+    }
     private(set) var deletes = 0
     func deleteBackward() {
         deletes += 1
+        if selectedText?.isEmpty == false { return selectedText = nil }
         let gone = TypingRules.deleted(by: 1, from: before) // letters like ಮಾ in two steps
         before = String(before.unicodeScalars.dropLast(gone.unicodeScalars.count))
         if before.isEmpty, sticksWhenEmptied { isStuck = true }
     }
     func adjustTextPosition(byCharacterOffset offset: Int) {
         moves += 1
+        if let picked, offset != 0 { // from its end
+            before += picked
+            self.picked = nil
+        }
         if offset != 0 { isStuck = false }
         let all = Array((before + after).utf16), place = min(max(before.utf16.count + offset, 0), all.count)
         before = String(decoding: all[..<place], as: UTF16.self)

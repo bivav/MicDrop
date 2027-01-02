@@ -2,8 +2,8 @@ import Foundation
 
 public enum PipelineOutcome: Equatable, Sendable {
     case insert(String), nothing, failed(DictationError)
-    /// "Mic drop, …": the whole sentence. The keyboard carries it out, see `SpokenOrder`.
-    case order(String)
+    /// "Mic drop, …", and what was said before it. The keyboard carries it out, see `SpokenOrder`.
+    case order(Trigger.Call)
 }
 
 public struct DictationPipeline: Sendable {
@@ -24,8 +24,9 @@ public struct DictationPipeline: Sendable {
     /// records; returns `.nothing` without any request for `.done`/`.empty` records and for records another process
     /// (keyboard or app) holds an unexpired lease on. A `.rawOnly` record that has its raw transcript only re-runs
     /// cleanup. `heard`: what was heard while it was said, so the recording isn't sent as well. `takesOrders`: there is a box that an order
-    /// can be about. Without one, or when it is processed again, it is written like everything else that was said.
-    public func process(_ id: UUID, heard: String? = nil, takesOrders: Bool = false) async -> PipelineOutcome {
+    /// can be about. Without one, or when it is processed again, it is written like everything else that was said. `isCalled`: "mic drop" was
+    /// all that was said right before this, so this is the order.
+    public func process(_ id: UUID, heard: String? = nil, takesOrders: Bool = false, isCalled: Bool = false) async -> PipelineOutcome {
         let audio = history.audioURL(for: id)
         let audioBytes = (try? audio.resourceValues(forKeys: [.fileSizeKey]))?.fileSize ?? 0
         let lease = OpenAIClient.transcriptionTimeout(audioBytes: audioBytes) + Self.leaseMargin
@@ -47,8 +48,8 @@ public struct DictationPipeline: Sendable {
             raw = heard
         } else {
             do {
-                raw = try await client.transcribe(audioFile: audio, mimeType: record.mimeType, names: settings.names,
-                                                  languages: settings.languages)
+                raw = try await client.transcribe(audioFile: audio, mimeType: record.mimeType,
+                                                  names: (takesOrders ? Trigger.hints : []) + settings.names, languages: settings.languages)
             } catch {
                 record.status = .transcribeFailed
                 record.lastError = error.chipText
@@ -67,12 +68,12 @@ public struct DictationPipeline: Sendable {
             return .nothing
         }
         record.raw = raw
-        if takesOrders, Trigger.command(in: raw) != nil {
+        if takesOrders, let call = Trigger.call(in: raw) ?? (isCalled ? Trigger.Call(after: raw) : nil) {
             // Only its words, for as long as it isn't carried out
             record.status = .rawOnly
             record.processingUntil = nil
             try? history.update(record)
-            return .order(raw)
+            return .order(call)
         }
         // "… in Nepali" at the end picks the script; the command itself is never typed.
         let command = LanguageCommand.parse(raw)
@@ -118,5 +119,13 @@ public struct DictationPipeline: Sendable {
         record.processingUntil = nil
         try? history.update(record)
         return .insert(command.asSaid)
+    }
+
+    /// Words that were said before an order, as they are written in the box. When they can't be cleaned up, as they were said.
+    public func written(_ said: String, isRaw: Bool) async -> String {
+        let command = LanguageCommand.parse(said)
+        if isRaw, settings.script(asked: command.script)?.isAlways != true { return command.asSaid }
+        let cleaned = try? await client.cleanup(transcript: command.text, systemPrompt: settings.effectivePrompt(script: command.script, isRaw: isRaw))
+        return cleaned.flatMap { $0.isEmpty ? nil : $0 } ?? command.asSaid
     }
 }

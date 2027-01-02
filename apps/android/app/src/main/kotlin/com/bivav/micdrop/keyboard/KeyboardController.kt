@@ -63,7 +63,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     )
     private val undoing = Undoing(box, state, typing, styles)
     val dictation: Dictation = Dictation(
-        box, state, typing, styles, Orders(box, typing, undoing, phone.client), phone.recorder, phone.liveLine, history, settings,
+        box, state, typing, styles, Orders(box, typing, undoing, phone.client, phone.clipboard), phone.recorder, phone.liveLine, history, settings,
         pipeline = { DictationPipeline(phone.client, history, it) },
         scope = scope, files = files, uptime = phone.uptime, now = phone.now,
     )

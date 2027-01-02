@@ -2,6 +2,7 @@ package com.bivav.micdrop.keyboard
 
 import com.bivav.micdrop.core.EditHistory
 import com.bivav.micdrop.core.MessageToFix
+import com.bivav.micdrop.core.characters
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.core.lengthToDelete
 import kotlinx.coroutines.CoroutineScope
@@ -210,10 +211,34 @@ class TextBox(private val scope: CoroutineScope) {
         return true
     }
 
-    /** The whole message, freshly read. */
-    fun message(): MessageToFix.Message {
-        read(beforeUnits = 2 * MessageToFix.MAX_LENGTH, afterUnits = 2 * MessageToFix.MAX_AHEAD)
-        return MessageToFix.around(before, after)
+    /** The whole message, freshly read. Of a very long one the end, or [maxLength] of it. */
+    fun message(maxLength: Int = MessageToFix.MAX_LENGTH, maxAhead: Int = MessageToFix.MAX_AHEAD): MessageToFix.Message {
+        read(beforeUnits = 2 * maxLength, afterUnits = 2 * maxAhead)
+        val message = MessageToFix.around(before, after, maxLength, maxAhead)
+        return if (beforeIsCut || afterIsCut) message.copy(isWhole = false) else message
+    }
+
+    /** What an order is about. */
+    data class Found(val message: MessageToFix.Message, val isPicked: Boolean, val place: Place)
+
+    /** The selected text, or all of it. Null when something is selected that is longer than [maxLength], or that the app doesn't tell. */
+    fun find(maxLength: Int): Found? {
+        if (!hasSelection) return message(maxLength, maxLength).let { Found(it, isPicked = false, place) }
+        read()
+        val picked = selected()?.takeIf { it.length <= 2 * maxLength && it.characters().size <= maxLength } ?: return null
+        return Found(MessageToFix.Message(picked, beforeCursor = 0), isPicked = true, place)
+    }
+
+    /** Puts [new] in the place of what was [found], as long as nothing of it changed. */
+    fun replace(found: Found, new: String, maxLength: Int, kind: EditHistory.Kind): Boolean {
+        if (find(maxLength) != found) return false
+        val old = found.message
+        if (!found.isPicked) return replaceMessage(old.text, old.beforeCursor, new, kind)
+        remember(old.text, new, before, after, kind)
+        noteInserted(new)
+        if (new.isEmpty()) connection?.pressDelete() else connection?.insert(new)
+        checkSoon()
+        return true
     }
 
     // Undo and redo
