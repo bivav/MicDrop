@@ -212,7 +212,7 @@ private struct ClipRow: View {
                     } else if clip.isFavourite {
                         ScaledIcon(.star, isChosen: true)
                     }
-                    Text(showsCopied ? Strings.History.copied : clip.copiedAt.inWords).contentTransition(.interpolate)
+                    Text(showsCopied ? Strings.History.copied : [kind?.title, clip.copiedAt.inWords].compactMap(\.self).joined(separator: " · ")).contentTransition(.interpolate)
                 }
                 .font(.footnote)
                 .foregroundStyle(showsCopied ? .primary : .secondary)
@@ -240,6 +240,9 @@ private struct ClipRow: View {
         }
         .sensoryFeedback(.success, trigger: count)
     }
+
+    /// So it is clear what can be asked for.
+    private var kind: SavedKind? { clip.isFavourite ? SavedKind.of(clip.text) : nil }
 
     private var favourite: some View {
         Button(clip.isFavourite ? Strings.Clipboard.unfavourite : Strings.Clipboard.favourite, line: clip.isFavourite ? .starOff : .star) {

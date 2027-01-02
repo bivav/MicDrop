@@ -3,6 +3,7 @@ package com.bivav.micdrop.keyboard
 import com.bivav.micdrop.core.Clip
 import com.bivav.micdrop.core.ClipList
 import com.bivav.micdrop.core.ClipboardStore
+import com.bivav.micdrop.core.SavedText
 import com.bivav.micdrop.core.SettingsStore
 import com.bivav.micdrop.core.characters
 import java.io.IOException
@@ -61,6 +62,14 @@ class Clips(
         set(value) { state.copied.value = value }
     private val isOpen get() = state.screen.value == Screen.CLIPBOARD || state.draft.value != null
 
+    /**
+     * The panel opened to say which favourite an order meant. The one that is tapped is typed as the order would have, and is called
+     * [name] from then on: the same order finds it.
+     */
+    private class Asked(val name: String?)
+
+    private var asked: Asked? = null
+
     /** The keyboard came up. */
     fun opened(isOn: Boolean) {
         copied = Copied(isOn)
@@ -69,6 +78,7 @@ class Clips(
 
     /** It went away. A text that was being edited stays as it was. */
     fun closed() {
+        asked = null
         state.draft.value = null
         copied = copied.copy(list = null)
     }
@@ -94,12 +104,30 @@ class Clips(
     /** The clipboard button. */
     fun show() {
         if (state.status.value.isPassword) return
+        asked = null
         go(Screen.CLIPBOARD)
         work {}
     }
 
+    /** The favourites, after every change made so far. */
+    suspend fun saved(): List<SavedText> = turn.withLock { withContext(files) { store.list(now()).favourites.map(::SavedText) } }
+
+    /** Which one did an order mean? */
+    fun ask(name: String?) {
+        show()
+        asked = Asked(name)
+    }
+
+    /** The user is in another box. What was asked was about the one before. */
+    fun stopAsking() {
+        if (asked == null) return
+        asked = null
+        if (state.screen.value == Screen.CLIPBOARD) go(Screen.KEYS)
+    }
+
     /** Back to the letters. */
     fun hide() {
+        asked = null
         go(Screen.KEYS)
         typing.showPage(0)
     }
@@ -117,7 +145,12 @@ class Clips(
     }
 
     fun type(clip: Clip) {
-        typing.paste(clip.text)
+        typing.paste(clip.text, isSaid = asked != null)
+        asked?.name?.let { name ->
+            val now = now()
+            // Only a favourite without a name gets one here.
+            change { list -> if (list.favourites.any { it.id == clip.id && it.name == null }) list.withName(clip.id, name, now) else list }
+        }
         hide()
     }
 

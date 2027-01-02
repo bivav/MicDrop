@@ -157,6 +157,20 @@ final class Clips {
         return Self.files.sync { store.list() }.clips.first { $0.id == id }?.text
     }
 
+    /// The favourites, and what each of them is.
+    func saved() async -> [SavedText] {
+        guard let store else { return [] }
+        return await withCheckedContinuation { done in Self.files.async { done.resume(returning: store.list().favourites.map(SavedText.init)) } }
+    }
+
+    /// Only a favourite without a name gets one here.
+    func call(_ id: UUID, _ name: String) {
+        change { list in
+            guard let clip = list.clips.first(where: { $0.id == id }), clip.isFavourite, clip.name == nil else { return }
+            list.setName(id, name, now: Date())
+        }
+    }
+
     func setFavourite(_ id: UUID, _ on: Bool) { change { $0.setFavourite(id, on, now: Date()) } }
     func delete(_ id: UUID) { change { $0.delete(id) } }
     func edit(_ id: UUID, to text: String) { change { $0.edit(id, to: text) } }

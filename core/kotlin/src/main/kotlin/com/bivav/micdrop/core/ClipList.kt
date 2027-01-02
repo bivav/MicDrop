@@ -109,5 +109,13 @@ public data class ClipList(val clips: List<Clip> = emptyList()) {
             fun core(name: String) = name.lowercase().filter { !it.isSpace() && it !in "-‐‑" }.ifEmpty { name }
             return core(a) == core(b)
         }
+
+        /** Whether two names are the same when they are said: nobody says 🏠. */
+        internal fun soundsSame(a: String, b: String): Boolean = nameWords(a) == nameWords(b)
+
+        /** What of a name is said: "Mum's" is Mum. One without letters is only itself. */
+        internal fun nameWords(name: String): List<String> = name.lowercase().replace(OWNING, "$1").words().ifEmpty { listOf(name) }
+
+        private val OWNING = Regex("""(\p{L})['’]s(?![\p{L}\p{M}\p{N}])""")
     }
 }

@@ -11,6 +11,7 @@ import XCTest
     private var host: PretendHost!
     private var model: KeyboardModel!
     private var history: HistoryStore!
+    private var saved: ClipboardStore!
     private var earlier: AppSettings!
     private var defaults: UserDefaults { .appGroup ?? .standard }
 
@@ -32,7 +33,8 @@ import XCTest
         box = PretendBox()
         host = PretendHost(box)
         history = HistoryStore(directory: folder)
-        model = KeyboardModel(recorder: recorder, history: history)
+        saved = ClipboardStore(directory: folder.appending(path: "saved"))
+        model = KeyboardModel(recorder: recorder, history: history, clips: Clips(store: saved, clipboard: PretendClipboard()))
         model.host = host
         model.willAppear()
         model.mic = .idle // without a key it asks for one
@@ -193,6 +195,176 @@ import XCTest
         XCTAssertEqual(message, Strings.Message.orderNotHere)
         XCTAssertEqual(box.before, "12 Lake Road")
         XCTAssertEqual(MadeUpAnswers.asked, 1)
+    }
+
+    // MARK: - Saved texts
+
+    private let address = "12 Example Street\nKathmandu"
+
+    func testItTypesASavedText() async throws {
+        try saved.change { $0.save(address, name: "Home address", now: Date()) }
+        box.before = "I live at"
+        let message = try await say("Mic drop, enter my home address")
+        XCTAssertNil(message)
+        XCTAssertEqual(box.before, "I live at " + address)
+        XCTAssertEqual(MadeUpAnswers.asked, 1, "Only what was said")
+        XCTAssertEqual(kept, [], "The address isn't kept a second time")
+        try await say("Mic drop, undo")
+        XCTAssertEqual(box.before, "I live at")
+    }
+
+    /// What it is for, more than any other. The text of the box is still not sent, nor is what was saved.
+    func testItTypesItInABoxForAnAddress() async throws {
+        try saved.change { $0.save(address, name: "Home address", now: Date()) }
+        box.textContentType = .fullStreetAddress
+        box.before = "Floor 2,"
+        model.textDidChange()
+        try await say("Mic drop, put in the place where I live")
+        XCTAssertEqual(box.before, "Floor 2, " + address)
+        XCTAssertFalse(MadeUpAnswers.question.contains("Floor 2") || MadeUpAnswers.question.contains("Example Street"))
+        XCTAssertTrue(MadeUpAnswers.question.contains("Home address"))
+        let message = try await say("Mic drop, translate this to English")
+        XCTAssertEqual(message, Strings.Message.orderNotHere)
+        XCTAssertEqual(box.before, "Floor 2, " + address)
+    }
+
+    /// A star is enough: what it is, the phone finds out.
+    func testAFavouriteNeedsNoName() async throws {
+        try saved.change { $0.save("+977 1 555 0142", name: "", now: Date()); $0.save(address, name: "", now: Date()); $0.add("7 Garden Lane, Lalitpur 44700", now: Date()) }
+        try await say("Mic drop, enter my home address")
+        XCTAssertEqual(box.before, address, "One that was only copied doesn't count")
+        XCTAssertEqual(MadeUpAnswers.asked, 1, "Only what was said")
+        box.before = ""
+        try await say("Mic drop, put in the place where I live")
+        XCTAssertEqual(box.before, address)
+        XCTAssertTrue(MadeUpAnswers.question.contains("\nAddress\nPhone Number\n<order>") && !MadeUpAnswers.question.contains("Example Street"))
+    }
+
+    func testTheUserPicksWhenItIsNotClear() async throws {
+        try saved.change { $0.save(address, name: "", now: Date()); $0.save("7 Garden Lane, Lalitpur 44700", name: "", now: Date()) }
+        box.before = "I live at"
+        let message = try await say("Mic drop, enter my address")
+        XCTAssertEqual(message, Strings.Message.whichOne)
+        XCTAssertEqual(box.before, "I live at")
+        XCTAssertEqual(model.mode, .clipboard)
+        XCTAssertEqual(kept, [])
+        let id = try XCTUnwrap(saved.list().clips.first { $0.text == address }).id
+        model.typeClip(id)
+        XCTAssertEqual(box.before, "I live at " + address)
+        // From then on a tap types only the text again
+        model.openClipboard()
+        model.typeClip(id)
+        XCTAssertEqual(box.before, "I live at " + address + address)
+    }
+
+    /// Mum's number isn't "my phone number", and the address of the office isn't "my address". Hers keeps its name.
+    func testSomebodyElsesIsNotTyped() async throws {
+        let number = "+977 1 555 0142", office = "Office: " + address
+        try saved.change { $0.save(number, name: "Mum", now: Date()); $0.save(office, name: "", now: Date()) }
+        for (order, text) in [("type my phone number", number), ("type my address", office)] {
+            box.before = ""
+            let message = try await say("Mic drop, " + order)
+            XCTAssertEqual(message, Strings.Message.whichOne)
+            XCTAssertEqual(box.before, "", order)
+            XCTAssertEqual(model.mode, .clipboard)
+            model.typeClip(try XCTUnwrap(saved.list().clips.first { $0.text == text }).id)
+            XCTAssertEqual(box.before, text)
+        }
+        XCTAssertEqual(saved.list().clips.first { $0.text == number }?.name, "Mum")
+        box.before = ""
+        try await say("Mic drop, type Mum")
+        XCTAssertEqual(box.before, number)
+    }
+
+    /// OpenAI is only told "Phone Number", and may take that for Dad's.
+    func testTheirsIsNotTypedForSomebodyElses() async throws {
+        try saved.change { $0.save("+977 1 555 0142", name: "", now: Date()) }
+        let message = try await say("Mic drop, put in Dad's number")
+        XCTAssertEqual(message, Strings.Message.whichOne)
+        XCTAssertEqual(box.before, "")
+        XCTAssertEqual(model.mode, .clipboard)
+    }
+
+    /// What was typed by hand before it is learned.
+    func testASavedTextTeachesNothing() async throws {
+        try saved.change { $0.save("Quokka Street 12, Zanzibar", name: "Home address", now: Date()) }
+        for letter in "hello" { model.type(String(letter)) }
+        model.space()
+        try await say("Mic drop, enter my home address")
+        XCTAssertEqual(box.before, "Hello Quokka Street 12, Zanzibar")
+        model.space()
+        model.willDisappear()
+        try await Task.sleep(for: .seconds(0.5))
+        XCTAssertEqual(try LearnedWordsStore.shared()?.load().count, 1)
+    }
+
+    /// It was asked about the box the order was said in.
+    func testTheQuestionGoesWithItsBox() async throws {
+        let odd = "Where the old mill was, third door"
+        try saved.change { $0.save(odd, name: "", now: Date()) }
+        try await say("Mic drop, add my home address")
+        XCTAssertEqual(model.mode, .clipboard)
+        box.documentIdentifier = UUID()
+        box.before = "Another"
+        model.textDidChange()
+        XCTAssertEqual(model.mode, .letters)
+        model.openClipboard()
+        model.typeClip(try XCTUnwrap(saved.list().clips.first).id)
+        XCTAssertEqual(box.before, "Another" + odd, "As a tap always does")
+        XCTAssertNil(saved.list().clips.first?.name)
+    }
+
+    /// Nothing that is selected goes for it, also when it was selected while OpenAI was asked.
+    func testItTakesThePlaceOfNothing() async throws {
+        try saved.change { $0.save(address, name: "Home address", now: Date()) }
+        box.before = "I live at"
+        MadeUpAnswers.wait = 0.8
+        try await start("Mic drop, put in the place where I live")
+        for _ in 0..<100 where MadeUpAnswers.asked < 2 { try await Task.sleep(for: .milliseconds(20)) }
+        box.selectedText = "live"
+        for _ in 0..<100 where model.mic == .processing { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertEqual(model.mic, .error(Strings.Message.deselectFirst))
+        XCTAssertEqual(box.before, "I live at")
+    }
+
+    /// It is a favourite, and nobody could know what it is: it is never said that there is none. One tap, and the next time it is known.
+    func testAFavouriteThatIsNotRecognisedIsAskedForOnce() async throws {
+        let odd = "Where the old mill was, third door"
+        try saved.change { $0.save("Thanks!", name: "", now: Date()); $0.save(odd, name: "", now: Date()); $0.add("Order 48213", now: Date()) }
+        let message = try await say("Mic drop, add my home address")
+        XCTAssertEqual(message, Strings.Message.whichOne)
+        XCTAssertEqual(model.mode, .clipboard)
+        model.typeClip(try XCTUnwrap(saved.list().clips.first { $0.text == odd }).id)
+        XCTAssertEqual(box.before, odd)
+        for _ in 1...50 where saved.list().clips.first(where: { $0.text == odd })?.name == nil { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertEqual(saved.list().clips.first { $0.text == odd }?.name, "Home address")
+        for order in ["Mic drop, add my home address", "Mic drop, enter my address"] {
+            box.before = ""
+            try await say(order)
+            XCTAssertEqual(box.before, odd, order)
+        }
+        // OpenAI found none either
+        box.before = ""
+        let other = try await say("Mic drop, type my passport number")
+        XCTAssertEqual(other, Strings.Message.whichOne)
+        model.typeClip(try XCTUnwrap(saved.list().clips.first { $0.text == "Order 48213" }).id)
+        XCTAssertNil(saved.list().clips.first { $0.text == "Order 48213" }?.name, "One that was only copied stays so")
+    }
+
+    /// iOS finds other addresses than a Mac does.
+    func testAddressesAreKnownOnTheIPhone() {
+        for text in ["House No 1234, Phase 7, Mohali", "Home House number 12 street number 5 Guru Nagar near main market Ludhiana", "Home 1234 Sector 70 Mohali Punjab", "Kathmandu-10, New Baneshwor"] {
+            XCTAssertEqual(SavedKind.of(text), .address, text)
+        }
+        for text in ["Thanks, I'll get back to you today.", "Take a left at Baker Street, then call me", "Meet me near the temple, Example Colony", "12 tickets to Delhi, 3 to Pune", "2 kg rice, 1 l milk, 3 eggs"] {
+            XCTAssertNil(SavedKind.of(text), text)
+        }
+    }
+
+    func testOneThatIsNotSavedIsSaidSo() async throws {
+        let message = try await say("Mic drop, type my passport number")
+        XCTAssertEqual(message, Strings.Message.notSaved)
+        XCTAssertEqual(box.before, "")
     }
 
     func testASentenceThatOnlyBeginsSoIsTyped() async throws {

@@ -578,6 +578,53 @@
         "different": "The selected text too, and it can copy the result: see Orders of the Mac."
       }
     },
+    "orders.saved": {
+      "page": "orders.md",
+      "title": "Type a saved text",
+      "ios": {
+        "done": [
+          "SharedExamplesTests: examples",
+          "OrderRequestTests: onlyTheNamesOfSavedTextsAreSent",
+          "SaidOrderTests: testItTypesASavedText",
+          "SaidOrderTests: testAFavouriteNeedsNoName",
+          "SaidOrderTests: testTheUserPicksWhenItIsNotClear",
+          "SaidOrderTests: testSomebodyElsesIsNotTyped",
+          "SaidOrderTests: testTheirsIsNotTypedForSomebodyElses",
+          "SaidOrderTests: testTheQuestionGoesWithItsBox",
+          "SaidOrderTests: testItTakesThePlaceOfNothing",
+          "SaidOrderTests: testASavedTextTeachesNothing",
+          "SaidOrderTests: testItTypesItInABoxForAnAddress",
+          "SaidOrderTests: testOneThatIsNotSavedIsSaidSo",
+          "SaidOrderTests: testAFavouriteThatIsNotRecognisedIsAskedForOnce",
+          "SaidOrderTests: testAddressesAreKnownOnTheIPhone",
+          "picture: copies"
+        ]
+      },
+      "android": {
+        "done": [
+          "SharedExamplesTest: orders",
+          "OrderRequestTest: onlyTheNamesOfSavedTextsAreSent",
+          "SaidOrderTest: it types a saved text",
+          "SaidOrderTest: a favourite needs no name",
+          "SaidOrderTest: the user picks when it is not clear",
+          "SaidOrderTest: somebody else's is not typed",
+          "SaidOrderTest: theirs is not typed for somebody else's",
+          "SaidOrderTest: the question goes with its box",
+          "SaidOrderTest: a saved text goes only where it was asked for",
+          "SaidOrderTest: it types it in a box for an address",
+          "SaidOrderTest: one that is not saved is said so",
+          "SaidOrderTest: one that is not recognised is asked for once",
+          "SaidOrderTest: a saved text teaches the learned words nothing",
+          "SavedTextsOnPhoneTest: knowsWhatTheyAre",
+          "SavedTextsOnPhoneTest: findsTheOneThatIsMeant",
+          "KeyboardTest: typesASavedTextWhenAsked",
+          "picture: copies"
+        ]
+      },
+      "mac": {
+        "missing": "Its clipboard has no names yet, and its orders change what is selected. It comes later."
+      }
+    },
     "orders.undo": {
       "page": "orders.md",
       "title": "Undo by voice",

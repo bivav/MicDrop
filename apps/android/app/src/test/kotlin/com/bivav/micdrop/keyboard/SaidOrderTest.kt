@@ -1,5 +1,7 @@
 package com.bivav.micdrop.keyboard
 
+import com.bivav.micdrop.core.ClipList
+import com.bivav.micdrop.core.ClipboardStore
 import com.bivav.micdrop.core.DictationRecord.Status
 import com.bivav.micdrop.core.LiveLine
 import com.bivav.micdrop.core.WritingLanguage
@@ -140,6 +142,185 @@ class SaidOrderTest {
         assertEquals(Strings.Message.orderNotHere, say("Mic drop, translate this to English"))
         assertEquals(listOf("transcriptions"), asked)
         assertText("12 Lake Road", box)
+    }
+
+    // Saved texts
+
+    private val address = "12 Example Street\nKathmandu"
+    private val odd = "Where the old mill was, third door"
+    private val Bench.clips get() = ClipboardStore(folder).list(System.currentTimeMillis()).clips
+
+    /** Favourites: a text, and its name if it has one. */
+    private fun Bench.save(vararg saved: Pair<String, String>) = change { list ->
+        saved.foldIndexed(list) { i, all, (text, name) -> all.saving(text, name, System.currentTimeMillis() + i) }
+    }
+
+    private fun Bench.change(change: (ClipList) -> ClipList) {
+        ClipboardStore(folder).change(System.currentTimeMillis(), change)
+    }
+
+    private fun Bench.tap(text: String) {
+        controller.clips.type(copied.list!!.clips.single { it.text == text })
+        pass(10)
+    }
+
+    @Test fun `it types a saved text`() = bench("I live at") { box ->
+        save(address to "Home address")
+        assertNull(say("Mic drop, enter my home address"))
+        assertText("I live at $address", box)
+        assertEquals(listOf("transcriptions"), asked) // only what was said
+        assertTrue(kept.isEmpty()) // the address isn't kept a second time
+        assertNull(say("Mic drop, undo"))
+        assertText("I live at", box)
+        assertNull(say("Mic drop, redo"))
+        assertText("I live at $address", box)
+    }
+
+    /** What it is for, more than any other. The text of the box is still not sent, nor is what was saved. */
+    @Test fun `it types it in a box for an address`() = bench("Floor 2,", BoxKind(holdsWriting = false)) { box ->
+        save(address to "Home address")
+        orderGets("saved: Home address")
+        assertNull(say("Mic drop, put in the place where I live"))
+        assertText("Floor 2, $address", box)
+        assertFalse("Floor 2" in sent.last() || "Example Street" in sent.last())
+        assertContains(sent.last(), "Home address")
+        orderGets("replace", "ok")
+        assertEquals(Strings.Message.orderNotHere, say("Mic drop, translate this to English"))
+        assertText("Floor 2, $address", box)
+    }
+
+    /** A star is enough: what it is, the phone finds out. */
+    @Test fun `a favourite needs no name`() = bench { box ->
+        save("+977 1 555 0142" to "", address to "")
+        change { it.adding("7 Garden Lane, Lalitpur 44700", System.currentTimeMillis()) } // one that was only copied doesn't count
+        assertNull(say("Mic drop, enter my home address"))
+        assertText(address, box)
+        assertEquals(listOf("transcriptions"), asked)
+        orderGets("saved: Address")
+        assertNull(say("Mic drop, put in the place where I live"))
+        assertText("$address $address", box)
+        assertContains(sent.last(), """\nAddress\nPhone number"}""")
+        assertFalse("Garden Lane" in sent.last())
+    }
+
+    @Test fun `the user picks when it is not clear`() = bench("I live at") { box ->
+        save(address to "", "7 Garden Lane, Lalitpur 44700" to "")
+        assertEquals(Strings.Message.whichOne, say("Mic drop, enter my address"))
+        assertEquals(Screen.CLIPBOARD, screen)
+        assertText("I live at", box)
+        assertTrue(kept.isEmpty())
+        tap(address)
+        assertEquals(Screen.KEYS, screen)
+        assertText("I live at $address", box)
+        // From then on a tap types only the text again.
+        controller.clips.show()
+        pass(10)
+        tap(address)
+        assertText("I live at $address$address", box)
+    }
+
+    /** Mum's number isn't "my phone number", and the address of the office isn't "my address". Hers keeps its name. */
+    @Test fun `somebody else's is not typed`() = bench { box ->
+        val number = "+977 1 555 0142"
+        val office = "Office: $address"
+        save(number to "Mum", office to "")
+        for ((order, text) in listOf("type my phone number" to number, "type my address" to office)) {
+            box.send()
+            assertEquals(Strings.Message.whichOne, say("Mic drop, $order"))
+            assertText("", box)
+            assertEquals(Screen.CLIPBOARD, screen)
+            tap(text)
+            assertText(text, box)
+        }
+        assertEquals("Mum", clips.single { it.text == number }.name)
+        box.send()
+        assertNull(say("Mic drop, type Mum"))
+        assertText(number, box)
+    }
+
+    /** OpenAI is only told "Phone number", and may take that for Dad's. */
+    @Test fun `theirs is not typed for somebody else's`() = bench { box ->
+        save("+977 1 555 0142" to "")
+        orderGets("saved: Phone number")
+        assertEquals(Strings.Message.whichOne, say("Mic drop, put in Dad's number"))
+        assertText("", box)
+        assertEquals(Screen.CLIPBOARD, screen)
+    }
+
+    /** It is a favourite, and nobody could know what it is: it is never said that there is none. One tap, and the next time it is known. */
+    @Test fun `one that is not recognised is asked for once`() = bench { box ->
+        save("Thanks!" to "", odd to "")
+        change { it.adding("Order 48213", System.currentTimeMillis()) }
+        assertEquals(Strings.Message.whichOne, say("Mic drop, add my home address"))
+        tap(odd)
+        assertText(odd, box)
+        assertEquals("Home address", clips.single { it.text == odd }.name)
+        for (order in listOf("Mic drop, add my home address", "Mic drop, enter my address")) {
+            box.send()
+            assertNull(say(order))
+            assertText(odd, box)
+        }
+        // OpenAI found none either.
+        box.send()
+        orderGets("not_saved")
+        assertEquals(Strings.Message.whichOne, say("Mic drop, type my passport number"))
+        tap("Order 48213")
+        assertNull(clips.single { it.text == "Order 48213" }.name) // one that was only copied stays so
+    }
+
+    @Test fun `one that is not saved is said so`() = bench { box ->
+        orderGets("not_saved")
+        assertEquals(Strings.Message.notSaved, say("Mic drop, type my passport number"))
+        assertText("", box)
+        assertEquals(listOf(Status.RAW_ONLY), kept.map { it.status })
+        save(address to "")
+        orderGets("saved: Passport")
+        assertEquals(Strings.Message.notSaved, say("Mic drop, type my passport number"))
+        assertText("", box)
+    }
+
+    /** It was asked about the box the order was said in. */
+    @Test fun `the question goes with its box`() {
+        val other = PretendBox()
+        for (leave in listOf<Bench.() -> Unit>({ go(other) }, { restart(other) }, { controller.closed(); controller.opened() })) bench {
+            save(odd to "")
+            say("Mic drop, add my home address")
+            assertEquals(Screen.CLIPBOARD, screen)
+            leave()
+            assertEquals(Screen.KEYS, screen)
+            controller.clips.show()
+            pass(10)
+            tap(odd)
+            assertNull(clips.single().name) // only typed, as by every tap
+        }
+    }
+
+    /** Never in the wrong place, and nothing that is selected goes for it. */
+    @Test fun `a saved text goes only where it was asked for`() {
+        val other = PretendBox("other")
+        val cases = listOf<Pair<Bench.(PretendBox) -> Unit, String>>(
+            Pair({ _ -> go(other) }, Strings.Message.savedToHistory),
+            Pair({ box -> controller.cursorMoved(9, 0, 1).also { box.select(0, 1) } }, Strings.Message.deselectFirst),
+        )
+        for ((meanwhile, message) in cases) bench("I live at") { box ->
+            save(address to "")
+            orderGets("saved: Address") { meanwhile(box) }
+            assertEquals(message, say("Mic drop, put in the place where I live"))
+            assertText("I live at", box)
+            assertEquals("other", other.text)
+            assertEquals(listOf(Status.RAW_ONLY), kept.map { it.status })
+        }
+    }
+
+    /** What was typed by hand before it is. */
+    @Test fun `a saved text teaches the learned words nothing`() = bench { box ->
+        save("Quixnard Street 12, Zanzibar" to "Home address")
+        type("zorblat meeting ")
+        assertNull(say("Mic drop, enter my home address"))
+        assertText("Zorblat meeting Quixnard Street 12, Zanzibar", box)
+        controller.closed()
+        pass(10)
+        assertEquals(2, learned.count)
     }
 
     @Test fun `text that changed meanwhile is left alone`() = bench("kal milte hain") { box ->

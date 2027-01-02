@@ -104,6 +104,7 @@ abstract class WriteCommit : DefaultTask() {
 
 val writeCommit = tasks.register<WriteCommit>("writeCommit") { script = rootDir.resolve("../../tools/release/commit.sh") }
 val copyScenes = tasks.register<CopyAsset>("copyScenes") { file = rootDir.resolve("../../shared/pictures/scenes.json") }
+val copyOrders = tasks.register<CopyAsset>("copyOrders") { file = rootDir.resolve("../../shared/examples/orders.json") }
 
 androidComponents {
     onVariants {
@@ -111,6 +112,7 @@ androidComponents {
         it.sources.assets?.addGeneratedSourceDirectory(copyLicences, CopyLicences::folder)
         it.sources.assets?.addGeneratedSourceDirectory(writeCommit, WriteCommit::folder)
         it.androidTest?.sources?.assets?.addGeneratedSourceDirectory(copyScenes, CopyAsset::folder)
+        it.androidTest?.sources?.assets?.addGeneratedSourceDirectory(copyOrders, CopyAsset::folder)
     }
 }
 

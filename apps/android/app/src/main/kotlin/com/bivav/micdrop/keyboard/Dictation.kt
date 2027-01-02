@@ -301,18 +301,22 @@ class Dictation(
         this.take = null
         val message = when (end) {
             is Orders.End.Refused -> end.why
+            is Orders.End.Unclear -> Strings.Message.whichOne
             Orders.End.Left -> Strings.Message.savedToHistory
             else -> null
         }
         when {
             message == null -> rest()
             !isOpen || take.visit != visit -> sayOnceOpen(message, LONG)
-            else -> show(message, LONG)
+            else -> {
+                show(message, LONG)
+                if (end is Orders.End.Unclear) orders.ask(end)
+            }
         }
         typing.updateCapitals()
         when (end) {
             is Orders.End.Written -> withContext(files) { if (settings.keepsHistory) keep(end.text, id) else delete(id) }
-            Orders.End.Done -> withContext(files) { delete(id) }
+            Orders.End.Done, is Orders.End.Unclear -> withContext(files) { delete(id) }
             else -> Unit
         }
     }

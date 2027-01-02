@@ -35,6 +35,32 @@
   is no order is typed there, and undo finds what was written there. On Android it never moves.
 - The new text teaches the learned words nothing. What was typed by hand before it is learned.
 
+## Type a saved text
+
+- "Mic drop, enter my home address" types a [favourite](clipboard.md#favourites-edit-and-delete) where the cursor is, exactly as it is, with a
+  space before it where a dictation has one. "Type", "paste", "put in" and the like work too, also in Hindi and Nepali. Undo takes it back, and
+  its words aren't learned.
+- It needs no name. The phone sees by itself what a favourite is: an address, a phone number, an email, a link, a UPI ID, bank details, a PAN
+  or a GST number (`SavedKind`). Any other is found by the words in it: "my LinkedIn", "my Wi-Fi". What was only copied doesn't count.
+- An address is found by our own rules (`AddressText`), the same on both phones: the number of a house with a street, a sector or something it is
+  near, or a postcode with its town. The iPhone asks iOS as well, which knows some more. Android can't tell an address, so there only the rules
+  do. One of only two names, such as "Lazimpat, Kathmandu", isn't recognised on either. A name helps, or saying once which one it is.
+- When more than one could be meant, or another than the one there is ("my office address"), nothing is typed: the clipboard opens, and a tap
+  types the right one. A word of the text or a [name](clipboard.md#names) makes it clear: "my Noida address", "Mum's phone number".
+- "My phone number" is never one that is called "Mum", and "my address" never the one that says "Office" in its name or its text. If there is no
+  other, the clipboard opens too. An office that doesn't say so can't be told from a home.
+- The same happens when none is known to be an address but a favourite could be: it is never said that there is none. The favourite that is
+  tapped is called what was asked for ("Home address") from then on, unless it has a name, so it is asked once.
+- It is only asked about the box the order was said in: going to another one closes the clipboard.
+- Said plainly, all that is done on the phone: only the sound goes to OpenAI. In other words ("put in where I live"), OpenAI gets the order, the
+  names, and what those without a name are ("Address"). A saved text itself is never sent.
+- OpenAI can only choose one of them, or none: each is an answer of its own. One without a name is only typed when they speak of themselves
+  ("where I live"). For "Dad's number" the clipboard opens, rather than that theirs is typed.
+- It works in the box for an address or a number as well. What is in such a box is still not read or sent.
+- When there is no such favourite, and none that could be it, a message says how to get one.
+- History keeps neither the order nor the text. When there is no such favourite, the words of the order stay there, as of every order that
+  couldn't be done.
+
 ## Undo by voice
 
 - "Mic drop, undo" and "mic drop, redo" do one step, the same as [behind the three dots](typing.md#undo-and-redo): a dictation, a rewrite, an

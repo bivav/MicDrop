@@ -108,6 +108,15 @@ public struct ClipList: Codable, Equatable, Sendable {
         return core(a) == core(b)
     }
 
+    /// Whether two names are the same when they are said: nobody says 🏠.
+    public static func soundsSame(_ a: String, _ b: String) -> Bool { nameWords(a) == nameWords(b) }
+
+    /// What of a name is said: "Mum's" is Mum. One without letters is only itself.
+    static func nameWords(_ name: String) -> [String] {
+        let words = name.lowercased().replacing(/(\p{L})['’]s\b/) { $0.1 }.split { !$0.isLetter && !$0.isNumber }.map(String.init)
+        return words.isEmpty ? [name] : words
+    }
+
     public mutating func delete(_ id: UUID) { clips.removeAll { $0.id == id } }
 
     /// All but the favourites.

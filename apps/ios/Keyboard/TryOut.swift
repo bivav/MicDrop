@@ -64,11 +64,15 @@ enum TryOut {
 
     private static func order(in body: String) -> String {
         let text = text(in: body), order = said?.lowercased() ?? ""
-        func answer(_ place: SpokenOrder.Place, _ text: String = "") -> String {
-            (try? JSONEncoder().encode(["place": place.rawValue, "text": text])).map { String(decoding: $0, as: UTF8.self) } ?? ""
+        func answer(_ place: SpokenOrder.Place, _ text: String = "") -> String { answer(in: place.rawValue, text) }
+        func answer(in place: String, _ text: String = "") -> String {
+            (try? JSONEncoder().encode(["place": place, "text": text])).map { String(decoding: $0, as: UTF8.self) } ?? ""
         }
         if order.contains("nice keyboard") { return answer(.dictation) }
         if order.contains("go back") { return answer(.undo) }
+        if order.contains("where i live") { return answer(in: ["Home address", "Address"].first { body.contains("\n" + $0) }.map { "saved: " + $0 } ?? "not_saved") }
+        if order.contains("dad's number") { return answer(in: "saved: " + Strings.Clipboard.phone) }
+        if order.contains("passport") { return answer(.notSaved) }
         if order.contains("bring it again") { return answer(.redo) }
         if order.contains("something odd") { return "no answer to an order" }
         if order.contains("send") { return answer(.cannot) }

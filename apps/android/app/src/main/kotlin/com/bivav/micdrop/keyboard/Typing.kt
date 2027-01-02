@@ -93,11 +93,14 @@ class Typing(
         shiftAfterCharacter()
     }
 
-    /** Puts a copied text there exactly as it is. It wasn't typed by hand, so it teaches nothing. */
-    fun paste(text: String) {
+    /**
+     * Puts a copied text there exactly as it is. It wasn't typed by hand, so it teaches nothing. [isSaid]: an order asked for it, so
+     * a space comes before it where a dictation has one.
+     */
+    fun paste(text: String, isSaid: Boolean = false) {
         onEdit()
         resetRun()
-        box.insert(text, EditHistory.Kind.Whole(UUID.randomUUID().toString()))
+        box.insert(if (isSaid) TypingRules.textToInsert(text, box.before) else text, EditHistory.Kind.Whole(UUID.randomUUID().toString()))
         updateCanRewrite()
         updateCapitals()
     }

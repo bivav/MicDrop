@@ -469,6 +469,22 @@ class KeyboardTest {
         phone.assertText("12 Lake Road\nPokhara")
     }
 
+    /** "Mic drop, …" finds it by what it is. When that isn't clear, the panel opens and a tap picks. */
+    @Test fun typesASavedTextWhenAsked() {
+        app.clipStore.change(1) { it.saving("12 Lake Road\nPokhara", "", System.currentTimeMillis()).saving("+977 1 555 0142", "Mum", System.currentTimeMillis()) }
+        phone.open(Box.MESSAGE)
+        phone.type("i live at")
+        PretendOpenAI.transcript = "Mic drop, enter my home address."
+        PretendOpenAI.answer = "never asked"
+        phone.dictate(1500)
+        phone.assertText("I live at 12 Lake Road\nPokhara")
+        phone.find(Strings.Voice.dictate)
+        PretendOpenAI.transcript = "Mic drop, type my phone number"
+        phone.dictate(1500)
+        phone.tap("Mum, +977 1 555 0142")
+        phone.assertText("I live at 12 Lake Road\nPokhara +977 1 555 0142")
+    }
+
     /** All the keys stay, and the keyboard is one row taller. */
     @Test fun growsWhileEditing() {
         keepCopies()

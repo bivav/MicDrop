@@ -79,8 +79,9 @@ Text that was copied, to use again. Off until it is turned on.
 
 ## Names
 
-- A text can have a name, such as "Home address". It is given in the [Clipboard tab](#clipboard-tab): hold a text and pick
-  Name…. The plus writes a new text there, with or without a name, also while copies aren't kept.
+- A text can have a name, such as "Home address". It doesn't need one: what a favourite is, the phone
+  [sees by itself](orders.md#type-a-saved-text), and its row says so. A name is given in the [Clipboard tab](#clipboard-tab): hold a
+  text and pick Name…. The plus writes a new text there, with or without a name, also while copies aren't kept.
 - The field for a new text grows with it, and keeps its lines, also those of a text that is pasted there.
 - A text with a name is a favourite, and so is one that was written there: they stay until they are deleted. One that no longer is a
   favourite loses its name. Writing one never makes the oldest copy go.
@@ -88,7 +89,9 @@ Text that was copied, to use again. Off until it is turned on.
   "Work 🏠" and "Work 💼" are two. It has up to 40 characters.
 - The row and the card show the name, with the text below. A tap types or copies the text, never the name.
 - Editing the text keeps its name. When it becomes the same as another one, the name of either stays.
-- Names are kept with the texts, on the device, and never sent anywhere.
+- "Mic drop, enter my home address" [types it](orders.md#type-a-saved-text).
+- Names are kept with the texts, on the device. The texts are never sent anywhere. The names, and what a favourite is ("Address"), only
+  go to OpenAI with an order that starts with "mic drop".
 
 ## Edit in the keyboard
 

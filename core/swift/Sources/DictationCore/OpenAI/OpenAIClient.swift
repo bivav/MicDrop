@@ -118,12 +118,12 @@ public struct OpenAIClient: Sendable {
     }
 
     /// Carries out an order (see `SpokenOrder`). `heard`: the whole sentence, with "mic drop", so that an ordinary one can be told from an
-    /// order. `text`: everything in the box.
-    public func carryOut(_ heard: String, on text: String, writesIn: WritingLanguage? = nil, names: [String] = [],
+    /// order. `text`: everything in the box. `saved`: the names of the saved texts, which are never sent themselves.
+    public func carryOut(_ heard: String, on text: String, writesIn: WritingLanguage? = nil, names: [String] = [], saved: [String] = [],
                          timeout: TimeInterval? = nil) async throws(DictationError) -> SpokenOrder.Result {
         // Something new can be much longer than the order
-        let reply = try await chat(system: SpokenOrder.system(writesIn: writesIn, names: names), user: SpokenOrder.user(heard, on: text),
-                                   length: max(Self.shortestOrder, heard.count + text.count), timeout: timeout, form: SpokenOrder.Form())
+        let reply = try await chat(system: SpokenOrder.system(writesIn: writesIn, names: names, saved: saved), user: SpokenOrder.user(heard, on: text),
+                                   length: max(Self.shortestOrder, heard.count + text.count), timeout: timeout, form: SpokenOrder.Form(saved: saved))
         guard let result = SpokenOrder.result(in: reply) else { throw .emptyResponse }
         return result
     }

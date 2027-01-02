@@ -62,16 +62,16 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         names = { settings.load().names },
     )
     private val undoing = Undoing(box, state, typing, styles)
-    val dictation: Dictation = Dictation(
-        box, state, typing, styles, Orders(box, typing, undoing, phone.client), phone.recorder, phone.liveLine, history, settings,
-        pipeline = { DictationPipeline(phone.client, history, it) },
-        scope = scope, files = files, uptime = phone.uptime, now = phone.now,
-    )
-    private val fixing = Fixing(box, state, typing, phone.client, scope, dictation::show)
     private val clipStore = ClipboardStore(phone.directory)
     val clips = Clips(
         state, typing, Copies(phone.clipboard, settings, clipStore, phone.now), settings, clipStore, scope, files, phone.now, go = ::go,
     )
+    val dictation: Dictation = Dictation(
+        box, state, typing, styles, Orders(box, typing, undoing, clips, phone.client), phone.recorder, phone.liveLine, history, settings,
+        pipeline = { DictationPipeline(phone.client, history, it) },
+        scope = scope, files = files, uptime = phone.uptime, now = phone.now,
+    )
+    private val fixing = Fixing(box, state, typing, phone.client, scope, dictation::show)
 
     var emojiHistory = EmojiHistory()
         private set
@@ -127,6 +127,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         state.keys.value = state.keys.value.copy(returnLabel = kind.returnLabel, returnIsPrimary = kind.returnIsPrimary)
         textChanged(wasLearning)
         state.status.value = state.status.value.copy(isPassword = kind.isPassword)
+        clips.stopAsking()
         if (kind.isPassword) clips.leave()
         checkSetup()
     }

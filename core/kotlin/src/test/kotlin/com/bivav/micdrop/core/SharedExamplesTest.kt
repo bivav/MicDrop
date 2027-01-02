@@ -255,8 +255,25 @@ class SharedExamplesTest {
         "knownOrder" -> SpokenOrder.known(i.text("heard"))?.name?.lowercase() ?: None
         "orderResult" -> SpokenOrder.result(i.text("reply"))?.let { listOf(it.place.word, it.text) } ?: None
         "orderQuestion" -> SpokenOrder.user(i.text("heard"), i.text("text"))
-        "orderPrompt" -> short(SpokenOrder.system(WritingLanguage.entries.find { it.name.replace("_", "").equals(i.optionalText("language"), ignoreCase = true) }, i.texts("names")))
+        "orderPrompt" -> short(SpokenOrder.system(WritingLanguage.entries.find { it.name.replace("_", "").equals(i.optionalText("language"), ignoreCase = true) }, i.texts("names"), i.texts("saved")))
+        "savedKind" -> SavedKind.of(i.text("text"))?.name?.lowercase() ?: None
+        "savedOrder" -> found(SpokenOrder.saved(i.text("heard"), saved(i)))
+        "savedMeant" -> found(SpokenOrder.savedCalled(i.text("answer"), i.text("heard"), saved(i)))
+        "savedName" -> SpokenOrder.savedName(i.text("heard")) ?: None
+        "savedLabels" -> SavedText.labels(saved(i))
         else -> null
+    }
+
+    private fun found(found: SpokenOrder.Found?): Any = when (found) {
+        is SpokenOrder.Found.One -> found.clip.text
+        is SpokenOrder.Found.Several -> mapOf("asks" to (found.name ?: None))
+        null -> None
+    }
+
+    private fun saved(i: Input): List<SavedText> {
+        var list = ClipList()
+        i.list("saved").map { Input(it.jsonObject) }.forEachIndexed { place, clip -> list = list.saving(clip.text("text"), clip.text("name"), now = 1_800_000_000_000 + place) }
+        return list.favourites.map(::SavedText)
     }
 
     private fun refusal(error: DictationError) = when (error) {

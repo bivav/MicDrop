@@ -141,13 +141,15 @@ public class OpenAIClient(
 
     /**
      * Carries out an order (see [SpokenOrder]). [heard]: the whole sentence, with "mic drop", so that an ordinary one can be told
-     * from an order. [text]: everything in the box.
+     * from an order. [text]: everything in the box. [saved]: the names of the saved texts, which are never sent themselves.
      * @throws DictationError
      */
-    public suspend fun carryOut(heard: String, text: String, writesIn: WritingLanguage? = null, names: List<String> = emptyList()): SpokenOrder.Result {
+    public suspend fun carryOut(
+        heard: String, text: String, writesIn: WritingLanguage? = null, names: List<String> = emptyList(), saved: List<String> = emptyList(),
+    ): SpokenOrder.Result {
         // Something new can be much longer than the order.
         val length = maxOf(SHORTEST_ORDER, heard.characterCount + text.characterCount)
-        val reply = chat(SpokenOrder.system(writesIn, names), SpokenOrder.user(heard, text), length, form = SpokenOrder.Form())
+        val reply = chat(SpokenOrder.system(writesIn, names, saved), SpokenOrder.user(heard, text), length, form = SpokenOrder.form(saved))
         return SpokenOrder.result(reply) ?: throw DictationError.EmptyResponse
     }
 

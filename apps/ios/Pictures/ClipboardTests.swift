@@ -522,7 +522,7 @@ final class ClipboardTests: XCTestCase {
 }
 
 /// Counts when its text is asked for, which is when iOS asks the user.
-private final class PretendClipboard: PhoneClipboard, @unchecked Sendable {
+final class PretendClipboard: PhoneClipboard, @unchecked Sendable {
     private let lock = NSLock()
     private var copied: String?, count = 0, asking = false, readCount = 0, asked = false, onMain = false
 

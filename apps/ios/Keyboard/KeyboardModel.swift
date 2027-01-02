@@ -375,6 +375,10 @@ final class KeyboardModel {
         let isPassword = Self.isPassword(proxy)
         if hasClipboard == isPassword { hasClipboard = !isPassword }
         if isPassword, mode == .clipboard || draft != nil { showLetters(leavingDraft: true) }
+        if let asked, asked.field != proxy.fieldID {
+            self.asked = nil
+            if mode == .clipboard { showLetters() }
+        }
         updateCanProofread()
         if !isReplacing { updateSuggestions() }
         updateMenu()
@@ -704,9 +708,15 @@ final class KeyboardModel {
 
     // MARK: - Clipboard
 
+    /// The clipboard opened to say which favourite an order meant. The one that is tapped is typed as the order would have, and is
+    /// called so from then on: the same order finds it. It is only about the box it was said in.
+    private struct Asked { let name: String?, field: UUID? }
+    @ObservationIgnored private var asked: Asked?
+
     /// In the menu of the strip and in the bar of the emoji panel.
     func openClipboard() {
         guard hasClipboard, offersSearch else { return }
+        asked = nil
         closeMenu()
         mode = .clipboard
     }
@@ -714,9 +724,11 @@ final class KeyboardModel {
     /// Types a copied text exactly as it is. It wasn't typed by hand, so its words aren't learned.
     func typeClip(_ id: UUID) {
         guard !isReadingMessage, let text = clips.text(of: id) else { return }
+        let asked = asked?.field == proxy?.fieldID ? asked : nil
         clearRestyle()
         resetTypedRun()
-        change(inserting: text, as: .whole(UUID()))
+        if let name = asked?.name { clips.call(id, name) }
+        change(inserting: asked != nil ? TypingRules.textToInsert(dictated: text, before: proxy?.documentContextBeforeInput) : text, as: .whole(UUID()))
         lastSpaceTap = nil
         updateCanProofread()
         showLetters()
@@ -1167,6 +1179,8 @@ final class KeyboardModel {
         case failed(String)
         /// The keyboard was closed meanwhile, or the user went to another box.
         case left
+        /// More than one favourite could be meant, or one that nothing says what it is.
+        case unclear(String?)
         /// Only a sentence that begins so: it is typed.
         case noOrder
     }
@@ -1183,9 +1197,12 @@ final class KeyboardModel {
         case .nothing: return .refused(Strings.Message.orderEmpty)
         case nil: break
         }
+        let saved = await clips.saved(), holdsWriting = fieldHoldsWriting
+        guard isStill() else { return .left }
+        if let found = SpokenOrder.saved(in: said, of: saved) { return typeSaved(found) }
         // An address or a code is nothing to rewrite, and is never sent
-        guard fieldHoldsWriting else { return .refused(Strings.Message.orderNotHere) }
-        let start = fieldPlace, (message, moved) = await readMovingCursor(), place = fieldPlace, original = TypedRun(message)
+        guard holdsWriting || !saved.isEmpty else { return .refused(Strings.Message.orderNotHere) }
+        let start = fieldPlace, (message, moved) = holdsWriting ? await readMovingCursor() : ("", 0), place = fieldPlace, original = TypedRun(message)
         /// Reading left the cursor at the end. Whatever doesn't take the place of the text finds it where it was.
         func returnCursor() async {
             if isActive(startSession), fieldPlace == place { await moveCursor(by: -moved, to: start) }
@@ -1195,10 +1212,13 @@ final class KeyboardModel {
             return .left
         }
         do throws(DictationError) {
-            let result = try await Self.client.carryOut(said, on: original.core, writesIn: settings.writesIn, names: settings.names)
+            let result = try await Self.client.carryOut(said, on: original.core, writesIn: settings.writesIn, names: settings.names, saved: SavedText.labels(saved))
             if !isStill() || result.place != .replace || result.text == original.core { await returnCursor() }
             guard isStill() else { return .left }
+            guard holdsWriting || [.saved, .notSaved, .undo, .redo].contains(result.place) else { return .refused(Strings.Message.orderNotHere) }
             switch result.place {
+            case .saved: return typeSaved(SpokenOrder.saved(called: result.text, in: said, of: saved))
+            case .notSaved: return saved.contains(where: \.isUnknown) ? .unclear(SpokenOrder.name(in: said)) : .refused(Strings.Message.notSaved)
             case .undo: return await step(isBack: true)
             case .redo: return await step(isBack: false)
             case .noText: return .refused(Strings.Message.nothingToChange)
@@ -1218,6 +1238,19 @@ final class KeyboardModel {
             await returnCursor()
             return .failed(Self.proofreadErrorText(error))
         }
+    }
+
+    /// Exactly as it is, as a tap on its card types it, with a space before it where a dictation has one. History doesn't keep it.
+    private func typeSaved(_ found: SpokenOrder.Found?) -> OrderEnd {
+        if case .several(let name) = found { return .unclear(name) }
+        guard case .one(let id) = found, let proxy, let text = clips.text(of: id) else { return .refused(Strings.Message.notSaved) }
+        guard !hasSelection else { return .refused(Strings.Message.deselectFirst) } // it would take its place
+        clearRestyle()
+        resetTypedRun()
+        change(inserting: TypingRules.textToInsert(dictated: text, before: proxy.documentContextBeforeInput), as: .whole(UUID()))
+        lastSpaceTap = nil
+        updateCanProofread()
+        return .done
     }
 
     /// The same as Undo and Redo behind the three dots.
@@ -1241,6 +1274,14 @@ final class KeyboardModel {
                 try? history?.delete(id: id)
             }
         case .done, .noOrder: try? history?.delete(id: id)
+        case .unclear(let name):
+            try? history?.delete(id: id)
+            message = Strings.Message.whichOne
+            mic = .idle
+            if isOpen {
+                openClipboard()
+                asked = Asked(name: name, field: proxy?.fieldID)
+            }
         case .refused(let why), .failed(let why): message = why
         case .left: message = Strings.Message.savedToHistory
         }

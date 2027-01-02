@@ -25,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bivav.micdrop.core.Clip
 import com.bivav.micdrop.core.ClipList
+import com.bivav.micdrop.core.SavedKind
 import com.bivav.micdrop.core.generated.Design
 import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
@@ -126,6 +127,7 @@ private fun Copy(clip: Clip, swiped: MutableState<String?>, acts: ClipActs, name
         clip.name?.let { Text(it, fontWeight = FontWeight.SemiBold) }
         Text(clip.text.trim().take(300), maxLines = 3, overflow = TextOverflow.Ellipsis)
         val star = @Composable { Symbol(LineIcon.STAR, Design.Color.secondaryText.shown, Design.Size.iconSmall.dp, isChosen = true) }
-        CopyNote(copying, inWords(clip.copiedAt), star.takeIf { clip.isFavourite })
+        val kind = remember(clip.text) { SavedKind.of(clip.text) }.takeIf { clip.isFavourite } // so it is clear what can be asked for
+        CopyNote(copying, listOfNotNull(kind?.title, inWords(clip.copiedAt)).joinToString(" · "), star.takeIf { clip.isFavourite })
     }
 }

@@ -171,10 +171,31 @@ struct SharedExamplesTests {
         case "orderQuestion": return SpokenOrder.user(i.text("heard"), on: i.text("text"))
         case "orderPrompt":
             let language = WritingLanguage.allCases.first { "\($0)" == i.optionalText("language") }
-            let prompt = SpokenOrder.system(writesIn: language, names: i.texts("names"))
+            let prompt = SpokenOrder.system(writesIn: language, names: i.texts("names"), saved: i.texts("saved"))
             return ["length": prompt.unicodeScalars.count, "end": String(prompt.suffix(160))] as [String: Any]
+        case "savedKind":
+            let text = i.text("text"), kind = SavedKind.of(text)
+            // Apple's own finds others on an iPhone than on a Mac, and Android has none
+            return kind == .address && !AddressText.isOne(text) ? "only Apple knows it" : orNull(kind?.rawValue)
+        case "savedName": return orNull(SpokenOrder.name(in: i.text("heard")))
+        case "savedLabels": return SavedText.labels(saved(i).favourites.map(SavedText.init))
+        case "savedOrder", "savedMeant":
+            let list = saved(i), texts = list.favourites.map(SavedText.init)
+            switch call == "savedOrder" ? SpokenOrder.saved(in: i.text("heard"), of: texts) : SpokenOrder.saved(called: i.text("answer"), in: i.text("heard"), of: texts) {
+            case .one(let id): return list.clips.first { $0.id == id }!.text
+            case .several(let name): return ["asks": orNull(name)]
+            case nil: return NSNull()
+            }
         default: return nil
         }
+    }
+
+    private static func saved(_ i: Input) -> ClipList {
+        var list = ClipList()
+        for (place, clip) in i.inputs("saved").enumerated() {
+            list.save(clip.text("text"), name: clip.text("name"), now: Date(timeIntervalSince1970: 1_800_000_000 + Double(place)))
+        }
+        return list
     }
 
     // MARK: - Language and prompts

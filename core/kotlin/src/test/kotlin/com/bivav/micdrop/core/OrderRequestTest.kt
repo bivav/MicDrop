@@ -59,7 +59,7 @@ class OrderRequestTest {
         assertTrue(form.getValue("strict").jsonPrimitive.boolean)
         assertFalse(schema.getValue("additionalProperties").jsonPrimitive.boolean)
         assertEquals(listOf("place", "text"), schema.getValue("required").jsonArray.map { it.jsonPrimitive.content })
-        assertEquals(SpokenOrder.Place.entries.map { it.word }, schema.at("properties", "place").getValue("enum").jsonArray.map { it.jsonPrimitive.content })
+        assertEquals(listOf("replace", "undo", "redo", "not_saved", "no_text", "cannot", "dictation"), schema.at("properties", "place").getValue("enum").jsonArray.map { it.jsonPrimitive.content })
         assertFalse("enum" in schema.at("properties", "text"))
     }
 
@@ -80,6 +80,18 @@ class OrderRequestTest {
             answer(content, reason)
             assertFailsWith<DictationError.EmptyResponse> { client.carryOut("Mic drop, make this formal", "call me") }
         }
+    }
+
+    /** Which text is meant is for OpenAI to say, when the words aren't plainly its name. It gets the names, never the texts. */
+    @Test fun onlyTheNamesOfSavedTextsAreSent() = runBlocking {
+        answer("""{"place":"saved: Home address","text":""}""")
+        val texts = ClipList().saving("12 Example Street, Kathmandu", "Home address", now = 1).saving("sam@example.com", "", now = 2).favourites.map(::SavedText)
+        val result = client.carryOut("Mic drop, put in where I live", "", saved = SavedText.labels(texts))
+        assertEquals(SpokenOrder.Result(SpokenOrder.Place.SAVED, "Home address"), result)
+        val prompt = sent().getValue("messages").jsonArray.first().jsonObject.getValue("content").jsonPrimitive.content
+        assertTrue(prompt.endsWith("\nEmail\nHome address"))
+        assertTrue(""""dictation","saved: Email","saved: Home address"]""" in openAI.seen.single().body) // it can't choose another
+        assertFalse("Example Street" in openAI.seen.single().body || "sam@" in openAI.seen.single().body)
     }
 
     /** Other requests stay as they were. */
