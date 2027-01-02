@@ -9,6 +9,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.animation.doOnEnd
+import androidx.core.view.isVisible
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.children
@@ -40,7 +41,8 @@ class KeyboardView(
     private val motion = WaveMotion()
     private val strip = StripView(look, controller, feedback, motion) { (panel as? ClipboardPanelView)?.ask() }
     private val grid = KeyGridView(look, controller, feedback, switchKeyboard, chooseKeyboard)
-    private val stage = MochiStage(this, look, controller.state, strip.mic, grid, motion, feedback)
+    private val micFirst = MicFirstStage(this, look, controller.state, strip.mic, grid, motion, feedback, { panel as? BigMicView }, { strip.isVisible })
+    private val stage = MochiStage(this, look, controller.state, strip.mic, grid, motion, feedback, standsAside = { micFirst.isInCharge })
 
     /** The emoji panel, emoji search or the clipboard, while it is open. */
     private var panel: View? = null
@@ -108,10 +110,12 @@ class KeyboardView(
         }
         state.status.onChange = {
             strip.refresh()
+            micFirst.follow()
             stage.follow()
             showMenu()
             fit()
             (panel as? EmojiPanelView)?.refresh()
+            (panel as? BigMicView)?.refresh()
         }
         state.suggestions.onChange = strip::showSuggestions
         state.emojiQuery.onChange = { (panel as? EmojiSearchView)?.refresh() }
@@ -128,15 +132,18 @@ class KeyboardView(
 
     /** The view stays while the keyboard is closed. */
     fun isShown(isShown: Boolean) {
+        micFirst.isShown = isShown
         stage.isShown = isShown
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        micFirst.follow()
         stage.follow() // it may listen already: the phone was turned
     }
 
     override fun onDetachedFromWindow() {
+        micFirst.close()
         stage.close()
         super.onDetachedFromWindow()
     }
@@ -203,12 +210,18 @@ class KeyboardView(
             leaving?.let(::removeView)
             leaving = panel.takeIf { moves && now == Screen.KEYS && controller.state.isBare }
             if (leaving == null) panel?.let(::removeView)
+            // From the key area the keys come by forming, from where Mochi is.
+            if (moves && before == Screen.MIC && now == Screen.KEYS) micFirst.keysFormFrom().let { (x, y) -> grid.form(x, y) }
             panel = when (now) {
                 Screen.EMOJI -> EmojiPanelView(look, controller, feedback, isKnownEmoji)
                 Screen.EMOJI_SEARCH -> EmojiSearchView(look, controller, feedback, isKnownEmoji)
                 Screen.CLIPBOARD -> ClipboardPanelView(look, controller, feedback, strip.bin)
+                Screen.MIC -> BigMicView(look, controller, feedback, motion, micFirst.floor) { grid.keyFrames }
                 Screen.KEYS, Screen.CLIPBOARD_EDIT -> null
-            }?.also { addView(it, indexOfChild(grid)) } // below the keys, so that their bubbles rise over the results
+            }?.also {
+                // Below the keys, so that their bubbles rise over the results. The big mic covers them.
+                addView(it, if (it is BigMicView) indexOfChild(grid) + 1 else indexOfChild(grid))
+            }
             if (moves && !isLow) panel?.apply { alpha = 0f }?.animate()?.alpha(1f)?.setDuration(150)
             val field = landing
             (panel as? ClipboardPanelView)?.let { panel ->
@@ -220,9 +233,10 @@ class KeyboardView(
         fit()
         showGrid()
         grid.refresh()
+        if (before != now) micFirst.moved(before, now, moves)
     }
 
-    private fun showGrid() = grid.isShown(screen != Screen.EMOJI && screen != Screen.CLIPBOARD && !isLow && leaving == null)
+    private fun showGrid() = grid.isShown(screen != Screen.EMOJI && screen != Screen.CLIPBOARD && screen != Screen.MIC && !isLow && leaving == null)
 
     // Without keys
 

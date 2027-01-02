@@ -24,21 +24,31 @@ import kotlin.math.sin
 /**
  * Last above the keys. While it listens it is wide, with the wave beside Mochi, who sits in the mic's place ([MochiStage]), and a tap
  * finishes. Then Mochi drops from here, three dots move while it writes, and the mic comes back. Where Mochi can't be drawn, the mic
- * stays and is pink.
+ * stays and is pink. On the big mic ([BigMicView]) it is ⌨, which brings the keys, also while Mochi listens there. When the keyboard
+ * opens on the mic, Mochi itself is in it on the keys, in place of the mic, and listens there without the wide wave ([MicFirstStage]).
  */
 @SuppressLint("ViewConstructor")
 class MicButton(private val look: Look, private val controller: KeyboardController, feedback: Feedback, motion: WaveMotion) : View(look.context) {
     private val presses = Presses(
         this, press = feedback::button, release = {}, holdAfter = Design.Time.holdForRaw,
         hold = {
-            feedback.button()
-            controller.dictation.holdMic()
+            if (!showsKeys) {
+                feedback.button()
+                controller.dictation.holdMic()
+            }
         },
-        tap = controller.dictation::tapMic,
+        tap = { if (showsKeys) controller.showKeys() else controller.dictation.tapMic(it) },
     )
+
+    /** ⌨ in place of the mic: the big mic is there to talk. */
+    private var showsKeys = false
+
+    /** Mochi is in it, in place of the mic: no wide wave, and the dots in the middle. */
+    private var holdsMochi = false
     private val wave = SilkWave(look, motion)
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.color(Design.Color.silkDeep) }
     private var isListening = false
+    private var isWaving = false
     private var isWide = false
     private var isWriting = false
 
@@ -79,23 +89,31 @@ class MicButton(private val look: Look, private val controller: KeyboardControll
     fun refresh() {
         val status = controller.state.status.value
         val mic = status.mic
+        // On the big mic, that one listens and writes ([BigMicView]): this one stays small and still.
+        val onBigMic = controller.state.screen.value == Screen.MIC
         val listens = mic is Mic.Recording
         val writes = mic == Mic.Processing
-        if (status.isBusy != isWide) {
-            isWide = status.isBusy
+        holdsMochi = status.opensOnMic && !onBigMic
+        val wide = status.isBusy && !onBigMic && !holdsMochi
+        if (wide != isWide) {
+            isWide = wide
             growth.to(if (isWide) 1f else 0f, 360, springs = isWide)
         }
-        if (listens != isListening) {
-            isListening = listens
-            if (listens) waves.to(1f, 250, after = 100) else waves.to(0f, 300, after = 100)
+        val waving = listens && !onBigMic && !holdsMochi
+        if (waving != isWaving) {
+            isWaving = waving
+            if (waving) waves.to(1f, 250, after = 100) else waves.to(0f, 300, after = 100)
         }
-        if (writes != isWriting) {
-            isWriting = writes
-            if (writes) dots.to(1f, 200, after = 450) else dots.to(0f, 100)
+        val dotted = writes && !onBigMic
+        if (dotted != isWriting) {
+            isWriting = dotted
+            if (dotted) dots.to(1f, 200, after = 450) else dots.to(0f, 100)
         }
-        isEnabled = listens || mic == Mic.Idle && !status.isStarting || mic is Mic.Message
-        contentDescription = if (listens) Strings.Voice.finish else if (writes) Strings.Voice.writing else Strings.Voice.dictate
-        setSpokenHint(if (listens) Strings.Voice.finishHint else if (writes) "" else Strings.Voice.dictateHint)
+        isListening = listens
+        showsKeys = onBigMic
+        isEnabled = showsKeys || listens || mic == Mic.Idle && !status.isStarting || mic is Mic.Message
+        contentDescription = if (showsKeys) Strings.Voice.showKeys else if (listens) Strings.Voice.finish else if (writes) Strings.Voice.writing else Strings.Voice.dictate
+        setSpokenHint(if (showsKeys || writes) "" else if (listens) Strings.Voice.finishHint else Strings.Voice.dictateHint)
         invalidate()
     }
 
@@ -117,9 +135,9 @@ class MicButton(private val look: Look, private val controller: KeyboardControll
         val start = look.px(Design.Size.micWaveStart)
         // The room for the wave comes with the width
         if (waves.now > 0) canvas.withTranslation(start, middle - look.px(Design.Size.micWaveHeight) / 2) { wave.draw(this, waves.now * growth.now.coerceIn(0f, 1f)) }
-        if (dots.now > 0) drawDots(canvas, start + look.px(Design.Size.micWave) / 2, middle)
+        if (dots.now > 0) drawDots(canvas, if (holdsMochi) getWidth() - look.px(Design.Size.stripMic) / 2 else start + look.px(Design.Size.micWave) / 2, middle)
         if (sign.now <= 0) return
-        val icon = look.icon(LineIcon.MIC, look.color(if (isListening) Design.Color.silkDeep else Design.Color.text))
+        val icon = look.icon(if (showsKeys) LineIcon.KEYBOARD else LineIcon.MIC, look.color(if (isListening) Design.Color.silkDeep else Design.Color.text))
         icon.alpha = (255 * sign.now.coerceIn(0f, 1f) * if (isEnabled) 1f else Design.Opacity.disabledMic).toInt()
         val x = getWidth() - look.px(Design.Size.stripMic) / 2
         val size = 0.3f + 0.7f * sign.now

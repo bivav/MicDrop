@@ -151,6 +151,7 @@ class PicturesTest {
             }
             "voice-writing" -> status(Status(mic = Mic.Processing))
             "voice-done" -> status(row(WritingStyle.BALANCED))
+            "mic-first", "mic-first-dark" -> state.screen.value = Screen.MIC
             "emoji-panel" -> state.screen.value = Screen.EMOJI
             "emoji-search" -> search("emojiSearch")
             "emoji-search-empty" -> search("emojiSearchEmpty")

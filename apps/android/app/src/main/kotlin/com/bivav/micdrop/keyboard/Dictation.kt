@@ -131,7 +131,8 @@ class Dictation(
         if (take != null) return
         rest()
         if (status.mic != Mic.Idle) return
-        state.screen.value = Screen.KEYS // they stay while it listens
+        // The keys stay while it listens. On the big mic, they wait until the message is in the box.
+        if (state.screen.value != Screen.MIC) state.screen.value = listensOn()
         message?.cancel()
         onStart()
         val take = Take(raw, touchedAt)
@@ -148,6 +149,12 @@ class Dictation(
 
     /** Called when a dictation begins: the row, Fix and the menu make way. */
     var onStart: () -> Unit = {}
+
+    /** Called once a message is in the box. */
+    var onTyped: () -> Unit = {}
+
+    /** Where a dictation started off the big mic listens: on the keys, or on the big mic. */
+    var listensOn: () -> Screen = { Screen.KEYS }
 
     /** Called when the mic is free again, to see whether it may be used here. */
     var onRest: () -> Unit = {}
@@ -351,6 +358,7 @@ class Dictation(
         val raw = record.cleaned?.takeIf { isTyped } ?: said.asSaid
         val heard = said.takeIf { it.needsSpelling && !isTyped && script !is OutputScript.Always }
         styles.offer(inserted, raw, script, if (isRaw) WritingStyle.RAW else settings.style, heard)
+        onTyped()
         if (wasCut) show(Strings.Message.microphoneStoppedEarly, LONGER)
         else if (settings.writesIn != null && record.status == DictationRecord.Status.RAW_ONLY) show(Strings.Message.cannotTranslate, LONG)
     }

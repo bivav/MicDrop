@@ -59,6 +59,10 @@ public object Design {
         public val stageCool: ThemeColor = ThemeColor(dark = 0xFF1B1430.toInt(), light = 0xFFEFE8FF.toInt())
         /** The spotlight on Mochi, and where it falls on the floor. */
         public val beam: ThemeColor = ThemeColor(dark = 0x24FFDCE6.toInt(), light = 0xB3FFFFFF.toInt())
+        /** Mochi's warm glow, as its own drawing has it (MochiShader.kt), where it lands. */
+        public val mochiGlow: ThemeColor = ThemeColor(dark = 0xE6FF856B.toInt(), light = 0xE6FF856B.toInt())
+        /** Mochi's shadow on the floor: warm, as in its own drawing, so it isn't grey. */
+        public val mochiShade: ThemeColor = ThemeColor(dark = 0x8033050D.toInt(), light = 0x2933050D.toInt())
         /** What floats around Mochi, and the field, on Android: it has no glass of its own. */
         public val stageGlass: ThemeColor = ThemeColor(dark = 0x4D000000.toInt(), light = 0xB3FFFFFF.toInt())
         public val stageGlassEdge: ThemeColor = ThemeColor(dark = 0x2EFFD9E2.toInt(), light = 0xE0FFFFFF.toInt())
@@ -149,6 +153,25 @@ public object Design {
         /** The field an item is edited in: the strip and one more row of keys. */
         public const val clipEditor: Float = 103f
         public const val clipEditorText: Float = 17f
+        /** Half of Mochi's width where it sits in the key area, which the keyboard can open on. */
+        public const val mochiArea: Float = 24f
+        /** How far down the key area Mochi's head is, of its height. */
+        public const val mochiAreaAt: Float = 0.34f
+        /** The floor in the key area that Mochi stands and drops on, of its height. */
+        public const val mochiFloorAt: Float = 0.64f
+        /** How high its head lies above the floor once it has dropped, at the size of mochiDrop. */
+        public const val mochiOnFloor: Float = 13f
+        /** How far to the right of where it sat Mochi lands. */
+        public const val mochiRoll: Float = 50f
+        /** Half the width of the spotlight on the floor, in halves of Mochi's width. */
+        public const val mochiBeam: Float = 3.4f
+        /** How far its glow swells out where it lands, in halves of Mochi's width. */
+        public const val mochiGlow: Float = 3f
+        /** Half of Mochi's width in the strip, in place of the mic. */
+        public const val mochiStrip: Float = 6.5f
+        public const val bigMicText: Float = 13f
+        /** The three dots in front of the words while it writes. */
+        public const val bigMicDot: Float = 3f
     }
 
     public object Opacity {
@@ -160,6 +183,8 @@ public object Design {
         public const val trail: Float = 0.45f
         public const val divider: Float = 0.3f
         public const val otherSuggestion: Float = 0.8f
+        /** The keys' own colour on them as they form, at the brightest. */
+        public const val keysForm: Float = 0.7f
     }
 
     public object Time {
@@ -172,6 +197,14 @@ public object Design {
         public const val holdArming: Long = 30L
         public const val doubleTapShift: Long = 300L
         public const val doubleSpace: Long = 500L
+        /** Waiting in the key area, Mochi peeks at the box this often. */
+        public const val mochiPeek: Long = 7000L
+        /** How long its glow lasts where it lands. */
+        public const val mochiGlow: Long = 1100L
+        /** Mochi going from the strip to the key area, or back. */
+        public const val mochiGrow: Long = 450L
+        /** How long the ring takes to cross the keys as they form. */
+        public const val keysForm: Long = 500L
         /** Resting longer on a letter while swiping changes nothing more. */
         public const val longestRest: Long = 1000L
         /** How long the last dictation can be re-styled. */

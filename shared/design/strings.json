@@ -45,7 +45,7 @@
     "dictateHint": "Hold to dictate without cleanup",
     "finish": "Finish dictation",
     "finishHint": "Writes the message",
-    "cancel": "Cancel dictation"
+    "cancel": "Cancel dictation", "tapToTalk": {"android": "Tap to talk", "why": "only Android opens on the mic so far"}, "showKeys": {"android": "Show the keys", "why": "only Android opens on the mic so far"}, "tapToFinish": {"android": "Tap when you’re done", "why": "only Android opens on the mic so far"}
   },
   "key": {
     "space": "space",
@@ -292,6 +292,10 @@
     "balancedSummary": "Everything you said, tidied up.",
     "polishSummary": "What you meant, clear and to the point.",
     "clear": "Clear",
+    "opensOn": {"android": "Keyboard opens on", "why": "only Android opens on the mic so far"},
+    "opensOnMic": {"android": "Mic", "why": "only Android opens on the mic so far"},
+    "opensOnKeys": {"android": "Keys", "why": "only Android opens on the mic so far"},
+    "opensOnHint": {"android": "On the mic, you can start talking as soon as the keyboard comes up. Passwords, numbers and addresses always get the keys.", "why": "only Android opens on the mic so far"},
     "swipeSwitch": {"ios": "Swipe to Type", "android": "Swipe to type", "why": "titles have capitals on iPhone"},
     "advanced": "Advanced (have fun)",
     "withoutKeysSwitch": {"ios": "Keyboard Without Keys", "android": "Keyboard without keys", "why": "titles have capitals on iPhone"},

@@ -12,7 +12,7 @@
           "copies", "copies-named", "copies-add", "copies-off", "settings", "settings-advanced", "key-entry",
           "dictionary", "dictionary-dark", "dictionary-empty"],
   "ios": ["home-large", "copies-asked", "copies-asked-empty"],
-  "android": ["languages"],
+  "android": ["languages", "mic-first", "mic-first-dark"],
   "content": {
     "suggestions": ["meeting", "meet", "meetings"],
     "error": "No connection — try again",

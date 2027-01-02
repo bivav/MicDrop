@@ -69,7 +69,7 @@ object MochiSeat {
  * mic that way. In dp, y goes down.
  */
 class MochiDrop(
-    private val fromX: Double, private val fromY: Double, private val floorX: Double, private val floorY: Double,
+    private val fromX: Double, private val fromY: Double, val floorX: Double, val floorY: Double,
     private val hop: Double = 150.0, private val firstLean: Double = MochiSeat.LEAN, private val lastLean: Double = Fall.LYING,
 ) {
     class Hit(val time: Double, val x: Double, val y: Double, val power: Double)
@@ -88,6 +88,23 @@ class MochiDrop(
         }
         end = times.last()
         hits = times.mapIndexed { i, time -> Hit(time, across(time), floorY, SPRINGY.pow(i)) }
+    }
+
+    /**
+     * How much the key with its middle at [x], [y] gives way where it lands, in dp down, and how much of the ring of light
+     * that runs out from there is on it, 0 to 1. [since]: seconds since it dropped.
+     */
+    fun givesWay(x: Double, y: Double, since: Double): Pair<Double, Double> {
+        var down = 0.0
+        var lit = 0.0
+        for (hit in hits) {
+            val far = sqrt(square(x - hit.x) + square((y - hit.y) * 1.15))
+            val after = since - hit.time
+            val felt = after - far / 900
+            if (felt > 0) down += 8.5 * hit.power * exp(-far / 175 - 7.5 * felt) * sin(2 * PI * felt / 0.27)
+            if (after > 0) lit += 0.85 * hit.power * exp(-square((after * 620 - far) / 44) - far / 230)
+        }
+        return down to min(lit, 1.0)
     }
 
     /** From the first landing to the second. */

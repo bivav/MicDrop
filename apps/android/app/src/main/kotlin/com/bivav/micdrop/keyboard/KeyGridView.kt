@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.view.MotionEvent
 import android.view.View
 import android.view.accessibility.AccessibilityManager
+import androidx.core.graphics.withScale
 import androidx.core.graphics.withTranslation
 import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
@@ -28,11 +29,10 @@ import com.bivav.micdrop.core.generated.LineIcon
 import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.mochi.MochiDrop
 import com.bivav.micdrop.mochi.MochiView
-import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.pow
-import kotlin.math.sin
 
 /**
  * The keys: draws them and owns every touch on them.
@@ -305,16 +305,43 @@ class KeyGridView(
     /** How far the key at [frame] goes down, in pixels, and how much light is on it, 0 to 1. */
     private fun Shake.at(frame: Rect, now: Double): Pair<Float, Float> {
         val dp = look.px(1f)
-        var down = 0.0
-        var lit = 0.0
-        for (hit in drop.hits) {
-            val far = hypot((frame.centerX + left) / dp - hit.x, ((frame.centerY + top) / dp - hit.y) * 1.15)
-            val since = now - began - hit.time
-            val felt = since - far / 900
-            if (felt > 0) down += 8.5 * hit.power * exp(-far / 175 - 7.5 * felt) * sin(2 * PI * felt / 0.27)
-            if (since > 0) lit += 0.85 * hit.power * exp(-((since * 620 - far) / 44).pow(2) - far / 230)
-        }
-        return (down * dp).toFloat() to lit.coerceAtMost(1.0).toFloat()
+        val (down, lit) = drop.givesWay(((frame.centerX + left) / dp).toDouble(), ((frame.centerY + top) / dp).toDouble(), now - began)
+        return (down * dp).toFloat() to lit.toFloat()
+    }
+
+    // The keys form
+
+    /** [x], [y]: where the ring starts, in dp from the top left of the keyboard. [began]: on the clock of [MochiView]. */
+    private class Form(val x: Double, val y: Double, val began: Double, val left: Float, val top: Float)
+
+    private var form: Form? = null
+
+    /** Where Mochi's places for the keys are, while they wait behind the big mic. */
+    val keyFrames: List<Rect> get() = frames
+
+    /**
+     * The keys come by forming, not all at once: a ring in their own colour runs out from [x], [y] (dp, from the top left
+     * of the keyboard), and each key comes in as it reaches it, rising into place. See `dictation.md`, Opens on the mic.
+     */
+    fun form(x: Double, y: Double) {
+        if (!Look.moves || Design.Time.keysForm <= 0) return
+        form = Form(x, y, MochiView.now(), left.toFloat(), top.toFloat())
+        postInvalidateOnAnimation()
+    }
+
+    private val formSpeed get() = 620.0 * 500 / Design.Time.keysForm // dp a second: as fast as the ring when Mochi lands
+
+    /** For the key at [frame]: how much of it is there, how far it has risen (it goes a little over), and the ring on it. */
+    private fun Form.at(frame: Rect, now: Double): Triple<Float, Float, Float> {
+        val dp = look.px(1f)
+        val far = hypot((frame.centerX + left) / dp - x, ((frame.centerY + top) / dp - y) * 1.15)
+        val since = now - began
+        val felt = since - far / formSpeed
+        val here = ((felt + 0.04) / 0.14).coerceIn(0.0, 1.0) // it comes just as the ring gets there
+        val rise = (felt / 0.3).coerceIn(0.0, 1.0)
+        val risen = 1 + 2.4 * (rise - 1).pow(3) + 1.4 * (rise - 1).pow(2)
+        val ring = 0.85 * exp(-((since * formSpeed - far) / 44).pow(2) - far / 600) + if (felt > 0) 0.5 * max(0.0, 1 - felt / 0.35) else 0.0
+        return Triple(here.toFloat(), risen.toFloat(), ring.coerceAtMost(1.0).toFloat())
     }
 
     // Drawing
@@ -370,16 +397,33 @@ class KeyGridView(
         val now = MochiView.now()
         val shake = shake?.takeIf { now < it.began + it.drop.end + 1 }
         this.shake = shake
+        val lasts = hypot(width.toDouble(), height.toDouble()) / look.px(1f) / formSpeed + 0.6
+        val form = form?.takeIf { now < it.began + lasts }
+        this.form = form
         for (i in frames.indices) {
             val (down, lit) = shake?.at(frames[i], now) ?: STILL
-            canvas.withTranslation(0f, down) { draw(this, keys[i], frames[i], keys[i] in pressed, lit) }
+            val at = frames[i]
+            if (form == null) {
+                canvas.withTranslation(0f, down) { draw(this, keys[i], at, keys[i] in pressed, lit) }
+                continue
+            }
+            val (here, risen, ring) = form.at(at, now)
+            if (here <= 0f) continue
+            val size = 0.86f + 0.14f * risen
+            val room = look.px(4f)
+            val layer = if (here < 1f) canvas.saveLayerAlpha(at.left - room, at.top - room, at.right + room, at.bottom + room, (255 * here).toInt()) else null
+            canvas.withTranslation(0f, down + (1 - risen) * look.px(10f)) {
+                withScale(size, size, at.centerX, at.centerY) { draw(this, keys[i], at, keys[i] in pressed, lit, ring) }
+            }
+            layer?.let(canvas::restoreToCount)
         }
-        if (shake != null) postInvalidateOnAnimation()
+        if (shake != null || form != null) postInvalidateOnAnimation()
         drawTrail(canvas)
         drawPopup(canvas)
     }
 
-    private fun draw(canvas: Canvas, key: Key, at: Rect, isPressed: Boolean, lit: Float) {
+    /** [lit]: the pink light where Mochi lands. [ring]: the ring in the keys' own colour as they form. */
+    private fun draw(canvas: Canvas, key: Key, at: Rect, isPressed: Boolean, lit: Float, ring: Float = 0f) {
         val face = face(key)
         val line = look.px(1f)
         fill.color = look.color(Design.Color.keyShadow)
@@ -392,6 +436,10 @@ class KeyGridView(
         canvas.drawRoundRect(at.left, at.top, at.right, at.bottom, corner, corner, fill)
         if (lit > 0.004f) {
             fill.color = look.color(Design.Color.voice, lit)
+            canvas.drawRoundRect(at.left, at.top, at.right, at.bottom, corner, corner, fill)
+        }
+        if (ring > 0.004f) {
+            fill.color = look.color(Design.Color.keyPressed, ring * Design.Opacity.keysForm)
             canvas.drawRoundRect(at.left, at.top, at.right, at.bottom, corner, corner, fill)
         }
         if (look.isDark) {

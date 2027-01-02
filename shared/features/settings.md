@@ -43,6 +43,10 @@ in place of the first menu, the chosen one ticked: iOS's own menu on the iPhone,
 One row that says how many words the user added, and opens the [Dictionary](dictionary.md). On the Mac it is a row on the
 [card](mac.md#card), and the list takes the place of the settings.
 
+## Keyboard opens on
+
+Mic or Keys, in a menu like the longest recording. Mic to begin with. See [Opens on the mic](dictation.md#opens-on-the-mic).
+
 ## Swipe typing switch
 
 On to begin with.

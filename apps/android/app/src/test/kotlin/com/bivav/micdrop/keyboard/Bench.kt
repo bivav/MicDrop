@@ -166,7 +166,7 @@ class PretendClipboard : PhoneClipboard {
 
 /** Everything a keyboard needs, pretended, with time that passes at once. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: File) {
+class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: File, opensOnMic: Boolean = false) {
     private val dispatcher = StandardTestDispatcher(scope.testScheduler)
     val uptime: () -> Long = { scope.testScheduler.currentTime + 1_000_000 }
     val recorder = PretendRecorder(uptime)
@@ -247,6 +247,8 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
     val learned get() = LearnedWordsStore(folder).load()
 
     init {
+        // Most tests are about the keys. Those of `OpensOnMicTest` ask for the mic, as it is to begin with.
+        SettingsStore(folder).update { it.copy(opensOnMic = opensOnMic) }
         go(box, kind)
         controller.opened()
         scope.runCurrent()
@@ -315,11 +317,14 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
     }
 }
 
-fun bench(text: String = "", kind: BoxKind = BoxKind(), folder: File = Files.createTempDirectory("micdrop").toFile(), test: Bench.(PretendBox) -> Unit) =
+fun bench(
+    text: String = "", kind: BoxKind = BoxKind(), folder: File = Files.createTempDirectory("micdrop").toFile(), opensOnMic: Boolean = false,
+    test: Bench.(PretendBox) -> Unit,
+) =
     runTest {
         val box = PretendBox(text)
         try {
-            Bench(this, box, kind, folder).test(box)
+            Bench(this, box, kind, folder, opensOnMic).test(box)
         } finally {
             folder.deleteRecursively()
         }
