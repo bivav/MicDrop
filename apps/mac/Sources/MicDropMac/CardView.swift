@@ -33,6 +33,7 @@ struct CardWindow: View {
         .animation(.smooth(duration: 0.24), value: model.changingKey)
         .animation(.smooth(duration: 0.24), value: model.showsClips)
         .animation(.smooth(duration: 0.24), value: model.showsNames)
+        .animation(.smooth(duration: 0.24), value: model.showsAdvanced)
         .animation(.smooth(duration: 0.24), value: model.editing)
         .animation(.smooth(duration: 0.24), value: setup.isReady)
         .animation(.smooth(duration: 0.24), value: model.entries)
@@ -197,8 +198,36 @@ struct CardView: View {
                     Text(model.pickNote ?? MacText.Settings.keepsOld(key: choices.shortcut.name)).font(.system(size: 12)).foregroundStyle(.secondary)
                 }
             }
+            advanced
         }
         .padding(.horizontal, 20).padding(.bottom, 16)
+    }
+
+    @ViewBuilder private var advanced: some View {
+        Button { model.showsAdvanced.toggle() } label: {
+            row(MacText.Settings.advanced) {
+                Image(line: .chevronDown, size: Design.Size.iconSmall).foregroundStyle(.secondary).rotationEffect(.degrees(model.showsAdvanced ? 180 : 0))
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(model.showsAdvanced ? MacText.Settings.advancedOpen : MacText.Settings.advancedClosed)
+        if model.showsAdvanced {
+            VStack(alignment: .leading, spacing: 14) {
+                explained(MacText.Settings.boxes, choices.isDropped ? MacText.Settings.boxesDropped(key: choices.shortcut.name) : MacText.Settings.boxesHint, $choices.listensInBoxes)
+                explained(MacText.Settings.whistle, MacText.Settings.whistleHint, $choices.whistleSends)
+                explained(MacText.Settings.along, MacText.Settings.alongHint, $choices.typesAlong)
+                if choices.typesAlong { explained(MacText.Settings.fix, MacText.Settings.fixHint, $choices.fixesAtPause) }
+            }
+            .transition(.opacity)
+        }
+    }
+
+    private func explained(_ title: String, _ hint: String, _ isOn: Binding<Bool>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            row(title) { Toggle(title, isOn: isOn).labelsHidden().toggleStyle(FlatSwitch()) }
+            Text(hint).font(.system(size: 12)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func row(_ title: String, @ViewBuilder _ control: () -> some View) -> some View {

@@ -17,6 +17,7 @@ final class LiveWords: @unchecked Sendable {
     private var sound = Data()       // not sent yet
     private var text = ""
     private var held = false
+    private var sink: (@Sendable (Data) -> Void)?
     private var over = false
     private var broken = false
     private var done: CheckedContinuation<(text: String, isWhole: Bool), Never>?
@@ -39,7 +40,9 @@ final class LiveWords: @unchecked Sendable {
     func prepare() {
         ear.start { [weak self] data in
             self?.queue.async { [weak self] in
-                guard let self, !self.over else { return }
+                guard let self else { return }
+                if let sink = self.sink { sink(data); return }
+                guard !self.over else { return }
                 self.sound.append(data)
                 self.sendSound()
             }
@@ -58,6 +61,22 @@ final class LiveWords: @unchecked Sendable {
     }
 
     func send() { queue.async { [self] in held = true; sendSound() } }
+
+    /// It was a tap: another line gets the sound, from the first moment on, until `hush` or `stop`.
+    func pass(to sink: @escaping @Sendable (Data) -> Void) {
+        queue.async { [self] in
+            guard !over else { return }
+            sink(sound)
+            self.sink = sink
+            answer(false)
+        }
+    }
+
+    /// The end of the last word is passed on too.
+    func hush() async {
+        try? await Task.sleep(for: .milliseconds(120))
+        await withCheckedContinuation { done in ear.stop { [queue] in queue.async { done.resume() } } }
+    }
 
     func stop() {
         ear.stop()

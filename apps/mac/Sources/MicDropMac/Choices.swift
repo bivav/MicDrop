@@ -65,6 +65,16 @@ final class ChoiceStore: ObservableObject {
     @Published var savesHistory: Bool { didSet { if savesHistory != oldValue { defaults?.set(savesHistory, forKey: "saveHistory") } } }
     /// On: text that is copied is kept, see `shared/features/clipboard.md`.
     @Published var keepsClipboard: Bool { didSet { if keepsClipboard != oldValue { defaults?.set(keepsClipboard, forKey: "keepsClipboard") } } }
+    /// On: it listens by itself while the cursor is in a text box (`BoxListener`).
+    @Published var listensInBoxes: Bool { didSet { if listensInBoxes != oldValue { defaults?.set(listensInBoxes, forKey: "listensInBoxes"); isDropped = false } } }
+    /// Whoever drops the mic then wants it gone: it listens in no box until the shortcut calls it back, also after a restart.
+    @Published var isDropped: Bool { didSet { if isDropped != oldValue { defaults?.set(isDropped, forKey: "isDropped") } } }
+    /// After a tap, and while it listens by itself: what is said is written along, phrase by phrase, and put right at every pause
+    /// (`BoxWriter`). Switches of their own, so listening by itself doesn't turn them on.
+    @Published var typesAlong: Bool { didSet { if typesAlong != oldValue { defaults?.set(typesAlong, forKey: "typesAlong") } } }
+    @Published var fixesAtPause: Bool { didSet { if fixesAtPause != oldValue { defaults?.set(fixesAtPause, forKey: "fixesAtPause") } } }
+    /// On: a whistle presses Return while the cursor is in a text box (`Whistler`).
+    @Published var whistleSends: Bool { didSet { if whistleSends != oldValue { defaults?.set(whistleSends, forKey: "whistleSends") } } }
     private let defaults: UserDefaults?
 
     /// `nil` keeps nothing, for the self-test.
@@ -73,6 +83,11 @@ final class ChoiceStore: ObservableObject {
         shortcut = (defaults?.data(forKey: "shortcut")).flatMap { try? JSONDecoder().decode(Shortcut.self, from: $0) } ?? .end
         savesHistory = defaults?.object(forKey: "saveHistory") as? Bool ?? true
         keepsClipboard = defaults?.bool(forKey: "keepsClipboard") ?? false
+        listensInBoxes = defaults?.bool(forKey: "listensInBoxes") ?? false
+        isDropped = defaults?.bool(forKey: "isDropped") ?? false
+        whistleSends = defaults?.bool(forKey: "whistleSends") ?? false
+        typesAlong = defaults?.bool(forKey: "typesAlong") ?? false
+        fixesAtPause = defaults?.bool(forKey: "fixesAtPause") ?? false
         now = Choices(english: defaults?.bool(forKey: "alwaysEnglish") ?? false,
                       shortening: defaults?.string(forKey: "shortening").flatMap(Shortening.init) ?? .off)
     }

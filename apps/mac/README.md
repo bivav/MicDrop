@@ -39,7 +39,17 @@ people use doesn't have: any program could start it with a sound of its own, and
 - **Mochi** is drawn on the graphics chip from one shader (`Mochi.swift`), in under two milliseconds a picture.
 - **Typing.** Text is pasted, and the clipboard is given back. While the shortcut is held, browsers and apps made like one get
   key presses, and other apps a few pasted words at a time, because macOS corrects what is typed there.
-- **Live words** come from OpenAI's `gpt-live-transcribe` (`LiveWords.swift`), over a WebSocket to `api.openai.com`. It
+- **Listening by itself.** `BoxWatcher.swift` finds out which box has the cursor, and `AppController.keepUp` decides with every
+  look what should listen: by how things are, never by one event, which could come at a bad moment. `SpeechEar.swift` asks
+  the sound classifier of macOS ten times a second whether it hears speech or a whistle, `PauseFinder.swift` makes a beginning
+  and a pause of that, and `BoxListener.swift` cuts the recording there. The next file listens before the last one stops, so no word is lost.
+  How loud it is isn't enough to tell: through a real microphone a voice is as steady as a fan. `./selftest.sh mic` shows what
+  yours tells. `Whistler.swift` waits for the whistle.
+- **Typing while you talk.** `SoundTap` in `SpeechEar.swift` hands the sound on, from a moment before the voice was noticed.
+  `Phrases.swift` cuts what is heard into pieces that can be written, and `BoxWriter.swift` writes them and puts the whole text in
+  their place at the pause. It selects what it wrote through Accessibility and types over it, after `ScreenReader.holds` has
+  found it there unchanged. Apps tell a little late where the cursor is, so it waits after every click and key.
+- **Live words** come from OpenAI's `gpt-live-transcribe` (`LiveWords.swift`, and `LiveLine.swift` in `core/swift` for a box), over a WebSocket to `api.openai.com`. It
   writes Hindi and Nepali in Hindi letters, so `Hinglish.swift` and `Nepali.swift` in `core/swift` turn them into English ones by rules, at once. Orders use `gpt-6-luna`.
 - **Files.** `~/Library/Application Support/MicDrop for Mac/` has the History, and `words.txt`: the names it should spell
   right, one on each line. The card shows and changes the same file (`NamesFile.swift`).

@@ -4,7 +4,7 @@ import Carbon.HIToolbox
 /// Reserves single keys with macOS, which needs no permission. No other app gets them, and no other key is seen.
 @MainActor
 final class HotKeys {
-    enum Name: UInt32, CaseIterable { case talk = 1, esc, clipboard }
+    enum Name: UInt32, CaseIterable { case talk = 1, esc, clipboard, enter, keypad }
 
     var onPress: ((Name, _ down: Bool, _ at: TimeInterval) -> Void)?
     private var held: [Name: (shortcut: Shortcut, key: EventHotKeyRef)] = [:]

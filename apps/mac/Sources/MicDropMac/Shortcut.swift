@@ -34,6 +34,11 @@ struct Shortcut: Codable, Equatable, Sendable {
     /// Nil: not a right-hand modifier. Otherwise whether it is down after this event.
     static func isDown(_ key: Int64, _ flags: CGEventFlags) -> Bool? { alone[key].map { flags.rawValue & $0.bit != 0 } }
 
+    /// Whether this key puts a letter into a text.
+    static func writes(_ key: Int64, _ flags: CGEventFlags) -> Bool {
+        quiet[key] == nil && !needed.contains(key) && flags.isDisjoint(with: [.maskCommand, .maskControl])
+    }
+
     enum Pick: Equatable { case yes(Shortcut), no(String), cancel }
 
     /// Whether a pressed key can be the shortcut without taking something you need from every app.

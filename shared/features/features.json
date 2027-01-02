@@ -1815,7 +1815,7 @@
         ]
       },
       "mac": {
-        "different": "Holding the shortcut always types while it is said, and a tap never does."
+        "different": "Holding the shortcut always types while it is said. After a tap, Type while I talk does that when it is on."
       }
     },
     "settings.alwaysIn": {
@@ -2025,6 +2025,32 @@
         "byHand": "Start talking, click into a password box, and click the mic in the menu bar: it stops."
       }
     },
+    "mac.return": {
+      "page": "mac.md",
+      "title": "Return ends the talking",
+      "ios": {
+        "different": "Only the Mac app has this."
+      },
+      "android": {
+        "different": "Only the Mac app has this."
+      },
+      "mac": {
+        "done": [
+          "MicDropMacTests: returnEndsTheTalking",
+          "MicDropMacTests: itOnlyKnowsWhenSomebodyTyped",
+          "SomeAppsTests: returnIsOnlyReservedWhileItListens",
+          "SomeAppsTests: aWhistleEndsTheTalkingToo",
+          "TapAlongTests: beforeReturnTheRestIsWrittenAndPutRight",
+          "TapAlongTests: whatWasPutRightIsSentAsItIs",
+          "TapAlongTests: whatIsBeingPutRightIsWaitedFor",
+          "TapAlongTests: withoutAnAnswerTheWordsAreSentAsTheyWereSaid",
+          "TapAlongTests: whatWasChangedByHandIsLeftAlone",
+          "TapAlongTests: missingWordsAreNoticed",
+          "TapAlongTests: aLongTextIsPutRightFromTheRecording"
+        ],
+        "byHand": "./selftest.sh along presses it in a window. In a chat: tap the shortcut, talk, and press Return: the message is sent whole, and MicDrop is off."
+      }
+    },
     "mac.place": {
       "page": "mac.md",
       "title": "Where the words go",
@@ -2056,6 +2082,97 @@
           "MicDropMacTests: aWordIsTypedWhenItIsWhole",
           "MicDropMacTests: wordsComeWhileTheyAreSaid"
         ]
+      }
+    },
+    "mac.byItself": {
+      "page": "mac.md",
+      "title": "Listening by itself",
+      "ios": {
+        "different": "Only the Mac app has this."
+      },
+      "android": {
+        "different": "Only the Mac app has this."
+      },
+      "mac": {
+        "done": [
+          "BoxListenerTests: aPauseOfASecondEndsIt",
+          "BoxListenerTests: aLongSentenceIsNotCut",
+          "BoxListenerTests: aRealRoom",
+          "BoxListenerTests: aSteadyVoiceIsAVoice",
+          "BoxListenerTests: otherSoundsAreNoVoice",
+          "BoxListenerTests: aTelevisionInTheBackIsNoReasonToWait",
+          "BoxListenerTests: aPauseHandsOnWhatWasSaid",
+          "BoxListenerTests: nobodyTalksSoNothingIsKept",
+          "BoxListenerTests: leavingTheBoxKeepsWhatWasSaid",
+          "BoxListenerTests: escDropsIt",
+          "BoxListenerTests: notInACall",
+          "BoxListenerTests: onlyBoxesToWriteIn",
+          "BoxListenerTests: aBoxCountsAsLongAsItHasTheCursor",
+          "BoxListenerTests: aClickSomewhereElseEndsIt",
+          "BoxListenerTests: intoAnotherBoxTheMicrophoneStaysOn",
+          "BoxListenerTests: whoeverTypesIsNotTalkingToTheBox",
+          "BoxListenerTests: whichKeysAreTyping",
+          "BoxListenerTests: aSilentMicrophoneIsOpenedAgain",
+          "BoxListenerTests: itIsOffUntilItIsTurnedOn",
+          "BoxListenerTests: onceDroppedItStaysAway"
+        ],
+        "byHand": "Turn it on in the card, click into a box and talk with the real microphone: a second after you stop, it is typed."
+      }
+    },
+    "mac.along": {
+      "page": "mac.md",
+      "title": "Typing while you talk",
+      "ios": {
+        "different": "Only the Mac app has this."
+      },
+      "android": {
+        "different": "Only the Mac app has this."
+      },
+      "mac": {
+        "done": [
+          "BoxWriterTests: hindiIsTranslatedPhraseByPhrase",
+          "BoxWriterTests: englishIsWrittenWordByWord",
+          "BoxWriterTests: bothInOneSentence",
+          "BoxWriterTests: hinglishInEnglishLettersIsTranslatedToo",
+          "BoxWriterTests: aSentenceWithoutAnEndIsCut",
+          "BoxWriterTests: aSentenceThatIsNotOverGoesOn",
+          "BoxWriterTests: aLongTextIsNotLookedAtForever",
+          "BoxWriterTests: onlyWhatIsDifferentIsWrittenAgain",
+          "BoxWriterTests: theLastMomentGoesAlong",
+          "BoxWriterTests: whatIsWrittenAlreadyGoesAlong",
+          "BoxWriterTests: bothAreOffUntilTheyAreTurnedOn",
+          "TapAlongTests: theWordsAreWrittenWhileTheyAreSaid",
+          "TapAlongTests: atAPauseItIsPutRightAndGoesOn",
+          "TapAlongTests: withoutTheFixItStaysAsItWasSaid",
+          "TapAlongTests: whatComesTooLateChangesNothing",
+          "TapAlongTests: escTakesAllOfItAway",
+          "TapAlongTests: elsewhereTheWordsAreShown",
+          "TapAlongTests: anOrderIsNotPutRight",
+          "TapAlongTests: theFirstWordIsHeardAfterATap"
+        ],
+        "byHand": "./selftest.sh along shows it in a window and in Chrome. With your own voice: think aloud in a chat, pause, and go on with the same sentence."
+      }
+    },
+    "mac.whistle": {
+      "page": "mac.md",
+      "title": "Whistling",
+      "ios": {
+        "different": "Only the Mac app has this."
+      },
+      "android": {
+        "different": "Only the Mac app has this."
+      },
+      "mac": {
+        "done": [
+          "BoxListenerTests: aWhistleIsNoticedOnce",
+          "BoxListenerTests: everyWhistleInARowCounts",
+          "BoxListenerTests: theLabelIsAlwaysTheOneItHasNow",
+          "BoxListenerTests: whatOnlySoundsLikeOneIsNot",
+          "BoxListenerTests: macOSKnowsWhistles",
+          "BoxListenerTests: itDoesNotAlwaysWaitForThePause",
+          "BoxListenerTests: itIsOffUntilItIsTurnedOn"
+        ],
+        "byHand": "Turn it on in the card, type a message and whistle with your own mouth: it is sent, once."
       }
     },
     "mac.orders": {

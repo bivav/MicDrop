@@ -1,11 +1,13 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Takes the shortcut (and Esc, only while listening) before any other app gets it. Every other key passes untouched:
+/// Takes the shortcut (and Esc and Return, only while listening) before any other app gets it. Every other key passes untouched:
 /// nothing typed is read, kept or logged. Allowed for some apps only, it is shown no keys, and reserves its own (`HotKeys`).
 @MainActor
 final class KeyWatcher {
-    static let escKey: Int64 = 53
+    nonisolated static let escKey: Int64 = 53
+    /// Return, and Enter on the number pad.
+    nonisolated static let returnKeys: [HotKeys.Name: Int64] = [.enter: 36, .keypad: 76]
     /// ⌥ alone could still become ⌥ with a letter. After this long it is the shortcut.
     static let aloneTime: TimeInterval = 0.15
     fileprivate static weak var current: KeyWatcher?
@@ -19,6 +21,14 @@ final class KeyWatcher {
     var onPick: ((Shortcut.Pick) -> Void)? { didSet { lone = nil; reserve() } }
     /// ⌃⌘V opens the clipboard. Nil while it is off: then the key belongs to the app in front.
     var onClipboard: (() -> Void)? { didSet { reserve() } }
+    /// Set while it listens by itself and somebody talks: then Esc drops that. Otherwise Esc belongs to the app in front.
+    var onEsc: (() -> Void)? { didSet { if (onEsc == nil) != (oldValue == nil) { reserve() } } }
+    /// Return ends the talking while this is set. True: some words aren't in the box yet, so no app gets it, and `pressReturn` follows.
+    var onReturn: (() -> Bool)? { didSet { if (onReturn == nil) != (oldValue == nil) { reserve() } } }
+    /// A test presses nothing.
+    var pressesReturn: () -> Void = { Typer.pressReturn() }
+    /// When somebody last typed something. Which key it was is not kept.
+    private(set) var typedAt: TimeInterval = 0
     private let hotKeys = HotKeys()
     /// Nothing is reserved before `start`, so not in a test either.
     private var started = false
@@ -130,15 +140,22 @@ final class KeyWatcher {
             emit(machine.down(at: Self.time(of: event)))
             return true
         }
+        if type == .keyDown, BoxWatcher.isTyping(event) { typedAt = ProcessInfo.processInfo.systemUptime }
+        if type == .keyDown, !isRepeat, held.isEmpty, Self.returnKeys.values.contains(key), machine.isListening, let onReturn {
+            let waits = onReturn()
+            if waits { swallowed.insert(key) }
+            emit(machine.timeUp())
+            return waits
+        }
         guard key == Self.escKey else { return false }
         if type == .keyUp {
             defer { escIsOurs = false }
             return escIsOurs
         }
         if isRepeat { return escIsOurs }
-        guard held.isEmpty || isOurs, machine.isListening else { return false } // held, the shortcut may be ⌥ itself
+        guard held.isEmpty || isOurs, machine.isListening || onEsc != nil else { return false } // held, the shortcut may be ⌥ itself
         escIsOurs = true
-        emit(machine.cancel())
+        if machine.isListening { emit(machine.cancel()) } else if let onEsc { DispatchQueue.main.async { onEsc() } }
         return true
     }
 
@@ -149,8 +166,9 @@ final class KeyWatcher {
         guard access == .someApps, onPick == nil else { return [:] }
         var keys: [HotKeys.Name: Shortcut] = [:]
         if canUse(shortcut) { keys[.talk] = shortcut }
-        if machine.isListening { keys[.esc] = Shortcut(key: Self.escKey) }
-        else if onClipboard != nil, let v = KeyLayout.key(for: "v") {
+        if machine.isListening || onEsc != nil { keys[.esc] = Shortcut(key: Self.escKey) }
+        if machine.isListening, onReturn != nil { for (name, key) in Self.returnKeys { keys[name] = Shortcut(key: key) } }
+        if !machine.isListening, onClipboard != nil, let v = KeyLayout.key(for: "v") {
             let both = CGEventFlags([.maskControl, .maskCommand]).rawValue
             if shortcut.key != Int64(v) || shortcut.modifiers != both { keys[.clipboard] = Shortcut(key: Int64(v), modifiers: both) }
         }
@@ -173,9 +191,28 @@ final class KeyWatcher {
             guard isOurs else { return }
             isOurs = false
             emit(machine.up(at: time))
-        case .esc: if down { emit(machine.cancel()) }
+        case .esc: if down { if machine.isListening { emit(machine.cancel()) } else { onEsc?() } }
+        case .enter, .keypad: if down { enter() }
         case .clipboard: if down, !machine.isListening { onClipboard?() }
         }
+    }
+
+    /// A Return that no app got, as it was reserved or whistled. False when it doesn't end any talking.
+    @discardableResult func enter() -> Bool {
+        guard machine.isListening, let onReturn else { return false }
+        let waits = onReturn()
+        emit(machine.timeUp())
+        if !waits { DispatchQueue.main.async { self.pressReturn() } }
+        return true
+    }
+
+    /// Return, for the box with the cursor. While it is reserved it would come back to us, so for a moment it isn't.
+    func pressReturn() {
+        if hotKeys.has(.enter) {
+            hotKeys.reserve(wanted.filter { Self.returnKeys[$0.key] == nil })
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.reserve() }
+        }
+        pressesReturn()
     }
 
     /// What can't be reserved is refused, and the card says why.

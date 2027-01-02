@@ -71,6 +71,9 @@ final class CardModel: ObservableObject {
     @Published var names: [String] = []
     @Published var newName = ""
 
+    /// The settings for fun, below a line that opens them. Closed again every time the card closes.
+    @Published var showsAdvanced = false
+
     @Published var picking = false
     @Published var pickNote: String?
 
@@ -94,7 +97,7 @@ final class CardModel: ObservableObject {
 
     var found: [Entry] { entries.filter { $0.matches(search) } }
 
-    func resetCard() { searching = false; search = ""; changingKey = false; showsClips = false; stopEditing(); addName(); showsNames = false }
+    func resetCard() { searching = false; search = ""; changingKey = false; showsClips = false; stopEditing(); addName(); showsNames = false; showsAdvanced = false }
 
     /// What is in the box, also when the card closes before Return. What couldn't be added stays in it.
     func addName() { newName = newName.isBlank ? "" : addNames(newName) }

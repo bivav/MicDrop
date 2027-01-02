@@ -27,6 +27,49 @@ struct SomeAppsTests {
         #expect(watcher.wanted.isEmpty) // or the card would never get the key that is picked
     }
 
+    @Test func returnIsOnlyReservedWhileItListens() async throws {
+        let watcher = watcher()
+        var pressed = 0, waits = true, actions: [PressMachine.Action] = []
+        watcher.pressesReturn = { pressed += 1 }
+        watcher.onAction = { actions.append($0) }
+        watcher.onReturn = { waits }
+        #expect(watcher.wanted == [.talk: .end])
+        watcher.pressed(.talk, down: true, at: 1); watcher.pressed(.talk, down: false, at: 1.1)
+        #expect(watcher.wanted[.enter] == Shortcut(key: 36) && watcher.wanted[.keypad] == Shortcut(key: 76))
+        watcher.pressed(.enter, down: true, at: 2); watcher.pressed(.enter, down: false, at: 2.1)
+        #expect(watcher.wanted == [.talk: .end] && !watcher.machine.isListening)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(pressed == 0) // it waits for the words
+        waits = false
+        watcher.pressed(.talk, down: true, at: 3); watcher.pressed(.talk, down: false, at: 3.1)
+        watcher.pressed(.keypad, down: true, at: 4)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(pressed == 1 && actions == [.start, .keepListening, .finish, .start, .keepListening, .finish]) // nobody else got it
+    }
+
+    /// A whistle is a Return without a key. Allowed for all apps or for some, it does the same.
+    @Test(arguments: [Access.allApps, .someApps]) func aWhistleEndsTheTalkingToo(access: Access) async throws {
+        let watcher = watcher(access)
+        var pressed = 0, waits = true, actions: [PressMachine.Action] = []
+        watcher.pressesReturn = { pressed += 1 }
+        watcher.onAction = { actions.append($0) }
+        watcher.onReturn = { waits }
+        #expect(!watcher.enter()) // nobody talks: `AppController` presses Return as always
+        func tap(_ at: Double) { watcher.pressed(.talk, down: true, at: at); watcher.pressed(.talk, down: false, at: at + 0.1) }
+        tap(1)
+        #expect(watcher.enter() && !watcher.machine.isListening)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(pressed == 0 && actions == [.start, .keepListening, .finish]) // the words come first
+        waits = false
+        tap(3)
+        #expect(watcher.enter())
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(pressed == 1 && !watcher.machine.isListening) // in another app it has nothing to wait for
+        watcher.onReturn = nil
+        tap(5)
+        #expect(!watcher.enter() && watcher.machine.isListening) // while it listens by itself, it goes on
+    }
+
     @Test func nothingIsReservedWhenItSeesTheKeys() {
         #expect(watcher(.allApps).wanted.isEmpty && watcher(.none).wanted.isEmpty)
     }

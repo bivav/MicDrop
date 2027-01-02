@@ -97,6 +97,10 @@ final class LiveTyping {
     /// A tap, or Esc. What was typed stays.
     func stop() { ended = true; later?.cancel(); words.stop() }
 
+    /// A tap, and `BoxWriter` writes along: it gets the sound, from when the key went down.
+    func pass(to sink: @escaping @Sendable (Data) -> Void) { ended = true; later?.cancel(); words.pass(to: sink) }
+    func hush() async { await words.hush() }
+
     /// The shortcut was let go: the microphone stops at once, also when an earlier dictation is still being typed.
     func release() {
         ended = true

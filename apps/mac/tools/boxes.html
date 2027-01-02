@@ -5,6 +5,10 @@
 <textarea id="area"></textarea>
 <div id="rich" contenteditable="true"></div>
 <input id="secret" type="password">
+<!-- Like many apps: the cursor stays in the box when this is clicked -->
+<div id="beside" style="height:96px">Beside the boxes.</div>
+<!-- And like those with one box for all chats: only its label is another one then -->
+<div id="chats" style="height:180px">Another chat.</div>
 <script>
 const $ = id => document.getElementById(id)
 const select = (node, from, to) => { const r = document.createRange(); r.setStart(node, from); r.setEnd(node, to); const s = getSelection(); s.removeAllRanges(); s.addRange(r) }
@@ -25,11 +29,24 @@ const steps = {
   'second password': () => { $('secret').value = 'hidden'; $('secret').focus() },
   'last box': () => area('', 0, 0),
   'no box': () => { document.activeElement.blur(); getSelection().removeAllRanges() },
+  'chat': () => area('', 0, 0), // Return sends
+  // For what is written along while somebody talks (./selftest.sh along begins here)
+  'plain': () => { sent = []; area('mine first', 10, 10) },
+  'styled': () => { $('rich').innerHTML = '<p>mine</p><p>first</p>'; $('rich').focus(); select($('rich').lastChild.firstChild, 5, 5) },
+  'chat again': () => area('', 0, 0),
 }
-let names = Object.keys(steps), at = -1
-addEventListener('keydown', e => { if (e.key === 'F8') { e.preventDefault(); at++; if (names[at]) steps[names[at]]() } })
+let sent = []
+const label = name => $('area').setAttribute('aria-label', name)
+$('beside').addEventListener('mousedown', e => e.preventDefault())
+let chats = 0
+$('chats').addEventListener('mousedown', e => { e.preventDefault(); setTimeout(() => label('Another chat ' + ++chats), 400) })
+// In many chats the label of the box, or the address of its page, is another one after the first words or the first message
+$('area').addEventListener('input', () => { if (names[at]?.startsWith('chat')) label('Chat ' + sent.length) })
+$('area').addEventListener('keydown', e => { if (e.key === 'Enter' && names[at]?.startsWith('chat')) { e.preventDefault(); sent.push($('area').value); $('area').value = '' } })
+let names = Object.keys(steps), at = location.hash === '#along' ? names.indexOf('chat') : -1, isReady = true
+addEventListener('keydown', e => { if (e.key === 'F8') { e.preventDefault(); at++; isReady = false; if (names[at]) steps[names[at]]() } })
 setInterval(() => {
   const show = {area: $('area').value, rich: $('rich').innerText, page: $('page').innerText, secret: $('secret').value}
-  document.title = names[at] === undefined ? 'ready' : names[at] + ' = ' + show[document.activeElement.id || 'page'].replace(/\s+/g, ' ').trim()
+  document.title = names[at] === undefined || isReady ? 'ready' : names[at] + ' = ' + show[document.activeElement.id || 'page'].replace(/\s+/g, ' ').trim() + (sent.length ? ' (sent: ' + sent.join(' | ') + ')' : '')
 }, 50)
 </script>

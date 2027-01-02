@@ -4,8 +4,9 @@ import Carbon.HIToolbox
 /// Asks the app in front about its box with the cursor. An app that hangs answers late, so nothing is asked on the main
 /// thread: every key press on the Mac goes through that one (`KeyWatcher`).
 ///
-/// Text is only read after someone said "mic drop", except for the one letter before the cursor. All else is in what kind
-/// of box the cursor is, and whether it is still the same one.
+/// Text is only read after someone said "mic drop", except for the one letter before the cursor, and as many letters before it
+/// as MicDrop itself has just written there: whether they are still its own (`holds`). All else is in what kind of box the
+/// cursor is, and whether it is still the same one.
 @MainActor
 struct ScreenReader {
     let typer: Typer
@@ -80,12 +81,97 @@ struct ScreenReader {
         return (landing, await ask(place.app) { letterBefore(focus).map(Typer.spaceNeeded) ?? false })
     }
 
-    private nonisolated static let line = DispatchQueue(label: "micdrop.screen", qos: .userInitiated)
+    /// Whether `text`, which MicDrop wrote, still stands right before the cursor, with nothing selected. Then nobody changed it,
+    /// and it can be written anew. Gives the box as it is now, as writing in it may have changed its label. Nil also when the
+    /// app doesn't say. `patient`: the app may not have put it in yet.
+    static func holds(_ text: String, in place: Place, patient: Bool = true) async -> Place? {
+        let length = text.utf16.count
+        for turn in 0..<(patient ? 9 : 1) {
+            if turn > 0 { try? await Task.sleep(for: .milliseconds(100)) }
+            let now = await glance(at: place.app, wakes: false)
+            guard let focus = now.focus else { continue }
+            guard let old = place.focus, CFEqual(old, focus), CursorTrack.counts(now), !text.isEmpty || now.label == place.label else { return nil }
+            if await ask(place.app, { before(focus, length)?.evenly == text.evenly }) { return now }
+        }
+        return nil
+    }
+
+    /// The cursor in this box, or what is selected there. Nil when another one has the cursor.
+    static func cursor(in place: Place) async -> CFRange? {
+        let now = await glance(at: place.app, wakes: false)
+        guard let old = place.focus, let focus = now.focus, CFEqual(old, focus), CursorTrack.counts(now) else { return nil }
+        return await ask(place.app) { selection(of: focus) }
+    }
+
+    /// Whether `text` stands at this place in the box. `patient`: the app may not have put it in yet.
+    static func holds(_ text: String, at start: Int, in place: Place, patient: Bool = true) async -> Bool {
+        guard let focus = place.focus, !text.isEmpty else { return false }
+        for turn in 0..<(patient ? 9 : 1) {
+            if turn > 0 { try? await Task.sleep(for: .milliseconds(100)) }
+            if await ask(place.app, { Self.text(of: focus, CFRange(location: start, length: text.utf16.count))?.evenly == text.evenly }) { return true }
+        }
+        return false
+    }
+
+    /// Selects `text`, which stands at this place, so that the next words take its place. Without a text the cursor goes there.
+    /// When the app didn't do it, all is as it was.
+    static func select(_ text: String, at start: Int, in place: Place) async -> Bool {
+        guard let focus = place.focus else { return false }
+        let range = CFRange(location: start, length: text.utf16.count)
+        guard let old = await ask(place.app, { () -> CFRange? in
+            guard text.isEmpty || Self.text(of: focus, range)?.evenly == text.evenly, let old = selection(of: focus) else { return nil }
+            return select(range, of: focus) ? old : nil
+        }) else { return false }
+        for _ in 0..<10 {
+            if await ask(place.app, {
+                let now = selection(of: focus)
+                return now?.location == range.location && now?.length == range.length && (text.isEmpty || string(kAXSelectedTextAttribute, of: focus)?.evenly == text.evenly)
+            }) { return true }
+            try? await Task.sleep(for: .milliseconds(40))
+        }
+        await select(old, in: place)
+        return false
+    }
+
+    static func select(_ range: CFRange, in place: Place) async {
+        guard let focus = place.focus else { return }
+        _ = await ask(place.app) { select(range, of: focus) }
+    }
+
+    /// The same, asked once. `wakes`: an app that says nothing is asked to answer from now on, and the next look gets it.
+    static func glance(at app: pid_t, wakes: Bool) async -> Place {
+        await ask(app) { look(in: app, wake: false) ?? (wakes ? look(in: app, wake: true) : nil) } ?? Place(app: app)
+    }
+
+    /// Whether this point is in the box, or this close to it. An app that doesn't say where its box is gets the benefit of the doubt.
+    static func covers(_ focus: AXUIElement, _ point: CGPoint, in app: pid_t, edge: CGFloat = 0) async -> Bool {
+        await ask(app) {
+            var corner = CGPoint.zero, size = CGSize.zero
+            guard let place = attribute(kAXPositionAttribute, of: focus), CFGetTypeID(place) == AXValueGetTypeID(), AXValueGetValue(place as! AXValue, .cgPoint, &corner),
+                  let area = attribute(kAXSizeAttribute, of: focus), CFGetTypeID(area) == AXValueGetTypeID(), AXValueGetValue(area as! AXValue, .cgSize, &size) else { return true }
+            return CGRect(origin: corner, size: size).insetBy(dx: -edge, dy: -edge).contains(point)
+        }
+    }
+
+    /// One line for every app, so nobody waits for one that hangs.
+    private final class Lines: @unchecked Sendable {
+        private let lock = NSLock()
+        private var all: [pid_t: DispatchQueue] = [:]
+        subscript(app: pid_t) -> DispatchQueue {
+            lock.withLock {
+                if let line = all[app] { return line }
+                let line = DispatchQueue(label: "micdrop.screen.\(app)", qos: .userInitiated)
+                all[app] = line
+                return line
+            }
+        }
+    }
+    private nonisolated static let lines = Lines()
 
     /// Our own window, in a self-test, only answers on the main thread.
     private nonisolated static func ask<Answer>(_ app: pid_t, _ question: @escaping () -> Answer) async -> Answer {
         if app == ProcessInfo.processInfo.processIdentifier { return await MainActor.run { question() } }
-        return await withCheckedContinuation { done in line.async { done.resume(returning: question()) } }
+        return await withCheckedContinuation { done in lines[app].async { done.resume(returning: question()) } }
     }
 
     /// Chrome begins to answer two seconds after it is asked to, and counts from the start when it is asked again.
@@ -146,9 +232,12 @@ struct ScreenReader {
     private nonisolated static func editable(_ element: AXUIElement, _ role: String) -> Material.Editable {
         if role == "AXWebArea" || role == kAXStaticTextRole { return .no }
         guard [kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole].contains(role) else { return .unknown }
+        return isSettable(kAXValueAttribute, of: element).map { $0 ? .yes : .no } ?? .unknown
+    }
+
+    private nonisolated static func isSettable(_ name: String, of element: AXUIElement) -> Bool? {
         var settable = DarwinBoolean(false)
-        guard AXUIElementIsAttributeSettable(element, kAXValueAttribute as CFString, &settable) == .success else { return .unknown }
-        return settable.boolValue ? .yes : .no
+        return AXUIElementIsAttributeSettable(element, name as CFString, &settable) == .success ? settable.boolValue : nil
     }
 
     /// Without the grey hint that some apps give as the text of an empty box.
@@ -165,13 +254,30 @@ struct ScreenReader {
 
     private nonisolated static func selectedLength(of element: AXUIElement) -> Int? { selection(of: element)?.length }
 
+    private nonisolated static func select(_ range: CFRange, of element: AXUIElement) -> Bool {
+        var range = range
+        guard let value = AXValueCreate(.cfRange, &range) else { return false }
+        return AXUIElementSetAttributeValue(element, kAXSelectedTextRangeAttribute as CFString, value) == .success
+    }
+
     /// The letter before the cursor. Many apps don't say.
     private nonisolated static func letterBefore(_ box: AXUIElement) -> Character? {
         guard let range = selection(of: box), range.location > 0 else { return nil }
-        var before = CFRange(location: range.location - 1, length: 1), result: CFTypeRef?
-        guard let wanted = AXValueCreate(.cfRange, &before),
+        return text(of: box, CFRange(location: range.location - 1, length: 1))?.last
+    }
+
+    /// So many letters before the cursor. Nil when there are fewer, when something is selected, or when the app doesn't say.
+    private nonisolated static func before(_ box: AXUIElement, _ length: Int) -> String? {
+        guard let range = selection(of: box), range.length == 0, range.location >= length else { return nil }
+        guard length > 0 else { return range.location == 0 || text(of: box, CFRange(location: range.location - 1, length: 1)) != nil ? "" : nil }
+        return text(of: box, CFRange(location: range.location - length, length: length))
+    }
+
+    private nonisolated static func text(of box: AXUIElement, _ range: CFRange) -> String? {
+        var range = range, result: CFTypeRef?
+        guard let wanted = AXValueCreate(.cfRange, &range),
               AXUIElementCopyParameterizedAttributeValue(box, kAXStringForRangeParameterizedAttribute as CFString, wanted, &result) == .success else { return nil }
-        return (result as? String)?.last
+        return result as? String
     }
 
     nonisolated static func string(_ name: String, of element: AXUIElement) -> String? { attribute(name, of: element) as? String }
@@ -195,7 +301,7 @@ struct ScreenReader {
             try? await Task.sleep(for: .milliseconds(700))
             let third = await place(in: pid)
             let more = await ask(pid) {
-                "\(role(focus)), text \(string(kAXValueAttribute, of: focus)?.count ?? -1), box \(boxText(of: focus).count), selected \(string(kAXSelectedTextAttribute, of: focus)?.count ?? -1) / \(selectedLength(of: focus) ?? -1)"
+                "\(role(focus)), text \(string(kAXValueAttribute, of: focus)?.count ?? -1), box \(boxText(of: focus).count), selected \(string(kAXSelectedTextAttribute, of: focus)?.count ?? -1) / \(selectedLength(of: focus) ?? -1), letter before the cursor \(selection(of: focus)?.location == 0 ? "none" : letterBefore(focus) == nil ? "not told" : "told"), writes along \(before(focus, 0) != nil) \(isSettable(kAXSelectedTextRangeAttribute, of: focus) ?? false)"
             }
             lines.append("\(name): \(more), editable \(first.editable), live \(!first.isBox ? "show" : first.isWeb ? "keys" : "paste"), "
                 + String(format: "found after %.0f ms, then in %.0f ms, ", woke * 1000, took * 1000)
@@ -208,6 +314,8 @@ struct ScreenReader {
 
 extension String {
     var isBlank: Bool { !unicodeScalars.contains { !CharacterSet.whitespacesAndNewlines.contains($0) && !["\u{200B}", "\u{FEFF}", "\u{FFFC}"].contains($0) } }
+    /// Letter by letter, with every kind of space the same: web pages write some of them in another way.
+    var evenly: String { String(map { $0.isWhitespace ? " " : $0 }) }
     /// Apps give line breaks and spaces in their own ways, so texts are compared without them.
     var squeezed: String { String(unicodeScalars.filter { !CharacterSet.whitespacesAndNewlines.contains($0) && !["\u{200B}", "\u{FEFF}", "\u{FFFC}"].contains($0) }) }
 }

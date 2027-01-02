@@ -10,8 +10,9 @@ import AppKit
 @MainActor
 final class MochiPointer: NSObject {
     /// Mochi's middle when the arrow's tip is here. It never goes over the edge of the screen: it is the only sign that it listens.
-    nonisolated static func place(for tip: NSPoint, in screen: NSRect?) -> NSPoint {
-        let place = NSPoint(x: tip.x + 0.75 * MochiLayer.size, y: tip.y - 0.85 * MochiLayer.size), room = MochiLayer.size + 3
+    /// `beside`: so far from it on both sides, because the arrow is there too.
+    nonisolated static func place(for tip: NSPoint, in screen: NSRect?, beside: CGFloat = 0) -> NSPoint {
+        let place = NSPoint(x: tip.x + 0.75 * MochiLayer.size + beside, y: tip.y - 0.85 * MochiLayer.size - beside), room = MochiLayer.size + 3
         guard let screen else { return place }
         return NSPoint(x: min(place.x, screen.maxX - room), y: max(place.y, screen.minY + room))
     }
@@ -25,6 +26,10 @@ final class MochiPointer: NSObject {
     private var motion = WaveMotion()
     private var link: CADisplayLink?
     private var hidden = false
+    /// It listens by itself, maybe for a while, so the mouse stays an ordinary one with Mochi next to it.
+    var keepsArrow = false
+    /// How far Mochi is from its usual place now.
+    var beside: CGFloat { isShown && !hidden ? 18 : 0 }
     private var level: CGFloat = 0
     private var swing = Swing(), eyes = CGVector.zero
     private var last: (time: Double, mouse: NSPoint)?
@@ -78,7 +83,8 @@ final class MochiPointer: NSObject {
     func show() {
         guard !isShown else { return }
         isShown = true
-        hidden = !behind && MochiPainter.shared != nil && Background.allowed && CGDisplayHideCursor(CGMainDisplayID()) == .success
+        NSAnimationContext.runAnimationGroup { $0.duration = 0; panel.animator().alphaValue = 1 } // also when it is just leaving
+        hidden = !behind && !keepsArrow && MochiPainter.shared != nil && Background.allowed && CGDisplayHideCursor(CGMainDisplayID()) == .success
         level = 0; goneAt = nil; last = nil; swing = Swing(); eyes = .zero; awake = 0; motion = WaveMotion()
         shownAt = CACurrentMediaTime()
         tick()
@@ -120,12 +126,26 @@ final class MochiPointer: NSObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + fall.end + 0.1) { [weak self] in if let self, self.goneAt == time { self.stop() } }
     }
 
+    /// Nobody said anything, so there is no mic drop: it is only gone.
+    func leave() {
+        guard isShown else { return }
+        isShown = false
+        if hidden { CGDisplayShowCursor(CGMainDisplayID()); hidden = false }
+        level = 0; hears = false
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.18
+            panel.animator().alphaValue = 0
+        } completionHandler: { [weak self] in MainActor.assumeIsolated { if let self, !self.isShown, self.goneAt == nil { self.stop() } } }
+    }
+
     private func stop() {
         link?.invalidate(); link = nil
         goneAt = nil
         panel.orderOut(nil)
     }
 
+    /// Mid mic drop, for the self-test.
+    var isFalling: Bool { goneAt != nil }
     /// Whether macOS shows it where the user is now, for the self-test.
     var isOnScreen: Bool { panel.isReallyOnScreen }
     var window: Int { panel.windowNumber }
@@ -148,7 +168,7 @@ final class MochiPointer: NSObject {
             mochi.pose(look, at: now.place, voice: motion.level)
             return
         }
-        let mouse = NSEvent.mouseLocation, beside: CGFloat = hidden ? 0 : 18, dt = max(0, min(0.05, now - (last?.time ?? now)))
+        let mouse = NSEvent.mouseLocation, dt = max(0, min(0.05, now - (last?.time ?? now)))
         if let last, dt > 0, !still {
             let across = (mouse.x - last.mouse.x) / dt, up = (mouse.y - last.mouse.y) / dt, follow = 1 - exp(-dt * 8)
             swing.step(across, dt)
@@ -162,8 +182,8 @@ final class MochiPointer: NSObject {
         // It comes in like something soft that lands: a little too large, then right
         let t = still ? 1 : min(1, (now - shownAt) / 0.38), scale = 0.35 + 0.65 * (1 - pow(1 - t, 3)) + sin(t * .pi) * 0.14
         mochi.pose(look, scale: scale) { still ? 0.5 * motion.level(ago: 0) : motion.level(ago: $0) }
-        let place = Self.place(for: mouse, in: NSScreen.withPointer?.frame)
-        panel.setFrameOrigin(NSPoint(x: place.x - MochiLayer.side / 2 + beside, y: place.y - MochiLayer.side / 2 - beside))
+        let place = Self.place(for: mouse, in: NSScreen.withPointer?.frame, beside: beside)
+        panel.setFrameOrigin(NSPoint(x: place.x - MochiLayer.side / 2, y: place.y - MochiLayer.side / 2))
     }
 
     /// Whether the arrow is on the screen now, for the self-test.

@@ -38,7 +38,7 @@ cat > "$APP/Contents/Info.plist" <<EOF
   <key>LSMinimumSystemVersion</key><string>26.0</string>
   <key>LSUIElement</key><true/>
   <key>LSMultipleInstancesProhibited</key><true/>
-  <key>NSMicrophoneUsageDescription</key><string>MicDrop listens only after you press its key, to type what you say.</string>
+  <key>NSMicrophoneUsageDescription</key><string>MicDrop listens after you press its key, and in text boxes when you turn that on, to type what you say.</string>
 </dict></plist>
 EOF
 plutil -lint -s "$APP/Contents/Info.plist"

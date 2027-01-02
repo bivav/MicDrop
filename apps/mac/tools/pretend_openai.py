@@ -26,11 +26,14 @@ class Pretend(BaseHTTPRequestHandler):
         elif self.path.endswith("/audio/transcriptions"):
             ok = b'filename="audio.m4a"' in body and b"ftyp" in body
             reply = {"text": "um so let's meet on Tuesday, no, Wednesday at six" if ok else ""}
+        elif b"what somebody is saying right now" in body: # one phrase of the live words
+            said = re.search(r"<transcript>\s*(.*?)\s*</transcript>", json.loads(body)["messages"][-1]["content"], re.S).group(1)
+            reply = {"choices": [{"message": {"content": "in English: " + "".join(c for c in said if ord(c) < 128).strip()}, "finish_reason": "stop"}]}
         else:
             sent = json.loads(body)["messages"]
             marks = (" (English)" if "Write everything in English," in sent[0]["content"] else "") + (" (strong)" if "as short as it can be" in sent[0]["content"] else "")
             ok = "<transcript>" in sent[-1]["content"] and "Do NOT add emojis" in sent[0]["content"]
-            reply = {"choices": [{"message": {"content": "Let's meet on Wednesday at 6." + marks if ok else "WRONG REQUEST"}, "finish_reason": "stop"}]}
+            reply = {"choices": [{"message": {"content": " ".join(["Let's meet on Wednesday at 6."] * max(1, sent[-1]["content"].count("Tuesday"))) + marks if ok else "WRONG REQUEST"}, "finish_reason": "stop"}]}
         data = json.dumps(reply).encode()
         self.send_response(200); self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)

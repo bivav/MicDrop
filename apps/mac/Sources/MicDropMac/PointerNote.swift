@@ -38,6 +38,9 @@ final class PointerNote: NSObject {
     private var hide: DispatchWorkItem?
     private var away: DispatchWorkItem?
     private var label = CGSize.zero
+    private var told: DispatchWorkItem?
+    /// How far Mochi is from its usual place, see `MochiPointer.beside`.
+    var beside: () -> CGFloat = { 0 }
 
     override init() {
         panel = Self.window()
@@ -91,8 +94,19 @@ final class PointerNote: NSObject {
     /// The words so far, next to Mochi.
     func hear(_ text: String) {
         guard model.state == .listening, !text.isEmpty else { return }
+        told?.cancel()
         model.heard = text
         appear()
+    }
+
+    /// The same place, for what there is to say while it goes on listening by itself. Nil: nothing any more.
+    func tell(_ text: String?, for seconds: Double? = nil) {
+        guard let text else { if model.state == .listening, !model.heard.isEmpty { told?.cancel(); model.heard = ""; show(.listening) }; return }
+        hear(text)
+        guard let seconds else { return }
+        let work = DispatchWorkItem { [weak self] in self?.tell(nil) }
+        told = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds, execute: work)
     }
 
     private func appear() {
@@ -110,7 +124,7 @@ final class PointerNote: NSObject {
         let mouse = NSEvent.mouseLocation
         guard let screen = NSScreen.withPointer?.frame else { return }
         // The words that are said keep their side while they grow
-        let live = model.state == .listening, tip = live ? MochiPointer.place(for: mouse, in: screen) : mouse
+        let live = model.state == .listening, tip = live ? MochiPointer.place(for: mouse, in: screen, beside: beside()) : mouse
         let needed = live ? NoteView.beside + NoteView.widest : NoteView.under + label.width
         let flipped = tip.x + needed + 6 > screen.maxX
         if model.flipped != flipped { model.flipped = flipped }

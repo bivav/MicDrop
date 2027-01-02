@@ -351,7 +351,8 @@ struct SeenTests {
     @Test func itStopsListeningWhenMochiCannotBeShown() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("micdrop-unseen-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: folder) }
-        let app = AppController(test: TestSetup(folder: folder, audio: folder, server: nil, fakeKey: SelfTest.FakeKey(), run: { _ in }))
+        let app = AppController(test: TestSetup(folder: folder, audio: folder, server: nil, fakeKey: SelfTest.FakeKey(), ear: Recorder(), sound: LiveEar(),
+                                                 run: { _ in }))
         var actions: [PressMachine.Action] = []
         app.watcher.onAction = { actions.append($0) }
         app.pointer.onUnseen()
@@ -521,6 +522,41 @@ struct ShortcutTests {
         #expect(!watcher.handle(.keyDown, event(119, true)) && !watcher.handle(.keyDown, event(49, true)))
         #expect(watcher.handle(.keyDown, event(49, true, .maskAlternate)) && watcher.machine.isListening)
         #expect(watcher.handle(.keyUp, event(49, false))) // ⌥ was let go first
+    }
+
+    @Test func returnEndsTheTalking() async throws {
+        let watcher = KeyWatcher()
+        var actions: [PressMachine.Action] = [], waits = true, asked = 0
+        watcher.onAction = { actions.append($0) }
+        func tap() { _ = watcher.handle(.keyDown, event(119, true)); _ = watcher.handle(.keyUp, event(119, false)) }
+        tap()
+        #expect(!watcher.handle(.keyDown, event(36, true)) && watcher.machine.isListening) // it listens by itself, so Return isn't ours
+        watcher.onReturn = { asked += 1; return waits }
+        for flags in [CGEventFlags.maskShift, .maskCommand, .maskAlternate, .maskControl] {
+            #expect(!watcher.handle(.keyDown, event(36, true, flags)) && watcher.machine.isListening)
+        }
+        let ours = event(36, true)
+        ours.setIntegerValueField(.eventSourceUserData, value: Typer.mark)
+        #expect(!watcher.handle(.keyDown, ours) && watcher.machine.isListening && asked == 0)
+        #expect(watcher.handle(.keyDown, event(36, true)) && !watcher.machine.isListening && asked == 1)
+        let again = event(36, true)
+        again.setIntegerValueField(.keyboardEventAutorepeat, value: 1)
+        #expect(watcher.handle(.keyDown, again) && watcher.handle(.keyUp, event(36, false))) // no app gets half of it
+        #expect(!watcher.handle(.keyDown, event(36, true)) && !watcher.handle(.keyUp, event(36, false)) && asked == 1) // it is over
+        waits = false
+        tap()
+        #expect(!watcher.handle(.keyDown, event(76, true)) && !watcher.handle(.keyUp, event(76, false))) // Enter, for the app in front
+        #expect(!watcher.machine.isListening && asked == 2)
+        try await Task.sleep(for: .milliseconds(50))
+        #expect(actions == [.start, .keepListening, .finish, .start, .keepListening, .finish])
+    }
+
+    @Test func itOnlyKnowsWhenSomebodyTyped() {
+        let watcher = KeyWatcher()
+        for key: CGKeyCode in [36, 53, 51, 123] { _ = watcher.handle(.keyDown, event(key, true)) }
+        #expect(watcher.typedAt == 0)
+        _ = watcher.handle(.keyDown, event(0, true))
+        #expect(ProcessInfo.processInfo.systemUptime - watcher.typedAt < 1)
     }
 
     @Test func aLoneModifierWaitsForALetter() async throws {

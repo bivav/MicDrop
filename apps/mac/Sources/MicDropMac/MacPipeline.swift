@@ -4,6 +4,8 @@ import Foundation
 /// What came out of a recording.
 enum MacOutcome: Equatable, Sendable {
     case type(String)
+    /// It couldn't be looked at again, so what was written along stays as it is.
+    case leave
     /// "Mic drop, …": what the order gave, and the text it was about.
     case did(CommandResult, on: Material)
     case nothing, failed(DictationError)
@@ -20,7 +22,8 @@ struct MacPipeline: Sendable {
     /// Finds the text an order is about. Asked only after "mic drop" was heard.
     let material: @MainActor @Sendable () async -> Material
 
-    func process(_ id: UUID) async -> MacOutcome {
+    /// `soFar`: what was written along by the time it is heard, when the answer takes the place of that. The text is all of it then.
+    func process(_ id: UUID, soFar: (@MainActor @Sendable () async -> BoxText?)? = nil) async -> MacOutcome {
         // Longer than any request may take, so nothing starts the same one twice.
         guard var record = try? history.lease(id, until: Date().addingTimeInterval(300), now: Date()) else { return .nothing }
         func save(_ status: DictationRecord.Status, _ error: DictationError? = nil) {
@@ -53,7 +56,20 @@ struct MacPipeline: Sendable {
                 return .failed(error)
             }
         }
-        let text = await clean(raw)
+        let text: String
+        if let soFar {
+            let before = await soFar(), all = [before?.said ?? "", raw].filter { !$0.isBlank }.joined(separator: " ")
+            record.raw = all
+            let whole = await tryToClean(all, written: before?.written ?? "")
+            // Only "um" and "hmm": whoever thinks aloud next to a box didn't mean to write that
+            let isNothing = whole?.isEmpty == true && all.split(whereSeparator: \.isWhitespace).count < 6
+            if isNothing, before == nil { save(.empty); return .nothing }
+            if let whole, !whole.isEmpty || isNothing { text = whole } else if let before {
+                record.cleaned = before.written
+                save(.done)
+                return .leave
+            } else { text = Dashes.removed(from: EnglishLetters.spellOut(raw)) }
+        } else { text = await clean(raw) }
         record.cleaned = text
         save(.done)
         return .type(text)
@@ -81,8 +97,13 @@ struct MacPipeline: Sendable {
 
     /// Never fails: without the clean-up, the words are typed as they were heard.
     func clean(_ raw: String) async -> String {
-        guard var text = try? await client.cleanup(transcript: raw, systemPrompt: MacPrompt.text(words: words, choices: choices)), !text.isEmpty
-        else { return Dashes.removed(from: EnglishLetters.spellOut(raw)) }
+        if let text = await tryToClean(raw), !text.isEmpty { return text }
+        return Dashes.removed(from: EnglishLetters.spellOut(raw))
+    }
+
+    /// Nil when it didn't work. Empty when nothing is left of it.
+    func tryToClean(_ raw: String, written: String = "") async -> String? {
+        guard var text = try? await client.cleanup(transcript: raw, systemPrompt: MacPrompt.text(words: words, choices: choices, written: written)) else { return nil }
         if EnglishLetters.missing(in: text), let again = try? await client.cleanup(transcript: text, systemPrompt: MacPrompt.respell), !again.isEmpty {
             text = again
         }

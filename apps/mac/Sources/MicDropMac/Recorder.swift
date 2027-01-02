@@ -89,6 +89,25 @@ final class Recorder: @unchecked Sendable {
         }
     }
 
+    /// Goes on in another file, and gives what was recorded so far. The new file listens before the old one stops, so nothing
+    /// is lost between them. False: it couldn't go on.
+    func turn(into next: URL, ended: @escaping @MainActor @Sendable () -> Void = {}, _ done: @escaping @MainActor (Clip?, Bool) -> Void) {
+        queue.async {
+            guard let old = self.microphone else { DispatchQueue.main.async { done(nil, false) }; return }
+            let new = self.open(next), ok = new?.record() ?? false
+            self.listen(to: old)
+            let clip = Clip(seconds: self.seconds, peak: self.peak)
+            self.microphone = ok ? new : nil
+            self.meter?.cancel(); self.meter = nil
+            old.stop()
+            self.peak = -160
+            self.seconds = 0
+            self.file = next
+            if ok, let new { self.startMeter(ended); self.watch(new, ended) }
+            DispatchQueue.main.async { done(clip, ok) }
+        }
+    }
+
     func stop(_ done: @escaping @MainActor (Clip?) -> Void) {
         queue.async {
             self.meter?.cancel(); self.meter = nil
