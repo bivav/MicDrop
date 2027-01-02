@@ -36,6 +36,7 @@ import com.bivav.micdrop.mochi.MochiView
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.test.fail
@@ -52,6 +53,7 @@ class Phone : ExternalResource() {
 
     override fun before() {
         PretendOpenAI.reset()
+        Room.reset()
         contacts.reset()
         app.directory.listFiles()?.forEach { it.deleteRecursively() }
         app.vault.save(PretendOpenAI.KEY)
@@ -139,6 +141,16 @@ class Phone : ExternalResource() {
         val answer = ArrayBlockingQueue<String>(1)
         onScreen { page.evaluateJavascript(script) { answer.add(it) } }
         return answer.poll(5, TimeUnit.SECONDS) ?: "\"\""
+    }
+
+    /** The app empties its box, as chats do after sending. */
+    fun empty(box: Box) = onScreen { boxes.getValue(box).setText("") }
+
+    /** How often Return asked the app to search. */
+    val searches = AtomicInteger()
+
+    fun countSearches() = onScreen {
+        boxes.getValue(Box.SEARCH).setOnEditorActionListener { _, _, _ -> searches.incrementAndGet() > 0 }
     }
 
     /** Taps a box that has the cursor already. */

@@ -67,6 +67,13 @@ class Styles(
         endLater()
     }
 
+    /** A dictation just went in, and there is no row for it. */
+    fun settle(inserted: String) {
+        end()
+        dictated = inserted.trim().takeIf { box.kind.learns }
+        end()
+    }
+
     /** The star: the row for what is in the box. Nothing is changed or asked for that. */
     fun open() {
         if (row != null || status.isFixing || !status.canRewrite || status.mic != Mic.Idle || status.isStarting) return

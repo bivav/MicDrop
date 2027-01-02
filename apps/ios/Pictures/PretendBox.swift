@@ -44,7 +44,14 @@ import UIKit
     var textContentType: UITextContentType! = nil
     var autocapitalizationType = UITextAutocapitalizationType.sentences
 
-    func insertText(_ text: String) { before += text }
+    /// As a chat that sends with Return.
+    var sendsWithReturn = false
+    private(set) var sent: [String] = []
+    func insertText(_ text: String) {
+        guard sendsWithReturn, text == "\n" else { return before += text }
+        sent.append(before + after)
+        (before, after) = ("", "")
+    }
     private(set) var deletes = 0
     func deleteBackward() {
         deletes += 1

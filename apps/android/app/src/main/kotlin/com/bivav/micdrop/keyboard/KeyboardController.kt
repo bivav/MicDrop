@@ -6,11 +6,13 @@ import com.bivav.micdrop.core.DictationPipeline
 import com.bivav.micdrop.core.EmojiHistory
 import com.bivav.micdrop.core.EmojiHistoryStore
 import com.bivav.micdrop.core.EmojiTone
+import com.bivav.micdrop.core.Heard
 import com.bivav.micdrop.core.HistoryStore
 import com.bivav.micdrop.core.LearnedWordsStore
 import com.bivav.micdrop.core.LiveLine
 import com.bivav.micdrop.core.OpenAIClient
 import com.bivav.micdrop.core.SettingsStore
+import com.bivav.micdrop.core.SoundEar
 import com.bivav.micdrop.core.SwipeWords
 import com.bivav.micdrop.core.WritingLanguage
 import com.bivav.micdrop.core.WritingStyle
@@ -42,6 +44,9 @@ class Phone(
     val now: () -> Long = System::currentTimeMillis,
     /** Where it keeps the rest. */
     val kept: File = directory,
+    val around: Around = object : Around {},
+    /** What tells a voice and a whistle from other sounds: a new one each time it begins to listen. */
+    val ear: () -> (sound: ByteArray) -> List<Heard> = { SoundEar()::hear },
 )
 
 /**
@@ -62,10 +67,14 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         names = { settings.load().names },
     )
     private val undoing = Undoing(box, state, typing, styles)
+    private val orders = Orders(box, typing, undoing, phone.client)
     val dictation: Dictation = Dictation(
-        box, state, typing, styles, Orders(box, typing, undoing, phone.client), phone.recorder, phone.liveLine, history, settings,
-        pipeline = { DictationPipeline(phone.client, history, it) },
+        box, state, typing, styles, orders, phone.recorder, phone.liveLine, history, settings, ::pipeline,
         scope = scope, files = files, uptime = phone.uptime, now = phone.now,
+    )
+    private val listening = Listening(
+        box, state, typing, styles, orders, dictation, phone.recorder, phone.ear, phone.around, history, settings, ::pipeline, scope, files, phone.uptime, phone.now,
+        feedback, pressReturn = ::returnKey,
     )
     private val fixing = Fixing(box, state, typing, phone.client, scope, dictation::show)
     private val clipStore = ClipboardStore(phone.directory)
@@ -82,10 +91,18 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
             fixing.cancel()
             undoing.close()
         }
-        dictation.onStart = typing.onEdit
+        dictation.onStart = {
+            typing.onEdit()
+            listening.lend()
+        }
         dictation.onRest = ::checkSetup
-        box.onChange = { textChanged(wasLearning = box.kind.learns) }
+        box.onChange = {
+            textChanged(wasLearning = box.kind.learns)
+            listening.look()
+        }
     }
+
+    private fun pipeline(settings: AppSettings) = DictationPipeline(phone.client, history, settings)
 
     // The keyboard and the text box
 
@@ -99,6 +116,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         clips.opened(now.keepsClipboard)
         checkSetup()
         dictation.opened()
+        listening.opened(now)
         scope.launch {
             words.refresh() // the app may have changed them
             typing.swiping.prepare()
@@ -111,6 +129,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         clips.closed()
         state.screen.value = Screen.KEYS
         state.withoutKeys.value = state.withoutKeys.value.copy(hasKeysOpen = false)
+        listening.closed()
         dictation.closed()
         typing.onEdit()
         box.forgetEdits()
@@ -129,6 +148,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
         state.status.value = state.status.value.copy(isPassword = kind.isPassword)
         if (kind.isPassword) clips.leave()
         checkSetup()
+        listening.look()
     }
 
     fun closeBox() {
@@ -149,7 +169,7 @@ class KeyboardController(private val phone: Phone, private val scope: CoroutineS
     /** Turns the mic off, with the reason, while something it needs is missing. */
     private fun checkSetup() {
         val status = state.status.value
-        if (status.isBusy) return // never interrupts a dictation
+        if (status.isDictating) return // never interrupts that
         val missing = when {
             box.kind.isPassword -> Strings.Message.privateBox
             !phone.hasKey() -> Strings.Message.addKey

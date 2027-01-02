@@ -41,6 +41,12 @@ extension StubbedNetwork {
         _ = try await client().transcribe(audioFile: file, mimeType: "audio/webm")
         let webm = String(decoding: try #require(StubURLProtocol.requests.last).body, as: UTF8.self)
         #expect(webm.contains("filename=\"audio.webm\""))
+
+        try (SaidSound.header + Data(count: 480)).write(to: file) // it was never closed
+        _ = try await client().transcribe(audioFile: file, mimeType: SaidSound.mimeType)
+        let wav = try #require(StubURLProtocol.requests.last).body
+        #expect(String(decoding: wav, as: UTF8.self).contains("filename=\"audio.wav\""))
+        #expect(wav.range(of: SaidSound.closed(SaidSound.header + Data(count: 480))) != nil)
     }
 
     /// `URLSession.shared` writes requests, key included, to a cache file outside the Keychain.

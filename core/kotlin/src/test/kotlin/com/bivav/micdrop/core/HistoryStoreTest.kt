@@ -97,6 +97,18 @@ class HistoryStoreTest {
         assertTrue(store.audioFile(kept.id).exists())
     }
 
+    @Test fun aRecordingCanBecomeSmaller() {
+        val record = store.begin("audio/wav", rawMode = false, now = now)
+        store.audioFile(record.id).writeText("as it was")
+        fun small() = File.createTempFile("small", null).apply { writeText("small") }
+        assertTrue(store.replaceAudio(record.id, small(), "audio/ogg"))
+        assertEquals("small", store.audioFile(record.id).readText())
+        assertEquals("audio/ogg", store.all().single().mimeType)
+        store.delete(record.id)
+        assertFalse(store.replaceAudio(record.id, small(), "audio/ogg"), "It was dropped meanwhile")
+        assertFalse(store.audioFile(record.id).exists())
+    }
+
     @Test fun clearLeavesNothing() {
         val record = record(5)
         File(folder, "records.damaged-1.json").writeText("old")

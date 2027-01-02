@@ -50,6 +50,15 @@ public final class HistoryStore: @unchecked Sendable {
         }
     }
 
+    /// The same sound in another format, in place of the one that is there.
+    public func replaceAudio(with data: Data, for id: UUID) throws {
+        try locked {
+            let url = audioURL(for: id)
+            guard FileManager.default.fileExists(atPath: url.path) else { return } // deleted meanwhile
+            try data.write(to: url, options: .atomic)
+        }
+    }
+
     public func audioURL(for id: UUID) -> URL {
         audioDirectory.appendingPathComponent("\(id.uuidString).bin")
     }

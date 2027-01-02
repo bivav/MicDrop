@@ -39,6 +39,10 @@ class MicButton(private val look: Look, private val controller: KeyboardControll
     private val wave = SilkWave(look, motion)
     private val dot = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.color(Design.Color.silkDeep) }
     private var isListening = false
+    private var isWaving = false
+
+    /** Filled while it waits for a whistle. */
+    private var isChosen = false
     private var isWide = false
     private var isWriting = false
 
@@ -79,23 +83,25 @@ class MicButton(private val look: Look, private val controller: KeyboardControll
     fun refresh() {
         val status = controller.state.status.value
         val mic = status.mic
-        val listens = mic is Mic.Recording
-        val writes = mic == Mic.Processing
+        val waves = status.showsWave
+        val writes = mic == Mic.Processing || status.sentences > 0 && !waves
         if (status.isBusy != isWide) {
             isWide = status.isBusy
             growth.to(if (isWide) 1f else 0f, 360, springs = isWide)
         }
-        if (listens != isListening) {
-            isListening = listens
-            if (listens) waves.to(1f, 250, after = 100) else waves.to(0f, 300, after = 100)
+        isListening = status.isListening
+        isChosen = status.hearsWhistles
+        if (waves != isWaving) {
+            isWaving = waves
+            if (waves) this.waves.to(1f, 250, after = 100) else this.waves.to(0f, 300, after = 100)
         }
         if (writes != isWriting) {
             isWriting = writes
             if (writes) dots.to(1f, 200, after = 450) else dots.to(0f, 100)
         }
-        isEnabled = listens || mic == Mic.Idle && !status.isStarting || mic is Mic.Message
-        contentDescription = if (listens) Strings.Voice.finish else if (writes) Strings.Voice.writing else Strings.Voice.dictate
-        setSpokenHint(if (listens) Strings.Voice.finishHint else if (writes) "" else Strings.Voice.dictateHint)
+        isEnabled = mic is Mic.Recording || mic == Mic.Idle && !status.isStarting || mic is Mic.Message
+        contentDescription = if (isListening) Strings.Voice.finish else if (mic == Mic.Processing) Strings.Voice.writing else Strings.Voice.dictate
+        setSpokenHint(if (isListening) Strings.Voice.finishHint else if (mic == Mic.Processing) "" else Strings.Voice.dictateHint)
         invalidate()
     }
 
@@ -119,7 +125,7 @@ class MicButton(private val look: Look, private val controller: KeyboardControll
         if (waves.now > 0) canvas.withTranslation(start, middle - look.px(Design.Size.micWaveHeight) / 2) { wave.draw(this, waves.now * growth.now.coerceIn(0f, 1f)) }
         if (dots.now > 0) drawDots(canvas, start + look.px(Design.Size.micWave) / 2, middle)
         if (sign.now <= 0) return
-        val icon = look.icon(LineIcon.MIC, look.color(if (isListening) Design.Color.silkDeep else Design.Color.text))
+        val icon = look.icon(LineIcon.MIC, look.color(if (isListening) Design.Color.silkDeep else Design.Color.text), isChosen = isChosen)
         icon.alpha = (255 * sign.now.coerceIn(0f, 1f) * if (isEnabled) 1f else Design.Opacity.disabledMic).toInt()
         val x = getWidth() - look.px(Design.Size.stripMic) / 2
         val size = 0.3f + 0.7f * sign.now

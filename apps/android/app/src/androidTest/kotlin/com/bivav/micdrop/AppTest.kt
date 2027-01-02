@@ -169,9 +169,22 @@ class AppTest {
         scrollTo(Strings.Settings.advanced)
         assertTrue(screen.onAllNodesWithText(Strings.Settings.withoutKeysSwitch).fetchSemanticsNodes().isEmpty(), "it is closed at first")
         screen.onNodeWithText(Strings.Settings.advanced).performClick()
-        scrollTo(Strings.Settings.withoutKeysHint)
+        fun hint(last: String) = Strings.Settings.withoutKeysHint + "\n\n" + last
+        scrollTo(hint(Strings.Settings.listeningHint))
         screen.onNodeWithText(Strings.Settings.withoutKeysSwitch).performClick()
         waitWhile { !app.settings.load().withoutKeys }
+        assertFalse(app.settings.load().run { listensByItself || whistlePressesReturn })
+        screen.onNodeWithText(Strings.Settings.whistleSwitch).performClick()
+        waitWhile { !app.settings.load().whistlePressesReturn }
+        screen.onNodeWithText(Strings.Settings.byItselfSwitch).performClick()
+        waitWhile { !app.settings.load().listensByItself }
+        // Dropped on the keyboard meanwhile
+        app.settings.isMicDropped = true
+        screen.runOnUiThread { app.model.readSettings() }
+        scrollTo(hint(Strings.Settings.droppedHint))
+        screen.onNodeWithText(Strings.Settings.byItselfSwitch).performClick()
+        waitWhile { app.settings.load().listensByItself || app.settings.isMicDropped }
+        scrollTo(hint(Strings.Settings.listeningHint))
         screen.onNode(hasScrollToNodeAction()).performScrollToNode(hasContentDescription(Strings.Settings.ownWords))
         screen.onNodeWithContentDescription(Strings.Settings.ownWords).performTextInput("Write like a pirate")
         waitWhile { app.settings.load().customPrompt != "Write like a pirate" }

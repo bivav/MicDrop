@@ -2,6 +2,8 @@ package com.bivav.micdrop.core
 
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -82,6 +84,15 @@ public class HistoryStore(private val directory: File) {
             if (records.any { it.id == id }) save(records.filter { it.id != id })
             audioFile(id).delete()
         }
+    }
+
+    /** [sound] goes in place of the recording, and is [mimeType]. Returns false when the record is gone. @throws IOException */
+    public fun replaceAudio(id: String, sound: File, mimeType: String): Boolean = synchronized(lock) {
+        val records = load()
+        if (records.none { it.id == id }) return false
+        Files.move(sound.toPath(), audioFile(id).toPath(), StandardCopyOption.REPLACE_EXISTING)
+        save(records.map { if (it.id == id) it.copy(mimeType = mimeType) else it })
+        true
     }
 
     public fun deleteAudio(id: String) {

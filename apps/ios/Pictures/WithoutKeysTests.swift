@@ -103,6 +103,22 @@ final class WithoutKeysTests: XCTestCase {
         }
     }
 
+    /// While it listens by itself and nobody talks, everything stays where it is.
+    func testTheButtonsStayWhileItWaitsForAVoice() async throws {
+        let none = KeyboardModel.SceneContent(suggestions: [], error: "", emojiSearch: "", emojiSearchEmpty: "", voiceSeconds: 1,
+                                              clipboardFavourites: [], clipboardRecent: [], clipboardEdit: "")
+        let mine = [Strings.Strip.rewrite, Strings.Strip.more, Strings.Key.returnKey, Strings.Key.delete]
+        for width in [375, 393, 440] as [CGFloat] {
+            model.stage("bare-listening-waits", none)
+            try await showBar(width)
+            try check([Strings.Key.allKeys] + (width < 390 ? [] : [Strings.Level.spoken(level: model.style.title)]) + mine + [Strings.Voice.finish], width)
+            model.stage("bare-listening-writes", none)
+            try await Task.sleep(for: .seconds(0.7))
+            try check([Strings.Voice.cancel, Strings.Voice.finish], width)
+            XCTAssertNil(button(Strings.Key.returnKey))
+        }
+    }
+
     /// Its first button brings them, and puts them away from the same place.
     func testAllTheKeysAreOneTapAway() async throws {
         var told = 0

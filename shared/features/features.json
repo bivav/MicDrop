@@ -409,6 +409,156 @@
         ]
       }
     },
+    "listening.byItself": {
+      "page": "listening.md",
+      "title": "Listening by itself",
+      "ios": {
+        "done": [
+          "ListeningTests: testItIsOffUntilItIsTurnedOn",
+          "ListeningTests: testEveryPauseWritesWhatWasSaid",
+          "ListeningTests: testTheyAreTypedInTheOrderTheyWereSaid",
+          "ListeningTests: testWhatWasSaidBeforeDoesNotEndADictation",
+          "ListeningTests: testAnOrderWithoutATap",
+          "ListeningTests: testTypingEndsItButReturnAndDeleteDoNot",
+          "ListeningTests: testTheCrossDropsWhatIsSaidAndWhatIsWritten",
+          "ListeningTests: testAnotherBoxGetsNothingOfIt",
+          "ListeningTests: testClosedMeanwhile",
+          "ListeningTests: testNobodyTalks",
+          "ListeningTests: testNotForPasswordsAndCodes",
+          "ListeningTests: testNotOverMusicUnlessAsked",
+          "ListeningTests: testANoiseIsNothingToTalkAbout",
+          "ListeningTests: testWithoutAConnectionItStops",
+          "ListeningTests: testWithHistoryOffNothingIsKept",
+          "ListeningTests: testADictationThatWasAskedFor",
+          "ListeningTests: testATapDropsMochi",
+          "ListeningTests: testADroppedMicStaysAwayUntilItIsCalledBack",
+          "ListeningTests: testItStaysDroppedWhereItCannotListen",
+          "ListeningTests: testQuickChangesNeverLeaveItStuck",
+          "ListeningTests: testTheNextKeyboardWaitsForTheLastOne",
+          "ListeningTests: testWithoutAMicrophoneItSaysSo",
+          "ListeningTests: testSomebodyElseTakesTheMicrophone",
+          "ListeningTests: testASilentMicrophoneIsOpenedAgain",
+          "VoiceAndWhistleTests: testAVoiceIsWrittenAndAWhistlePressesReturn",
+          "RecorderTests: testItOnlyPassesTheSoundOn",
+          "SaidSoundTests: itIsMadeSmall",
+          "picture: listening-waits",
+          "picture: listening-writes"
+        ]
+      },
+      "android": {
+        "done": [
+          "ListeningTest: it is off until it is turned on",
+          "ListeningTest: every pause writes what was said",
+          "ListeningTest: the beginning of a word isn't lost",
+          "ListeningTest: they are typed in the order they were said",
+          "ListeningTest: an order without a tap",
+          "ListeningTest: what was said before doesn't end a dictation",
+          "ListeningTest: a dictation waits for what was said before it",
+          "ListeningTest: typing ends it, but return and delete don't",
+          "ListeningTest: a box that was emptied by hand isn't a new one",
+          "ListeningTest: ✕ drops what is said and what is written",
+          "ListeningTest: another box gets nothing of it",
+          "ListeningTest: a box that was started afresh gets nothing either",
+          "ListeningTest: closed meanwhile it is in History, and the next time it says so",
+          "ListeningTest: what was said before it closed isn't typed after it opened again",
+          "ListeningTest: after 30 seconds without a voice the microphone goes off",
+          "ListeningTest: not for passwords, numbers and private boxes",
+          "ListeningTest: not over music, and not while another app records, unless asked",
+          "ListeningTest: a call and a dark screen end it, and then it goes on",
+          "ListeningTest: a noise is nothing to talk about",
+          "ListeningTest: without a connection it says so and stops",
+          "ListeningTest: with History off nothing is kept",
+          "ListeningTest: a dictation that was asked for",
+          "ListeningTest: the row comes when it has stopped listening",
+          "ListeningTest: a dropped mic stays away until it is called back",
+          "ListeningTest: a tap right after it began by itself was meant to begin it",
+          "ListeningTest: it stays dropped where it can't listen",
+          "ListeningTest: quick changes never leave it stuck",
+          "ListeningTest: without a microphone it says so, and doesn't try again and again",
+          "ListeningTest: a microphone that hangs",
+          "ListeningTest: somebody else takes the microphone",
+          "ListeningTest: a silent microphone is opened again, and given up in the end",
+          "ListeningOnPhoneTest: aVoiceIsWrittenAndAWhistlePressesReturn",
+          "ListeningOnPhoneTest: theMicrophoneIsOnlyOnWhereItIsWanted",
+          "ListeningOnPhoneTest: aSentMessageMakesRoomForTheNext",
+          "ListeningOnPhoneTest: whoeverRecordsGetsTheMicrophone",
+          "ListeningOnPhoneTest: nobodyListensInTheDark",
+          "ListeningOnPhoneTest: makesWhatWasSaidSmaller",
+          "MochiSeatTest: itFallsWhenTheMicIsDropped",
+          "picture: listening-waits",
+          "picture: listening-writes"
+        ]
+      },
+      "mac": {
+        "missing": "It comes in a pull request of its own."
+      }
+    },
+    "listening.whistle": {
+      "page": "listening.md",
+      "title": "A whistle presses Return",
+      "ios": {
+        "done": [
+          "ListeningTests: testAWhistlePressesReturn",
+          "ListeningTests: testNoNewLineWhereReturnDoesNotSend",
+          "ListeningTests: testTheWordsBeforeTheWhistleComeFirst",
+          "ListeningTests: testNothingIsSentWithoutItsWords",
+          "VoiceAndWhistleTests: testAVoiceIsWrittenAndAWhistlePressesReturn",
+          "picture: whistle-waits"
+        ]
+      },
+      "android": {
+        "done": [
+          "ListeningTest: a whistle presses Return",
+          "ListeningTest: no new line where Return doesn't send",
+          "ListeningTest: the words before the whistle come first",
+          "ListeningTest: nothing is sent without its words",
+          "ListeningTest: no whistle of the phone itself",
+          "ListeningOnPhoneTest: aVoiceIsWrittenAndAWhistlePressesReturn",
+          "picture: whistle-waits"
+        ]
+      },
+      "mac": {
+        "missing": "It comes in a pull request of its own."
+      }
+    },
+    "listening.hears": {
+      "page": "listening.md",
+      "title": "What the phone hears",
+      "ios": {
+        "done": [
+          "VoiceAndWhistleTests: testAVoiceIsWrittenAndAWhistlePressesReturn",
+          "PauseFinderTests: aPauseOfASecondEndsIt",
+          "PauseFinderTests: aBreathDoesNot",
+          "PauseFinderTests: otherSoundsAreNoVoice",
+          "WhistleFinderTests: aWhistleIsNoticedOnce",
+          "WhistleFinderTests: everyWhistleInARowCounts",
+          "WhistleFinderTests: whatOnlySoundsLikeOneIsNot",
+          "WhistleFinderTests: appleKnowsWhistles"
+        ]
+      },
+      "android": {
+        "done": [
+          "SoundEarTest: itAnswersTenTimesASecond",
+          "SoundEarTest: aVoiceIsHeardAndSoIsItsEnd",
+          "SoundEarTest: whatIsNotAVoice",
+          "SoundEarTest: aVoiceBesideAFan",
+          "SoundEarTest: aWhistleIsNoticedOnce",
+          "SoundEarTest: itMayGoUpOrDown",
+          "SoundEarTest: aTuneIsOneAndTwoAreTwo",
+          "SoundEarTest: whatIsNotAWhistle",
+          "SoundEarTest: aWhistleFarAwayIsNone",
+          "PauseFinderTest: aPauseOfASecondEndsIt",
+          "PauseFinderTest: aBreathDoesNot",
+          "PauseFinderTest: otherSoundsAreNoVoice",
+          "PauseFinderTest: aWhistleIsNoticedOnce",
+          "PauseFinderTest: everyWhistleInARowCounts",
+          "PauseFinderTest: whatOnlySoundsLikeOneIsNot"
+        ]
+      },
+      "mac": {
+        "missing": "It comes in a pull request of its own."
+      }
+    },
     "restyle.offer": {
       "page": "restyle.md",
       "title": "Offer",
@@ -831,6 +981,7 @@
         "done": [
           "WithoutKeysTests: testItIsOffUntilItIsTurnedOn",
           "WithoutKeysTests: testEverythingHasRoomOnEveryiPhone",
+          "WithoutKeysTests: testTheButtonsStayWhileItWaitsForAVoice",
           "WithoutKeysTests: testAllTheKeysAreOneTapAway",
           "WithoutKeysTests: testTheKeyboardGrowsForItsKeys",
           "WithoutKeysTests: testReturnAndDelete",

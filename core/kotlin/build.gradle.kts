@@ -19,6 +19,9 @@ kotlin {
     }
 }
 
+/** Made with numbers, for the ear. The app's tests on a phone play them as well. */
+sourceSets.test { kotlin.srcDir("src/sounds/kotlin") }
+
 dependencies {
     api(libs.coroutines.core)
     api(libs.okhttp)

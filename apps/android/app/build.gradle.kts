@@ -51,6 +51,8 @@ android {
         disable += setOf("AndroidGradlePluginVersion", "GradleDependency", "NewerVersionAvailable", "OldTargetApi")
     }
 
+    sourceSets.getByName("androidTest").kotlin.directories += rootDir.resolve("../../core/kotlin/src/sounds/kotlin").path
+
     packaging { resources.excludes += "META-INF/{AL2.0,LGPL2.1}" }
 }
 

@@ -127,6 +127,7 @@
     "microphoneUnavailable": {"ios": "Mic unavailable — check Full Access & mic permission", "android": "Mic unavailable — check the mic permission", "why": "Android has no Full Access"},
     "microphoneStopped": "The microphone stopped — try again",
     "microphoneStoppedEarly": "The microphone stopped — check the end",
+    "cannotSend": "Return doesn't send here",
     "nothingHeard": "Didn't catch that",
     "savedToHistory": "Saved to History",
     "changedCannotReplace": "Text changed — can't replace",
@@ -297,6 +298,10 @@
     "advanced": "Advanced (have fun)",
     "withoutKeysSwitch": {"ios": "Keyboard Without Keys", "android": "Keyboard without keys", "why": "titles have capitals on iPhone"},
     "withoutKeysHint": "Without keys, only the mic and a few buttons stay. The keyboard button opens all the keys.",
+    "byItselfSwitch": {"ios": "Listen in Every Text Box", "android": "Listen in every text box", "why": "titles have capitals on iPhone"},
+    "whistleSwitch": {"ios": "Whistle to Press Return", "android": "Whistle to press Return", "why": "titles have capitals on iPhone"},
+    "listeningHint": "MicDrop listens as soon as its keyboard opens. Pause for a second, and what you said is typed. A whistle sends in apps where Return does.",
+    "droppedHint": "You dropped the mic. Tap it on the keyboard to call it back.",
     "clipboardSwitch": {"ios": "Keep What I Copy", "android": "Keep what I copy", "why": "titles have capitals on iPhone"},
     "clearClipboard": {"ios": "Clear Clipboard", "android": "Clear clipboard", "why": "titles have capitals on iPhone"},
     "key": {"ios": "OpenAI Key", "android": "OpenAI key", "why": "titles have capitals on iPhone"}

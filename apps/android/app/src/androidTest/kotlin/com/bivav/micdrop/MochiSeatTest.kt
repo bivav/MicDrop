@@ -21,6 +21,7 @@ import com.bivav.micdrop.keyboard.KeyboardController
 import com.bivav.micdrop.keyboard.KeyboardView
 import com.bivav.micdrop.keyboard.Mic
 import com.bivav.micdrop.keyboard.MicRecorder
+import com.bivav.micdrop.keyboard.Own
 import com.bivav.micdrop.keyboard.Status
 import com.bivav.micdrop.keyboard.WithoutKeys
 import com.bivav.micdrop.mochi.MochiView
@@ -245,6 +246,17 @@ class MochiSeatTest {
         show(Status())
         eventually({ "it stays" }) { look().keys.also { assertEquals(0f, it, "only what is done is dropped") }; !isThere }
         eventually({ "the mic isn't back" }) { look().run { seat < 1 && dark > 10 } }
+    }
+
+    /** It listened by itself, and somebody tapped the mic, or typed in the middle of a sentence. ✕ only makes it go away. */
+    @Test fun itFallsWhenTheMicIsDropped() {
+        for ((after, falls) in listOf(Status(isTappedOff = true) to true, Status(sentences = 1) to true, Status() to false)) {
+            show(Status(own = Own.QUIET))
+            waitUntilItSits()
+            show(after)
+            if (falls) eventually({ "it isn't on the keys" }) { look().run { keys > MOCHI && seat < 1 } }
+            eventually({ "it stays" }) { look().keys.also { if (!falls) assertEquals(0f, it, "it falls") }; !isThere }
+        }
     }
 
     @Test fun itKeepsStillWithAnimationsOff() {

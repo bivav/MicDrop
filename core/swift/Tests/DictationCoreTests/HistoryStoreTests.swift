@@ -64,6 +64,16 @@ struct HistoryStoreTests {
         while app.all().first?.cleaned != "On my way" { #expect(await changes.next() != nil) }
     }
 
+    @Test func aSmallerRecordingTakesItsPlace() throws {
+        let s = store(), r = try s.begin(mimeType: "audio/wav", rawMode: false)
+        try s.appendAudio(Data(repeating: 1, count: 100), to: r.id)
+        try s.replaceAudio(with: Data([7]), for: r.id)
+        #expect(try Data(contentsOf: s.audioURL(for: r.id)) == Data([7]))
+        try s.delete(id: r.id)
+        try? s.replaceAudio(with: Data([8]), for: r.id)
+        #expect(!FileManager.default.fileExists(atPath: s.audioURL(for: r.id).path)) // stays deleted
+    }
+
     @Test func appendAudioConcatenates() throws {
         let s = store()
         let r = try s.begin(mimeType: "audio/mp4", rawMode: false)
@@ -266,6 +276,18 @@ struct SettingsTests {
         #expect(defaults.keepsHistory && loaded.keepsHistory)
         AppSettings(keepsHistory: false).save(to: d)
         #expect(!AppSettings.load(from: d).keepsHistory)
+        #expect(!AppSettings.load(from: d).listensByItself && !AppSettings.load(from: d).whistlePressesReturn)
+        AppSettings(listensByItself: true).save(to: d)
+        #expect(!AppSettings.isMicDropped(in: d))
+        AppSettings.setMicDropped(true, in: d)
+        AppSettings(style: .polish, listensByItself: true).save(to: d)
+        #expect(AppSettings.isMicDropped(in: d), "Another setting leaves it dropped")
+        AppSettings(listensByItself: false).save(to: d)
+        AppSettings(listensByItself: true).save(to: d)
+        #expect(!AppSettings.isMicDropped(in: d), "The switch starts it anew")
+        #expect(AppSettings.load(from: d).listensByItself && !AppSettings.load(from: d).whistlePressesReturn)
+        AppSettings(whistlePressesReturn: true).save(to: d)
+        #expect(!AppSettings.load(from: d).listensByItself && AppSettings.load(from: d).whistlePressesReturn)
         #expect(defaults.writesIn == nil && loaded.writesIn == nil)
         for language in WritingLanguage.allCases {
             AppSettings(writesIn: language).save(to: d)

@@ -57,6 +57,7 @@ import com.bivav.micdrop.keyboard.KeyboardView
 import com.bivav.micdrop.keyboard.Menu
 import com.bivav.micdrop.keyboard.Mic
 import com.bivav.micdrop.keyboard.MicRecorder
+import com.bivav.micdrop.keyboard.Own
 import com.bivav.micdrop.keyboard.Screen
 import com.bivav.micdrop.keyboard.Status
 import com.bivav.micdrop.keyboard.StyleRow
@@ -151,6 +152,9 @@ class PicturesTest {
                 status(Status(mic = Mic.Recording(content.getInt("voiceSeconds"), isRaw = false)))
             }
             "voice-writing" -> status(Status(mic = Mic.Processing))
+            "listening-waits" -> status(Status(own = Own.QUIET))
+            "listening-writes" -> status(Status(own = Own.QUIET, sentences = 1))
+            "whistle-waits" -> status(Status(hearsWhistles = true))
             "voice-done" -> status(row(WritingStyle.BALANCED))
             "emoji-panel" -> state.screen.value = Screen.EMOJI
             "emoji-search" -> search("emojiSearch")

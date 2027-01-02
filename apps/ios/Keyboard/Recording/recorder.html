@@ -22,6 +22,7 @@
   // For words while they are said: LiveSession.rate, 16 bit, mono.
   const SOUND_RATE = 24000;
   const LAST_WORD_MS = 120;
+  const MUTED_MS = 500;
 
   let stream = null;
   let recorder = null;
@@ -133,25 +134,58 @@
     recorder = null;
   }
 
+  // clean: without echo and noise. A whistle is noise to iOS, so it is taken out as well.
+  async function openMicrophone(clean) {
+    try {
+      return await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: clean, noiseSuppression: clean }
+      });
+    } catch (e) {
+      // WebKit in a keyboard extension can reject individual constraints
+      // (OverconstrainedError); fall back to the plain default microphone.
+      if (!e || e.name !== "OverconstrainedError") throw e;
+      post({ type: "error", msg: "constraint rejected: " + (e.constraint || "?") + "; using defaults" });
+      return await navigator.mediaDevices.getUserMedia({ audio: true });
+    }
+  }
+
+  function problem(err) {
+    const msg = (err && err.name ? err.name + ": " : "") + (err && err.message ? err.message : String(err));
+    post({ type: "error", msg: msg });
+    return { ok: false, msg: msg };
+  }
+
+  // Only passes the sound on, until recStop: nothing is recorded. Resolves as recStart does.
+  window.recListen = async function (g, clean) {
+    if (recorder || stream) return { ok: false, msg: "already recording" };
+    gen = g || 0;
+    const myGen = gen;
+    try {
+      stream = await openMicrophone(clean);
+      const track = stream.getAudioTracks()[0];
+      const gone = function () { post({ type: "failed", gen: myGen }); };
+      track.onended = gone;
+      // For a moment is nothing. Longer, and somebody else has the microphone: a call, say.
+      track.onmute = function () { setTimeout(function () { if (track.muted) gone(); }, MUTED_MS); };
+      startLevels(stream, true);
+      if (!soundNode) throw new Error("no sound at " + SOUND_RATE);
+      startedAt = performance.now();
+      return { ok: true };
+    } catch (err) {
+      cleanup();
+      return problem(err);
+    }
+  };
+
   // Resolves {ok:true, mime} or {ok:false, msg}; never rejects. live: also posts the sound itself.
   window.recStart = async function (g, live) {
-    if (recorder) return { ok: false, msg: "already recording" };
+    if (recorder || stream) return { ok: false, msg: "already recording" };
     gen = g || 0;
     const myGen = gen;
     try {
       const mime = pickMime();
       if (!mime) throw new Error("no supported audio MIME type");
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({
-          audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true }
-        });
-      } catch (e) {
-        // WebKit in a keyboard extension can reject individual constraints
-        // (OverconstrainedError); fall back to the plain default microphone.
-        if (!e || e.name !== "OverconstrainedError") throw e;
-        post({ type: "error", msg: "constraint rejected: " + (e.constraint || "?") + "; using defaults" });
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      }
+      stream = await openMicrophone(true);
       chunkChain = Promise.resolve();
       // After the last chunk, so what was said until then is kept.
       const failed = function () { chunkChain.then(function () { post({ type: "failed", gen: myGen }); }); };
@@ -181,15 +215,17 @@
       return { ok: true, mime: base };
     } catch (err) {
       cleanup();
-      const msg = (err && err.name ? err.name + ": " : "") + (err && err.message ? err.message : String(err));
-      post({ type: "error", msg: msg });
-      return { ok: false, msg: msg };
+      return problem(err);
     }
   };
 
   // Resolves {ok:true, ms} after the final chunk has been posted, or {ok:false, msg}.
   window.recStop = async function () {
-    if (!recorder) return { ok: false, msg: "not recording" };
+    if (!recorder) {
+      if (!stream) return { ok: false, msg: "not recording" };
+      cleanup();
+      return { ok: true, ms: Math.round(performance.now() - startedAt) };
+    }
     const r = recorder;
     try {
       if (soundNode) await new Promise(function (resolve) { setTimeout(resolve, LAST_WORD_MS); });

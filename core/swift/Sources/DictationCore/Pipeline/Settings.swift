@@ -26,6 +26,9 @@ public struct AppSettings: Sendable, Equatable {
     private static let writesInKey = "writesIn"
     private static let namesKey = "names"
     private static let withoutKeysKey = "keyboardWithoutKeys"
+    private static let byItselfKey = "listensByItself"
+    private static let whistleKey = "whistlePressesReturn"
+    private static let droppedKey = "isMicDropped"
 
     /// How the next dictation is written: chosen on the keyboard or in the app.
     public var style: WritingStyle
@@ -46,10 +49,15 @@ public struct AppSettings: Sendable, Equatable {
     public var names: [String]
     /// The keyboard is only its bar: the mic and a few buttons.
     public var withoutKeys: Bool
+    /// The keyboard listens as soon as it is in a box, and writes at every pause.
+    public var listensByItself: Bool
+    /// A whistle presses Return.
+    public var whistlePressesReturn: Bool
 
     public init(style: WritingStyle = .default, customCleanupPrompt: String = "", maxRecordingSeconds: Int = 120,
                 swipeTyping: Bool = true, keepsClipboard: Bool = false, keepsHistory: Bool = true, typesRawLive: Bool = false,
-                writesIn: WritingLanguage? = nil, names: [String] = [], withoutKeys: Bool = false) {
+                writesIn: WritingLanguage? = nil, names: [String] = [], withoutKeys: Bool = false, listensByItself: Bool = false,
+                whistlePressesReturn: Bool = false) {
         self.style = style
         self.customCleanupPrompt = customCleanupPrompt
         self.maxRecordingSeconds = maxRecordingSeconds
@@ -60,6 +68,8 @@ public struct AppSettings: Sendable, Equatable {
         self.writesIn = writesIn
         self.names = names
         self.withoutKeys = withoutKeys
+        self.listensByItself = listensByItself
+        self.whistlePressesReturn = whistlePressesReturn
     }
 
     /// Whether the sound goes to OpenAI while it is said. If not, the recording goes there at the end: also when it is written in
@@ -109,12 +119,19 @@ public struct AppSettings: Sendable, Equatable {
                               typesRawLive: defaults.bool(forKey: liveKey),
                               writesIn: defaults.string(forKey: writesInKey).flatMap(WritingLanguage.init(rawValue:)),
                               names: defaults.stringArray(forKey: namesKey) ?? [],
-                              withoutKeys: defaults.bool(forKey: withoutKeysKey))
+                              withoutKeys: defaults.bool(forKey: withoutKeysKey),
+                              listensByItself: defaults.bool(forKey: byItselfKey),
+                              whistlePressesReturn: defaults.bool(forKey: whistleKey))
         // Before there were three, a custom prompt wrote every dictation. Now it is Polish's
         all.style = defaults.string(forKey: styleKey).flatMap(WritingStyle.init(stored:))
             ?? (defaults.bool(forKey: oldRawKey) ? .raw : all.hasCustomPrompt ? .polish : .default)
         return all
     }
+
+    /// The user dropped the mic while it listened by itself: it stays off in every box until it is called back. Not one of the settings,
+    /// as only the keyboard changes it, also while the app has them open. Turning `listensByItself` off forgets it.
+    public static func isMicDropped(in defaults: UserDefaults) -> Bool { defaults.bool(forKey: droppedKey) }
+    public static func setMicDropped(_ isDropped: Bool, in defaults: UserDefaults) { defaults.set(isDropped, forKey: droppedKey) }
 
     /// These, with what changed between `old` and `new` and nothing else: the app and the keyboard both write them.
     public func taking(from old: AppSettings, to new: AppSettings) -> AppSettings {
@@ -132,6 +149,8 @@ public struct AppSettings: Sendable, Equatable {
         take(\.writesIn)
         take(\.names)
         take(\.withoutKeys)
+        take(\.listensByItself)
+        take(\.whistlePressesReturn)
         return all
     }
 
@@ -146,6 +165,9 @@ public struct AppSettings: Sendable, Equatable {
         defaults.set(writesIn?.rawValue, forKey: Self.writesInKey)
         defaults.set(names, forKey: Self.namesKey)
         defaults.set(withoutKeys, forKey: Self.withoutKeysKey)
+        defaults.set(listensByItself, forKey: Self.byItselfKey)
+        defaults.set(whistlePressesReturn, forKey: Self.whistleKey)
+        if !listensByItself { defaults.removeObject(forKey: Self.droppedKey) }
     }
 }
 

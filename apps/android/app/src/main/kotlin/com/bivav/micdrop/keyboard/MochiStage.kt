@@ -79,9 +79,11 @@ class MochiStage(
         val status = state.status.value
         val new = when {
             !isShown -> Phase.AWAY
-            status.mic is Mic.Recording -> Phase.LISTENING
+            status.isListening -> Phase.LISTENING
             status.mic == Mic.Processing -> if (phase == Phase.LISTENING || phase == Phase.DROPPED) Phase.DROPPED else Phase.AWAY
             status.isStarting -> Phase.STARTING
+            // It listened by itself, and somebody tapped the mic or typed in the middle of a sentence
+            phase == Phase.LISTENING && (status.isTappedOff || status.sentences > 0) -> Phase.DROPPED
             else -> if (phase == Phase.DROPPED) Phase.DROPPED else Phase.AWAY
         }
         if (new == phase) return

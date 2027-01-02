@@ -1,9 +1,11 @@
 package com.bivav.micdrop.keyboard
 
 import com.bivav.micdrop.core.AppSettings
+import com.bivav.micdrop.core.Heard
 import com.bivav.micdrop.core.HistoryStore
 import com.bivav.micdrop.core.LearnedWordsStore
 import com.bivav.micdrop.core.LiveLine
+import com.bivav.micdrop.core.LiveSession
 import com.bivav.micdrop.core.OpenAIClient
 import com.bivav.micdrop.core.SettingsStore
 import com.bivav.micdrop.core.SwipeWords
@@ -15,6 +17,7 @@ import java.util.concurrent.AbstractExecutorService
 import java.util.concurrent.TimeUnit
 import kotlin.test.assertEquals
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -83,7 +86,10 @@ class PretendBox(var text: String = "", var start: Int = text.length, var end: I
     }
 }
 
-class PretendRecorder(private val uptime: () -> Long) : Recorder {
+/** What there is to hear in the pretend room. */
+enum class Sound { NOTHING, QUIET, VOICE, WHISTLE }
+
+class PretendRecorder(private val uptime: () -> Long, private val scope: CoroutineScope) : Recorder {
     override fun mimeType(isLive: Boolean) = if (isLive) "audio/wav" else "audio/ogg"
     var wasLive = false
     var fails = false
@@ -97,10 +103,67 @@ class PretendRecorder(private val uptime: () -> Long) : Recorder {
     /** How loud it is, 0 to 1. */
     var loudness = 0.2f
 
+    /** What there is to hear while it only listens. */
+    var room = Sound.QUIET
+    var isListening = false
+
+    /** How often it was asked to listen. */
+    var opened = 0
+
+    /** How long it takes to begin and to end. */
+    var slow = 0L
+
+    /** A phone that can make them smaller. */
+    var shrinks = true
+
+    override suspend fun listen(onSound: (ByteArray) -> Unit, onStopped: () -> Unit): Recording {
+        check(!isRecording && !isListening) { "Two recordings at once" }
+        opened++
+        isListening = true
+        delay(slow)
+        if (fails) {
+            isListening = false
+            throw IOException("No microphone")
+        }
+        takeAway = onStopped
+        val clock = scope.launch {
+            while (true) {
+                delay(100)
+                onSound(ByteArray(LiveSession.RATE / 5) { room.ordinal.toByte() })
+            }
+        }
+        return object : Recording {
+            override suspend fun level() = 0f
+            override suspend fun stop() {
+                clock.cancel()
+                delay(slow)
+                isListening = false
+            }
+        }
+    }
+
+    override fun shrink(wav: File, small: File): String? {
+        if (!shrinks) return null
+        small.writeBytes(ByteArray(10))
+        return "audio/ogg"
+    }
+
+    /** Knows at once what is to be heard in this room. */
+    fun ear(): (ByteArray) -> List<Heard> {
+        var pieces = 0
+        return { sound ->
+            val now = Sound.entries[sound[0].toInt()]
+            val isLoud = now == Sound.VOICE || now == Sound.WHISTLE
+            pieces++
+            val level = if (!isLoud) -50f else if (pieces % 3 == 0) -16f else -28f
+            listOf(Heard(if (now == Sound.VOICE) 0.8 else 0.2, if (now == Sound.WHISTLE) 1.0 else 0.01, level, pieces / 10.0))
+        }
+    }
+
     override suspend fun start(file: File, onSound: ((ByteArray) -> Unit)?, onStopped: () -> Unit): Recording {
         starts?.await()
         if (fails) throw IOException("No microphone")
-        check(!isRecording) { "Two recordings at once" }
+        check(!isRecording && !isListening) { "Two recordings at once" }
         isRecording = true
         recordings++
         wasLive = onSound != null
@@ -110,6 +173,7 @@ class PretendRecorder(private val uptime: () -> Long) : Recorder {
         return object : Recording {
             override suspend fun level() = loudness
             override suspend fun stop() {
+                delay(slow)
                 isRecording = false
                 onSound?.invoke(ByteArray(100))
                 file.writeBytes(ByteArray(((uptime() - began) * 4).toInt()))
@@ -148,6 +212,15 @@ class PretendLine : LiveLine {
     }
 }
 
+/** What else the phone does. */
+class PretendAround : Around {
+    override var isCalling = false
+    override var isRecorded = false
+    override var isPlaying = false
+    override var isMakingSound = false
+    override var isScreenOn = true
+}
+
 /** What was copied, in any app. */
 class PretendClipboard : PhoneClipboard {
     var copied: String? = null
@@ -169,7 +242,8 @@ class PretendClipboard : PhoneClipboard {
 class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: File) {
     private val dispatcher = StandardTestDispatcher(scope.testScheduler)
     val uptime: () -> Long = { scope.testScheduler.currentTime + 1_000_000 }
-    val recorder = PretendRecorder(uptime)
+    val recorder = PretendRecorder(uptime, scope.backgroundScope)
+    val around = PretendAround()
     val clipboard = PretendClipboard()
     val line = PretendLine()
 
@@ -184,6 +258,29 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
 
     /** What OpenAI hears and answers. */
     var transcript = "so um hello there"
+
+    /** What it hears next, one after the other, and how long it thinks about each. */
+    private val hearings = ArrayDeque<Pair<String, Long>>()
+    private var hearing: String? = null
+    val isThinking get() = hearings.isNotEmpty()
+
+    fun hears(vararg next: Pair<String, Long>) {
+        hearings.clear()
+        hearings += next
+    }
+
+    /** Answers in time that passes at once. */
+    private val answering = object : AtOnce() {
+        override fun execute(command: Runnable) {
+            val (text, time) = hearings.removeFirstOrNull() ?: return command.run()
+            scope.backgroundScope.launch {
+                delay(time)
+                hearing = text
+                command.run()
+                hearing = null
+            }
+        }
+    }
     var answer: (String) -> String = { "Hello there." }
     var status = 200
     var offline = false
@@ -212,7 +309,7 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
             if (offline) throw IOException("No connection")
         }
         val body = when {
-            path.endsWith("transcriptions") -> """{"text":"$transcript"}"""
+            path.endsWith("transcriptions") -> """{"text":"${hearing ?: transcript}"}"""
             path.endsWith("completions") -> {
                 val sent = okio.Buffer().also { chain.request().body!!.writeTo(it) }.readUtf8()
                 this.sent += sent
@@ -230,9 +327,10 @@ class Bench(val scope: TestScope, box: PretendBox, kind: BoxKind, val folder: Fi
     val controller = KeyboardController(
         Phone(
             folder, recorder, feedback,
-            OpenAIClient(OkHttpClient.Builder().dispatcher(Dispatcher(AtOnce)).addInterceptor(openAI).build()) { key },
+            OpenAIClient(OkHttpClient.Builder().dispatcher(Dispatcher(answering)).addInterceptor(openAI).build()) { key },
             list, hasKey = { key != null }, hasMicrophone = { hasMicrophone }, uptime,
             clipboard, liveLine = { names -> line.also { lineNames = names } }, shortcuts = { shortcuts }, now = { began + scope.testScheduler.currentTime },
+            around = around, ear = recorder::ear,
         ),
         scope.backgroundScope, dispatcher, dispatcher,
     )
@@ -331,7 +429,7 @@ fun Bench.assertText(expected: String, box: PretendBox) {
 }
 
 /** Runs work right where it is asked for. */
-private object AtOnce : AbstractExecutorService() {
+private open class AtOnce : AbstractExecutorService() {
     override fun execute(command: Runnable) = command.run()
     override fun shutdown() = Unit
     override fun shutdownNow() = emptyList<Runnable>()

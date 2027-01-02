@@ -1,3 +1,4 @@
+import AVFAudio
 import UIKit
 import DictationCore
 
@@ -161,6 +162,15 @@ final class KeyboardModel {
     @ObservationIgnored var onKeysOpen: (@MainActor () -> Void)?
     @ObservationIgnored private var swipeTyping = true
 
+    /// Whether it listens by itself just now, and hears somebody talk.
+    private(set) var ownListening = ByItself.State.off
+    /// It listened by itself until the mic was tapped: Mochi drops, as after every dictation.
+    private(set) var isTappedOff = false
+    /// The microphone is on, but only for a whistle.
+    private(set) var hearsWhistles = false
+    /// So many sentences are being written, while it may already listen to the next one.
+    private(set) var sentences = 0
+
     // Key state is not observed by SwiftUI: the UIKit key grid redraws from `onKeyStateChange`, which fires
     // only when one of these values actually changes (never for a keystroke that leaves them as they were).
     @ObservationIgnored private(set) var shift: ShiftState = .off
@@ -284,6 +294,45 @@ final class KeyboardModel {
     @ObservationIgnored private(set) var session = 0
     @ObservationIgnored private var isVisible = false
 
+    @ObservationIgnored private var listensByItself = false
+    @ObservationIgnored private var whistlePressesReturn = false
+    /// Nil until it is needed: only with one of the two turned on.
+    @ObservationIgnored private var byItself: ByItself?
+    /// The user dropped the mic: it stays off in every box, for a whistle too, until a tap calls it back.
+    @ObservationIgnored private var isDropped = false {
+        didSet { if isDropped != oldValue { AppSettings.setMicDropped(isDropped, in: UserDefaults.appGroup ?? .standard) } }
+    }
+    /// Why it doesn't listen by itself, though it could. Until the next box, or a tap on the mic.
+    @ObservationIgnored private var rest: Rest?
+    private enum Rest { case typed, quiet, ended }
+    @ObservationIgnored private var watch: Task<Void, Never>?
+    /// The box it listens in.
+    @ObservationIgnored private var ownBox: UUID?
+    /// When it began to listen by itself, when somebody was last heard, and the last key.
+    @ObservationIgnored private var ownStart = ContinuousClock.now
+    @ObservationIgnored private var quietSince = ContinuousClock.now
+    @ObservationIgnored private var touchedAt = ContinuousClock.now
+    @ObservationIgnored private var deletedAt = ContinuousClock.now
+    /// Whether the box was empty when it was last looked at.
+    @ObservationIgnored private var wasEmpty = true
+    /// The user tapped the mic: then it listens also while something plays.
+    @ObservationIgnored private var isAsked = false
+    /// The sentences that are being written, and the last of them: each waits for the one before.
+    @ObservationIgnored private var written: [UUID: Task<PipelineOutcome, Never>] = [:]
+    @ObservationIgnored private var lastSentence: Task<Void, Never>?
+    /// So many didn't get into their box.
+    @ObservationIgnored private var lost = 0
+    /// Changes with ✕: what comes back later is dropped.
+    @ObservationIgnored private var ownToken = UUID()
+    /// Another app plays something, which the microphone could stop. A test says so itself.
+    @ObservationIgnored var othersPlay: @MainActor () -> Bool = { AVAudioSession.sharedInstance().isOtherAudioPlaying }
+    @ObservationIgnored var newByItself: @MainActor (WebAudioRecorder, HistoryStore) -> ByItself = { ByItself(source: $0, history: $1) }
+    /// How long nobody may talk before the microphone goes off, and for a whistle how long no key may be touched.
+    @ObservationIgnored var patience = Duration.seconds(30)
+    @ObservationIgnored var whistlePatience = Duration.seconds(60)
+    /// How long an app has to send the message, or to show the new line.
+    @ObservationIgnored var lineShows = Duration.seconds(0.6)
+
     init(recorder: WebAudioRecorder, history: HistoryStore?, clips: Clips = Clips()) {
         self.recorder = recorder
         self.history = history
@@ -324,10 +373,14 @@ final class KeyboardModel {
         writesIn = loaded.writesIn
         swipeTyping = loaded.swipeTyping
         if isWithoutKeys != loaded.withoutKeys { isWithoutKeys = loaded.withoutKeys }
+        listensByItself = loaded.listensByItself
+        whistlePressesReturn = loaded.whistlePressesReturn
+        isDropped = AppSettings.isMicDropped(in: UserDefaults.appGroup ?? .standard)
     }
 
     func didAppear() {
         Task { await recorder.prepare() }
+        watchTheBox()
         guard host?.hasFullAccess == true else { return }
         haptic.prepare()
         #if DEBUG && targetEnvironment(simulator)
@@ -342,6 +395,7 @@ final class KeyboardModel {
 
     func willDisappear() {
         isVisible = false
+        stopWatching()
         if Self.open === self { Self.open = nil }
         mode = .letters // always reopen on the keys
         clips.closed()
@@ -379,6 +433,7 @@ final class KeyboardModel {
         if !isReplacing { updateSuggestions() }
         updateMenu()
         updateAutoCapitalization()
+        look()
     }
 
     /// A field for numbers opens on the numbers, and the next one for writing on the letters. iOS also tells of every key
@@ -833,7 +888,7 @@ final class KeyboardModel {
     func tapMic() {
         switch mic {
         case .idle, .error:
-            startRecording(raw: style == .raw)
+            if !tapByItself() { startRecording(raw: style == .raw) }
         case .recording: finishRecording()
         case .needsSetup, .processing: break
         }
@@ -876,6 +931,7 @@ final class KeyboardModel {
     private func startRecording(raw: Bool) {
         guard !isStarting, recordingID == nil, let history else { return }
         mode = .letters // the keys stay while it listens
+        lendRecorder()
         startedAt = .now
         chipTask?.cancel()
         if case .error = mic { mic = .idle } // an earlier message doesn't stay over the new dictation
@@ -993,6 +1049,10 @@ final class KeyboardModel {
     private func levelChanged(_ level: Float) {
         guard case .recording(let seconds, _, let raw) = mic else { return }
         mic = .recording(seconds: seconds, level: level, raw: raw)
+        showLevel(level)
+    }
+
+    private func showLevel(_ level: Float) {
         levels.removeFirst()
         levels.append(meter.strength(of: level))
     }
@@ -1045,9 +1105,10 @@ final class KeyboardModel {
             let pipeline = makePipeline(history, settings: settings)
             // Words that are in the box already can't be an order
             var outcome = await pipeline.process(id, heard: heard, takesOrders: live?.typed.isEmpty ?? true)
+            await lastSentence?.value // it was said before this
             if case .order(let said) = outcome {
                 guard token == dictationToken, !Task.isCancelled else { return }
-                let end = await carryOut(said, settings, in: documentID, stopSession, token)
+                let end = await carryOut(said, settings, in: documentID, stopSession) { token == self.dictationToken }
                 guard token == dictationToken, !Task.isCancelled else { return }
                 guard end == .noOrder else {
                     Self.claimed.remove(id)
@@ -1093,13 +1154,7 @@ final class KeyboardModel {
                 }
                 resetTypedRun() // dictated text isn't hand-typed
                 dictated = fieldTakesWords ? text : nil
-                if let record = history.all().first(where: { $0.id == id }), let raw = record.raw, !raw.isEmpty {
-                    let said = LanguageCommand.parse(raw)
-                    let script = settings.script(asked: said.script), isTyped = record.rawMode && record.status == .done && script?.isAlways != true
-                    offerRestyle(inserted: inserted, raw: isTyped ? record.cleaned ?? said.asSaid : said.asSaid, script: script,
-                                 heard: said.needsSpelling && !isTyped && script?.isAlways != true ? said : nil,
-                                 as: record.rawMode || record.status == .rawOnly ? .raw : settings.style)
-                }
+                offerRestyle(of: id, inserted: inserted, settings)
                 let isUntranslated = settings.writesIn != nil && history.all().first { $0.id == id }?.status == .rawOnly
                 forget(id, settings)
                 mic = .idle
@@ -1117,6 +1172,16 @@ final class KeyboardModel {
             case .order: break // not asked for the second time
             }
         }
+    }
+
+    /// The row for the dictation that was just put in.
+    private func offerRestyle(of id: UUID, inserted: String, _ settings: AppSettings) {
+        guard let record = history?.all().first(where: { $0.id == id }), let raw = record.raw, !raw.isEmpty else { return }
+        let said = LanguageCommand.parse(raw)
+        let script = settings.script(asked: said.script), isTyped = record.rawMode && record.status == .done && script?.isAlways != true
+        offerRestyle(inserted: inserted, raw: isTyped ? record.cleaned ?? said.asSaid : said.asSaid, script: script,
+                     heard: said.needsSpelling && !isTyped && script?.isAlways != true ? said : nil,
+                     as: record.rawMode || record.status == .rawOnly ? .raw : settings.style)
     }
 
     /// With History off, nothing of a dictation stays once it is typed. What failed, or couldn't be typed, does: it would be lost.
@@ -1172,8 +1237,8 @@ final class KeyboardModel {
     }
 
     /// Does what was asked with the text in the box the order was said in. ✕ stops it, as long as nothing was changed.
-    private func carryOut(_ said: String, _ settings: AppSettings, in field: UUID?, _ startSession: Int, _ token: UUID) async -> OrderEnd {
-        func isStill() -> Bool { token == dictationToken && isActive(startSession) && proxy?.fieldID == field }
+    private func carryOut(_ said: String, _ settings: AppSettings, in field: UUID?, _ startSession: Int, isWanted: @MainActor () -> Bool) async -> OrderEnd {
+        func isStill() -> Bool { isWanted() && isActive(startSession) && proxy?.fieldID == field }
         guard isStill() else { return .left }
         guard !hasSelection else { return .refused(Strings.Message.deselectFirst) }
         backspacePressEnded() // still held, it would delete what is being changed
@@ -1228,7 +1293,7 @@ final class KeyboardModel {
     }
 
     /// History keeps what an order wrote, and the words of one that couldn't be carried out: they may have been no order at all.
-    private func ended(_ end: OrderEnd, _ id: UUID, _ settings: AppSettings, isOpen: Bool) {
+    private func ended(_ end: OrderEnd, _ id: UUID, _ settings: AppSettings, isOpen: Bool, isAside: Bool = false) {
         var message: String?
         switch end {
         case .written(let text):
@@ -1244,6 +1309,7 @@ final class KeyboardModel {
         case .refused(let why), .failed(let why): message = why
         case .left: message = Strings.Message.savedToHistory
         }
+        if isAside, isDictating { return } // the mic is busy with the next one, which somebody asked for
         guard isOpen else {
             mic = .idle
             if let message { Self.sayOnceOpen(message, for: 3) }
@@ -1256,8 +1322,12 @@ final class KeyboardModel {
     // MARK: - Cancel
 
     var canCancel: Bool {
-        if isStarting { return true }
-        return switch mic {
+        isStarting || ownListening == .talking || sentences > 0 || isDictating
+    }
+
+    /// Somebody tapped the mic to say something, or that is being written.
+    private var isDictating: Bool {
+        switch mic {
         case .recording, .processing: true
         default: false
         }
@@ -1271,6 +1341,8 @@ final class KeyboardModel {
             cancelStart()
             return
         }
+        if ownListening != .off || sentences > 0 { dropSentences() }
+        guard isDictating else { return }
         dictationToken = UUID() // a response that races in is dropped by the token check
         timerTask?.cancel()
         timerTask = nil
@@ -1301,6 +1373,297 @@ final class KeyboardModel {
             guard proxy?.fieldID == live.field, await isBeforeCursor(live.typed) else { return }
             _ = await replace(live.typed, with: "", at: fieldPlace, as: .whole(live.id))
         }
+    }
+
+    // MARK: - Listening by itself
+
+    /// A tap this soon after it began by itself was meant to begin it.
+    private static let tapTooSoon: Duration = .seconds(1)
+
+    /// From when the keyboard is there until it goes.
+    private func watchTheBox() {
+        stopWatching()
+        guard listensByItself || whistlePressesReturn, let history else { return }
+        if byItself == nil { byItself = makeByItself(history) }
+        ownBox = proxy?.fieldID
+        beginAnew()
+        watch = Task { [weak self] in
+            while !Task.isCancelled, self != nil {
+                self?.look()
+                try? await Task.sleep(for: .milliseconds(500))
+            }
+        }
+    }
+
+    private func stopWatching() {
+        watch?.cancel()
+        watch = nil
+        byItself?.wish(.init())
+    }
+
+    private func beginAnew() {
+        rest = nil
+        isAsked = false
+        touchedAt = .now
+    }
+
+    private func makeByItself(_ history: HistoryStore) -> ByItself {
+        let new = newByItself(recorder, history)
+        new.begins = { [weak self] in (self?.proxy?.fieldID, self?.style == .raw) }
+        new.longest = Double(AppSettings.load(from: UserDefaults.appGroup ?? .standard).maxRecordingSeconds)
+        new.onChange = { [weak self] in self?.ownListeningChanged() }
+        new.onLevel = { [weak self] in if self?.ownListening != .off { self?.showLevel($0) } }
+        new.onSaid = { [weak self] in self?.write($0) }
+        new.onWhistle = { [weak self] in self?.whistled() }
+        new.onEnd = { [weak self] never, cut in
+            self?.rest = .ended
+            if never || cut { self?.showChip(never ? Strings.Message.microphoneUnavailable : Strings.Message.microphoneStoppedEarly, for: 3) }
+        }
+        new.mic.waits = { [weak self] in
+            if let stop = self?.pendingStop { _ = await Deadline.wait(for: stop, timeout: Self.pendingStopTimeout) }
+        }
+        return new
+    }
+
+    /// How the microphone should be now. Looked at twice a second, and at once when something happened. Only what is now counts, not how
+    /// it came to that: so nothing that was missed, or came in another order, can leave it on or keep it off.
+    private func look() {
+        guard let byItself, watch != nil else { return }
+        byItself.mic.check()
+        if let box = proxy?.fieldID, box != ownBox { // nil for a moment while it changes
+            ownBox = box
+            byItself.handOn() // said for the box before
+            beginAnew()
+        }
+        let isEmpty = proxy?.hasText == false
+        // The app emptied it, so it was sent: the next message can be said again
+        if isEmpty, !wasEmpty, rest == .typed || rest == .quiet, .now - deletedAt > .seconds(1) { beginAnew() }
+        wasEmpty = isEmpty
+        var wish = ByItself.Wish()
+        if canListenByItself {
+            if ownListening == .quiet, sentences == 0, .now - quietSince > patience { rest = .quiet }
+            wish.words = listensByItself && !isDropped && rest == nil
+            if wish.words { touchedAt = .now }
+            wish.whistle = whistlePressesReturn && !isDropped && rest != .ended && .now - touchedAt < whistlePatience
+        }
+        if wish.isOn, !byItself.wish.isOn, !isAsked, othersPlay() { return }
+        if wish.words, !byItself.wish.words { ownStart = .now }
+        byItself.wish(wish)
+    }
+
+    /// The box is one to write in, and nothing else is going on: no dictation, no menu, no row, no message that is being changed.
+    private var canListenByItself: Bool {
+        guard isVisible, host?.isKeyboardInWindow == true, let proxy, !Self.isSecret(proxy), !isStarting, recordingID == nil, processingTask == nil,
+              restyle == nil, !isFixing, !isMenuOpen, draft == nil, mode == .letters || mode == .emoji else { return false }
+        return switch mic {
+        case .idle, .error: true
+        case .needsSetup, .recording, .processing: false
+        }
+    }
+
+    /// Passwords, codes and the numbers of cards.
+    private static func isSecret(_ traits: any UITextDocumentProxy) -> Bool {
+        let secrets: [UITextContentType] = [.oneTimeCode, .creditCardNumber, .creditCardSecurityCode, .creditCardExpiration]
+        return isPassword(traits) || (traits.textContentType ?? nil).map(secrets.contains) == true
+    }
+
+    private func ownListeningChanged() {
+        guard let byItself else { return }
+        let new = byItself.state
+        if new != ownListening {
+            if ownListening == .off { (levels, meter) = (Array(repeating: 0, count: Self.levelCount), VoiceMeter()) }
+            quietSince = .now
+            if new != .off { isTappedOff = false }
+            ownListening = new
+        }
+        let waits = byItself.isOpen && new == .off
+        if waits != hearsWhistles { hearsWhistles = waits }
+    }
+
+    /// The mic drops it and calls it back, when it is turned on. False where it can't listen by itself: there the mic is as always, and it
+    /// stays dropped. Held, too.
+    private func tapByItself() -> Bool {
+        guard listensByItself, let byItself, watch != nil, let proxy, !Self.isSecret(proxy) else { return false }
+        if byItself.wish.words {
+            if .now - ownStart > Self.tapTooSoon { (isDropped, isTappedOff) = (true, true) }
+        } else {
+            mode = .letters
+            closeMenu()
+            clearRestyle()
+            guard canListenByItself else { return false }
+            chipTask?.cancel()
+            if case .error = mic { mic = .idle }
+            isDropped = false
+            beginAnew()
+            isAsked = true
+        }
+        look()
+        return true
+    }
+
+    /// Who types doesn't talk. Return and Delete aren't typing.
+    private func touchedByHand(isWriting: Bool, isDeleting: Bool) {
+        guard byItself != nil else { return }
+        touchedAt = .now
+        if isDeleting { deletedAt = .now }
+        if isWriting, rest == nil { rest = .typed }
+        look()
+    }
+
+    /// A dictation begins that somebody asked for: the recorder is for that one now.
+    private func lendRecorder() {
+        guard let byItself else { return }
+        byItself.wish(.init())
+        let earlier = pendingStop
+        pendingStop = Task {
+            _ = await earlier?.value
+            await byItself.mic.released()
+            return nil
+        }
+    }
+
+    /// Written while it goes on listening, and typed in the order they were said.
+    private func write(_ said: ByItself.Said) {
+        guard let history else { return }
+        let id = said.record.id, settings = AppSettings.load(from: UserDefaults.appGroup ?? .standard)
+        guard said.seconds >= Self.minRecordingDuration else { return discard(said.record) }
+        Self.claimed.insert(id)
+        sentences += 1
+        let token = ownToken, startSession = session, before = lastSentence
+        let answer = Task { await send(said, settings, history) }
+        written[id] = answer
+        lastSentence = Task {
+            await before?.value
+            let outcome = await answer.value
+            Self.claimed.remove(id)
+            guard token == ownToken else { return }
+            let isThere = if case .order(let words) = outcome {
+                await carryOut(words, said, settings, history, startSession, token)
+            } else {
+                await put(outcome, said, settings, startSession, token)
+            }
+            guard token == ownToken else { return }
+            if !isThere { lost += 1 }
+            written[id] = nil
+            sentences -= 1
+            quietSince = .now
+        }
+    }
+
+    /// "Mic drop, …". False when nothing came of it: then a whistle after it sends nothing.
+    private func carryOut(_ words: String, _ said: ByItself.Said, _ settings: AppSettings, _ history: HistoryStore, _ startSession: Int, _ token: UUID) async -> Bool {
+        let id = said.record.id
+        while isReadingMessage { try? await Task.sleep(for: .milliseconds(10)) } // the cursor is elsewhere for a moment
+        guard token == ownToken else { return false }
+        let end = await carryOut(words, settings, in: said.box, startSession) { token == self.ownToken }
+        guard token == ownToken else { return false }
+        if end == .noOrder {
+            let outcome = await makePipeline(history, settings: settings).process(id)
+            guard token == ownToken else { return false }
+            return await put(outcome, said, settings, startSession, token)
+        }
+        ended(end, id, settings, isOpen: isActive(startSession), isAside: true)
+        return switch end {
+        case .written, .done: true
+        case .refused, .failed, .left, .noOrder: false
+        }
+    }
+
+    private func send(_ said: ByItself.Said, _ settings: AppSettings, _ history: HistoryStore) async -> PipelineOutcome {
+        var record = said.record
+        let file = history.audioURL(for: record.id)
+        let small = await Task.detached(priority: .userInitiated) { SaidSound.small(file) }.value
+        if let small, (try? history.replaceAudio(with: small.sound, for: record.id)) != nil { record.mimeType = small.mimeType }
+        record.duration = said.seconds
+        record.status = .pending
+        if settings.style == .raw { record.rawMode = true } // chosen while it was said
+        try? history.update(record)
+        return await makePipeline(history, settings: settings).process(record.id, takesOrders: true)
+    }
+
+    /// False when the words didn't get into their box.
+    private func put(_ outcome: PipelineOutcome, _ said: ByItself.Said, _ settings: AppSettings, _ startSession: Int, _ token: UUID) async -> Bool {
+        let id = said.record.id
+        func say(_ text: String, for seconds: Double) {
+            guard isActive(startSession) else { return Self.sayOnceOpen(text, for: seconds) }
+            if !isDictating { showChip(text, for: seconds) }
+        }
+        while isReadingMessage { try? await Task.sleep(for: .milliseconds(10)) } // the cursor is elsewhere for a moment
+        guard token == ownToken else { return false }
+        switch outcome {
+        case .insert(let text):
+            guard isActive(startSession), let proxy, proxy.fieldID == said.box else {
+                say(Strings.Message.savedToHistory, for: 2)
+                return false
+            }
+            backspacePressEnded() // still held, it would delete the message
+            clearRestyle()
+            let inserted = TypingRules.textToInsert(dictated: text, before: proxy.documentContextBeforeInput)
+            change(inserting: inserted, as: .whole(UUID()))
+            resetTypedRun() // dictated text isn't hand-typed
+            dictated = fieldTakesWords ? text : nil
+            // Not while it listens: the row takes the place of all else
+            if ownListening == .off, sentences == 1 { offerRestyle(of: id, inserted: inserted, settings) }
+            let isUntranslated = settings.writesIn != nil && history?.all().first { $0.id == id }?.status == .rawOnly
+            forget(id, settings)
+            if isUntranslated { say(Strings.Message.cannotTranslate, for: 3) }
+            updateAutoCapitalization()
+            return true
+        case .nothing, .order:
+            forget(id, settings) // a cough: nothing to talk about
+            return true
+        case .failed(let error):
+            rest = .ended // the next one would fail as well
+            say(error.chipText, for: 3)
+            return false
+        }
+    }
+
+    /// Return, after the words that were said before it. When one of them didn't get there, or the user is elsewhere by then, nothing
+    /// is pressed: what is sent can't be taken back.
+    private func whistled() {
+        guard canListenByItself, let box = proxy?.fieldID else { return }
+        touchedAt = .now
+        byItself?.handOn()
+        let waits = sentences > 0, before = lastSentence, lostBefore = lost, token = ownToken, startSession = session
+        lastSentence = Task {
+            await before?.value
+            if waits { try? await Task.sleep(for: .milliseconds(250)) } // the app still puts the words in
+            guard token == ownToken, lost == lostBefore, isActive(startSession), proxy?.fieldID == box, canListenByItself else { return }
+            keyFeedback(click: true)
+            let before = proxy?.documentContextBeforeInput ?? ""
+            returnKey()
+            try? await Task.sleep(for: lineShows)
+            if token == ownToken, isActive(startSession), proxy?.fieldID == box { takeBackLine(after: before) }
+        }
+    }
+
+    /// A whistle is there to send. Where the app only makes a new line of Return, the line goes again. Not when something else was
+    /// typed meanwhile.
+    private func takeBackLine(after before: String) {
+        guard let proxy, proxy.hasText else { return } // sent
+        let now = proxy.documentContextBeforeInput ?? "" // some apps show only the line, or nothing after a return
+        guard now == before + "\n" || now == "\n" || now.isEmpty, proxy.documentContextAfterInput?.isEmpty ?? true else { return }
+        change(deleting: 1)
+        noteTyped("", deleting: 1)
+        updateAutoCapitalization()
+        showChip(Strings.Message.cannotSend, for: 3)
+    }
+
+    /// ✕: neither what is being said is written, nor what is on its way. While it listens, the mic is dropped as well.
+    private func dropSentences() {
+        ownToken = UUID()
+        if byItself?.wish.words == true { isDropped = true }
+        byItself?.drop()
+        for (id, answer) in written {
+            answer.cancel()
+            try? history?.delete(id: id)
+            Self.claimed.remove(id)
+        }
+        written = [:]
+        lastSentence = nil
+        sentences = 0
+        look()
     }
 
     // MARK: - After a dictation, or for typed text: Raw, Balanced, Polish
@@ -1866,6 +2229,7 @@ final class KeyboardModel {
 
     /// Mirrors a keyboard edit into `typedRun`, and refreshes whether the star is on.
     private func noteTyped(_ inserted: String, deleting: Int = 0) {
+        touchedByHand(isWriting: !inserted.isEmpty && inserted != "\n", isDeleting: deleting > 0)
         swiped = nil
         if typedRun.text.isEmpty, !inserted.isEmpty { typedRunDocument = proxy?.fieldID }
         if deleting > 0 { typedRun.deleteBackward(deleting) }
@@ -2263,6 +2627,7 @@ extension KeyboardModel {
         let scene = scene.replacingOccurrences(of: "bare-", with: "").replacingOccurrences(of: "-opened", with: "")
         chipTask?.cancel()
         mic = .idle
+        (ownListening, hearsWhistles, sentences) = (.off, false, 0)
         isStarting = false
         style = .default
         shift = .off
@@ -2295,6 +2660,9 @@ extension KeyboardModel {
             mic = .recording(seconds: content.voiceSeconds, level: 0.08, raw: false)
         case "voice-writing":
             mic = .processing
+        case "listening-waits": ownListening = .quiet
+        case "listening-writes": (ownListening, sentences) = (.quiet, 1)
+        case "whistle-waits": hearsWhistles = true
         case "voice-done":
             canProofread = true
             restyle = RestyleState(raw: "", written: "", first: .balanced, inserted: "", way: .balanced, documentID: nil)

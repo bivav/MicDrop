@@ -113,6 +113,16 @@ final class WebAudioRecorder: NSObject {
     /// Starts recording. Throws `.micUnavailable` if getUserMedia/MediaRecorder fails. Without an answer it tries once more
     /// with a new web view: the one from before the keyboard slept may be frozen.
     func start(withSound: Bool = false) async throws {
+        mimeType = try await begin("return await window.recStart(gen, live);", ["live": withSound]).mime
+    }
+
+    /// Only passes the sound on to `onSound`, until `stop()`: nothing is recorded. `clean`: iOS takes echo and noise out, and with them
+    /// a whistle.
+    func listen(clean: Bool) async throws {
+        _ = try await begin("return await window.recListen(gen, clean);", ["clean": clean])
+    }
+
+    private func begin(_ script: String, _ arguments: [String: Any]) async throws -> Answer {
         generation += 1
         let mine = generation
         if isInUse { renew(webView) } // its stop never ended
@@ -122,15 +132,14 @@ final class WebAudioRecorder: NSObject {
             guard isLoaded else { continue }
             isInUse = true
             let page = webView
-            let answer = await callRecorder("return await window.recStart(gen, live);", arguments: ["gen": mine, "live": withSound], within: Self.startTimeout)
+            let answer = await callRecorder(script, arguments: arguments.merging(["gen": mine]) { $1 }, within: Self.startTimeout)
             guard mine == generation else { throw RecorderError.notPrepared }
             if let answer {
                 guard answer.ok else {
                     isInUse = false
                     throw RecorderError.micUnavailable(answer.message ?? "unknown error")
                 }
-                mimeType = answer.mime
-                return
+                return answer
             }
             renew(page)
         }

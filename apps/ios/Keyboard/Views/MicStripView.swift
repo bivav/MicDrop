@@ -354,7 +354,7 @@ struct MicButton: View {
 
     /// Pink only for as long as Mochi isn't there.
     private var sign: some View {
-        Image(line: .mic)
+        Image(line: .mic, isChosen: model.hearsWhistles)
             .foregroundStyle(model.isListening ? Design.Color.silkDeep.color : .keyboardText)
             .opacity(model.showsMochi ? 0 : isEnabled ? 1 : Design.Opacity.disabledMic)
             .scaleEffect(model.showsMochi ? 0.3 : 1)
@@ -364,7 +364,7 @@ struct MicButton: View {
     /// While it listens, `SilkWaveView` lies here, over the bar.
     private var beside: some View {
         ZStack {
-            if model.mic == .processing {
+            if model.mic == .processing || model.sentences > 0 && !model.showsWave {
                 WritingDots(isStill: reduceMotion)
                     .transition(.asymmetric(insertion: .opacity.animation(.easeOut(duration: 0.2).delay(0.45)),
                                             removal: .opacity.animation(.easeOut(duration: 0.1))))

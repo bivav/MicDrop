@@ -18,6 +18,7 @@ import com.bivav.micdrop.keyboard.KeyboardController
 import com.bivav.micdrop.keyboard.KeyboardView
 import com.bivav.micdrop.keyboard.Mic
 import com.bivav.micdrop.keyboard.MicRecorder
+import com.bivav.micdrop.keyboard.Own
 import com.bivav.micdrop.keyboard.Status
 import com.bivav.micdrop.keyboard.StyleRow
 import com.bivav.micdrop.keyboard.TextBox
@@ -113,9 +114,13 @@ class BareBarTest {
     @Test fun whileSomebodyTalksOnlyWhatIsNeededIsThere() {
         for (width in widths) {
             show(width)
-            status(Status(mic = Mic.Recording(3, isRaw = false)))
-            check(listOf(Strings.Key.allKeys, Strings.Voice.cancel, Strings.Voice.finish), width)
-            for (name in mine.dropLast(1)) assertEquals(null, place(name), "“$name” at $width")
+            for (talks in listOf(Status(mic = Mic.Recording(3, isRaw = false)), Status(own = Own.TALKING))) {
+                status(talks)
+                check(listOf(Strings.Key.allKeys, Strings.Voice.cancel, Strings.Voice.finish), width)
+                for (name in mine.dropLast(1)) assertEquals(null, place(name), "“$name” at $width")
+            }
+            status(Status(own = Own.QUIET)) // it only waits for somebody to talk
+            check(listOf(Strings.Key.allKeys) + Strings.Strip.rewrite + mine.dropLast(1) + Strings.Voice.finish, width)
         }
     }
 

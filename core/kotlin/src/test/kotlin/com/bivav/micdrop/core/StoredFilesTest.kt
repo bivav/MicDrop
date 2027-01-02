@@ -3,7 +3,9 @@ package com.bivav.micdrop.core
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class StoredFilesTest {
     private val folder = temporaryFolder()
@@ -38,6 +40,28 @@ class StoredFilesTest {
         assertEquals(AppSettings(swipeTyping = false, withoutKeys = false), SettingsStore(folder).load())
         SettingsStore(folder).update { it.copy(withoutKeys = true) }
         assertEquals(AppSettings(swipeTyping = false, withoutKeys = true), SettingsStore(folder).load())
+    }
+
+    @Test fun itListensByItselfOnlyWhenThatIsTurnedOn() {
+        val store = SettingsStore(folder)
+        assertFalse(store.load().listensByItself || store.load().whistlePressesReturn)
+        store.update { it.copy(listensByItself = true, whistlePressesReturn = true) }
+        assertTrue(SettingsStore(folder).load().run { listensByItself && whistlePressesReturn })
+    }
+
+    @Test fun aDroppedMicStaysDroppedUntilTheSwitchIsTurnedOff() {
+        val store = SettingsStore(folder)
+        store.update { it.copy(listensByItself = true) }
+        assertFalse(store.isMicDropped)
+        store.isMicDropped = true
+        store.update { it.copy(swipeTyping = false) }
+        assertTrue(SettingsStore(folder).isMicDropped)
+        store.update { it.copy(listensByItself = false) }
+        store.update { it.copy(listensByItself = true) }
+        assertFalse(store.isMicDropped)
+        store.isMicDropped = true
+        store.isMicDropped = false
+        assertFalse(SettingsStore(folder).isMicDropped)
     }
 
     @Test fun theClipboardIsOffUntilItIsTurnedOn() {

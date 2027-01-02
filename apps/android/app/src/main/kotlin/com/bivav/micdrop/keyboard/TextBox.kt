@@ -51,6 +51,12 @@ data class BoxKind(
     /** The app decides what return does. Otherwise it starts a line. */
     val returnActs: Boolean = false,
 ) {
+    /**
+     * The keyboard may listen by itself here. A number can be a code or that of a card, and a box that asks keyboards to remember
+     * nothing gets no recordings that nobody asked for.
+     */
+    val isOpenToListen: Boolean get() = !isPassword && !isNumeric && !isPrivate
+
     /** Words typed here are learned. */
     val learns: Boolean get() = suggests && !isPrivate
 }
@@ -67,6 +73,9 @@ data class BoxKind(
 class TextBox(private val scope: CoroutineScope) {
     /** Where the cursor is, as far as the keyboard can tell. */
     data class Place(val box: Int, val before: String, val after: String)
+
+    /** One box, for sure. The same one started afresh is another: nothing tells it from the next one of a web page. */
+    data class Ident(val id: Int, val restarts: Int)
 
     private var connection: Connection? = null
     private var start = UNKNOWN
@@ -97,6 +106,11 @@ class TextBox(private val scope: CoroutineScope) {
     var isReadable = false
         private set
     val hasSelection: Boolean get() = start != end
+    val isOpen: Boolean get() = connection != null
+
+    /** As far as the app says. */
+    val isEmpty: Boolean get() = isReadable && before.isEmpty() && after.isEmpty() && !hasSelection
+    val ident: Ident get() = Ident(id, restarts)
     val place: Place get() = Place(id, whole(before.takeLast(500)), after.take(50))
 
     /** Something other than this keyboard changed the text or moved the cursor. */

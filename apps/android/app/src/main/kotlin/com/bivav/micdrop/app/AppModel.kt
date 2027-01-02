@@ -65,6 +65,10 @@ class AppModel(private val app: MicDropApplication) {
     }
     var settings by mutableStateOf(AppSettings())
         private set
+
+    /** The keyboard would listen by itself, but the user dropped the mic. */
+    var isMicDropped by mutableStateOf(false)
+        private set
     var history by mutableStateOf(emptyList<DictationRecord>())
         private set
 
@@ -136,7 +140,7 @@ class AppModel(private val app: MicDropApplication) {
         refreshContacts()
         app.scope.launch {
             readKey()
-            settings = withContext(oneByOne) { app.settings.load() }
+            loadSettings()
             readHistory()
         }
         readClips()
@@ -151,13 +155,23 @@ class AppModel(private val app: MicDropApplication) {
 
     /** The pill on the keyboard changes how it writes, also while the app is open. */
     fun readSettings() {
-        app.scope.launch { settings = withContext(oneByOne) { app.settings.load() } }
+        app.scope.launch { loadSettings() }
         readClips()
+    }
+
+    private suspend fun loadSettings() {
+        settings = withContext(oneByOne) { app.settings.load() }
+        isMicDropped = withContext(oneByOne) { app.settings.isMicDropped }
     }
 
     fun change(change: (AppSettings) -> AppSettings) {
         settings = change(settings) // at once, so that a slider follows the finger
-        app.scope.launch(oneByOne) { ignoringFullStorage { app.settings.update(change) } }
+        app.scope.launch {
+            isMicDropped = withContext(oneByOne) {
+                ignoringFullStorage { app.settings.update(change) }
+                app.settings.isMicDropped // turning the switch off calls it back
+            }
+        }
     }
 
     /** Turned on, it keeps what is on the clipboard now. */

@@ -79,7 +79,7 @@ final class MochiStage: UIView {
     var onDrop: ((MochiDrop) -> Void)?
     private let model: KeyboardModel
     private let isStill: () -> Bool
-    private var state = State.away
+    private var state = State.away, waves = false
     private var mochi: MochiLayer?
     private var link: CADisplayLink?
     private var way: Way?
@@ -117,11 +117,16 @@ final class MochiStage: UIView {
         let new: State = switch model.mic {
         case .recording: .listening
         case .processing: state == .listening || state == .dropped ? .dropped : .away
-        default: model.isStarting ? .starting : state == .dropped ? .dropped : .away
+        default:
+            if model.isStarting { .starting } else if model.isListening { .listening }
+            else { state == .dropped || state == .listening && (model.isTappedOff || model.sentences > 0) ? .dropped : .away }
+        }
+        if model.showsWave != waves {
+            waves.toggle()
+            if waves { wave.come() } else { wave.go() }
         }
         guard new != state else { return }
         state = new
-        if new == .listening { wave.come() } else { wave.go() }
         switch new {
         case .away: leave()
         case .starting, .listening:

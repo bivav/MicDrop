@@ -27,7 +27,7 @@ class MicDropService : InputMethodService(), Feedback {
             Phone(
                 directory = app.directory,
                 kept = app.kept,
-                recorder = MicRecorder(this, Dispatchers.IO),
+                recorder = app.recorder(this),
                 feedback = this,
                 client = app.client,
                 words = app.words,
@@ -35,6 +35,7 @@ class MicDropService : InputMethodService(), Feedback {
                 hasMicrophone = { checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED },
                 uptime = SystemClock::uptimeMillis,
                 clipboard = app.clipboard,
+                around = PhoneAround(this),
                 shortcuts = PersonalDictionary(this).let { own -> { own.shortcuts() + app.contactNames.shortcuts() } },
             ),
             scope = app.scope, files = Dispatchers.IO, background = Dispatchers.Default,

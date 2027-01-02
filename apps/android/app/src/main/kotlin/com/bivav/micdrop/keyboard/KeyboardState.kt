@@ -39,7 +39,7 @@ class KeyboardState {
     val levels = Observed(List(LEVELS) { 0f })
 
     /** The same for this moment. 0 while nobody listens. */
-    val voice: Float get() = if (status.value.mic is Mic.Recording) levels.value.takeLast(2).average().toFloat() else 0f
+    val voice: Float get() = if (status.value.isListening) levels.value.takeLast(2).average().toFloat() else 0f
 
     val withoutKeys = Observed(WithoutKeys())
 
@@ -53,7 +53,7 @@ class KeyboardState {
     /** The strip shows suggestions: something is typed, and no message or row needs the space. */
     val showsSuggestions: Boolean
         get() = with(status.value) {
-            isTyping && !isBare && row == null && !isStarting && (mic == Mic.Idle || mic is Mic.NeedsSetup) && screen.value == Screen.KEYS
+            isTyping && !isBare && row == null && !isBusy && (mic == Mic.Idle || mic is Mic.NeedsSetup) && screen.value == Screen.KEYS
         }
 
     /**
@@ -176,9 +176,26 @@ data class Status(
     val menu: Menu? = null,
     /** The cursor is in a password box. */
     val isPassword: Boolean = false,
+    /** Whether it listens by itself just now, and hears somebody talk. */
+    val own: Own = Own.OFF,
+    /** It listened by itself until the mic was tapped: Mochi drops, as after every dictation. */
+    val isTappedOff: Boolean = false,
+    /** The microphone is on, but only for a whistle. */
+    val hearsWhistles: Boolean = false,
+    /** So many sentences are being written, while it may already listen to the next one. */
+    val sentences: Int = 0,
 ) {
-    /** A dictation is under way. */
-    val isBusy: Boolean get() = isStarting || mic is Mic.Recording || mic == Mic.Processing
+    /** A dictation is under way that somebody asked for. */
+    val isDictating: Boolean get() = isStarting || mic is Mic.Recording || mic == Mic.Processing
+
+    /** That, or something is said or written without a tap. ✕ drops it. */
+    val isBusy: Boolean get() = isDictating || own == Own.TALKING || sentences > 0
+
+    /** Mochi sits in the mic. */
+    val isListening: Boolean get() = mic is Mic.Recording || own != Own.OFF
+
+    /** While it only waits for somebody to talk, Mochi is enough. */
+    val showsWave: Boolean get() = mic is Mic.Recording || own == Own.TALKING
 
     /** The row or Fix is changing the message. Then nothing else does. */
     val isWriting: Boolean get() = isFixing || row?.isWorking == true

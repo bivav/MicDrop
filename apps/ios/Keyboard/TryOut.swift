@@ -155,6 +155,8 @@ final class MadeUpAnswers: URLProtocol {
     nonisolated(unsafe) static var isOffline = false
     /// Instead of what `TryOut` would answer.
     nonisolated(unsafe) static var answer: String?
+    /// For the next questions, one after another, each after its own time. They are answered beside each other.
+    nonisolated(unsafe) static var answers: [(text: String, wait: Double)] = []
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
@@ -162,13 +164,25 @@ final class MadeUpAnswers: URLProtocol {
 
     override func startLoading() {
         Self.asked += 1
+        guard Self.answers.isEmpty else {
+            let next = Self.answers.removeFirst()
+            nonisolated(unsafe) let this = self
+            return Thread.detachNewThread {
+                Thread.sleep(forTimeInterval: next.wait)
+                this.reply(next.text)
+            }
+        }
         Thread.sleep(forTimeInterval: Self.wait)
+        reply(Self.answer)
+    }
+
+    private func reply(_ given: String?) {
         if Self.isOffline { client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)); return }
         let isAudio = request.url?.path.hasSuffix("transcriptions") == true
         struct Chat: Decodable { struct Message: Decodable { let content: String }; let messages: [Message] }
         let body = isAudio ? "" : (try? JSONDecoder().decode(Chat.self, from: sent()))?.messages.map(\.content).joined(separator: "\n") ?? ""
         if !isAudio { Self.question = body }
-        let answer = Self.answer ?? TryOut.answer(to: body, isAudio: isAudio)
+        let answer = given ?? TryOut.answer(to: body, isAudio: isAudio)
         let reply: [String: Any] = isAudio ? ["text": answer] : ["choices": [["message": ["content": answer], "finish_reason": "stop"]]]
         guard let url = request.url, let data = try? JSONSerialization.data(withJSONObject: reply),
               let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil) else { return }

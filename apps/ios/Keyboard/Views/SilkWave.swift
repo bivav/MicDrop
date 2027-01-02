@@ -31,7 +31,10 @@ extension KeyboardModel {
         return CGFloat(recent.reduce(0, +) / Float(max(1, recent.count)))
     }
 
-    var isListening: Bool { if case .recording = mic { true } else { false } }
+    var isListening: Bool { if case .recording = mic { true } else { ownListening != .off } }
+
+    /// The mic is wide then. While it only waits for somebody to talk, Mochi in it is enough.
+    var showsWave: Bool { if case .recording = mic { true } else { ownListening == .talking } }
 }
 
 /// The Mac's wave, in pink: three see-through ribbons that twist around a bright thread. Each sound begins in the middle.

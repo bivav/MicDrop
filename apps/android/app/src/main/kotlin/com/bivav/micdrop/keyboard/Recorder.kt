@@ -15,6 +15,19 @@ interface Recorder {
      * @throws IOException when the microphone can't be used
      */
     suspend fun start(file: File, onSound: ((ByteArray) -> Unit)?, onStopped: () -> Unit): Recording
+
+    /**
+     * Only hands the sound out while it comes, and keeps nothing of it. Another app that begins to record gets the microphone, too. The
+     * rest is as above.
+     * @throws IOException when the microphone can't be used
+     */
+    suspend fun listen(onSound: (ByteArray) -> Unit, onStopped: () -> Unit): Recording
+
+    /**
+     * Writes the recording [wav] into [small] as something much smaller, which is at OpenAI sooner on a slow connection. Returns what
+     * that is, or null when this phone can't.
+     */
+    fun shrink(wav: File, small: File): String? = null
 }
 
 interface Recording {

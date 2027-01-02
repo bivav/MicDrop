@@ -29,6 +29,9 @@ class Typing(
     /** Called before the keyboard changes the text, other than by dictation, Fix, the row or Undo. */
     var onEdit: () -> Unit = {}
 
+    /** A key was touched. Return and Delete aren't writing. */
+    var onTyped: (isWriting: Boolean, isDeleting: Boolean) -> Unit = { _, _ -> }
+
     /** The word swiped last, while it can be swapped or taken back. */
     val swiping = Swiping(box, state, words, scope, background, feedback, this)
 
@@ -294,6 +297,15 @@ class Typing(
         lastSpaceTap = null
         state.status.value = state.status.value.copy(isTyping = true, canRewrite = canRewrite())
         updateSuggestions()
+        onTyped(inserted.isNotEmpty() && inserted != "\n", inserted.isEmpty())
+    }
+
+    /** Takes back the line that return began after [before]. False when there is none, or something came after it. */
+    fun takeBackLine(before: String): Boolean {
+        if (box.before != before + "\n" || box.after.isNotEmpty() || !box.replaceBefore("\n", "")) return false
+        note("", deleting = "\n")
+        updateCapitals()
+        return true
     }
 
     /** Forgets the run, after learning its words. [stillTyping]: only the cursor moved. */

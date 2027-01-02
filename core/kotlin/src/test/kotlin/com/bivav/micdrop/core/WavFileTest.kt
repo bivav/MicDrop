@@ -23,7 +23,9 @@ class WavFileTest {
                 assertContentEquals(ShortArray(5 * times) { samples[it % 5] }, read)
             }
         }
+        wav.write(byteArrayOf(1, 2, 3, 4)) // as a microphone gives it
+        AudioSystem.getAudioInputStream(file).use { assertEquals(17L, it.frameLength) }
         wav.close()
-        assertEquals(44L + 30, file.length())
+        assertEquals(44L + 34, file.length())
     }
 }

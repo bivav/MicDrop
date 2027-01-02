@@ -19,8 +19,13 @@ public class WavFile(file: File, private val sampleRate: Int) : Closeable {
     public fun write(samples: ShortArray, count: Int) {
         val bytes = ByteBuffer.allocate(count * 2).order(ByteOrder.LITTLE_ENDIAN)
         for (i in 0 until count) bytes.putShort(samples[i])
-        out.write(bytes.array())
-        soundBytes += count * 2
+        write(bytes.array())
+    }
+
+    /** The same as bytes, the lower one of each sample first. */
+    public fun write(sound: ByteArray) {
+        out.write(sound)
+        soundBytes += sound.size
         // The two places that say how long it is.
         val end = out.filePointer
         out.seek(0)
@@ -39,7 +44,8 @@ public class WavFile(file: File, private val sampleRate: Int) : Closeable {
         put("data".encodeToByteArray()).putInt(soundBytes)
     }.array()
 
-    private companion object {
-        const val HEADER = 44
+    public companion object {
+        /** So many bytes come before the sound. */
+        public const val HEADER: Int = 44
     }
 }

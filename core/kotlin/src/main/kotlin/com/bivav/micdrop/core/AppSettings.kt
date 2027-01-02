@@ -34,6 +34,10 @@ public data class AppSettings(
     val names: List<String> = emptyList(),
     /** The keyboard opens as only its bar, for who hardly types. */
     val withoutKeys: Boolean = false,
+    /** The keyboard listens as soon as it opens, and writes at every pause. */
+    val listensByItself: Boolean = false,
+    /** A whistle does what the Return key does. */
+    val whistlePressesReturn: Boolean = false,
 ) {
     public val hasCustomPrompt: Boolean get() = customPrompt.isNotBlank()
 
@@ -76,10 +80,22 @@ public data class AppSettings(
 /** [AppSettings] in a file. */
 public class SettingsStore(directory: File) {
     private val file = JsonFile(File(directory, "settings.json"), Upgrading)
+    private val dropped = File(directory, "mic-dropped")
+
+    /**
+     * The user dropped the mic that listens by itself: it stays away until it is called back, also when the keyboard was ended in
+     * between. Not a setting: turning that off forgets it. @throws IOException when it can't be kept
+     */
+    public var isMicDropped: Boolean
+        get() = dropped.exists()
+        set(isDropped) {
+            if (isDropped) dropped.apply { parentFile?.mkdirs() }.writeBytes(ByteArray(0)) else dropped.delete()
+        }
 
     public fun load(): AppSettings = file.read() ?: AppSettings()
 
-    public fun update(change: (AppSettings) -> AppSettings): AppSettings = file.update { change(it ?: AppSettings()) }
+    public fun update(change: (AppSettings) -> AppSettings): AppSettings =
+        file.update { change(it ?: AppSettings()) }.also { if (!it.listensByItself) dropped.delete() }
 }
 
 /** Files from before the three styles: there were four, and a custom prompt wrote every dictation. Now it is Polish's. */

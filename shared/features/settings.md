@@ -58,8 +58,9 @@ Off to begin with. Clearing leaves the favourites. See `clipboard.md`. Both are 
 
 ## Advanced
 
-A row "Advanced (have fun)" that opens where it is, and is closed to begin with. In it is a switch, off to begin with: the
-[keyboard without keys](typing.md#without-keys).
+A row "Advanced (have fun)" that opens where it is, and is closed to begin with. In it are three switches, all off to begin with:
+the [keyboard without keys](typing.md#without-keys), [listening by itself](listening.md#listening-by-itself) and
+[the whistle](listening.md#a-whistle-presses-return).
 
 ## Version
 

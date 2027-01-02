@@ -13,6 +13,8 @@ struct SettingsView: View {
     @State private var asksToClear = false
     @State private var pages: [Page]
     @State private var showsAdvanced: Bool
+    /// It would listen by itself, but the user dropped the mic.
+    @State private var isDropped = false
     @FocusState private var isWriting: Bool
 
     /// How often the keyboard has asked for this page.
@@ -55,7 +57,7 @@ struct SettingsView: View {
                 } footer: {
                     Text(Strings.Settings.keepingHint)
                 }
-                Section { advanced } footer: { if showsAdvanced { Text(Strings.Settings.withoutKeysHint) } }
+                Section { advanced } footer: { if showsAdvanced { Text(advancedHint) } }
                 Section {
                     Button(Strings.Settings.clearHistory, role: .destructive) { asksToClear = true }
                         .confirmationDialog(Strings.History.clearQuestion, isPresented: $asksToClear, titleVisibility: .visible) {
@@ -165,7 +167,13 @@ struct SettingsView: View {
         opening(Strings.Settings.advanced, $showsAdvanced)
         if showsAdvanced {
             Toggle(Strings.Settings.withoutKeysSwitch, isOn: $settings.withoutKeys)
+            Toggle(Strings.Settings.byItselfSwitch, isOn: $settings.listensByItself)
+            Toggle(Strings.Settings.whistleSwitch, isOn: $settings.whistlePressesReturn)
         }
+    }
+
+    private var advancedHint: String {
+        Strings.Settings.withoutKeysHint + "\n\n" + (isDropped ? Strings.Settings.droppedHint : Strings.Settings.listeningHint)
     }
 
     private static func name(of seconds: Int) -> String {
@@ -180,10 +188,12 @@ struct SettingsView: View {
     private func reload() {
         let fresh = AppSettings.current
         if fresh != settings { settings = fresh }
+        isDropped = UserDefaults.appGroup.map(AppSettings.isMicDropped(in:)) == true
     }
 
     private func save(from old: AppSettings, to new: AppSettings) {
         guard let defaults = UserDefaults.appGroup else { return }
         AppSettings.load(from: defaults).taking(from: old, to: new).save(to: defaults)
+        isDropped = AppSettings.isMicDropped(in: defaults)
     }
 }

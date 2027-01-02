@@ -42,6 +42,29 @@ import XCTest
         XCTAssertIdentical(recorder.webView, page)
     }
 
+    /// For listening by itself: nothing is recorded, and it says when somebody else takes the microphone.
+    func testItOnlyPassesTheSoundOn() async throws {
+        microphone(tone.replacingOccurrences(of: "return out.stream", with: "window.track = out.stream.getAudioTracks()[0]; return out.stream"))
+        recorder.webView.reload()
+        try await Task.sleep(for: .seconds(1))
+        let heard = expectation(description: "The sound"), taken = expectation(description: "Somebody else has it")
+        heard.assertForOverFulfill = false
+        recorder.onSound = { if $0.contains(where: { $0 != 0 }) { heard.fulfill() } }
+        recorder.onChunk = { _ in XCTFail("Nothing is recorded") }
+        recorder.onFailure = { taken.fulfill() }
+        try await recorder.listen(clean: false)
+        await fulfillment(of: [heard], timeout: 5)
+        try await Task.sleep(for: .seconds(1.2))
+        _ = try await recorder.webView.callAsyncJavaScript("window.track.dispatchEvent(new Event('ended'));", arguments: [:], in: nil, contentWorld: .page)
+        await fulfillment(of: [taken], timeout: 2)
+        _ = try await recorder.stop()
+        let state = try await recorder.webView.callAsyncJavaScript("return window.track.readyState;", arguments: [:], in: nil, contentWorld: .page)
+        XCTAssertEqual(state as? String, "ended", "The microphone is off")
+        recorder.onChunk = nil
+        try await recorder.start()
+        _ = try await recorder.stop()
+    }
+
     /// iOS can pause what measures it, for a sound or a call, while the recording goes on. The wave would lie flat until the end.
     func testItGoesOnMeasuringAfterIOSPausedThat() async throws {
         recorder.webView.configuration.userContentController.addUserScript(WKUserScript(source: """

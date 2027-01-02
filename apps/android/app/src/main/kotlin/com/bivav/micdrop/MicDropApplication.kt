@@ -1,6 +1,7 @@
 package com.bivav.micdrop
 
 import android.app.Application
+import android.content.Context
 import android.graphics.Paint
 import android.icu.text.Transliterator
 import com.bivav.micdrop.app.AppModel
@@ -13,11 +14,14 @@ import com.bivav.micdrop.core.OpenAIClient
 import com.bivav.micdrop.core.SettingsStore
 import com.bivav.micdrop.core.SwipeWords
 import com.bivav.micdrop.keyboard.KeyboardController
+import com.bivav.micdrop.keyboard.MicRecorder
 import com.bivav.micdrop.keyboard.PhoneClipboard
+import com.bivav.micdrop.keyboard.Recorder
 import java.io.File
 import java.io.FileInputStream
 import java.nio.channels.FileChannel
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import okhttp3.OkHttpClient
 
@@ -45,6 +49,9 @@ open class MicDropApplication : Application() {
     val learnedWords by lazy { LearnedWordsStore(kept) }
 
     open val contactNames by lazy { ContactNames(this, getSharedPreferences("contacts", MODE_PRIVATE)) }
+
+    /** The microphone, for the keyboard. Tests put their own sound into it. */
+    open fun recorder(keyboard: Context): Recorder = MicRecorder(keyboard, Dispatchers.IO)
 
     val clipStore by lazy { ClipboardStore(directory) }
     val clipboard: PhoneClipboard by lazy { AndroidClipboard(this) }

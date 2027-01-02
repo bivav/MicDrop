@@ -139,7 +139,7 @@ fun AppScreens(model: AppModel, phone: PhoneSettings, setup: AppModel.Setup = mo
                     DictionaryScreen(model.settings.names, model.learned, DictionaryActs(model::changeNames, model::correctLearned, model::forgetLearned, model::clearLearned) { showsDictionary = false })
                 }) {
                     SettingsScreen(model.settings, model::change, setup, build,
-                        SettingsActs(enterKey, model::deleteKey, model::clearHistory, { showsDictionary = true }, suggestContacts), model.contacts)
+                        SettingsActs(enterKey, model::deleteKey, model::clearHistory, { showsDictionary = true }, suggestContacts), model.contacts, model.isMicDropped)
                 }
             }
         }

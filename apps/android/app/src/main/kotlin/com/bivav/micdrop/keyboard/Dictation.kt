@@ -77,8 +77,10 @@ class Dictation(
     private var last: Job? = null
 
     /** Changes each time the keyboard closes: a message is only typed in the visit it was spoken in. */
-    private var visit = 0
-    private var isOpen = false
+    var visit = 0
+        private set
+    var isOpen = false
+        private set
     private var message: Job? = null
 
     /** What came of a dictation whose keyboard was closed meanwhile, until it is open again. */
@@ -105,7 +107,9 @@ class Dictation(
     // The mic
 
     /** [touchedAt] is when the finger did it, on the [uptime] clock: a busy phone handles it later. */
-    fun tapMic(touchedAt: Long = uptime()) = press(raw = false, touchedAt)
+    fun tapMic(touchedAt: Long = uptime()) {
+        if (!takesTap(touchedAt)) press(raw = false, touchedAt)
+    }
 
     /** Holding the mic: exactly what was said, without cleanup. While listening it finishes, like a tap. */
     fun holdMic() = when (status.mic) {
@@ -140,7 +144,10 @@ class Dictation(
         val before = last
         take.job = scope.launch {
             // One that hangs must not block dictating for good.
-            withTimeoutOrNull(MIC_FREES_WITHIN) { before?.join() }
+            withTimeoutOrNull(MIC_FREES_WITHIN) {
+                before?.join()
+                lent()
+            }
             run(take)
         }
         last = take.job
@@ -151,6 +158,25 @@ class Dictation(
 
     /** Called when the mic is free again, to see whether it may be used here. */
     var onRest: () -> Unit = {}
+
+    // While the keyboard listens by itself ([Listening]):
+
+    /** The tap dropped the mic, or called it back. */
+    var takesTap: (touchedAt: Long) -> Boolean = { false }
+
+    /** Returns when the microphone is free for a dictation. */
+    var lent: suspend () -> Unit = {}
+
+    /** Returns when everything that was said before is written. */
+    var wroteBefore: suspend () -> Unit = {}
+
+    /** ✕ drops that as well. */
+    var onCancel: () -> Unit = {}
+
+    /** Returns when the last dictation has let go of the microphone. */
+    suspend fun freed() {
+        withTimeoutOrNull(MIC_FREES_WITHIN) { last?.join() }
+    }
 
     private fun rest() {
         status = status.copy(mic = Mic.Idle, isStarting = false)
@@ -267,16 +293,26 @@ class Dictation(
             // Words that are in the box already can't be an order.
             writer.process(record.id, heard, takesOrders = take.live?.typed.isNullOrEmpty())
         }
+        wroteBefore()
         if (outcome is PipelineOutcome.Order) {
             val end = orders.carryOut(outcome.said, settings, isStill = { isOpen && take.visit == visit && take.isInItsBox })
-            if (end != Orders.End.NoOrder) return ended(take, end, record.id, settings)
+            if (end != Orders.End.NoOrder) {
+                this.take = null
+                rest()
+                told(end)?.let { if (!isOpen || take.visit != visit) sayOnceOpen(it, LONG) else show(it, LONG) }
+                return settle(end, record.id, settings)
+            }
             outcome = withContext(files) { writer.process(record.id) }
         }
         val written = withContext(files) { history.all().find { it.id == record.id } } ?: record
         this.take = null
         // Closed meanwhile: it is in History, and never typed anywhere else.
         val wasClosed = !isOpen || take.visit != visit
-        fun say(text: String, time: Long) = if (wasClosed) sayOnceOpen(text, time) else show(text, time)
+        fun say(text: String, time: Long) {
+            if (!wasClosed) return show(text, time)
+            rest()
+            sayOnceOpen(text, time)
+        }
         when (outcome) {
             is PipelineOutcome.Insert -> {
                 typing.stopDeleting() // still held, it would delete the message
@@ -296,19 +332,15 @@ class Dictation(
         }
     }
 
+    /** What there is to say about an order. */
+    fun told(end: Orders.End): String? = when (end) {
+        is Orders.End.Refused -> end.why
+        Orders.End.Left -> Strings.Message.savedToHistory
+        else -> null
+    }
+
     /** An order was carried out, or not. Then its words stay in History, where they can be written as a dictation. */
-    private suspend fun ended(take: Take, end: Orders.End, id: String, settings: AppSettings) {
-        this.take = null
-        val message = when (end) {
-            is Orders.End.Refused -> end.why
-            Orders.End.Left -> Strings.Message.savedToHistory
-            else -> null
-        }
-        when {
-            message == null -> rest()
-            !isOpen || take.visit != visit -> sayOnceOpen(message, LONG)
-            else -> show(message, LONG)
-        }
+    suspend fun settle(end: Orders.End, id: String, settings: AppSettings) {
         typing.updateCapitals()
         when (end) {
             is Orders.End.Written -> withContext(files) { if (settings.keepsHistory) keep(end.text, id) else delete(id) }
@@ -335,7 +367,7 @@ class Dictation(
     }
 
     /** With History off, nothing of a dictation stays once it is typed. What failed, or couldn't be typed, does: it would be lost. */
-    private suspend fun forget(id: String, settings: AppSettings) {
+    suspend fun forget(id: String, settings: AppSettings) {
         if (!settings.keepsHistory) withContext(files) { delete(id) }
     }
 
@@ -344,6 +376,16 @@ class Dictation(
         typing.updateCanRewrite()
         rest()
         typing.updateCapitals()
+        offerRow(inserted, record, settings)
+        if (wasCut) show(Strings.Message.microphoneStoppedEarly, LONGER)
+        else if (isUntranslated(record, settings)) show(Strings.Message.cannotTranslate, LONG)
+    }
+
+    /** It should be in another language, and couldn't be written in that. */
+    fun isUntranslated(record: DictationRecord, settings: AppSettings) = settings.writesIn != null && record.status == DictationRecord.Status.RAW_ONLY
+
+    /** The row for what was just put in. */
+    fun offerRow(inserted: String, record: DictationRecord, settings: AppSettings) {
         val said = LanguageCommand.parse(record.raw.orEmpty())
         val isRaw = record.rawMode || record.status == DictationRecord.Status.RAW_ONLY
         val script = settings.script(said.script)
@@ -351,8 +393,6 @@ class Dictation(
         val raw = record.cleaned?.takeIf { isTyped } ?: said.asSaid
         val heard = said.takeIf { it.needsSpelling && !isTyped && script !is OutputScript.Always }
         styles.offer(inserted, raw, script, if (isRaw) WritingStyle.RAW else settings.style, heard)
-        if (wasCut) show(Strings.Message.microphoneStoppedEarly, LONGER)
-        else if (settings.writesIn != null && record.status == DictationRecord.Status.RAW_ONLY) show(Strings.Message.cannotTranslate, LONG)
     }
 
     /** Nothing is typed. */
@@ -377,6 +417,7 @@ class Dictation(
 
     /** ✕. Drops the dictation under way: nothing is typed, and its record is deleted. */
     fun cancel() {
+        if (!status.isStarting) onCancel()
         val take = take ?: return
         this.take = null
         take.job.cancel()
@@ -397,9 +438,16 @@ class Dictation(
         }
     }
 
-    private fun sayOnceOpen(text: String, time: Long) {
-        untold = text to time
+    /** What is shown goes. */
+    fun hush() {
+        if (status.mic !is Mic.Message) return
+        message?.cancel()
         rest()
+    }
+
+    /** At once if it is open. */
+    fun sayOnceOpen(text: String, time: Long) {
+        untold = text to time
         sayWhatIsUntold()
     }
 
@@ -439,6 +487,6 @@ class Dictation(
         private const val SMALLEST_AUDIO = 1024
 
         /** Dictations being recorded or written in this process, so that recovering never does one twice. */
-        private val claimed = mutableSetOf<String>()
+        val claimed = mutableSetOf<String>()
     }
 }

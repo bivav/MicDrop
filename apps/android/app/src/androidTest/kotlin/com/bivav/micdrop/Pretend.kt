@@ -8,7 +8,9 @@ import android.os.PersistableBundle
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.AndroidJUnitRunner
 import com.bivav.micdrop.core.ClipboardStore
+import com.bivav.micdrop.core.MadeSounds
 import com.bivav.micdrop.core.OpenAIClient
+import com.bivav.micdrop.keyboard.Recorder
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
@@ -32,7 +34,26 @@ class PretendApplication : MicDropApplication() {
     override val kept: File get() = directory
     override val vault by lazy { KeyVault(directory, "test-key") }
     override val contactNames by lazy { PretendContacts(this) }
+    override fun recorder(keyboard: Context) = PretendMicrophone(super.recorder(keyboard))
     override val client by lazy { OpenAIClient(OkHttpClient.Builder().addInterceptor(PretendOpenAI).build()) { vault.read() } }
+}
+
+/** The phone's own microphone, but what the keyboard hears while it only listens is made up. */
+class PretendMicrophone(private val real: Recorder) : Recorder by real {
+    override suspend fun listen(onSound: (ByteArray) -> Unit, onStopped: () -> Unit) = real.listen({ sound ->
+        onSound(ByteArray(sound.size) { synchronized(Room) { Room.sound.removeFirstOrNull() } ?: quiet(it) })
+    }, onStopped)
+
+    /** A room is never quite silent. */
+    private fun quiet(at: Int): Byte = if (at % 2 == 0) (at * 37 % 7).toByte() else 0
+}
+
+/** What there is to hear, as the bytes of a microphone: one thing after the other, and then nothing any more. */
+object Room {
+    val sound = ArrayDeque<Byte>()
+
+    fun play(made: DoubleArray) = synchronized(this) { MadeSounds.bytes(made).forEach(sound::addLast) }
+    fun reset() = synchronized(this) { sound.clear() }
 }
 
 /** The contacts of nobody. Android can't take a permission back while the tests run, so whether it is allowed is pretended. */

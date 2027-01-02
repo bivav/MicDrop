@@ -35,11 +35,14 @@ class SettingsActs(
     val suggestContacts: (Boolean) -> Unit = {},
 )
 
-/** One page. Everything is changed right where it is, except for the Dictionary, which has a page of its own. [showsAdvanced] is for pictures. */
+/**
+ * One page. Everything is changed right where it is, except for the Dictionary, which has a page of its own. [isDropped]: it would listen
+ * by itself, but the user dropped the mic. [showsAdvanced] is for pictures.
+ */
 @Composable
 fun SettingsScreen(
     settings: AppSettings, change: ((AppSettings) -> AppSettings) -> Unit, setup: AppModel.Setup, build: String, acts: SettingsActs,
-    contacts: AppModel.Contacts = AppModel.Contacts(), showsAdvanced: Boolean = false,
+    contacts: AppModel.Contacts = AppModel.Contacts(), isDropped: Boolean = false, showsAdvanced: Boolean = false,
 ) {
     var hasAdvancedOpen by rememberSaveable { mutableStateOf(showsAdvanced) }
     var asksToClear by rememberSaveable { mutableStateOf(false) }
@@ -85,10 +88,14 @@ fun SettingsScreen(
             }
         }
         item {
-            Card(note = if (hasAdvancedOpen) Strings.Settings.withoutKeysHint else null) {
+            Card(note = if (hasAdvancedOpen) advancedHint(isDropped) else null) {
                 Opening(Strings.Settings.advanced, hasAdvancedOpen, { hasAdvancedOpen = it }) {
                     Line()
                     SwitchRow(Strings.Settings.withoutKeysSwitch, settings.withoutKeys) { isOn -> change { it.copy(withoutKeys = isOn) } }
+                    Line()
+                    SwitchRow(Strings.Settings.byItselfSwitch, settings.listensByItself) { isOn -> change { it.copy(listensByItself = isOn) } }
+                    Line()
+                    SwitchRow(Strings.Settings.whistleSwitch, settings.whistlePressesReturn) { isOn -> change { it.copy(whistlePressesReturn = isOn) } }
                 }
             }
         }
@@ -100,6 +107,9 @@ fun SettingsScreen(
     }
     if (asksToClear) Question(Strings.History.clearQuestion, Strings.Settings.clear, acts.clearHistory) { asksToClear = false }
 }
+
+private fun advancedHint(isDropped: Boolean) =
+    Strings.Settings.withoutKeysHint + "\n\n" + if (isDropped) Strings.Settings.droppedHint else Strings.Settings.listeningHint
 
 private fun nameOf(seconds: Int) = when {
     seconds < 60 -> Strings.Settings.halfMinute

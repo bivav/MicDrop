@@ -54,7 +54,7 @@ public struct OpenAIClient: Sendable {
     /// again without the languages, and then without the names: no dictation is lost to a hint.
     public func transcribe(audioFile: URL, mimeType: String, names: [String] = [], languages: [String] = []) async throws(DictationError) -> String {
         let audio: Data
-        do { audio = try Data(contentsOf: audioFile) } catch { throw .network(error.localizedDescription) }
+        do { audio = SaidSound.closed(try Data(contentsOf: audioFile)) } catch { throw .network(error.localizedDescription) }
         var names = SpokenNames.clean(names), languages = languages
         while true {
             do {
@@ -70,7 +70,7 @@ public struct OpenAIClient: Sendable {
         var request = try makeRequest(path: "audio/transcriptions", method: "POST",
                                       timeout: Self.transcriptionTimeout(audioBytes: audio.count))
         let boundary = "Boundary-\(UUID().uuidString)"
-        let ext = mimeType.contains("webm") ? "webm" : "m4a"
+        let ext = mimeType.contains("webm") ? "webm" : mimeType.contains("wav") ? "wav" : "m4a"
         var body = Data()
         func field(_ name: String, _ value: String) {
             body.append(Data("--\(boundary)\r\nContent-Disposition: form-data; name=\"\(name)\"\r\n\r\n\(value)\r\n".utf8))
