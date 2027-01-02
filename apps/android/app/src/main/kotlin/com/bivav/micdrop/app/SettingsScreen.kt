@@ -38,7 +38,7 @@ class SettingsActs(
 /** One page. Everything is changed right where it is, except for the Dictionary, which has a page of its own. [showsAdvanced] is for pictures. */
 @Composable
 fun SettingsScreen(
-    settings: AppSettings, change: ((AppSettings) -> AppSettings) -> Unit, setup: AppModel.Setup, version: String, acts: SettingsActs,
+    settings: AppSettings, change: ((AppSettings) -> AppSettings) -> Unit, setup: AppModel.Setup, build: String, acts: SettingsActs,
     contacts: AppModel.Contacts = AppModel.Contacts(), showsAdvanced: Boolean = false,
 ) {
     var hasAdvancedOpen by rememberSaveable { mutableStateOf(showsAdvanced) }
@@ -93,7 +93,7 @@ fun SettingsScreen(
             }
         }
         item {
-            Card(note = Strings.Settings.bottom(version)) {
+            Card(note = build) {
                 ButtonRow(Strings.Settings.clearHistory, isDestructive = true) { asksToClear = true }
             }
         }

@@ -287,6 +287,7 @@ public enum Strings {
         public static let oneMinute = "1 minute"
         public static let halfMinute = "30 seconds"
         public static func bottom(version: String) -> String { "MicDrop \(version)" }
+        public static func bottomBuilt(version: String, commit: String) -> String { "MicDrop \(version) (\(commit))" }
         public static let title = "Settings"
         public static let liveRawSwitch = "Type Raw While You Speak"
         public static let rawSummary = "Your exact words, just as you said them."

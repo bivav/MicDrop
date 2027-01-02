@@ -287,6 +287,7 @@ public object Strings {
         public const val oneMinute: String = "1 minute"
         public const val halfMinute: String = "30 seconds"
         public fun bottom(version: String): String = "MicDrop ${version}"
+        public fun bottomBuilt(version: String, commit: String): String = "MicDrop ${version} (${commit})"
         public const val title: String = "Settings"
         public const val liveRawSwitch: String = "Type Raw while you speak"
         public const val rawSummary: String = "Your exact words, just as you said them."

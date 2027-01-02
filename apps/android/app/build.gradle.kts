@@ -1,3 +1,4 @@
+import javax.inject.Inject
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -83,12 +84,32 @@ abstract class CopyLicences : DefaultTask() {
 val copyLicences = tasks.register<CopyLicences>("copyLicences") {
     files.from(listOf("LICENSE", "THIRD-PARTY.md", "licenses/Apache-2.0.txt").map { rootDir.resolve("../../$it") })
 }
+
+/** Which commit this is, for the end of Settings. */
+abstract class WriteCommit : DefaultTask() {
+    @get:Internal abstract val script: RegularFileProperty
+    @get:OutputDirectory abstract val folder: DirectoryProperty
+    @get:Inject abstract val programs: ExecOperations
+
+    init { outputs.upToDateWhen { false } } // a commit changes no file that Gradle looks at
+
+    @TaskAction fun write() = folder.get().file("commit.txt").asFile.outputStream().use { file ->
+        programs.exec {
+            commandLine("sh", script.get().asFile.path)
+            standardOutput = file
+        }
+        Unit
+    }
+}
+
+val writeCommit = tasks.register<WriteCommit>("writeCommit") { script = rootDir.resolve("../../tools/release/commit.sh") }
 val copyScenes = tasks.register<CopyAsset>("copyScenes") { file = rootDir.resolve("../../shared/pictures/scenes.json") }
 
 androidComponents {
     onVariants {
         it.sources.assets?.addGeneratedSourceDirectory(copyWords, CopyAsset::folder)
         it.sources.assets?.addGeneratedSourceDirectory(copyLicences, CopyLicences::folder)
+        it.sources.assets?.addGeneratedSourceDirectory(writeCommit, WriteCommit::folder)
         it.androidTest?.sources?.assets?.addGeneratedSourceDirectory(copyScenes, CopyAsset::folder)
     }
 }

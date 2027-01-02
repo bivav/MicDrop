@@ -79,7 +79,7 @@ fun AppScreens(model: AppModel, phone: PhoneSettings, setup: AppModel.Setup = mo
         model.forgetKeyMessage()
         entersKey = true
     }
-    val version = LocalContext.current.run { remember { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() } }
+    val build = LocalContext.current.run { remember { nameOfBuild() } }
     val isWriting = WindowInsets.isImeVisible
     LaunchedEffect(isWriting) { if (!isWriting) model.readSettings() }
     // Android lets an app see what was copied only while its window has the focus.
@@ -138,7 +138,7 @@ fun AppScreens(model: AppModel, phone: PhoneSettings, setup: AppModel.Setup = mo
                 Tab.SETTINGS -> Opened(showsDictionary, { showsDictionary = false }, page = {
                     DictionaryScreen(model.settings.names, model.learned, DictionaryActs(model::changeNames, model::correctLearned, model::forgetLearned, model::clearLearned) { showsDictionary = false })
                 }) {
-                    SettingsScreen(model.settings, model::change, setup, version,
+                    SettingsScreen(model.settings, model::change, setup, build,
                         SettingsActs(enterKey, model::deleteKey, model::clearHistory, { showsDictionary = true }, suggestContacts), model.contacts)
                 }
             }

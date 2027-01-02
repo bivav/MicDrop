@@ -1,7 +1,7 @@
 # Settings
 
 Everything is on one page, in groups without titles, and only the [Dictionary](dictionary.md) has a page of its own. The key is first: a tap on it offers
-Replace and Delete, and a window asks for the new one. History is cleared at the end, after asking, with the version below.
+Replace and Delete, and a window asks for the new one. History is cleared at the end, after asking, with the [version](#version) below.
 
 What is copied has its own [tab](clipboard.md#clipboard-tab), and is cleared there. Learned words are cleared in the Dictionary.
 
@@ -60,5 +60,11 @@ Off to begin with. Clearing leaves the favourites. See `clipboard.md`. Both are 
 
 A row "Advanced (have fun)" that opens where it is, and is closed to begin with. In it is a switch, off to begin with: the
 [keyboard without keys](typing.md#without-keys).
+
+## Version
+
+At the very end, in small letters: "MicDrop 0.2.0 (59a1c81)". The number is the same for every app. In brackets is the commit the app was
+built from, with a + when files were changed since that commit: "59a1c81+". If that can't be known, only the number is there. It is part of
+the app, so nothing is asked for or sent.
 
 Every change counts from the next time the keyboard opens, at the latest.

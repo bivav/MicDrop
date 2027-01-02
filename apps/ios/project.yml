@@ -52,6 +52,12 @@ targets:
         INFOPLIST_FILE: App/Info.plist
         CODE_SIGN_ENTITLEMENTS: App/App.entitlements
         GENERATE_INFOPLIST_FILE: NO
+    postBuildScripts:
+      # Before the app is signed. Every time, because a commit changes no file that Xcode looks at.
+      - name: Which commit this is
+        script: sh "$SRCROOT/../../tools/release/commit.sh" > "$SCRIPT_OUTPUT_FILE_0"
+        outputFiles: [$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/commit.txt]
+        basedOnDependencyAnalysis: false
     dependencies:
       - package: Core
         product: DictationCore

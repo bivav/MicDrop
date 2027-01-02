@@ -286,6 +286,7 @@
     "oneMinute": "1 minute",
     "halfMinute": "30 seconds",
     "bottom": "MicDrop {version}",
+    "bottomBuilt": "MicDrop {version} ({commit})",
     "title": "Settings",
     "liveRawSwitch": {"ios": "Type Raw While You Speak", "android": "Type Raw while you speak", "why": "titles have capitals on iPhone"},
     "rawSummary": "Your exact words, just as you said them.",

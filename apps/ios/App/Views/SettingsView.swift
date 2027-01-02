@@ -62,7 +62,7 @@ struct SettingsView: View {
                             Button(Strings.Settings.clear, role: .destructive) { model.clearHistory() }
                         }
                 } footer: {
-                    Text(Strings.Settings.bottom(version: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""))
+                    Text(Build.name)
                 }
             }
             .toggleStyle(SwitchToggleStyle(tint: .green)) // not in shared/design: as iOS shows it

@@ -14,8 +14,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: Phone or Mac, its system version, and MicDrop's version
-      placeholder: Pixel 8, Android 16, MicDrop 0.1.0
+      label: Phone or Mac, its system version, and MicDrop's (at the end of its Settings)
+      placeholder: Pixel 8, Android 16, MicDrop 0.2.0 (59a1c81)
     validations: { required: true }
   - type: textarea
     id: steps

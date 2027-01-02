@@ -179,6 +179,15 @@ class AppTest {
         waitWhile { app.settings.load().hasCustomPrompt }
     }
 
+    /** So that a fault can be traced to the code it was built from. */
+    @Test fun saysWhichBuildItIs() {
+        val commit = app.assets.open("commit.txt").bufferedReader().use { it.readText().trim() }
+        assertTrue(Regex("[0-9a-f]{7}\\+?").matches(commit), "“$commit” is no commit")
+        open()
+        screen.onNodeWithText(Strings.Settings.title).performClick()
+        scrollTo(Strings.Settings.bottomBuilt(app.packageManager.getPackageInfo(app.packageName, 0).versionName!!, commit))
+    }
+
     /** Nobody is asked by Android before MicDrop said why. */
     @Test fun saysWhyBeforeAndroidAsksForContacts() {
         contacts.wasOffered = false

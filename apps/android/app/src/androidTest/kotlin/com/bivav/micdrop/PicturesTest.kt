@@ -47,6 +47,7 @@ import com.bivav.micdrop.core.ShiftState
 import com.bivav.micdrop.core.WritingLanguage
 import com.bivav.micdrop.core.WritingStyle
 import com.bivav.micdrop.core.generated.Design
+import com.bivav.micdrop.core.generated.Strings
 import com.bivav.micdrop.keyboard.Copied
 import com.bivav.micdrop.keyboard.Draft
 import com.bivav.micdrop.keyboard.Feedback
@@ -182,11 +183,11 @@ class PicturesTest {
                     "history", "history-off" -> HistoryScreen(records(), isKept = name == "history", {}, history)
                     "history-open" -> HistoryScreen(records("um so running late, be there in like ten minutes"), isKept = true, {}, history, opened = "0")
                     "history-empty", "history-off-empty" -> HistoryScreen(emptyList(), isKept = name == "history-empty", {}, history)
-                    "settings" -> SettingsScreen(AppSettings(), {}, all, "1.0", settings)
+                    "settings" -> SettingsScreen(AppSettings(), {}, all, Strings.Settings.bottom("1.0"), settings)
                     "dictionary", "dictionary-dark" ->
                         DictionaryScreen(content.getJSONArray("dictionaryYours").strings(), content.getJSONArray("dictionaryLearned").strings(), dictionary)
                     "dictionary-empty" -> DictionaryScreen(emptyList(), emptyList(), dictionary)
-                    "settings-advanced" -> SettingsScreen(AppSettings(), {}, all, "1.0", settings, showsAdvanced = true)
+                    "settings-advanced" -> SettingsScreen(AppSettings(), {}, all, Strings.Settings.bottom("1.0"), settings, showsAdvanced = true)
                     "copies", "copies-off" -> ClipboardScreen(if (name == "copies") dated else ClipList(), isKept = name == "copies", canClear = true, copies)
                     "copies-named" -> ClipboardScreen(ClipList(dated.clips.map { if (it.text == favourites.first()) it.copy(name = "Home address") else it }), isKept = true, canClear = true, copies)
                     "copies-add" -> Box(contentAlignment = Alignment.Center) {
@@ -195,7 +196,7 @@ class PicturesTest {
                         AddForm({ _, _ -> }, {}, opensKeyboard = false)
                     }
                     "key-entry" -> Box(contentAlignment = Alignment.Center) {
-                        SettingsScreen(AppSettings(), {}, none, "1.0", settings)
+                        SettingsScreen(AppSettings(), {}, none, Strings.Settings.bottom("1.0"), settings)
                         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
                         KeyForm({}, {})
                     }

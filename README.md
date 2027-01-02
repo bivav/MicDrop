@@ -310,9 +310,9 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 | [History](shared/features/history.md) | ✓ | ✓ | ✓<sup>21</sup> <sup>22</sup> <sup>23</sup> |
 | [Clipboard](shared/features/clipboard.md) | ✓ | ✓<sup>24</sup> | Partly<sup>25</sup> <sup>26</sup> <sup>27</sup> <sup>28</sup> <sup>29</sup> <sup>30</sup> <sup>31</sup> <sup>32</sup> |
 | [Setup](shared/features/setup.md) | ✓ | ✓ | ✓<sup>33</sup> <sup>34</sup> |
-| [Settings](shared/features/settings.md) | ✓ | ✓ | ✓<sup>35</sup> <sup>36</sup> <sup>37</sup> <sup>38</sup> <sup>39</sup> <sup>40</sup> <sup>41</sup> <sup>42</sup> <sup>43</sup> <sup>44</sup> |
-| [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ | ✓<sup>45</sup> |
-| [Only on a Mac](shared/features/mac.md) | Different<sup>46</sup> | Different<sup>47</sup> | ✓ |
+| [Settings](shared/features/settings.md) | ✓ | ✓ | Partly<sup>35</sup> <sup>36</sup> <sup>37</sup> <sup>38</sup> <sup>39</sup> <sup>40</sup> <sup>41</sup> <sup>42</sup> <sup>43</sup> <sup>44</sup> <sup>45</sup> |
+| [The OpenAI key](shared/features/key-storage.md) | ✓ | ✓ | ✓<sup>46</sup> |
+| [Only on a Mac](shared/features/mac.md) | Different<sup>47</sup> | Different<sup>48</sup> | ✓ |
 | [Icons](shared/features/icons.md) | ✓ | ✓ | ✓ |
 
 1. **Mac, Dictation: start and finish.** A key starts and ends it, and the pointer shows that it listens. There is no voice screen, and a second tap always ends it.
@@ -359,9 +359,10 @@ override itself. An older macOS asks for Accessibility once, for all apps. Holdi
 42. **Mac, Settings: history switch.** The switch is with the list on the card.
 43. **Mac, Settings: clipboard switch.** The switch is with the list on the card.
 44. **Mac, Settings: advanced.** It isn't a keyboard.
-45. **Mac, The OpenAI key: keep it safe.** It is in the login keychain, which is part of the Mac's own backups.
-46. **iPhone, Only on a Mac.** Only the Mac app has this.
-47. **Android, Only on a Mac.** Only the Mac app has this.
+45. **Mac, Settings: version.** Not yet: The card has no place for it yet. Finder shows the number, without the commit.
+46. **Mac, The OpenAI key: keep it safe.** It is in the login keychain, which is part of the Mac's own backups.
+47. **iPhone, Only on a Mac.** Only the Mac app has this.
+48. **Android, Only on a Mac.** Only the Mac app has this.
 <!-- /features -->
 
 ## Privacy

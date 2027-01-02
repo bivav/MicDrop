@@ -1942,6 +1942,23 @@
         "different": "It isn't a keyboard."
       }
     },
+    "settings.version": {
+      "page": "settings.md",
+      "title": "Version",
+      "ios": {
+        "done": [
+          "VersionTests: testSettingsSayWhichBuildItIs"
+        ]
+      },
+      "android": {
+        "done": [
+          "AppTest: saysWhichBuildItIs"
+        ]
+      },
+      "mac": {
+        "missing": "The card has no place for it yet. Finder shows the number, without the commit."
+      }
+    },
     "key.safe": {
       "page": "key-storage.md",
       "title": "Keep it safe",

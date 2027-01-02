@@ -1,5 +1,6 @@
 * text=auto
 *.bat text eol=crlf
 shared/data/*.bin binary
+tools/release/commit.sh export-subst
 **/Generated/*.swift linguist-generated
 **/generated/*.kt linguist-generated
